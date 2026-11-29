@@ -2,7 +2,7 @@
   "cfb": {
     "cfbd_usage": {
       "2026-10": 8,
-      "2026-11": 8
+      "2026-11": 10
     },
     "games_teams": {
       "2026": {
@@ -2360,6 +2360,324 @@
           "401891330": {
             "Chicago State": 2.0,
             "Southern Utah": 1.0
+          }
+        },
+        "13": {
+          "401856756": {
+            "Texas": 1.0,
+            "Texas A&M": 2.0
+          },
+          "401856757": {
+            "Alabama": 3.0,
+            "Auburn": 2.0
+          },
+          "401856758": {
+            "Arkansas": 2.0,
+            "LSU": 0.0
+          },
+          "401856759": {
+            "Florida": 1.0,
+            "Florida State": 2.0
+          },
+          "401856760": {
+            "Georgia": 0.0,
+            "Georgia Tech": 1.0
+          },
+          "401856761": {
+            "Kentucky": 1.0,
+            "Louisville": 0.0
+          },
+          "401856762": {
+            "Mississippi State": 1.0,
+            "Ole Miss": 0.0
+          },
+          "401856763": {
+            "Missouri": 3.0,
+            "Oklahoma": 2.0
+          },
+          "401856764": {
+            "Clemson": 1.0,
+            "South Carolina": 0.0
+          },
+          "401856765": {
+            "Tennessee": 1.0,
+            "Vanderbilt": 0.0
+          },
+          "401856873": {
+            "Arizona": 0.0,
+            "Arizona State": 2.0
+          },
+          "401856874": {
+            "Baylor": 1.0,
+            "Houston": 1.0
+          },
+          "401856875": {
+            "Colorado": 0.0,
+            "UCF": 2.0
+          },
+          "401856876": {
+            "BYU": 1.0,
+            "Cincinnati": 1.0
+          },
+          "401856877": {
+            "Kansas": 1.0,
+            "Oklahoma State": 0.0
+          },
+          "401856878": {
+            "Iowa State": 0.0,
+            "Kansas State": 2.0
+          },
+          "401856879": {
+            "TCU": 2.0,
+            "Texas Tech": 1.0
+          },
+          "401856880": {
+            "Utah": 1.0,
+            "West Virginia": 0.0
+          },
+          "401858311": {
+            "Boston College": 2.0,
+            "Miami": 1.0
+          },
+          "401858312": {
+            "Duke": 2.0,
+            "Wake Forest": 1.0
+          },
+          "401858313": {
+            "NC State": 3.0,
+            "North Carolina": 1.0
+          },
+          "401858314": {
+            "Notre Dame": 1.0,
+            "Syracuse": 4.0
+          },
+          "401858315": {
+            "California": 2.0,
+            "Pittsburgh": 4.0
+          },
+          "401858316": {
+            "SMU": 0.0,
+            "Stanford": 3.0
+          },
+          "401858317": {
+            "Virginia": 0.0,
+            "Virginia Tech": 3.0
+          },
+          "401858536": {
+            "Iowa": 1.0,
+            "Nebraska": 3.0
+          },
+          "401858537": {
+            "Illinois": 4.0,
+            "Northwestern": 1.0
+          },
+          "401858538": {
+            "Indiana": 0.0,
+            "Purdue": 2.0
+          },
+          "401858539": {
+            "Maryland": 1.0,
+            "Penn State": 2.0
+          },
+          "401858540": {
+            "Michigan": 1.0,
+            "Ohio State": 0.0
+          },
+          "401858541": {
+            "Oregon": 0.0,
+            "Washington": 0.0
+          },
+          "401858542": {
+            "Michigan State": 3.0,
+            "Rutgers": 1.0
+          },
+          "401858543": {
+            "UCLA": 5.0,
+            "USC": 1.0
+          },
+          "401858544": {
+            "Minnesota": 0.0,
+            "Wisconsin": 2.0
+          },
+          "401860926": {
+            "Boise State": 1.0,
+            "Colorado State": 2.0
+          },
+          "401860927": {
+            "Fresno State": 2.0,
+            "Oregon State": 0.0
+          },
+          "401860928": {
+            "Texas State": 2.0,
+            "Utah State": 1.0
+          },
+          "401860929": {
+            "San Diego State": 1.0,
+            "Washington State": 1.0
+          },
+          "401861969": {
+            "UConn": 1.0,
+            "Wyoming": 1.0
+          },
+          "401862837": {
+            "East Carolina": 0.0,
+            "Florida Atlantic": 1.0
+          },
+          "401862838": {
+            "Memphis": 3.0,
+            "Temple": 1.0
+          },
+          "401862839": {
+            "South Florida": 1.0,
+            "Tulane": 3.0
+          },
+          "401862840": {
+            "Tulsa": 0.0,
+            "UTSA": 1.0
+          },
+          "401862841": {
+            "Army": 0.0,
+            "Rice": 2.0
+          },
+          "401862842": {
+            "Charlotte": 0.0,
+            "Navy": 1.0
+          },
+          "401862843": {
+            "North Texas": 0.0,
+            "UAB": 2.0
+          },
+          "401864546": {
+            "Air Force": 2.0,
+            "New Mexico": 1.0
+          },
+          "401864547": {
+            "Hawai'i": 1.0,
+            "Sacramento State": 0.0
+          },
+          "401864548": {
+            "Nevada": 1.0,
+            "UNLV": 0.0
+          },
+          "401864549": {
+            "North Dakota State": 1.0,
+            "San Jos\u00e9 State": 3.0
+          },
+          "401864550": {
+            "Northern Illinois": 2.0,
+            "UTEP": 2.0
+          },
+          "401866470": {
+            "Eastern Michigan": 0.0,
+            "Kent State": 3.0
+          },
+          "401866471": {
+            "Miami (OH)": 0.0,
+            "Western Michigan": 2.0
+          },
+          "401866472": {
+            "Akron": 0.0,
+            "Buffalo": 0.0
+          },
+          "401866473": {
+            "Ohio": 1.0,
+            "Toledo": 1.0
+          },
+          "401866474": {
+            "Ball State": 1.0,
+            "Central Michigan": 1.0
+          },
+          "401866475": {
+            "Bowling Green": 0.0,
+            "Massachusetts": 0.0
+          },
+          "401868354": {
+            "Alabama State": 1.0,
+            "Tuskegee": 2.0
+          },
+          "401868957": {
+            "Grambling": 0.0,
+            "Southern": 1.0
+          },
+          "401869930": {
+            "App State": 2.0,
+            "South Alabama": 1.0
+          },
+          "401869939": {
+            "Arkansas State": 1.0,
+            "Troy": 2.0
+          },
+          "401869947": {
+            "Coastal Carolina": 2.0,
+            "James Madison": 0.0
+          },
+          "401869954": {
+            "Georgia Southern": 1.0,
+            "Louisiana Tech": 4.0
+          },
+          "401869959": {
+            "Georgia State": 2.0,
+            "Louisiana": 0.0
+          },
+          "401870804": {
+            "Kennesaw State": 1.0,
+            "Western Kentucky": 1.0
+          },
+          "401871062": {
+            "Delaware": 2.0,
+            "Jacksonville State": 1.0
+          },
+          "401871063": {
+            "Liberty": 1.0,
+            "Missouri State": 1.0
+          },
+          "401871082": {
+            "Florida International": 2.0,
+            "Sam Houston": 2.0
+          },
+          "401871083": {
+            "Middle Tennessee": 0.0,
+            "New Mexico State": 4.0
+          },
+          "401871102": {
+            "Marshall": 1.0,
+            "UL Monroe": 1.0
+          },
+          "401871103": {
+            "Old Dominion": 5.0,
+            "Southern Miss": 2.0
+          },
+          "401934095": {
+            "Harvard": 1.0,
+            "Monmouth": 1.0
+          },
+          "401934096": {
+            "Idaho State": 3.0,
+            "North Dakota": 1.0
+          },
+          "401934097": {
+            "Lehigh": 2.0,
+            "UAlbany": 0.0
+          },
+          "401934098": {
+            "Austin Peay": 0.0,
+            "Illinois State": 3.0
+          },
+          "401934099": {
+            "Weber State": 0.0,
+            "Western Illinois": 2.0
+          },
+          "401934100": {
+            "Dayton": 2.0,
+            "Tennessee Tech": 0.0
+          },
+          "401934101": {
+            "Long Island University": 0.0,
+            "Northern Arizona": 0.0
+          },
+          "401934102": {
+            "Incarnate Word": 4.0,
+            "Montana": 1.0
           }
         },
         "2": {

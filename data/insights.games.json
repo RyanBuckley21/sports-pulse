@@ -1,2052 +1,10 @@
 {
   "cfb": {
-    "401856757": {
+    "401858318": {
       "away": {
-        "abbr": "AUB",
-        "color": "#6688B3",
-        "name": "Auburn"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 61,
-          "side": "ALA"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "ALA",
-        "color": "#CA4E64",
-        "name": "Alabama"
-      },
-      "odds": {
-        "away_ml": 470,
-        "away_ml_open": 320,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "ALA -14",
-        "home_ml": -650,
-        "home_ml_open": -410,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -14.0,
-        "spread_close": -14.0,
-        "spread_open": -10.0,
-        "total": 52.5
-      },
-      "odds_first_seen": {
-        "away_ml": 440,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -600,
-        "side": "ALA"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ALA Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.21"
-        },
-        {
-          "label": "AUB Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.06"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 61,
-        "side": "ALA"
-      },
-      "start": "Sat Nov 28 \u00b7 7:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Bryant-Denny Stadium",
-      "win_prob": null
-    },
-    "401856758": {
-      "away": {
-        "abbr": "LSU",
-        "color": "#865CBD",
-        "name": "LSU"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 72,
-          "side": "LSU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "ARK",
-        "color": "#C85064",
-        "name": "Arkansas"
-      },
-      "odds": {
-        "away_ml": -625,
-        "away_ml_open": -625,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "LSU -14.5",
-        "home_ml": 455,
-        "home_ml_open": 455,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 14.5,
-        "spread_close": 14.5,
-        "spread_open": 13.5,
-        "total": 49.5
-      },
-      "odds_first_seen": {
-        "away_ml": -625,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 455,
-        "side": "LSU"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "LSU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.20"
-        },
-        {
-          "label": "ARK Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.13"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 72,
-        "side": "LSU"
-      },
-      "start": "Sat Nov 28 \u00b7 12:45 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Razorback Stadium",
-      "win_prob": null
-    },
-    "401856760": {
-      "away": {
-        "abbr": "GT",
-        "color": "#B3A369",
-        "name": "Georgia Tech"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 92,
-          "side": "UGA"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "UGA",
-        "color": "#DC3C5C",
-        "name": "Georgia"
-      },
-      "odds": {
-        "away_ml": 2200,
-        "away_ml_open": 4000,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "UGA -36.5",
-        "home_ml": -8000,
-        "home_ml_open": -50000,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -36.5,
-        "spread_close": -36.5,
-        "spread_open": -35.5,
-        "total": 54.5
-      },
-      "odds_first_seen": {
-        "away_ml": 2200,
-        "captured_at": "2026-11-28T21:19:27.281939+00:00",
-        "home_ml": -8000,
-        "side": "UGA"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "UGA Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.26"
-        },
-        {
-          "label": "GT Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.18"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 92,
-        "side": "UGA"
-      },
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Sanford Stadium",
-      "win_prob": null
-    },
-    "401856761": {
-      "away": {
-        "abbr": "LOU",
-        "color": "#E8304D",
-        "name": "Louisville"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 59,
-          "side": "LOU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "UK",
-        "color": "#3C6FDC",
-        "name": "Kentucky"
-      },
-      "odds": {
-        "away_ml": -142,
-        "away_ml_open": -102,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "LOU -3",
-        "home_ml": 120,
-        "home_ml_open": -118,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 3.0,
-        "spread_close": 3.0,
-        "spread_open": -1.5,
-        "total": 53.5
-      },
-      "odds_first_seen": {
-        "away_ml": -118,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -102,
-        "side": "LOU"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "LOU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.20"
-        },
-        {
-          "label": "UK Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.10"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 59,
-        "side": "LOU"
-      },
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Kroger Field",
-      "win_prob": null
-    },
-    "401856763": {
-      "away": {
-        "abbr": "OU",
-        "color": "#C45455",
-        "name": "Oklahoma"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 9,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "MIZ",
-        "color": "#F1B82D",
-        "name": "Missouri"
-      },
-      "odds": {
-        "away_ml": -112,
-        "away_ml_open": -102,
-        "captured_at": "2026-11-28T21:19:28Z",
-        "details": "OU -1.5",
-        "home_ml": -108,
-        "home_ml_open": -118,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 1.5,
-        "spread_close": 1.5,
-        "spread_open": -1.5,
-        "total": 41.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "MIZ Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.17"
-        },
-        {
-          "label": "MIZ Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.08"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 4:15 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Memorial Stadium",
-      "win_prob": null
-    },
-    "401856764": {
-      "away": {
-        "abbr": "SC",
-        "color": "#D04955",
-        "name": "South Carolina"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 9,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "CLEM",
-        "color": "#F57B24",
-        "name": "Clemson"
-      },
-      "odds": {
-        "away_ml": -270,
-        "away_ml_open": 130,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "SC -7",
-        "home_ml": 220,
-        "home_ml_open": -155,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 7.0,
-        "spread_close": 7.0,
-        "spread_open": -3.0,
-        "total": 43.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "SC Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.17"
-        },
-        {
-          "label": "SC Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.14"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Memorial Stadium (Clemson, SC)",
-      "win_prob": null
-    },
-    "401856765": {
-      "away": {
-        "abbr": "TENN",
-        "color": "#F88E21",
-        "name": "Tennessee"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 77,
-          "side": "TENN"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "VAN",
-        "color": "#8C8C8C",
-        "name": "Vanderbilt"
-      },
-      "odds": {
-        "away_ml": -550,
-        "away_ml_open": -155,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "TENN -13.5",
-        "home_ml": 410,
-        "home_ml_open": 130,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 13.5,
-        "spread_close": 13.5,
-        "spread_open": 3.0,
-        "total": 43.5
-      },
-      "odds_first_seen": {
-        "away_ml": -440,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 340,
-        "side": "TENN"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "TENN Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.13"
-        },
-        {
-          "label": "VAN Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.10"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 77,
-        "side": "TENN"
-      },
-      "start": "Sat Nov 28 \u00b7 7:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "FirstBank Stadium",
-      "win_prob": null
-    },
-    "401856873": {
-      "away": {
-        "abbr": "ASU",
-        "color": "#FFC627",
-        "name": "Arizona State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 44,
-          "side": "ARIZ"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "ARIZ",
-        "color": "#E92F5E",
-        "name": "Arizona"
-      },
-      "odds": {
-        "away_ml": 260,
-        "away_ml_open": 180,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "ARIZ -9.5",
-        "home_ml": -325,
-        "home_ml_open": -218,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -9.5,
-        "spread_close": -9.5,
-        "spread_open": -4.5,
-        "total": 52.5
-      },
-      "odds_first_seen": {
-        "away_ml": 240,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -298,
-        "side": "ARIZ"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ARIZ Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.18"
-        },
-        {
-          "label": "ASU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.07"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 44,
-        "side": "ARIZ"
-      },
-      "start": "Sat Nov 28 \u00b7 9:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Arizona Stadium",
-      "win_prob": null
-    },
-    "401856874": {
-      "away": {
-        "abbr": "BAY",
-        "color": "#6BAD94",
-        "name": "Baylor"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 4,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "HOU",
-        "color": "#DE3A55",
-        "name": "Houston"
-      },
-      "odds": {
-        "away_ml": 136,
-        "away_ml_open": 154,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "HOU -3.5",
-        "home_ml": -162,
-        "home_ml_open": -185,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -3.5,
-        "spread_close": -3.5,
-        "spread_open": -4.5,
-        "total": 56.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "HOU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.23"
-        },
-        {
-          "label": "HOU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.16"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 9:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "TDECU Stadium",
-      "win_prob": null
-    },
-    "401856875": {
-      "away": {
-        "abbr": "UCF",
-        "color": "#8C8C8C",
-        "name": "UCF"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 37,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "COLO",
-        "color": "#CFB87C",
-        "name": "Colorado"
-      },
-      "odds": {
-        "away_ml": 110,
-        "away_ml_open": -105,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "COLO -2.5",
-        "home_ml": -130,
-        "home_ml_open": -115,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -2.5,
-        "spread_close": -2.5,
-        "spread_open": -1.5,
-        "total": 45.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "UCF Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.10"
-        },
-        {
-          "label": "COLO Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.08"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Folsom Field",
-      "win_prob": null
-    },
-    "401856876": {
-      "away": {
-        "abbr": "CIN",
-        "color": "#8C8C8C",
-        "name": "Cincinnati"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 31,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "BYU",
-        "color": "#3B77DE",
-        "name": "BYU"
-      },
-      "odds": {
-        "away_ml": 600,
-        "away_ml_open": 380,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "BYU -17.5",
-        "home_ml": -900,
-        "home_ml_open": -500,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -17.5,
-        "spread_close": -17.5,
-        "spread_open": -12.5,
-        "total": 53.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "BYU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.16"
-        },
-        {
-          "label": "CIN Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.16"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "LaVell Edwards Stadium",
-      "win_prob": null
-    },
-    "401856877": {
-      "away": {
-        "abbr": "KU",
-        "color": "#3581E4",
-        "name": "Kansas"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 2,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "OKST",
-        "color": "#F76F21",
-        "name": "Oklahoma State"
-      },
-      "odds": {
-        "away_ml": 185,
-        "away_ml_open": 185,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "OKST -6",
-        "home_ml": -225,
-        "home_ml_open": -225,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -6.0,
-        "spread_close": -6.0,
-        "spread_open": -6.5,
-        "total": 65.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "OKST Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.19"
-        },
-        {
-          "label": "OKST Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.12"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 6:15 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Boone Pickens Stadium",
-      "win_prob": null
-    },
-    "401856878": {
-      "away": {
-        "abbr": "KSU",
-        "color": "#865EBB",
-        "name": "Kansas State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 3,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "ISU",
-        "color": "#DE3A55",
-        "name": "Iowa State"
-      },
-      "odds": {
-        "away_ml": 190,
-        "away_ml_open": 154,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "ISU -5.5",
-        "home_ml": -230,
-        "home_ml_open": -185,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -5.5,
-        "spread_close": -5.5,
-        "spread_open": -5.5,
-        "total": 51.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ISU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.11"
-        },
-        {
-          "label": "ISU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.16"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Jack Trice Stadium",
-      "win_prob": null
-    },
-    "401858311": {
-      "away": {
-        "abbr": "BC",
-        "color": "#C05968",
-        "name": "Boston College"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 61,
-          "side": "MIA"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "MIA",
-        "color": "#F37525",
-        "name": "Miami"
-      },
-      "odds": {
-        "away_ml": 1300,
-        "away_ml_open": 1500,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "MIA -24.5",
-        "home_ml": -2800,
-        "home_ml_open": -3600,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -24.5,
-        "spread_close": -24.5,
-        "spread_open": -26.5,
-        "total": 53.5
-      },
-      "odds_first_seen": {
-        "away_ml": 1300,
-        "captured_at": "2026-11-28T18:00:30.908833+00:00",
-        "home_ml": -2800,
-        "side": "MIA"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "MIA Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.26"
-        },
-        {
-          "label": "BC Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.10"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 61,
-        "side": "MIA"
-      },
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Hard Rock Stadium",
-      "win_prob": null
-    },
-    "401858312": {
-      "away": {
-        "abbr": "DUKE",
-        "color": "#3D92DB",
-        "name": "Duke"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 48,
-          "side": "WAKE"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
         "abbr": "WAKE",
         "color": "#CEB888",
         "name": "Wake Forest"
-      },
-      "odds": {
-        "away_ml": 490,
-        "away_ml_open": 280,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "WAKE -14.5",
-        "home_ml": -675,
-        "home_ml_open": -355,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -14.5,
-        "spread_close": -14.5,
-        "spread_open": -10.5,
-        "total": 55.5
-      },
-      "odds_first_seen": {
-        "away_ml": 440,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -600,
-        "side": "WAKE"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "WAKE Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.27"
-        },
-        {
-          "label": "DUKE Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.04"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 48,
-        "side": "WAKE"
-      },
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Allegacy Federal Credit Union Stadium",
-      "win_prob": null
-    },
-    "401858313": {
-      "away": {
-        "abbr": "NCSU",
-        "color": "#E92F2F",
-        "name": "NC State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 36,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "UNC",
-        "color": "#7BAFD4",
-        "name": "North Carolina"
-      },
-      "odds": {
-        "away_ml": 185,
-        "away_ml_open": -118,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "UNC -5.5",
-        "home_ml": -225,
-        "home_ml_open": -102,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -5.5,
-        "spread_close": -5.5,
-        "spread_open": 1.5,
-        "total": 53.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "UNC Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.16"
-        },
-        {
-          "label": "NCSU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.15"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Kenan Stadium",
-      "win_prob": null
-    },
-    "401858314": {
-      "away": {
-        "abbr": "ND",
-        "color": "#6688B3",
-        "name": "Notre Dame"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 93,
-          "side": "ND"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "SYR",
-        "color": "#F57C23",
-        "name": "Syracuse"
-      },
-      "odds": {
-        "away_ml": -2800,
-        "away_ml_open": -1350,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "ND -25.5",
-        "home_ml": 1300,
-        "home_ml_open": 800,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 25.5,
-        "spread_close": 25.5,
-        "spread_open": 21.0,
-        "total": 53.5
-      },
-      "odds_first_seen": {
-        "away_ml": -2800,
-        "captured_at": "2026-11-28T18:00:30.908833+00:00",
-        "home_ml": 1300,
-        "side": "ND"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ND Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.26"
-        },
-        {
-          "label": "SYR Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.15"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 93,
-        "side": "ND"
-      },
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "JMA Wireless Dome",
-      "win_prob": null
-    },
-    "401858315": {
-      "away": {
-        "abbr": "PITT",
-        "color": "#3F76D9",
-        "name": "Pittsburgh"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 59,
-          "side": "PITT"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "CAL",
-        "color": "#5C84BC",
-        "name": "California"
-      },
-      "odds": {
-        "away_ml": -355,
-        "away_ml_open": 235,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "PITT -9.5",
-        "home_ml": 280,
-        "home_ml_open": -290,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 9.5,
-        "spread_close": 9.5,
-        "spread_open": -7.5,
-        "total": 47.5
-      },
-      "odds_first_seen": {
-        "away_ml": -298,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 240,
-        "side": "PITT"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "PITT Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.04"
-        },
-        {
-          "label": "CAL Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.19"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 59,
-        "side": "PITT"
-      },
-      "start": "Sat Nov 28 \u00b7 7:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "California Memorial Stadium",
-      "win_prob": null
-    },
-    "401858316": {
-      "away": {
-        "abbr": "SMU",
-        "color": "#EC2C2C",
-        "name": "SMU"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 44,
-          "side": "SMU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "STAN",
-        "color": "#C85151",
-        "name": "Stanford"
-      },
-      "odds": {
-        "away_ml": -298,
-        "away_ml_open": -340,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "SMU -7",
-        "home_ml": 240,
-        "home_ml_open": 270,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 7.0,
-        "spread_close": 7.0,
-        "spread_open": 10.0,
-        "total": 60.5
-      },
-      "odds_first_seen": {
-        "away_ml": -298,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 240,
-        "side": "SMU"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "SMU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.14"
-        },
-        {
-          "label": "STAN Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.23"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 44,
-        "side": "SMU"
-      },
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Stanford Stadium",
-      "win_prob": null
-    },
-    "401858317": {
-      "away": {
-        "abbr": "UVA",
-        "color": "#7480A4",
-        "name": "Virginia"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 27,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "VT",
-        "color": "#BF597B",
-        "name": "Virginia Tech"
-      },
-      "odds": {
-        "away_ml": 105,
-        "away_ml_open": 105,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "VT -1.5",
-        "home_ml": -125,
-        "home_ml_open": -125,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -1.5,
-        "spread_close": -1.5,
-        "spread_open": -1.5,
-        "total": 50.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "VT Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.11"
-        },
-        {
-          "label": "VT Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.16"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Lane Stadium",
-      "win_prob": null
-    },
-    "401858537": {
-      "away": {
-        "abbr": "ILL",
-        "color": "#F96E1F",
-        "name": "Illinois"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 62,
-          "side": "NU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "NU",
-        "color": "#8D62B6",
-        "name": "Northwestern"
-      },
-      "odds": {
-        "away_ml": 120,
-        "away_ml_open": -170,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "NU -3",
-        "home_ml": -142,
-        "home_ml_open": 142,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -3.0,
-        "spread_close": -3.0,
-        "spread_open": 3.5,
-        "total": 50.5
-      },
-      "odds_first_seen": {
-        "away_ml": 124,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -148,
-        "side": "NU"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "NU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.21"
-        },
-        {
-          "label": "ILL Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.18"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 62,
-        "side": "NU"
-      },
-      "start": "Sat Nov 28 \u00b7 12:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Ryan Field",
-      "win_prob": null
-    },
-    "401858538": {
-      "away": {
-        "abbr": "PUR",
-        "color": "#CEB888",
-        "name": "Purdue"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 74,
-          "side": "IU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "IU",
-        "color": "#DA3E3E",
-        "name": "Indiana"
-      },
-      "odds": {
-        "away_ml": 1200,
-        "away_ml_open": 750,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "IU -23.5",
-        "home_ml": -2400,
-        "home_ml_open": -1200,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -23.5,
-        "spread_close": -23.5,
-        "spread_open": -22.5,
-        "total": 52.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "IU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.21"
-        },
-        {
-          "label": "PUR Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.22"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 7:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Memorial Stadium (Bloomington, IN)",
-      "win_prob": null
-    },
-    "401858539": {
-      "away": {
-        "abbr": "PSU",
-        "color": "#5686C2",
-        "name": "Penn State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 55,
-          "side": "PSU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "MD",
-        "color": "#E0394B",
-        "name": "Maryland"
-      },
-      "odds": {
-        "away_ml": -340,
-        "away_ml_open": -290,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "PSU -9.5",
-        "home_ml": 270,
-        "home_ml_open": 235,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 9.5,
-        "spread_close": 9.5,
-        "spread_open": 7.5,
-        "total": 47.5
-      },
-      "odds_first_seen": {
-        "away_ml": -290,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 235,
-        "side": "PSU"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "PSU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.14"
-        },
-        {
-          "label": "MD Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.11"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 55,
-        "side": "PSU"
-      },
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "SECU Stadium",
-      "win_prob": null
-    },
-    "401858540": {
-      "away": {
-        "abbr": "MICH",
-        "color": "#548EC4",
-        "name": "Michigan"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 46,
-          "side": "OSU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "OSU",
-        "color": "#DC3C5C",
-        "name": "Ohio State"
-      },
-      "odds": {
-        "away_ml": 330,
-        "away_ml_open": 400,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "OSU -10.5",
-        "home_ml": -425,
-        "home_ml_open": -535,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -10.5,
-        "spread_close": -10.5,
-        "spread_open": -14.0,
-        "total": 37.5
-      },
-      "odds_first_seen": {
-        "away_ml": 330,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -425,
-        "side": "OSU"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "OSU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.23"
-        },
-        {
-          "label": "OSU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.02"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 46,
-        "side": "OSU"
-      },
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Ohio Stadium",
-      "win_prob": null
-    },
-    "401858541": {
-      "away": {
-        "abbr": "WASH",
-        "color": "#874ACE",
-        "name": "Washington"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 38,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "ORE",
-        "color": "#4ACF83",
-        "name": "Oregon"
-      },
-      "odds": {
-        "away_ml": 440,
-        "away_ml_open": 455,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "ORE -13.5",
-        "home_ml": -600,
-        "home_ml_open": -625,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -13.5,
-        "spread_close": -13.5,
-        "spread_open": -15.5,
-        "total": 51.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ORE Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.15"
-        },
-        {
-          "label": "WASH Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.08"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 7:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Autzen Stadium",
-      "win_prob": null
-    },
-    "401858542": {
-      "away": {
-        "abbr": "MSU",
-        "color": "#71A89A",
-        "name": "Michigan State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 17,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "RUTG",
-        "color": "#E13753",
-        "name": "Rutgers"
-      },
-      "odds": {
-        "away_ml": -130,
-        "away_ml_open": -142,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "MSU -2.5",
-        "home_ml": 110,
-        "home_ml_open": 120,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 2.5,
-        "spread_close": 2.5,
-        "spread_open": 3.5,
-        "total": 45.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "RUTG Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.09"
-        },
-        {
-          "label": "RUTG Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.22"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 4:15 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "SHI Stadium",
-      "win_prob": null
-    },
-    "401858543": {
-      "away": {
-        "abbr": "USC",
-        "color": "#DA3E3E",
-        "name": "USC"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 7,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "UCLA",
-        "color": "#5095C9",
-        "name": "UCLA"
-      },
-      "odds": {
-        "away_ml": -198,
-        "away_ml_open": -425,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "USC -4.5",
-        "home_ml": 164,
-        "home_ml_open": 330,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 4.5,
-        "spread_close": 4.5,
-        "spread_open": 11.5,
-        "total": 45.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "USC Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.23"
-        },
-        {
-          "label": "USC Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.11"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Rose Bowl",
-      "win_prob": null
-    },
-    "401860926": {
-      "away": {
-        "abbr": "BOIS",
-        "color": "#3C6FDC",
-        "name": "Boise State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 75,
-          "side": "BOIS"
-        }
-      },
-      "generated_at": "2026-11-23T21:56:19.111600+00:00",
-      "home": {
-        "abbr": "CSU",
-        "color": "#70A97F",
-        "name": "Colorado State"
-      },
-      "odds": {
-        "away_ml": -1800,
-        "away_ml_open": -1800,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "BOIS -21.5",
-        "home_ml": 1000,
-        "home_ml_open": 1000,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 21.5,
-        "spread_close": 21.5,
-        "spread_open": 21.0,
-        "total": 77.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "BOIS Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.26"
-        },
-        {
-          "label": "CSU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.34"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 6:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Canvas Stadium",
-      "win_prob": null
-    },
-    "401860927": {
-      "away": {
-        "abbr": "ORST",
-        "color": "#EB652E",
-        "name": "Oregon State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 23,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-23T21:56:19.111600+00:00",
-      "home": {
-        "abbr": "FRES",
-        "color": "#DC3D57",
-        "name": "Fresno State"
-      },
-      "odds": {
-        "away_ml": 100,
-        "away_ml_open": -108,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "FRES -1.5",
-        "home_ml": -120,
-        "home_ml_open": -112,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -1.5,
-        "spread_close": -1.5,
-        "spread_open": -1.5,
-        "total": 59.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ORST Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.20"
-        },
-        {
-          "label": "ORST Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.13"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 10:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Valley Children's Stadium",
-      "win_prob": null
-    },
-    "401860928": {
-      "away": {
-        "abbr": "TXST",
-        "color": "#B46567",
-        "name": "Texas State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 19,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-23T21:56:19.111600+00:00",
-      "home": {
-        "abbr": "USU",
-        "color": "#6C8CAC",
-        "name": "Utah State"
-      },
-      "odds": {
-        "away_ml": -290,
-        "away_ml_open": -285,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "TXST -7.5",
-        "home_ml": 235,
-        "home_ml_open": 230,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 7.5,
-        "spread_close": 7.5,
-        "spread_open": 7.5,
-        "total": 53.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "TXST Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.22"
-        },
-        {
-          "label": "TXST Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.11"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 9:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Maverik Stadium",
-      "win_prob": null
-    },
-    "401860929": {
-      "away": {
-        "abbr": "SDSU",
-        "color": "#CE4A5E",
-        "name": "San Diego State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 29,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-23T21:56:19.111600+00:00",
-      "home": {
-        "abbr": "WSU",
-        "color": "#D44461",
-        "name": "Washington State"
-      },
-      "odds": {
-        "away_ml": 136,
-        "away_ml_open": -148,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "WSU -3.5",
-        "home_ml": -162,
-        "home_ml_open": 124,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -3.5,
-        "spread_close": -3.5,
-        "spread_open": 3.0,
-        "total": 46.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "SDSU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.05"
-        },
-        {
-          "label": "WSU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.10"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 6:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Gesa Field",
-      "win_prob": null
-    },
-    "401861969": {
-      "away": {
-        "abbr": "CONN",
-        "color": "#5C79BC",
-        "name": "UConn"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 34,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "WYO",
-        "color": "#A38376",
-        "name": "Wyoming"
-      },
-      "odds": {
-        "away_ml": -170,
-        "away_ml_open": -130,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "CONN -3.5",
-        "home_ml": 142,
-        "home_ml_open": 120,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 3.5,
-        "spread_close": 3.5,
-        "spread_open": 2.5,
-        "total": 44.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "CONN Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.16"
-        },
-        {
-          "label": "WYO Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.15"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "War Memorial Stadium",
-      "win_prob": null
-    },
-    "401862837": {
-      "away": {
-        "abbr": "FAU",
-        "color": "#4D8CCC",
-        "name": "Florida Atlantic"
       },
       "betting_note": null,
       "betting_signals": {
@@ -2056,24 +14,24 @@
           "side": "No clear lean"
         }
       },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "ECU",
-        "color": "#8B5EBA",
-        "name": "East Carolina"
+        "abbr": "MIA",
+        "color": "#F37525",
+        "name": "Miami"
       },
       "odds": {
-        "away_ml": 130,
-        "away_ml_open": 110,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "ECU -3",
-        "home_ml": -155,
-        "home_ml_open": -130,
+        "away_ml": 136,
+        "away_ml_open": 124,
+        "captured_at": "2026-11-29T18:35:30Z",
+        "details": "MIA -3",
+        "home_ml": -162,
+        "home_ml_open": -148,
         "moneyline_off": false,
-        "provider": "Draft Kings",
+        "provider": "DraftKings",
         "spread": -3.0,
         "spread_close": -3.0,
-        "spread_open": -2.5,
+        "spread_open": -3.0,
         "total": 58.5
       },
       "odds_first_seen": null,
@@ -2081,584 +39,31 @@
       "pulse": null,
       "signals": [
         {
-          "label": "FAU Off PPA/play, opp-adj",
+          "label": "MIA Off PPA/play, opp-adj",
           "tone": "pos",
-          "value": "+0.14"
+          "value": "+0.28"
         },
         {
-          "label": "FAU Def PPA/play allowed, opp-adj",
+          "label": "MIA Def PPA/play allowed, opp-adj",
           "tone": "neg",
-          "value": "+0.20"
+          "value": "+0.07"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
-      "start": "Sat Nov 28 \u00b7 1:00 PM ET",
+      "start": "Sat Dec 5 \u00b7 12:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Dowdy-Ficklen Stadium",
+      "venue": "Bank of America Stadium",
       "win_prob": null
     },
-    "401862839": {
+    "401869533": {
       "away": {
-        "abbr": "TULN",
-        "color": "#4CCCA4",
-        "name": "Tulane"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 5,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "USF",
-        "color": "#4CCCA4",
-        "name": "South Florida"
-      },
-      "odds": {
-        "away_ml": 225,
-        "away_ml_open": 245,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "USF -7",
-        "home_ml": -278,
-        "home_ml_open": -305,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -7.0,
-        "spread_close": -7.0,
-        "spread_open": -8.5,
-        "total": 44.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "TULN Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.06"
-        },
-        {
-          "label": "TULN Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.14"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Raymond James Stadium",
-      "win_prob": null
-    },
-    "401862841": {
-      "away": {
-        "abbr": "ARMY",
-        "color": "#8C8C8C",
-        "name": "Army"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 43,
-          "side": "ARMY"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "RICE",
-        "color": "#507AC9",
-        "name": "Rice"
-      },
-      "odds": {
-        "away_ml": -192,
-        "away_ml_open": -298,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "ARMY -4.5",
-        "home_ml": 160,
-        "home_ml_open": 240,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 4.5,
-        "spread_close": 4.5,
-        "spread_open": 7.5,
-        "total": 45.5
-      },
-      "odds_first_seen": {
-        "away_ml": -230,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 190,
-        "side": "ARMY"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ARMY Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.18"
-        },
-        {
-          "label": "ARMY Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.20"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 43,
-        "side": "ARMY"
-      },
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Rice Stadium",
-      "win_prob": null
-    },
-    "401862842": {
-      "away": {
-        "abbr": "NAVY",
-        "color": "#507DC9",
-        "name": "Navy"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 50,
-          "side": "NAVY"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "CLT",
-        "color": "#53C69F",
-        "name": "Charlotte"
-      },
-      "odds": {
-        "away_ml": -800,
-        "away_ml_open": -900,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "NAVY -16.5",
-        "home_ml": 550,
-        "home_ml_open": 600,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 16.5,
-        "spread_close": 16.5,
-        "spread_open": 16.5,
-        "total": 54.5
-      },
-      "odds_first_seen": {
-        "away_ml": -800,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 550,
-        "side": "NAVY"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "NAVY Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.16"
-        },
-        {
-          "label": "CLT Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.15"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 50,
-        "side": "NAVY"
-      },
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Jerry Richardson Stadium",
-      "win_prob": null
-    },
-    "401862843": {
-      "away": {
-        "abbr": "UAB",
-        "color": "#69B085",
-        "name": "UAB"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 26,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "UNT",
-        "color": "#44D587",
-        "name": "North Texas"
-      },
-      "odds": {
-        "away_ml": 114,
-        "away_ml_open": 150,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "UNT -2.5",
-        "home_ml": -135,
-        "home_ml_open": -180,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -2.5,
-        "spread_close": -2.5,
-        "spread_open": -4.5,
-        "total": 44.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "UNT Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.20"
-        },
-        {
-          "label": "UNT Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.13"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 4:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "DATCU Stadium",
-      "win_prob": null
-    },
-    "401864547": {
-      "away": {
-        "abbr": "Sacramento State",
-        "color": null,
-        "name": "Sacramento State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 27,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "HAW",
-        "color": "#58C19F",
-        "name": "Hawai'i"
-      },
-      "odds": {
-        "away_ml": 425,
-        "away_ml_open": 455,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "HAW -13.5",
-        "home_ml": -575,
-        "home_ml_open": -625,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -13.5,
-        "spread_close": -13.5,
-        "spread_open": -14.5,
-        "total": 39.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "HAW Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.02"
-        },
-        {
-          "label": "HAW Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.18"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 11:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Clarence T.C. Ching Athletics Complex",
-      "win_prob": null
-    },
-    "401864548": {
-      "away": {
-        "abbr": "NEV",
-        "color": "#5C84BC",
-        "name": "Nevada"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 15,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "UNLV",
-        "color": "#E43553",
-        "name": "UNLV"
-      },
-      "odds": {
-        "away_ml": 164,
-        "away_ml_open": 154,
-        "captured_at": "2026-11-28T22:14:11Z",
-        "details": "UNLV -4.5",
-        "home_ml": -198,
-        "home_ml_open": -185,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -4.5,
-        "spread_close": -4.5,
-        "spread_open": -4.5,
-        "total": 44.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "UNLV Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.09"
-        },
-        {
-          "label": "UNLV Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.11"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 9:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Allegiant Stadium",
-      "win_prob": null
-    },
-    "401864550": {
-      "away": {
-        "abbr": "UTEP",
-        "color": "#F88E21",
-        "name": "UTEP"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 29,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "NIU",
-        "color": "#DE3A55",
-        "name": "Northern Illinois"
-      },
-      "odds": {
-        "away_ml": 180,
-        "away_ml_open": 154,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "NIU -5.5",
-        "home_ml": -218,
-        "home_ml_open": -185,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -5.5,
-        "spread_close": -5.5,
-        "spread_open": -4.5,
-        "total": 51.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "NIU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.02"
-        },
-        {
-          "label": "UTEP Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.23"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Huskie Stadium",
-      "win_prob": null
-    },
-    "401866474": {
-      "away": {
-        "abbr": "CMU",
-        "color": "#CD4B89",
-        "name": "Central Michigan"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 26,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "BALL",
-        "color": "#DC3C5C",
-        "name": "Ball State"
-      },
-      "odds": {
-        "away_ml": -180,
-        "away_ml_open": -205,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "CMU -3.5",
-        "home_ml": 150,
-        "home_ml_open": 170,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 3.5,
-        "spread_close": 3.5,
-        "spread_open": 6.5,
-        "total": 50.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "BALL Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.09"
-        },
-        {
-          "label": "BALL Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.24"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Scheumann Stadium",
-      "win_prob": null
-    },
-    "401866475": {
-      "away": {
-        "abbr": "MASS",
-        "color": "#C25757",
-        "name": "Massachusetts"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 14,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "BGSU",
-        "color": "#F76521",
-        "name": "Bowling Green"
-      },
-      "odds": {
-        "away_ml": 142,
-        "away_ml_open": -102,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "BGSU -3.5",
-        "home_ml": -170,
-        "home_ml_open": -118,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -3.5,
-        "spread_close": -3.5,
-        "spread_open": -1.5,
-        "total": 41.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "MASS Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.05"
-        },
-        {
-          "label": "MASS Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.15"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Doyt L. Perry Stadium",
-      "win_prob": null
-    },
-    "401869939": {
-      "away": {
-        "abbr": "TROY",
-        "color": "#BB5E6A",
-        "name": "Troy"
+        "abbr": "TTU",
+        "color": "#E73250",
+        "name": "Texas Tech"
       },
       "betting_note": null,
       "betting_signals": {
@@ -2668,310 +73,52 @@
           "side": "No clear lean"
         }
       },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "ARST",
-        "color": "#E43557",
-        "name": "Arkansas State"
+        "abbr": "UTAH",
+        "color": "#E53333",
+        "name": "Utah"
       },
       "odds": {
-        "away_ml": 154,
-        "away_ml_open": 140,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "ARST -3.5",
-        "home_ml": -185,
-        "home_ml_open": -166,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -3.5,
-        "spread_close": -3.5,
-        "spread_open": -3.5,
-        "total": 47.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "ARST Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.08"
-        },
-        {
-          "label": "ARST Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.19"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Centennial Bank Stadium",
-      "win_prob": null
-    },
-    "401869947": {
-      "away": {
-        "abbr": "CCU",
-        "color": "#49CDCF",
-        "name": "Coastal Carolina"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 56,
-          "side": "JMU"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "JMU",
-        "color": "#9044D4",
-        "name": "James Madison"
-      },
-      "odds": {
-        "away_ml": 650,
-        "away_ml_open": 500,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "JMU -17.5",
-        "home_ml": -1000,
-        "home_ml_open": -700,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -17.5,
-        "spread_close": -17.5,
-        "spread_open": -13.5,
-        "total": 54.5
-      },
-      "odds_first_seen": {
-        "away_ml": 575,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -850,
-        "side": "JMU"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "JMU Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.17"
-        },
-        {
-          "label": "CCU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.12"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 56,
-        "side": "JMU"
-      },
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Bridgeforth Stadium",
-      "win_prob": null
-    },
-    "401869954": {
-      "away": {
-        "abbr": "LT",
-        "color": "#4377D5",
-        "name": "Louisiana Tech"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 18,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "GASO",
-        "color": "#5C84BC",
-        "name": "Georgia Southern"
-      },
-      "odds": {
-        "away_ml": 114,
-        "away_ml_open": -105,
-        "captured_at": "2026-11-27T23:42:34Z",
-        "details": "GASO -2.5",
-        "home_ml": -135,
-        "home_ml_open": -115,
+        "away_ml": 120,
+        "away_ml_open": 110,
+        "captured_at": "2026-11-29T18:35:30Z",
+        "details": "UTAH -2.5",
+        "home_ml": -142,
+        "home_ml_open": -130,
         "moneyline_off": false,
         "provider": "DraftKings",
         "spread": -2.5,
         "spread_close": -2.5,
-        "spread_open": -1.5,
-        "total": 53.5
+        "spread_open": -2.5,
+        "total": 60.5
       },
       "odds_first_seen": null,
       "probables": null,
       "pulse": null,
       "signals": [
         {
-          "label": "GASO Off PPA/play, opp-adj",
+          "label": "UTAH Off PPA/play, opp-adj",
           "tone": "pos",
-          "value": "+0.17"
+          "value": "+0.20"
         },
         {
-          "label": "GASO Def PPA/play allowed, opp-adj",
+          "label": "UTAH Def PPA/play allowed, opp-adj",
           "tone": "neg",
-          "value": "+0.06"
+          "value": "+0.03"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
-      "start": "Sat Nov 28 \u00b7 12:00 PM ET",
+      "start": "Fri Dec 4 \u00b7 8:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Allen E. Paulson Stadium",
+      "venue": "AT&T Stadium",
       "win_prob": null
     },
-    "401869959": {
-      "away": {
-        "abbr": "UL",
-        "color": "#DC3D42",
-        "name": "Louisiana"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 41,
-          "side": "UL"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "GAST",
-        "color": "#3A73DE",
-        "name": "Georgia State"
-      },
-      "odds": {
-        "away_ml": -198,
-        "away_ml_open": -142,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "UL -4.5",
-        "home_ml": 164,
-        "home_ml_open": 120,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 4.5,
-        "spread_close": 4.5,
-        "spread_open": 3.0,
-        "total": 54.5
-      },
-      "odds_first_seen": {
-        "away_ml": -205,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 170,
-        "side": "UL"
-      },
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "UL Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.14"
-        },
-        {
-          "label": "GAST Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.14"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 41,
-        "side": "UL"
-      },
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Center Parc Stadium",
-      "win_prob": null
-    },
-    "401870804": {
-      "away": {
-        "abbr": "KENN",
-        "color": "#FDBB30",
-        "name": "Kennesaw State"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 36,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "WKU",
-        "color": "#E03859",
-        "name": "Western Kentucky"
-      },
-      "odds": {
-        "away_ml": -170,
-        "away_ml_open": -118,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "KENN -3.5",
-        "home_ml": 142,
-        "home_ml_open": -102,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 3.5,
-        "spread_close": 3.5,
-        "spread_open": 1.5,
-        "total": 54.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "KENN Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.09"
-        },
-        {
-          "label": "WKU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.17"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 1:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Houchens Industries-L.T. Smith Stadium",
-      "win_prob": null
-    },
-    "401871062": {
+    "401869535": {
       "away": {
         "abbr": "JXST",
         "color": "#E92F2F",
@@ -2981,93 +128,34 @@
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 4,
-          "side": "No clear lean"
+          "score": 68,
+          "side": "LIB"
         }
       },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "DEL",
-        "color": "#3C90DC",
-        "name": "Delaware"
-      },
-      "odds": {
-        "away_ml": 130,
-        "away_ml_open": -105,
-        "captured_at": "2026-11-28T19:25:09Z",
-        "details": "DEL -3",
-        "home_ml": -155,
-        "home_ml_open": -115,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -3.0,
-        "spread_close": -3.0,
-        "spread_open": -1.5,
-        "total": 57.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "DEL Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.12"
-        },
-        {
-          "label": "DEL Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.17"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 3:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Delaware Stadium",
-      "win_prob": null
-    },
-    "401871063": {
-      "away": {
         "abbr": "LIB",
         "color": "#5E83BA",
         "name": "Liberty"
       },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 87,
-          "side": "LIB"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "MOST",
-        "color": "#CA4F5B",
-        "name": "Missouri State"
-      },
       "odds": {
-        "away_ml": -1000,
-        "away_ml_open": -575,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "LIB -18.5",
-        "home_ml": 650,
-        "home_ml_open": 425,
+        "away_ml": 440,
+        "away_ml_open": 370,
+        "captured_at": "2026-11-29T18:35:30Z",
+        "details": "LIB -13.5",
+        "home_ml": -600,
+        "home_ml_open": -485,
         "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 18.5,
-        "spread_close": 18.5,
-        "spread_open": 14.5,
-        "total": 53.5
+        "provider": "DraftKings",
+        "spread": -13.5,
+        "spread_close": -13.5,
+        "spread_open": -12.5,
+        "total": 52.5
       },
       "odds_first_seen": {
-        "away_ml": -575,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": 425,
+        "away_ml": 440,
+        "captured_at": "2026-11-29T18:35:19.157554+00:00",
+        "home_ml": -600,
         "side": "LIB"
       },
       "probables": null,
@@ -3076,105 +164,105 @@
         {
           "label": "LIB Off PPA/play, opp-adj",
           "tone": "pos",
-          "value": "+0.22"
+          "value": "+0.24"
         },
         {
-          "label": "MOST Def PPA/play allowed, opp-adj",
+          "label": "JXST Def PPA/play allowed, opp-adj",
           "tone": "neg",
-          "value": "+0.20"
+          "value": "+0.10"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": {
         "bet_type": "moneyline",
         "flags": [],
         "market": "Moneyline",
-        "score": 87,
+        "score": 68,
         "side": "LIB"
       },
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
+      "start": "Fri Dec 4 \u00b7 7:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Plaster Sports Complex",
+      "venue": "Williams Stadium (VA)",
       "win_prob": null
     },
-    "401871082": {
+    "401869536": {
       "away": {
-        "abbr": "SHSU",
-        "color": "#F56424",
-        "name": "Sam Houston"
+        "abbr": "TOL",
+        "color": "#6587B4",
+        "name": "Toledo"
       },
       "betting_note": null,
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 50,
-          "side": "FIU"
+          "score": 54,
+          "side": "TOL"
         }
       },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "FIU",
-        "color": "#6385B6",
-        "name": "Florida International"
+        "abbr": "BUF",
+        "color": "#348AE4",
+        "name": "Buffalo"
       },
       "odds": {
-        "away_ml": 360,
-        "away_ml_open": 310,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "FIU -11.5",
-        "home_ml": -470,
-        "home_ml_open": -395,
+        "away_ml": -265,
+        "away_ml_open": -225,
+        "captured_at": "2026-11-29T18:35:30Z",
+        "details": "TOL -7",
+        "home_ml": 215,
+        "home_ml_open": 185,
         "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -11.5,
-        "spread_close": -11.5,
-        "spread_open": -10.5,
-        "total": 41.5
+        "provider": "DraftKings",
+        "spread": 7.0,
+        "spread_close": 7.0,
+        "spread_open": 6.0,
+        "total": 49.5
       },
       "odds_first_seen": {
-        "away_ml": 370,
-        "captured_at": "2026-11-22T17:40:42.109968+00:00",
-        "home_ml": -485,
-        "side": "FIU"
+        "away_ml": -265,
+        "captured_at": "2026-11-29T18:35:19.157554+00:00",
+        "home_ml": 215,
+        "side": "TOL"
       },
       "probables": null,
       "pulse": null,
       "signals": [
         {
-          "label": "FIU Off PPA/play, opp-adj",
+          "label": "TOL Off PPA/play, opp-adj",
           "tone": "pos",
-          "value": "+0.06"
+          "value": "+0.12"
         },
         {
-          "label": "SHSU Def PPA/play allowed, opp-adj",
+          "label": "BUF Def PPA/play allowed, opp-adj",
           "tone": "neg",
-          "value": "+0.15"
+          "value": "+0.12"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": {
         "bet_type": "moneyline",
         "flags": [],
         "market": "Moneyline",
-        "score": 50,
-        "side": "FIU"
+        "score": 54,
+        "side": "TOL"
       },
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
+      "start": "Sat Dec 5 \u00b7 12:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Pitbull Stadium",
+      "venue": "Ford Field",
       "win_prob": null
     },
-    "401871083": {
+    "401869542": {
       "away": {
-        "abbr": "NMSU",
-        "color": "#CF4A82",
-        "name": "New Mexico State"
+        "abbr": "SDSU",
+        "color": "#CE4A5E",
+        "name": "San Diego State"
       },
       "betting_note": null,
       "betting_signals": {
@@ -3184,167 +272,49 @@
           "side": "No clear lean"
         }
       },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "MTSU",
-        "color": "#379CE1",
-        "name": "Middle Tennessee"
+        "abbr": "BOIS",
+        "color": "#3C6FDC",
+        "name": "Boise State"
       },
       "odds": {
-        "away_ml": 130,
-        "away_ml_open": 145,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "MTSU -3",
-        "home_ml": -155,
-        "home_ml_open": -175,
+        "away_ml": 525,
+        "away_ml_open": 525,
+        "captured_at": "2026-11-29T18:35:30Z",
+        "details": "BOIS -16.5",
+        "home_ml": -750,
+        "home_ml_open": -750,
         "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -3.0,
-        "spread_close": -3.0,
-        "spread_open": -3.5,
-        "total": 51.5
+        "provider": "DraftKings",
+        "spread": -16.5,
+        "spread_close": -16.5,
+        "spread_open": -15.5,
+        "total": 57.5
       },
       "odds_first_seen": null,
       "probables": null,
       "pulse": null,
       "signals": [
         {
-          "label": "MTSU Off PPA/play, opp-adj",
+          "label": "BOIS Off PPA/play, opp-adj",
           "tone": "pos",
-          "value": "+0.08"
+          "value": "+0.27"
         },
         {
-          "label": "MTSU Def PPA/play allowed, opp-adj",
+          "label": "BOIS Def PPA/play allowed, opp-adj",
           "tone": "neg",
-          "value": "+0.17"
+          "value": "+0.13"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
-      "start": "Sat Nov 28 \u00b7 2:00 PM ET",
+      "start": "Fri Dec 4 \u00b7 8:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Johnny \"Red\" Floyd Stadium",
-      "win_prob": null
-    },
-    "401871102": {
-      "away": {
-        "abbr": "MRSH",
-        "color": "#37E175",
-        "name": "Marshall"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 30,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "ULM",
-        "color": "#D44471",
-        "name": "UL Monroe"
-      },
-      "odds": {
-        "away_ml": -278,
-        "away_ml_open": -175,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "MRSH -7",
-        "home_ml": 225,
-        "home_ml_open": 145,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": 7.0,
-        "spread_close": 7.0,
-        "spread_open": 4.0,
-        "total": 50.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "MRSH Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.05"
-        },
-        {
-          "label": "ULM Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.21"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 1:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Malone Stadium",
-      "win_prob": null
-    },
-    "401871103": {
-      "away": {
-        "abbr": "USM",
-        "color": "#FFC72C",
-        "name": "Southern Miss"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 4,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-11-22T17:40:42.109968+00:00",
-      "home": {
-        "abbr": "ODU",
-        "color": "#5598C3",
-        "name": "Old Dominion"
-      },
-      "odds": {
-        "away_ml": 150,
-        "away_ml_open": 150,
-        "captured_at": "2026-11-28T18:00:31Z",
-        "details": "ODU -3.5",
-        "home_ml": -180,
-        "home_ml_open": -180,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -3.5,
-        "spread_close": -3.5,
-        "spread_open": -4.5,
-        "total": 48.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "USM Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.02"
-        },
-        {
-          "label": "USM Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.19"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "Sat Nov 28 \u00b7 1:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "S.B. Ballard Stadium",
+      "venue": "Albertsons Stadium",
       "win_prob": null
     }
   },
@@ -4201,7 +1171,227 @@
     }
   },
   "nba": {
-    "401910046": {
+    "401910051": {
+      "away": {
+        "abbr": "LAL",
+        "color": "#8D5EBA",
+        "name": "LAL"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 57,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
+      "home": {
+        "abbr": "MEM",
+        "color": "#6B81AE",
+        "name": "MEM"
+      },
+      "odds": {
+        "away_ml": -203,
+        "away_ml_open": -171,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "LAL -4.5",
+        "home_ml": 169,
+        "home_ml_open": 144,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": 4.5,
+        "spread_close": 4.5,
+        "spread_open": 3.5,
+        "total": 230.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "pos",
+          "value": "MEM +9.2 \u00b7 LAL +6.2"
+        }
+      ],
+      "slate_date": "2026-11-29",
+      "standout": null,
+      "start": "4:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "FedExForum",
+      "win_prob": null
+    },
+    "401910052": {
+      "away": {
+        "abbr": "BOS",
+        "color": "#44D493",
+        "name": "BOS"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 48,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
+      "home": {
+        "abbr": "SA",
+        "color": "#8C8C8C",
+        "name": "SA"
+      },
+      "odds": {
+        "away_ml": 154,
+        "away_ml_open": 167,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "SA -4.5",
+        "home_ml": -183,
+        "home_ml_open": -200,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -4.5,
+        "spread_close": -4.5,
+        "spread_open": -5.5,
+        "total": 214.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "pos",
+          "value": "SA +10.8 \u00b7 BOS +8.9"
+        }
+      ],
+      "slate_date": "2026-11-29",
+      "standout": null,
+      "start": "4:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Frost Bank Center",
+      "win_prob": null
+    },
+    "401910053": {
+      "away": {
+        "abbr": "PHX",
+        "color": "#6D55C4",
+        "name": "PHX"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 43,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
+      "home": {
+        "abbr": "UTAH",
+        "color": "#9441D7",
+        "name": "UTAH"
+      },
+      "odds": {
+        "away_ml": -197,
+        "away_ml_open": -218,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "PHX -4.5",
+        "home_ml": 164,
+        "home_ml_open": 181,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": 4.5,
+        "spread_close": 4.5,
+        "spread_open": 5.5,
+        "total": 220.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "neg",
+          "value": "UTAH -7.8 \u00b7 PHX -1.4"
+        }
+      ],
+      "slate_date": "2026-11-29",
+      "standout": null,
+      "start": "5:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Delta Center",
+      "win_prob": null
+    },
+    "401910054": {
+      "away": {
+        "abbr": "MIA",
+        "color": "#DA3E6D",
+        "name": "MIA"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 23,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
+      "home": {
+        "abbr": "CLE",
+        "color": "#D54380",
+        "name": "CLE"
+      },
+      "odds": {
+        "away_ml": -105,
+        "away_ml_open": 101,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "CLE -1.5",
+        "home_ml": -112,
+        "home_ml_open": -119,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -1.5,
+        "spread_close": -1.5,
+        "spread_open": -1.5,
+        "total": 241.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "neg",
+          "value": "CLE +0.4 \u00b7 MIA +0.9"
+        }
+      ],
+      "slate_date": "2026-11-29",
+      "standout": null,
+      "start": "3:30 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Rocket Arena",
+      "win_prob": null
+    },
+    "401910055": {
       "away": {
         "abbr": "ORL",
         "color": "#3782E2",
@@ -4211,29 +1401,95 @@
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 22,
+          "score": 88,
+          "side": "DET",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
+      "home": {
+        "abbr": "DET",
+        "color": "#577BC2",
+        "name": "DET"
+      },
+      "odds": {
+        "away_ml": 155,
+        "away_ml_open": 163,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "DET -4.5",
+        "home_ml": -185,
+        "home_ml_open": -195,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -4.5,
+        "spread_close": -4.5,
+        "spread_open": -5.5,
+        "total": 205.5
+      },
+      "odds_first_seen": {
+        "away_ml": 155,
+        "captured_at": "2026-11-29T18:35:19.157554+00:00",
+        "home_ml": -185,
+        "side": "DET"
+      },
+      "probables": null,
+      "pulse": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "pos",
+          "value": "DET +6.1 \u00b7 ORL -3.3"
+        }
+      ],
+      "slate_date": "2026-11-29",
+      "standout": {
+        "bet_type": "moneyline",
+        "flags": [],
+        "market": "Moneyline",
+        "score": 88,
+        "side": "DET"
+      },
+      "start": "6:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Little Caesars Arena",
+      "win_prob": null
+    },
+    "401910056": {
+      "away": {
+        "abbr": "ATL",
+        "color": "#DE3A55",
+        "name": "ATL"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 56,
           "side": "No clear lean",
           "tier": "season_margin"
         }
       },
-      "generated_at": "2026-11-28T18:00:30.908833+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "WSH",
-        "color": "#E23651",
-        "name": "WSH"
+        "abbr": "NY",
+        "color": "#577BC2",
+        "name": "NY"
       },
       "odds": {
-        "away_ml": -222,
-        "away_ml_open": -163,
-        "captured_at": "2026-11-28T21:19:28Z",
-        "details": "ORL -6.5",
-        "home_ml": 184,
-        "home_ml_open": 137,
+        "away_ml": 185,
+        "away_ml_open": 203,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "NY -5.5",
+        "home_ml": -223,
+        "home_ml_open": -246,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": 6.5,
-        "spread_close": 6.5,
-        "spread_open": 3.5,
+        "spread": -5.5,
+        "spread_close": -5.5,
+        "spread_open": -7.5,
         "total": 217.5
       },
       "odds_first_seen": null,
@@ -4242,109 +1498,54 @@
       "signals": [
         {
           "label": "Points margin / game",
-          "tone": "neg",
-          "value": "WSH -5.6 \u00b7 ORL -4.9"
+          "tone": "pos",
+          "value": "NY +5.9 \u00b7 ATL +3.0"
         }
       ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "5:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Capital One Arena",
-      "win_prob": null
-    },
-    "401910047": {
-      "away": {
-        "abbr": "BKN",
-        "color": "#8C8C8C",
-        "name": "BKN"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 20,
-          "side": "No clear lean",
-          "tier": "season_margin"
-        }
-      },
-      "generated_at": "2026-11-28T18:00:30.908833+00:00",
-      "home": {
-        "abbr": "CHA",
-        "color": "#3AC3DF",
-        "name": "CHA"
-      },
-      "odds": {
-        "away_ml": 216,
-        "away_ml_open": 186,
-        "captured_at": "2026-11-28T21:19:28Z",
-        "details": "CHA -6.5",
-        "home_ml": -263,
-        "home_ml_open": -224,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -6.5,
-        "spread_close": -6.5,
-        "spread_open": -5.5,
-        "total": 212.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "Points margin / game",
-          "tone": "neg",
-          "value": "CHA -9.8 \u00b7 BKN -9.0"
-        }
-      ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "6:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Spectrum Center",
+      "venue": "Madison Square Garden",
       "win_prob": null
     },
-    "401910048": {
+    "401910057": {
       "away": {
-        "abbr": "IND",
-        "color": "#6688B3",
-        "name": "IND"
+        "abbr": "DEN",
+        "color": "#6885B1",
+        "name": "DEN"
       },
       "betting_note": null,
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 9,
+          "score": 28,
           "side": "No clear lean",
           "tier": "season_margin"
         }
       },
-      "generated_at": "2026-11-28T18:00:30.908833+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "CHI",
-        "color": "#E03963",
-        "name": "CHI"
+        "abbr": "TOR",
+        "color": "#E23661",
+        "name": "TOR"
       },
       "odds": {
-        "away_ml": -120,
-        "away_ml_open": 119,
-        "captured_at": "2026-11-28T21:19:28Z",
-        "details": "IND -1.5",
-        "home_ml": 102,
-        "home_ml_open": -141,
+        "away_ml": -148,
+        "away_ml_open": -169,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "DEN -2.5",
+        "home_ml": 125,
+        "home_ml_open": 142,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": 1.5,
-        "spread_close": 1.5,
-        "spread_open": -2.5,
-        "total": 231.5
+        "spread": 2.5,
+        "spread_close": 2.5,
+        "spread_open": 3.5,
+        "total": 223.5
       },
       "odds_first_seen": null,
       "probables": null,
@@ -4353,127 +1554,215 @@
         {
           "label": "Points margin / game",
           "tone": "neg",
-          "value": "CHI -6.2 \u00b7 IND -4.4"
+          "value": "TOR +1.2 \u00b7 DEN +1.2"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
-      "start": "8:00 PM ET",
+      "start": "6:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "United Center",
+      "venue": "Scotiabank Arena",
       "win_prob": null
     },
-    "401910049": {
+    "401910058": {
       "away": {
-        "abbr": "OKC",
-        "color": "#33A4E6",
-        "name": "OKC"
+        "abbr": "NO",
+        "color": "#6488B5",
+        "name": "NO"
       },
       "betting_note": null,
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 87,
-          "side": "OKC",
+          "score": 97,
+          "side": "POR",
           "tier": "season_margin"
         }
       },
-      "generated_at": "2026-11-28T18:00:30.908833+00:00",
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
       "home": {
-        "abbr": "MIL",
-        "color": "#55C37F",
-        "name": "MIL"
+        "abbr": "POR",
+        "color": "#E03A3E",
+        "name": "POR"
       },
       "odds": {
-        "away_ml": -670,
-        "away_ml_open": -521,
-        "captured_at": "2026-11-28T21:19:28Z",
-        "details": "OKC -12.5",
-        "home_ml": 483,
-        "home_ml_open": 395,
+        "away_ml": 331,
+        "away_ml_open": 300,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "POR -10.5",
+        "home_ml": -423,
+        "home_ml_open": -378,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": 12.5,
-        "spread_close": 12.5,
-        "spread_open": 11.5,
-        "total": 222.5
+        "spread": -10.5,
+        "spread_close": -10.5,
+        "spread_open": -9.5,
+        "total": 228.5
       },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "signals": [
-        {
-          "label": "Points margin / game",
-          "tone": "neg",
-          "value": "MIL -11.3 \u00b7 OKC +2.6"
-        }
-      ],
-      "slate_date": "2026-11-28",
-      "standout": null,
-      "start": "8:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Fiserv Forum",
-      "win_prob": null
-    },
-    "401910050": {
-      "away": {
-        "abbr": "PHI",
-        "color": "#577BC2",
-        "name": "PHI"
+      "odds_first_seen": {
+        "away_ml": 331,
+        "captured_at": "2026-11-29T18:35:19.157554+00:00",
+        "home_ml": -423,
+        "side": "POR"
       },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 70,
-          "side": "HOU",
-          "tier": "season_margin"
-        }
-      },
-      "generated_at": "2026-11-28T18:00:30.908833+00:00",
-      "home": {
-        "abbr": "HOU",
-        "color": "#E13753",
-        "name": "HOU"
-      },
-      "odds": {
-        "away_ml": 458,
-        "away_ml_open": 373,
-        "captured_at": "2026-11-28T21:19:28Z",
-        "details": "HOU -13.5",
-        "home_ml": -620,
-        "home_ml_open": -486,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -13.5,
-        "spread_close": -13.5,
-        "spread_open": -11.5,
-        "total": 219.5
-      },
-      "odds_first_seen": null,
       "probables": null,
       "pulse": null,
       "signals": [
         {
           "label": "Points margin / game",
           "tone": "pos",
-          "value": "HOU +8.1 \u00b7 PHI +3.2"
+          "value": "POR +7.2 \u00b7 NO -7.5"
         }
       ],
-      "slate_date": "2026-11-28",
-      "standout": null,
+      "slate_date": "2026-11-29",
+      "standout": {
+        "bet_type": "moneyline",
+        "flags": [],
+        "market": "Moneyline",
+        "score": 97,
+        "side": "POR"
+      },
+      "start": "6:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Moda Center",
+      "win_prob": null
+    },
+    "401910059": {
+      "away": {
+        "abbr": "LAC",
+        "color": "#6C73AC",
+        "name": "LAC"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 77,
+          "side": "GS",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
+      "home": {
+        "abbr": "GS",
+        "color": "#FDB927",
+        "name": "GS"
+      },
+      "odds": {
+        "away_ml": 125,
+        "away_ml_open": 121,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "GS -2.5",
+        "home_ml": -148,
+        "home_ml_open": -144,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -2.5,
+        "spread_close": -2.5,
+        "spread_open": -2.5,
+        "total": 215.5
+      },
+      "odds_first_seen": {
+        "away_ml": 125,
+        "captured_at": "2026-11-29T18:35:19.157554+00:00",
+        "home_ml": -148,
+        "side": "GS"
+      },
+      "probables": null,
+      "pulse": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "pos",
+          "value": "GS -0.9 \u00b7 LAC -7.1"
+        }
+      ],
+      "slate_date": "2026-11-29",
+      "standout": {
+        "bet_type": "moneyline",
+        "flags": [],
+        "market": "Moneyline",
+        "score": 77,
+        "side": "GS"
+      },
       "start": "8:30 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Toyota Center (Houston)",
+      "venue": "Chase Center",
+      "win_prob": null
+    },
+    "401910060": {
+      "away": {
+        "abbr": "MIN",
+        "color": "#5990BF",
+        "name": "MIN"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 98,
+          "side": "MIN",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2026-11-29T18:35:19.157554+00:00",
+      "home": {
+        "abbr": "SAC",
+        "color": "#8F64B5",
+        "name": "SAC"
+      },
+      "odds": {
+        "away_ml": -359,
+        "away_ml_open": -356,
+        "captured_at": "2026-11-29T18:35:31Z",
+        "details": "MIN -8.5",
+        "home_ml": 286,
+        "home_ml_open": 284,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": 8.5,
+        "spread_close": 8.5,
+        "spread_open": 7.5,
+        "total": 220.5
+      },
+      "odds_first_seen": {
+        "away_ml": -359,
+        "captured_at": "2026-11-29T18:35:19.157554+00:00",
+        "home_ml": 286,
+        "side": "MIN"
+      },
+      "probables": null,
+      "pulse": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "neg",
+          "value": "SAC -12.9 \u00b7 MIN +9.7"
+        }
+      ],
+      "slate_date": "2026-11-29",
+      "standout": {
+        "bet_type": "moneyline",
+        "flags": [],
+        "market": "Moneyline",
+        "score": 98,
+        "side": "MIN"
+      },
+      "start": "9:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Golden 1 Center",
       "win_prob": null
     }
   },
@@ -4534,7 +1823,7 @@
           "value": "+0.04"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Sun Nov 29 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -4614,7 +1903,7 @@
           "value": "+0.05"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Sun Nov 29 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -4659,11 +1948,11 @@
         "name": "TB"
       },
       "odds": {
-        "away_ml": 136,
+        "away_ml": 143,
         "away_ml_open": 160,
-        "captured_at": "2026-11-28T22:14:10Z",
+        "captured_at": "2026-11-29T18:35:19Z",
         "details": "TB -3",
-        "home_ml": -161,
+        "home_ml": -170,
         "home_ml_open": -192,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -4694,7 +1983,7 @@
           "value": "+0.03"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Mon Nov 30 \u00b7 8:15 PM ET",
       "status": "Preview",
@@ -4739,18 +2028,18 @@
         "name": "CLE"
       },
       "odds": {
-        "away_ml": 197,
+        "away_ml": 210,
         "away_ml_open": 110,
-        "captured_at": "2026-11-28T22:14:10Z",
-        "details": "CLE -4.5",
-        "home_ml": -238,
+        "captured_at": "2026-11-29T18:35:19Z",
+        "details": "CLE -6",
+        "home_ml": -254,
         "home_ml_open": -130,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": -4.5,
-        "spread_close": -4.5,
+        "spread": -6.0,
+        "spread_close": -6.0,
         "spread_open": -2.5,
-        "total": 38.5
+        "total": 37.5
       },
       "odds_first_seen": null,
       "probables": {
@@ -4774,7 +2063,7 @@
           "value": "+0.10"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Sun Nov 29 \u00b7 8:20 PM ET",
       "status": "Preview",
@@ -4822,18 +2111,18 @@
         "name": "LAC"
       },
       "odds": {
-        "away_ml": -154,
+        "away_ml": -178,
         "away_ml_open": 114,
-        "captured_at": "2026-11-28T22:14:10Z",
+        "captured_at": "2026-11-29T18:35:19Z",
         "details": "NE -3",
-        "home_ml": 130,
+        "home_ml": 150,
         "home_ml_open": -135,
         "moneyline_off": false,
         "provider": "DraftKings",
         "spread": 3.0,
         "spread_close": 3.0,
         "spread_open": -2.5,
-        "total": 35.5
+        "total": 36.5
       },
       "odds_first_seen": null,
       "probables": {
@@ -4857,7 +2146,7 @@
           "value": "+0.07"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Sun Nov 29 \u00b7 4:05 PM ET",
       "status": "Preview",
@@ -4942,7 +2231,7 @@
           "value": "+0.04"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": {
         "bet_type": "moneyline",
         "flags": [],
@@ -5033,7 +2322,7 @@
           "value": "+0.04"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": {
         "bet_type": "moneyline",
         "flags": [],
@@ -5119,7 +2408,7 @@
           "value": "+0.07"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Sun Nov 29 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -5166,9 +2455,9 @@
         "name": "SF"
       },
       "odds": {
-        "away_ml": -119,
+        "away_ml": -120,
         "away_ml_open": -108,
-        "captured_at": "2026-11-28T22:14:10Z",
+        "captured_at": "2026-11-29T18:35:19Z",
         "details": "SEA -1.5",
         "home_ml": 101,
         "home_ml_open": -112,
@@ -5177,7 +2466,7 @@
         "spread": 1.5,
         "spread_close": 1.5,
         "spread_open": -1.5,
-        "total": 41.5
+        "total": 40.5
       },
       "odds_first_seen": {
         "away_ml": 148,
@@ -5206,7 +2495,7 @@
           "value": "-0.00"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Sun Nov 29 \u00b7 4:25 PM ET",
       "status": "Preview",
@@ -5291,7 +2580,7 @@
           "value": "+0.12"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": {
         "bet_type": "moneyline",
         "flags": [],
@@ -5342,18 +2631,18 @@
         "name": "ARI"
       },
       "odds": {
-        "away_ml": -355,
+        "away_ml": -313,
         "away_ml_open": -218,
-        "captured_at": "2026-11-28T22:14:10Z",
+        "captured_at": "2026-11-29T18:35:19Z",
         "details": "WSH -6.5",
-        "home_ml": 284,
+        "home_ml": 254,
         "home_ml_open": 180,
         "moneyline_off": false,
         "provider": "DraftKings",
         "spread": 6.5,
         "spread_close": 6.5,
         "spread_open": 4.5,
-        "total": 41.5
+        "total": 42.5
       },
       "odds_first_seen": null,
       "probables": {
@@ -5377,7 +2666,7 @@
           "value": "+0.11"
         }
       ],
-      "slate_date": "2026-11-28",
+      "slate_date": "2026-11-29",
       "standout": null,
       "start": "Sun Nov 29 \u00b7 4:25 PM ET",
       "status": "Preview",
