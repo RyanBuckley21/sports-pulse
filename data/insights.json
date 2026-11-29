@@ -35,7 +35,7 @@
   "c.j. stroud|hou": {
     "entity": "C.J. Stroud",
     "generated_at": "2026-11-09T20:31:06.810662+00:00",
-    "last_game_date": "2026-11-19",
+    "last_game_date": "2026-11-29",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -87,15 +87,15 @@
     "team": "DAL",
     "template_version": "v2"
   },
-  "deshaun watson|cle": {
-    "entity": "Deshaun Watson",
-    "generated_at": "2026-11-27T19:23:27.897944+00:00",
-    "last_game_date": "2026-11-15",
+  "devonta smith|phi": {
+    "entity": "DeVonta Smith",
+    "generated_at": "2026-11-29T22:15:13.637992+00:00",
+    "last_game_date": "2026-11-26",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
-    "team": "CLE",
+    "team": "PHI",
     "template_version": "v2"
   },
   "george pickens|dal": {
@@ -112,7 +112,7 @@
   "ja'marr chase|cin": {
     "entity": "Ja'Marr Chase",
     "generated_at": "2026-11-09T20:31:06.810662+00:00",
-    "last_game_date": "2026-11-23",
+    "last_game_date": "2026-11-29",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -142,6 +142,17 @@
     "team": "BUF",
     "template_version": "v2"
   },
+  "javonte williams|dal": {
+    "entity": "Javonte Williams",
+    "generated_at": "2026-11-29T22:15:13.637992+00:00",
+    "last_game_date": "2026-11-26",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "DAL",
+    "template_version": "v2"
+  },
   "jaxon smith-njigba|sea": {
     "entity": "Jaxon Smith-Njigba",
     "generated_at": "2026-10-19T16:51:34.511836+00:00",
@@ -156,7 +167,7 @@
   "joe burrow|cin": {
     "entity": "Joe Burrow",
     "generated_at": "2026-10-12T19:41:36.395758+00:00",
-    "last_game_date": "2026-11-23",
+    "last_game_date": "2026-11-29",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -164,26 +175,15 @@
     "team": "CIN",
     "template_version": "v2"
   },
-  "mike evans|sf": {
-    "entity": "Mike Evans",
-    "generated_at": "2026-11-24T20:32:03.205216+00:00",
-    "last_game_date": "2026-11-22",
+  "jonah coleman|den": {
+    "entity": "Jonah Coleman",
+    "generated_at": "2026-11-29T22:15:13.637992+00:00",
+    "last_game_date": "2026-11-27",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
-    "team": "SF",
-    "template_version": "v2"
-  },
-  "patrick mahomes|kc": {
-    "entity": "Patrick Mahomes",
-    "generated_at": "2026-11-23T21:56:19.111600+00:00",
-    "last_game_date": "2026-11-26",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "KC",
+    "team": "DEN",
     "template_version": "v2"
   },
   "puka nacua|la": {
@@ -208,15 +208,15 @@
     "team": "CIN",
     "template_version": "v2"
   },
-  "tony pollard|ten": {
-    "entity": "Tony Pollard",
-    "generated_at": "2026-11-13T17:34:17.538543+00:00",
-    "last_game_date": "2026-11-22",
+  "trevor lawrence|jax": {
+    "entity": "Trevor Lawrence",
+    "generated_at": "2026-11-29T22:15:13.637992+00:00",
+    "last_game_date": "2026-11-29",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
-    "team": "TEN",
+    "team": "JAX",
     "template_version": "v2"
   }
 }
