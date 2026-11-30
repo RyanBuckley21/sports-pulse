@@ -57,12 +57,23 @@
   "christian mccaffrey|sf": {
     "entity": "Christian McCaffrey",
     "generated_at": "2026-11-02T20:04:17.153837+00:00",
-    "last_game_date": "2026-11-22",
+    "last_game_date": "2026-11-29",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
     "team": "SF",
+    "template_version": "v2"
+  },
+  "christian watson|gb": {
+    "entity": "Christian Watson",
+    "generated_at": "2026-11-30T23:12:02.230818+00:00",
+    "last_game_date": "2026-11-25",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "GB",
     "template_version": "v2"
   },
   "chuba hubbard|car": {
@@ -85,6 +96,17 @@
     "summary": null,
     "takeaways": [],
     "team": "DAL",
+    "template_version": "v2"
+  },
+  "deshaun watson|cle": {
+    "entity": "Deshaun Watson",
+    "generated_at": "2026-11-30T23:12:02.230818+00:00",
+    "last_game_date": "2026-11-29",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "CLE",
     "template_version": "v2"
   },
   "devonta smith|phi": {
@@ -156,7 +178,7 @@
   "jaxon smith-njigba|sea": {
     "entity": "Jaxon Smith-Njigba",
     "generated_at": "2026-10-19T16:51:34.511836+00:00",
-    "last_game_date": "2026-11-15",
+    "last_game_date": "2026-11-29",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -173,17 +195,6 @@
     "summary": null,
     "takeaways": [],
     "team": "CIN",
-    "template_version": "v2"
-  },
-  "jonah coleman|den": {
-    "entity": "Jonah Coleman",
-    "generated_at": "2026-11-29T22:15:13.637992+00:00",
-    "last_game_date": "2026-11-27",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "DEN",
     "template_version": "v2"
   },
   "puka nacua|la": {
@@ -206,17 +217,6 @@
     "summary": null,
     "takeaways": [],
     "team": "CIN",
-    "template_version": "v2"
-  },
-  "trevor lawrence|jax": {
-    "entity": "Trevor Lawrence",
-    "generated_at": "2026-11-29T22:15:13.637992+00:00",
-    "last_game_date": "2026-11-29",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "JAX",
     "template_version": "v2"
   }
 }
