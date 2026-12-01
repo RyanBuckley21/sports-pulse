@@ -1,15 +1,4 @@
 {
-  "blake corum|la": {
-    "entity": "Blake Corum",
-    "generated_at": "2026-11-26T19:27:31.167906+00:00",
-    "last_game_date": "2026-11-25",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "LA",
-    "template_version": "v2"
-  },
   "brock purdy|sf": {
     "entity": "Brock Purdy",
     "generated_at": "2026-11-16T20:05:19.727658+00:00",
@@ -24,7 +13,7 @@
   "bucky irving|tb": {
     "entity": "Bucky Irving",
     "generated_at": "2026-10-26T16:39:49.752137+00:00",
-    "last_game_date": "2026-11-22",
+    "last_game_date": "2026-11-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -79,7 +68,7 @@
   "chuba hubbard|car": {
     "entity": "Chuba Hubbard",
     "generated_at": "2026-11-23T21:56:19.111600+00:00",
-    "last_game_date": "2026-11-22",
+    "last_game_date": "2026-11-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -164,17 +153,6 @@
     "team": "BUF",
     "template_version": "v2"
   },
-  "javonte williams|dal": {
-    "entity": "Javonte Williams",
-    "generated_at": "2026-11-29T22:15:13.637992+00:00",
-    "last_game_date": "2026-11-26",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "DAL",
-    "template_version": "v2"
-  },
   "jaxon smith-njigba|sea": {
     "entity": "Jaxon Smith-Njigba",
     "generated_at": "2026-10-19T16:51:34.511836+00:00",
@@ -195,6 +173,28 @@
     "summary": null,
     "takeaways": [],
     "team": "CIN",
+    "template_version": "v2"
+  },
+  "jonah coleman|den": {
+    "entity": "Jonah Coleman",
+    "generated_at": "2026-12-01T06:04:11.463456+00:00",
+    "last_game_date": "2026-11-27",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "DEN",
+    "template_version": "v2"
+  },
+  "patrick mahomes|kc": {
+    "entity": "Patrick Mahomes",
+    "generated_at": "2026-12-01T06:04:11.463456+00:00",
+    "last_game_date": "2026-11-26",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "KC",
     "template_version": "v2"
   },
   "puka nacua|la": {
