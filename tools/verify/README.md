@@ -746,6 +746,12 @@ says a profit boost is worth (`parlay_boost.py`, and `fair` on each
 - **No chance beats a wrong one:** same-game legs and legs without a market
   chance get no probability and no value.
 - **No default promo and no score in the price.**
+- **Shared legs are named** (since 2026-12-03, 80 checks): `suggest`'s
+  `shared` lists the legs two different tickets have in common (CAR on the
+  fixture board), and is empty when the two are the same ticket. The browser
+  suite checks the second card says so and the first, or a single ticket,
+  does not. Sabotaged four ways, one check each: `shared` filled for one
+  ticket, or with the legs not in common, in each copy.
 
 The board is the real `bets_fixture.json`. Sabotage-checked thirteen ways:
 5 / 8 / 2 / 2 / 6 / 1 / 1 / 1 / 1 / 2 / 1 failures in `parlay_boost.py`, and

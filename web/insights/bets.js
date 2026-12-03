@@ -264,8 +264,12 @@
     return out;
   }
 
+  function sameLegs(a, b) {
+    return a.length === b.length && a.every(function (l, i) { return l === b[i]; });
+  }
+
   function suggest(legs) {
-    var out = { eligible: 0, qualifying: 0, skipped: [], value: null, growth: null, why: null };
+    var out = { eligible: 0, qualifying: 0, skipped: [], value: null, growth: null, shared: [], why: null };
     var boostPct = num(promo.boost);
     if (boostPct == null || boostPct <= 0) { out.why = "no boost entered"; return out; }
     var boost = boostPct / 100;
@@ -328,6 +332,11 @@
     if (!bestValue) { out.why = "no combination of these legs meets the terms"; return out; }
     out.value = ticket(bestValue);
     out.growth = bestGrowth ? ticket(bestGrowth) : null;
+    // The legs both tickets carry (parlay_boost.suggest's `shared`, where the
+    // measurement behind reporting rather than avoiding them is written).
+    if (bestGrowth && !sameLegs(bestValue.legs, bestGrowth.legs)) {
+      out.shared = bestValue.legs.filter(function (l) { return bestGrowth.legs.indexOf(l) >= 0; });
+    }
     if (!bestGrowth) out.why = "no qualifying ticket is worth its stake at this boost";
     return out;
   }
@@ -353,7 +362,7 @@
   // on screen rather than re-deriving one.
   var lastTickets = null;
 
-  function ticketCard(kind, title, t) {
+  function ticketCard(kind, title, t, shared) {
     return (
       '<div class="bet-ticket" data-ticket="' + kind + '">' +
       '<div class="bet-ticket-head"><span class="bet-ticket-title">' + esc(title) + "</span>" +
@@ -367,6 +376,12 @@
       // because each leg's chance is only known to a few points.
       (t.kelly > 0 ? '<span class="bet-ticket-kelly">Kelly: at most ' + (100 * t.kelly).toFixed(1) + "% of bankroll</span>" : "") +
       '<button type="button" class="bet-ticket-use" data-ticket-use="' + kind + '">Use these legs</button></div>' +
+      // One losing leg in common sinks both tickets. Named, not avoided: a
+      // second ticket off the first's legs was usually worth nothing.
+      (shared && shared.length ? '<div class="bet-ticket-shared">Shares ' + esc(shared.map(function (l) {
+        return l.side + " " + l.display; }).join(" · ")) + " with the ticket above: if " +
+        (shared.length === 1 ? "it loses" : "any of them loses") + ", both tickets lose. Taking both is " +
+        "close to one bigger bet, not two.</div>" : "") +
       "</div>"
     );
   }
@@ -378,13 +393,12 @@
       return '<div class="bet-tickets is-empty">Enter today’s boost and its terms: the best ' +
         "tickets on this board appear here.</div>";
     }
-    var same = s.value && s.growth && s.value.legs.length === s.growth.legs.length &&
-      s.value.legs.every(function (l, i) { return l === s.growth.legs[i]; });
+    var same = s.value && s.growth && sameLegs(s.value.legs, s.growth.legs);
     var cards = "";
     if (s.value && s.growth) {
       cards = same
         ? ticketCard("value", "Best value per $1, and best for bankroll growth", s.value)
-        : ticketCard("value", "Best value per $1", s.value) + ticketCard("growth", "Best for bankroll growth", s.growth);
+        : ticketCard("value", "Best value per $1", s.value) + ticketCard("growth", "Best for bankroll growth", s.growth, s.shared);
     }
     return (
       '<div class="bet-tickets">' +

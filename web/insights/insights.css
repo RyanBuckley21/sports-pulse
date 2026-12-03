@@ -824,6 +824,9 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-ticket-use { margin-left: auto; min-height: 44px; padding: 0 14px; border-radius: 999px;
   font: 700 13px var(--font-body); color: #111; background: var(--gold); border: 1px solid var(--gold); cursor: pointer; }
 .bet-ticket-use:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Two tickets with a leg in common: one loss sinks both (parlay_boost.suggest `shared`). */
+.bet-ticket-shared { margin-top: 8px; font: 600 12px/1.35 var(--font-body); color: var(--gold); }
+.bet-ticket-shared::before { content: "⚠ "; }
 
 .bet-section { margin: 0 0 18px; }
 .bet-h { font: 700 15px var(--font-head); color: var(--text); margin: 0 2px 2px; }

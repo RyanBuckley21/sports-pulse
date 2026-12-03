@@ -1095,6 +1095,7 @@ async function betsChecks(browser, base) {
   ok("  priced as parlay_boost.suggest prices it: pays +468, cashes 21.3%, worth +20.9%",
      /pays \+468/.test(k) && /cashes 21\.3%/.test(k) && /worth \+20\.9% per \$1/.test(k), k);
   ok("  the underdog on the board (APP +440) is never a leg", !/APP/.test(k), k);
+  ok("  one ticket (value and growth the same) carries no shared-leg warning", !/Shares/.test(k), k);
   ok("  and it says the chance is the market's, not the model's",
      /not the model.s/.test(k) && /favourites only/.test(k) && /Kelly/.test(k), k);
   await rSet("total", "");
@@ -1106,6 +1107,12 @@ async function betsChecks(browser, base) {
      cards.length === 2 && /Best for bankroll growth/.test(cards[1]) && /CAR -148/.test(cards[1]) && /BUF -340/.test(cards[1]) &&
      /BAY -380/.test(cards[1]) && /pays \+261/.test(cards[1]) && /cashes 32\.2%/.test(cards[1]) &&
      /worth \+16\.2%/.test(cards[1]) && /Kelly: at most 6\.2% of bankroll/.test(cards[1]), cards.join(" | "));
+  // SHARED LEGS (2026-12-03): the second card names what it has in common
+  // with the first (parlay_boost.suggest `shared`: CAR on this board), and
+  // the first card carries no such line.
+  ok("  the growth ticket says it shares CAR -148 with the ticket above, and the value ticket says nothing",
+     cards.length === 2 && /Shares CAR -148 with the ticket above: if it loses, both tickets lose/.test(cards[1]) &&
+     !/Shares/.test(cards[0]), cards.join(" | "));
   await r.click('[data-ticket-use="growth"]'); await r.waitForTimeout(100);
   const used = await r.$eval(".bet-tray", (x) => x.textContent.replace(/\s+/g, " "));
   const ticked = await r.$$eval('.bet-add[aria-pressed="true"]', (n) => n.map((x) => x.closest(".bet").getAttribute("data-key").split(":").pop()).sort().join(","));

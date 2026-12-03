@@ -55,7 +55,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "300 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "302 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -715,6 +715,18 @@ bankroll growth** (Kelly).
   spanning zero; the bias shows at the extremes (−500 or shorter: +2.8pp
   under-rated; +200 or longer: −1.4pp) and not across −250…+100, where boost
   legs live. **Kept proportional. Re-measure before pricing long underdogs.**
+- **Shared legs are named, not avoided (2026-12-03).** The boost log showed the
+  two tickets almost always overlap: of 95 promo-days with both, 88 shared a
+  leg, 7 were the same ticket, none was disjoint, and each leg sat on about
+  2.5 tickets. That is why 98 settled tickets cashed 9.2% against 22.8%
+  stated, while the 69 distinct legs won 59.4% against a 64.4% market chance
+  (−5.0pp [−16.3, +6.0], within noise): six NFL legs lost and took many
+  tickets with them. Forcing the second ticket onto other legs was measured on
+  boards rebuilt from the store's history and costs too much: no ticket worth
+  its stake on 18 of 21, and +19.1% → +11.5% per $1 on the other 3. So
+  `suggest` returns `shared`, and the second card says "Shares CAR -148 with
+  the ticket above: if it loses, both tickets lose." Overlap changes the swing,
+  not the average.
 - **No boost, no suggestion**; and when no ticket is worth its stake the page
   says so and offers no button.
 - **A started game leaves the board.** Game entities carry `start_utc`
