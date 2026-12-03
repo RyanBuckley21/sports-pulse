@@ -199,6 +199,7 @@
       (l.past_cap ? '<span class="bet-cap">past −1000 cap</span>' : "") +
       "</div>" +
       '<div class="bet-record">' + esc(recordText(l.record, min)) + gap + "</div>" +
+      shopLine(l.shop) +
       (l.notes && l.notes.length
         ? '<div class="bet-notes">' + l.notes.map(function (n) {
             return '<div class="bet-warn">' + esc(n) + "</div>";
@@ -208,6 +209,57 @@
       '<button type="button" class="bet-add" aria-pressed="' + on + '" aria-label="' +
       (on ? "Remove " : "Add ") + esc(l.side) + ' to parlay">' + (on ? "✓" : "+") + "</button>" +
       "</li>"
+    );
+  }
+
+  // LINE SHOPPING (line_shop.py). The best price for this side among the
+  // reader's books, beside DraftKings' (the price the rest of the row uses).
+  // The edge is printed only where line_shop computed one: the sharp
+  // reference's price inside -250..+100, where the no-vig chance was measured.
+  function shopLine(s) {
+    if (!s || s.best_american == null) return "";
+    var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
+    return '<div class="bet-shop">Best ' + esc(a(s.best_american)) + " at " + esc(s.best_book) +
+      (s.draftkings != null && s.draftkings !== s.best_american ? " (DraftKings " + esc(a(s.draftkings)) + ")" : "") +
+      (typeof s.edge === "number" ? '<span class="' + (s.edge > 0 ? "is-pos" : "is-neg") + '"> · ' +
+        pct(s.edge, 1) + " against the sharp price</span>" : "") + "</div>";
+  }
+
+  // PRICE EDGES: sides where a book the reader uses pays more than the sharp
+  // reference's chance is worth. Market against market; the model is not
+  // consulted. Not yet proven here: line_shop.py logs every one and the
+  // record is what decides whether they pay.
+  function edgesSection(board) {
+    if (!board.shop_captured_at) return "";
+    var ref = board.shop_reference || "Pinnacle";
+    var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
+    var shown = (board.edges || []).filter(function (e) {
+      return live(e) && (sportFilter === "all" || e.sport === sportFilter);
+    });
+    var when = new Date(board.shop_captured_at);
+    var stamp = isNaN(when) ? "" : when.toLocaleString("en-US", { timeZone: "America/New_York",
+      weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET";
+    return (
+      '<section class="bet-section bet-edges">' +
+      '<h2 class="bet-h">Price edges <span class="bet-count">' + shown.length + "</span></h2>" +
+      '<p class="bet-note">Where one of your books pays more than ' + esc(ref) + "’s price says the side " +
+      "is worth (its two prices with the vig removed). Market against market: the model is not " +
+      "consulted. Only sides " + esc(ref) + " prices from −250 to +100, where that chance was measured " +
+      "unbiased. Not yet proven here: each one is logged and settled. Prices from " + esc(stamp) +
+      "; they move, so check the book before betting.</p>" +
+      (shown.length
+        ? '<ul class="bet-list">' + shown.map(function (e) {
+            return '<li class="bet bet-edge"><div class="bet-main"><div class="bet-line">' +
+              '<span class="bet-sport">' + esc(String(e.sport).toUpperCase()) + "</span>" +
+              '<span class="bet-side">' + esc(e.side) + "</span>" +
+              '<span class="bet-opp">' + (e.at_home ? "vs " : "@ ") + esc(e.opponent) + "</span>" +
+              '<span class="bet-price">' + esc(a(e.best_american)) + "</span></div>" +
+              '<div class="bet-facts"><span>at ' + esc(e.best_book) + "</span>" +
+              "<span>" + esc(ref) + " chance " + (100 * e.fair).toFixed(1) + "%</span>" +
+              '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span></div></div></li>";
+          }).join("") + "</ul>"
+        : '<div class="empty-state">No book beats ' + esc(ref) + "’s price on this board.</div>") +
+      "</section>"
     );
   }
 
@@ -511,6 +563,7 @@
       promoForm() +
       tickets(board) +
       tray(board) +
+      edgesSection(board) +
       section("Parlay pieces", "Priced " + line + " or shorter.", board.parlay, min) +
       section("Straight bets", straightNote, board.straight, min) +
       ticketLog(board.ticket_log) +

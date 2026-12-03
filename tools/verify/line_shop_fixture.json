@@ -1,0 +1,4037 @@
+{
+ "_source": {
+  "odds_nba": "GET /v4/sports/basketball_nba/odds?regions=us,eu&markets=h2h&oddsFormat=american, 2026-12-03 ~20:22Z (2 credits), trimmed to the fields line_shop reads; every book kept",
+  "events": "GET /v4/sports/{sport}/events (free), 2026-12-03, commence and club names only",
+  "store_nba": "data/insights.games.json at dc41c06, nba partition, trimmed to home/away/start/slate_date"
+ },
+ "odds_nba": [
+  {
+   "id": "8710b631f69438db26a552b01d05929e",
+   "commence_time": "2026-12-04T00:40:00Z",
+   "home_team": "Miami Heat",
+   "away_team": "Washington Wizards",
+   "bookmakers": [
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -450
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betonlineag",
+     "title": "BetOnline.ag",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -425
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 334
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "lowvig",
+     "title": "LowVig.ag",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -420
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 340
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_fr",
+     "title": "Unibet (FR)",
+     "last_update": "2026-12-03T20:21:05Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -556
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 325
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "sport888",
+     "title": "888sport",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -500
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betclic_fr",
+     "title": "Betclic (FR)",
+     "last_update": "2026-12-03T20:20:52Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -556
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 345
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "williamhill",
+     "title": "William Hill",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -500
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "codere_it",
+     "title": "Codere (IT)",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -476
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "mybookieag",
+     "title": "MyBookie.ag",
+     "last_update": "2026-12-03T20:20:47Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -481
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "nordicbet",
+     "title": "Nordic Bet",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -500
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 315
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betsson",
+     "title": "Betsson",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -500
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 315
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -449
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 348
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gtbets",
+     "title": "GTbets",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -450
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "leovegas_se",
+     "title": "LeoVegas (SE)",
+     "last_update": "2026-12-03T20:20:56Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -530
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 360
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_se",
+     "title": "Unibet (SE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -480
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 370
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pmu_fr",
+     "title": "PMU (FR)",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -670
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 340
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_nl",
+     "title": "Unibet (NL)",
+     "last_update": "2026-12-03T20:21:02Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -480
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 370
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betrivers",
+     "title": "BetRivers",
+     "last_update": "2026-12-03T20:21:40Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -500
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 370
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "coolbet",
+     "title": "Coolbet",
+     "last_update": "2026-12-03T20:20:54Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -435
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 338
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "matchbook",
+     "title": "Matchbook",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -400
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 380
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "onexbet",
+     "title": "1xBet",
+     "last_update": "2026-12-03T20:21:04Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -439
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -450
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 340
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_de",
+     "title": "Winamax (DE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -455
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 370
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_fr",
+     "title": "Winamax (FR)",
+     "last_update": "2026-12-03T20:21:16Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -526
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 310
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_eu",
+     "title": "Betfair",
+     "last_update": "2026-12-03T20:21:33Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -400
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 380
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "bovada",
+     "title": "Bovada",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -435
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 325
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "marathonbet",
+     "title": "Marathon Bet",
+     "last_update": "2026-12-03T20:20:51Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -476
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 340
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pinnacle",
+     "title": "Pinnacle",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -421
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 348
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betanysports",
+     "title": "BetAnything",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -475
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 365
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "everygame",
+     "title": "Everygame",
+     "last_update": "2026-12-03T20:19:01Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -450
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "tipico_de",
+     "title": "Tipico",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -500
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 340
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betus",
+     "title": "BetUS",
+     "last_update": "2026-12-03T20:20:53Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Miami Heat",
+         "price": -425
+        },
+        {
+         "name": "Washington Wizards",
+         "price": 333
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3501807d08043d51846c1b0560635af4",
+   "commence_time": "2026-12-04T01:10:00Z",
+   "home_team": "Chicago Bulls",
+   "away_team": "Cleveland Cavaliers",
+   "bookmakers": [
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 150
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -178
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "sport888",
+     "title": "888sport",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 138
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_fr",
+     "title": "Unibet (FR)",
+     "last_update": "2026-12-03T20:21:05Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 125
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "williamhill",
+     "title": "William Hill",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 138
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "coolbet",
+     "title": "Coolbet",
+     "last_update": "2026-12-03T20:20:54Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 145
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -172
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "matchbook",
+     "title": "Matchbook",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 158
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -164
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betsson",
+     "title": "Betsson",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 140
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -182
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "nordicbet",
+     "title": "Nordic Bet",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 140
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -182
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betclic_fr",
+     "title": "Betclic (FR)",
+     "last_update": "2026-12-03T20:20:52Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 142
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -192
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 150
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -179
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "marathonbet",
+     "title": "Marathon Bet",
+     "last_update": "2026-12-03T20:20:51Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 146
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -185
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pmu_fr",
+     "title": "PMU (FR)",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 135
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -205
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_nl",
+     "title": "Unibet (NL)",
+     "last_update": "2026-12-03T20:21:02Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 148
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -177
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betrivers",
+     "title": "BetRivers",
+     "last_update": "2026-12-03T20:21:40Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 145
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -180
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "leovegas_se",
+     "title": "LeoVegas (SE)",
+     "last_update": "2026-12-03T20:20:56Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 143
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -182
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_se",
+     "title": "Unibet (SE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 148
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -177
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "onexbet",
+     "title": "1xBet",
+     "last_update": "2026-12-03T20:21:04Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 152
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -178
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "codere_it",
+     "title": "Codere (IT)",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 143
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gtbets",
+     "title": "GTbets",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 150
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -180
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "mybookieag",
+     "title": "MyBookie.ag",
+     "last_update": "2026-12-03T20:20:47Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 144
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 145
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_fr",
+     "title": "Winamax (FR)",
+     "last_update": "2026-12-03T20:21:16Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 130
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -192
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_de",
+     "title": "Winamax (DE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 145
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -172
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_eu",
+     "title": "Betfair",
+     "last_update": "2026-12-03T20:21:33Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 158
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -164
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "tipico_de",
+     "title": "Tipico",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 135
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "bovada",
+     "title": "Bovada",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 145
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -170
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "lowvig",
+     "title": "LowVig.ag",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 154
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betonlineag",
+     "title": "BetOnline.ag",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 153
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betus",
+     "title": "BetUS",
+     "last_update": "2026-12-03T20:20:53Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 150
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "everygame",
+     "title": "Everygame",
+     "last_update": "2026-12-03T20:19:01Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 155
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pinnacle",
+     "title": "Pinnacle",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 149
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -169
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betanysports",
+     "title": "BetAnything",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Chicago Bulls",
+         "price": 151
+        },
+        {
+         "name": "Cleveland Cavaliers",
+         "price": -175
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c2d0bca6e7481862bbe33b6af92850ed",
+   "commence_time": "2026-12-04T03:10:00Z",
+   "home_team": "Portland Trail Blazers",
+   "away_team": "Utah Jazz",
+   "bookmakers": [
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -405
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 315
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "coolbet",
+     "title": "Coolbet",
+     "last_update": "2026-12-03T20:20:54Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -417
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 330
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "matchbook",
+     "title": "Matchbook",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -370
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 360
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_fr",
+     "title": "Unibet (FR)",
+     "last_update": "2026-12-03T20:21:05Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -476
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 255
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "sport888",
+     "title": "888sport",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -450
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 320
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betsson",
+     "title": "Betsson",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -476
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 300
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "nordicbet",
+     "title": "Nordic Bet",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -476
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 300
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "williamhill",
+     "title": "William Hill",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -450
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 320
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betclic_fr",
+     "title": "Betclic (FR)",
+     "last_update": "2026-12-03T20:20:52Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -455
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 300
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -423
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 331
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "marathonbet",
+     "title": "Marathon Bet",
+     "last_update": "2026-12-03T20:20:51Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -476
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 340
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "onexbet",
+     "title": "1xBet",
+     "last_update": "2026-12-03T20:21:04Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -417
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 334
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pmu_fr",
+     "title": "PMU (FR)",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -590
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 310
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_se",
+     "title": "Unibet (SE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -420
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 330
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betrivers",
+     "title": "BetRivers",
+     "last_update": "2026-12-03T20:21:40Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -435
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 330
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_nl",
+     "title": "Unibet (NL)",
+     "last_update": "2026-12-03T20:21:02Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -420
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 330
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "codere_it",
+     "title": "Codere (IT)",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -417
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 295
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "leovegas_se",
+     "title": "LeoVegas (SE)",
+     "last_update": "2026-12-03T20:20:56Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -480
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 325
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gtbets",
+     "title": "GTbets",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -435
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 335
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "mybookieag",
+     "title": "MyBookie.ag",
+     "last_update": "2026-12-03T20:20:47Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -439
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 324
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_fr",
+     "title": "Winamax (FR)",
+     "last_update": "2026-12-03T20:21:16Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -455
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 275
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_de",
+     "title": "Winamax (DE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -385
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 320
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -425
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 333
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_eu",
+     "title": "Betfair",
+     "last_update": "2026-12-03T20:21:33Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -370
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 360
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "tipico_de",
+     "title": "Tipico",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -455
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 310
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "bovada",
+     "title": "Bovada",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -420
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 315
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "lowvig",
+     "title": "LowVig.ag",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -420
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 340
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betonlineag",
+     "title": "BetOnline.ag",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -425
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 334
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betus",
+     "title": "BetUS",
+     "last_update": "2026-12-03T20:20:53Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -425
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 333
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "everygame",
+     "title": "Everygame",
+     "last_update": "2026-12-03T20:19:01Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -420
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 330
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pinnacle",
+     "title": "Pinnacle",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -395
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 329
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betanysports",
+     "title": "BetAnything",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Portland Trail Blazers",
+         "price": -425
+        },
+        {
+         "name": "Utah Jazz",
+         "price": 325
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9a5909940102f54ed4492ad19236373b",
+   "commence_time": "2026-12-05T00:10:00Z",
+   "home_team": "Atlanta Hawks",
+   "away_team": "Philadelphia 76ers",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 105
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -125
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_fr",
+     "title": "Unibet (FR)",
+     "last_update": "2026-12-03T20:21:05Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": -111
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -152
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "codere_it",
+     "title": "Codere (IT)",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": -104
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -143
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_de",
+     "title": "Winamax (DE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 105
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -132
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_fr",
+     "title": "Winamax (FR)",
+     "last_update": "2026-12-03T20:21:16Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": -119
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -167
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 102
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -120
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "onexbet",
+     "title": "1xBet",
+     "last_update": "2026-12-03T20:21:04Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 106
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -123
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_eu",
+     "title": "Betfair",
+     "last_update": "2026-12-03T20:21:33Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 110
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -132
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pmu_fr",
+     "title": "PMU (FR)",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 100
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -150
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_nl",
+     "title": "Unibet (NL)",
+     "last_update": "2026-12-03T20:21:02Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 112
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -132
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betrivers",
+     "title": "BetRivers",
+     "last_update": "2026-12-03T20:21:40Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 110
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -134
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "leovegas_se",
+     "title": "LeoVegas (SE)",
+     "last_update": "2026-12-03T20:20:56Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 108
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -137
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_se",
+     "title": "Unibet (SE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 112
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -132
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gtbets",
+     "title": "GTbets",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 105
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -125
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 105
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -120
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "sport888",
+     "title": "888sport",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 100
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -125
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "williamhill",
+     "title": "William Hill",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 100
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -125
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "nordicbet",
+     "title": "Nordic Bet",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": -102
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -122
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betsson",
+     "title": "Betsson",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": -102
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -122
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betclic_fr",
+     "title": "Betclic (FR)",
+     "last_update": "2026-12-03T20:20:52Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": -106
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -147
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "bovada",
+     "title": "Bovada",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 105
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -125
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "tipico_de",
+     "title": "Tipico",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Atlanta Hawks",
+         "price": 110
+        },
+        {
+         "name": "Philadelphia 76ers",
+         "price": -139
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "efc7c7c4a8de1f77ebb8ecd5d7282038",
+   "commence_time": "2026-12-05T02:40:00Z",
+   "home_team": "Dallas Mavericks",
+   "away_team": "San Antonio Spurs",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 276
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -344
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_fr",
+     "title": "Unibet (FR)",
+     "last_update": "2026-12-03T20:21:05Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 215
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -435
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "codere_it",
+     "title": "Codere (IT)",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 235
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -400
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_de",
+     "title": "Winamax (DE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 265
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -357
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_fr",
+     "title": "Winamax (FR)",
+     "last_update": "2026-12-03T20:21:16Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 195
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -476
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 280
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "onexbet",
+     "title": "1xBet",
+     "last_update": "2026-12-03T20:21:04Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -313
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_eu",
+     "title": "Betfair",
+     "last_update": "2026-12-03T20:21:33Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -323
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_se",
+     "title": "Unibet (SE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 265
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -335
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betrivers",
+     "title": "BetRivers",
+     "last_update": "2026-12-03T20:21:40Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -335
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "leovegas_se",
+     "title": "LeoVegas (SE)",
+     "last_update": "2026-12-03T20:20:56Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -345
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pmu_fr",
+     "title": "PMU (FR)",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 245
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -420
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_nl",
+     "title": "Unibet (NL)",
+     "last_update": "2026-12-03T20:21:02Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 265
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -335
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gtbets",
+     "title": "GTbets",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 275
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -345
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 275
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "sport888",
+     "title": "888sport",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "williamhill",
+     "title": "William Hill",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -350
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "nordicbet",
+     "title": "Nordic Bet",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -400
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betsson",
+     "title": "Betsson",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 260
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -400
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betclic_fr",
+     "title": "Betclic (FR)",
+     "last_update": "2026-12-03T20:20:52Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 227
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -417
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "bovada",
+     "title": "Bovada",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 295
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -390
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "tipico_de",
+     "title": "Tipico",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Dallas Mavericks",
+         "price": 270
+        },
+        {
+         "name": "San Antonio Spurs",
+         "price": -370
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "660e53501179ad96e6e960f9b259529e",
+   "commence_time": "2026-12-06T00:40:00Z",
+   "home_team": "Detroit Pistons",
+   "away_team": "Boston Celtics",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -148
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 124
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -146
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 124
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "onexbet",
+     "title": "1xBet",
+     "last_update": "2026-12-03T20:21:04Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -143
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 124
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_eu",
+     "title": "Betfair",
+     "last_update": "2026-12-03T20:21:33Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -10000
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": -10000
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_nl",
+     "title": "Unibet (NL)",
+     "last_update": "2026-12-03T20:21:02Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -139
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 118
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pmu_fr",
+     "title": "PMU (FR)",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -159
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 106
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betrivers",
+     "title": "BetRivers",
+     "last_update": "2026-12-03T20:21:40Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -141
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 116
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_se",
+     "title": "Unibet (SE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -139
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 118
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "leovegas_se",
+     "title": "LeoVegas (SE)",
+     "last_update": "2026-12-03T20:20:56Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -143
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 114
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gtbets",
+     "title": "GTbets",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -150
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 130
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_fr",
+     "title": "Unibet (FR)",
+     "last_update": "2026-12-03T20:21:05Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -175
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": -101
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "codere_it",
+     "title": "Codere (IT)",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -161
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 107
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_fr",
+     "title": "Winamax (FR)",
+     "last_update": "2026-12-03T20:21:16Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -185
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": -106
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_de",
+     "title": "Winamax (DE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -156
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 110
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -150
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 125
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "nordicbet",
+     "title": "Nordic Bet",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -154
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 120
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betsson",
+     "title": "Betsson",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -154
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 120
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "sport888",
+     "title": "888sport",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -150
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 120
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "williamhill",
+     "title": "William Hill",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -150
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 120
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betclic_fr",
+     "title": "Betclic (FR)",
+     "last_update": "2026-12-03T20:20:52Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -164
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 105
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "bovada",
+     "title": "Bovada",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -150
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 130
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "tipico_de",
+     "title": "Tipico",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Boston Celtics",
+         "price": -161
+        },
+        {
+         "name": "Detroit Pistons",
+         "price": 125
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c831f17ecf92e2899770e70dd077daad",
+   "commence_time": "2026-12-06T03:10:00Z",
+   "home_team": "Portland Trail Blazers",
+   "away_team": "Memphis Grizzlies",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 171
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -205
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-12-03T20:21:48Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 156
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -186
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "onexbet",
+     "title": "1xBet",
+     "last_update": "2026-12-03T20:21:04Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 154
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -180
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_eu",
+     "title": "Betfair",
+     "last_update": "2026-12-03T20:21:33Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": -5000
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -10000
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_se",
+     "title": "Unibet (SE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 165
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betrivers",
+     "title": "BetRivers",
+     "last_update": "2026-12-03T20:21:40Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 165
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_nl",
+     "title": "Unibet (NL)",
+     "last_update": "2026-12-03T20:21:02Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 165
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pmu_fr",
+     "title": "PMU (FR)",
+     "last_update": "2026-12-03T20:21:15Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 155
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -240
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "leovegas_se",
+     "title": "LeoVegas (SE)",
+     "last_update": "2026-12-03T20:20:56Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 163
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -210
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gtbets",
+     "title": "GTbets",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 170
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "unibet_fr",
+     "title": "Unibet (FR)",
+     "last_update": "2026-12-03T20:21:05Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 135
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -250
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "codere_it",
+     "title": "Codere (IT)",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 147
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -227
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_fr",
+     "title": "Winamax (FR)",
+     "last_update": "2026-12-03T20:21:16Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 125
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -263
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "winamax_de",
+     "title": "Winamax (DE)",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 155
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -217
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-12-03T20:21:41Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 160
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -190
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "nordicbet",
+     "title": "Nordic Bet",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 153
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betsson",
+     "title": "Betsson",
+     "last_update": "2026-12-03T20:21:34Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 153
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "sport888",
+     "title": "888sport",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 160
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "williamhill",
+     "title": "William Hill",
+     "last_update": "2026-12-03T20:21:24Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 160
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betclic_fr",
+     "title": "Betclic (FR)",
+     "last_update": "2026-12-03T20:20:52Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 143
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -233
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "bovada",
+     "title": "Bovada",
+     "last_update": "2026-12-03T20:21:18Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 180
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -220
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "tipico_de",
+     "title": "Tipico",
+     "last_update": "2026-12-03T20:21:14Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "outcomes": [
+        {
+         "name": "Memphis Grizzlies",
+         "price": 160
+        },
+        {
+         "name": "Portland Trail Blazers",
+         "price": -213
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "events": {
+  "basketball_nba": [
+   {
+    "commence_time": "2026-12-04T00:40:00Z",
+    "home_team": "Miami Heat",
+    "away_team": "Washington Wizards"
+   },
+   {
+    "commence_time": "2026-12-04T01:10:00Z",
+    "home_team": "Chicago Bulls",
+    "away_team": "Cleveland Cavaliers"
+   },
+   {
+    "commence_time": "2026-12-04T03:10:00Z",
+    "home_team": "Portland Trail Blazers",
+    "away_team": "Utah Jazz"
+   },
+   {
+    "commence_time": "2026-12-05T00:10:00Z",
+    "home_team": "Atlanta Hawks",
+    "away_team": "Philadelphia 76ers"
+   },
+   {
+    "commence_time": "2026-12-05T02:40:00Z",
+    "home_team": "Dallas Mavericks",
+    "away_team": "San Antonio Spurs"
+   },
+   {
+    "commence_time": "2026-12-06T00:40:00Z",
+    "home_team": "Detroit Pistons",
+    "away_team": "Boston Celtics"
+   },
+   {
+    "commence_time": "2026-12-06T03:10:00Z",
+    "home_team": "Portland Trail Blazers",
+    "away_team": "Memphis Grizzlies"
+   }
+  ],
+  "americanfootball_nfl": [
+   {
+    "commence_time": "2026-12-04T01:15:00Z",
+    "home_team": "Los Angeles Rams",
+    "away_team": "Kansas City Chiefs"
+   },
+   {
+    "commence_time": "2026-12-06T18:00:00Z",
+    "home_team": "Atlanta Falcons",
+    "away_team": "Detroit Lions"
+   },
+   {
+    "commence_time": "2026-12-06T18:00:00Z",
+    "home_team": "Chicago Bears",
+    "away_team": "Jacksonville Jaguars"
+   },
+   {
+    "commence_time": "2026-12-06T18:00:00Z",
+    "home_team": "Cleveland Browns",
+    "away_team": "Cincinnati Bengals"
+   },
+   {
+    "commence_time": "2026-12-06T18:00:00Z",
+    "home_team": "New Orleans Saints",
+    "away_team": "Green Bay Packers"
+   },
+   {
+    "commence_time": "2026-12-06T18:00:00Z",
+    "home_team": "Tampa Bay Buccaneers",
+    "away_team": "Los Angeles Chargers"
+   },
+   {
+    "commence_time": "2026-12-06T18:00:00Z",
+    "home_team": "New York Giants",
+    "away_team": "San Francisco 49ers"
+   },
+   {
+    "commence_time": "2026-12-06T18:00:00Z",
+    "home_team": "Tennessee Titans",
+    "away_team": "Washington Commanders"
+   },
+   {
+    "commence_time": "2026-12-06T21:05:00Z",
+    "home_team": "Arizona Cardinals",
+    "away_team": "Philadelphia Eagles"
+   },
+   {
+    "commence_time": "2026-12-06T21:05:00Z",
+    "home_team": "Denver Broncos",
+    "away_team": "Miami Dolphins"
+   },
+   {
+    "commence_time": "2026-12-06T21:25:00Z",
+    "home_team": "New England Patriots",
+    "away_team": "Buffalo Bills"
+   },
+   {
+    "commence_time": "2026-12-06T21:25:00Z",
+    "home_team": "Minnesota Vikings",
+    "away_team": "Carolina Panthers"
+   },
+   {
+    "commence_time": "2026-12-07T01:20:00Z",
+    "home_team": "Pittsburgh Steelers",
+    "away_team": "Houston Texans"
+   },
+   {
+    "commence_time": "2026-12-08T01:15:00Z",
+    "home_team": "Seattle Seahawks",
+    "away_team": "Dallas Cowboys"
+   },
+   {
+    "commence_time": "2026-12-11T01:15:00Z",
+    "home_team": "New England Patriots",
+    "away_team": "Minnesota Vikings"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Cleveland Browns",
+    "away_team": "Atlanta Falcons"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Baltimore Ravens",
+    "away_team": "Tampa Bay Buccaneers"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Carolina Panthers",
+    "away_team": "New Orleans Saints"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Miami Dolphins",
+    "away_team": "Chicago Bears"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Cincinnati Bengals",
+    "away_team": "Kansas City Chiefs"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "New York Jets",
+    "away_team": "Denver Broncos"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Detroit Lions",
+    "away_team": "Tennessee Titans"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Washington Commanders",
+    "away_team": "Houston Texans"
+   },
+   {
+    "commence_time": "2026-12-13T18:00:00Z",
+    "home_team": "Philadelphia Eagles",
+    "away_team": "Indianapolis Colts"
+   },
+   {
+    "commence_time": "2026-12-13T21:05:00Z",
+    "home_team": "Las Vegas Raiders",
+    "away_team": "Los Angeles Chargers"
+   },
+   {
+    "commence_time": "2026-12-13T21:25:00Z",
+    "home_team": "San Francisco 49ers",
+    "away_team": "Los Angeles Rams"
+   },
+   {
+    "commence_time": "2026-12-13T21:25:00Z",
+    "home_team": "Seattle Seahawks",
+    "away_team": "New York Giants"
+   },
+   {
+    "commence_time": "2026-12-14T01:20:00Z",
+    "home_team": "Green Bay Packers",
+    "away_team": "Buffalo Bills"
+   },
+   {
+    "commence_time": "2026-12-15T01:15:00Z",
+    "home_team": "Jacksonville Jaguars",
+    "away_team": "Pittsburgh Steelers"
+   }
+  ],
+  "americanfootball_ncaaf": [
+   {
+    "commence_time": "2026-12-04T23:00:00Z",
+    "home_team": "Liberty Flames",
+    "away_team": "Jacksonville State Gamecocks"
+   },
+   {
+    "commence_time": "2026-12-05T00:00:00Z",
+    "home_team": "Georgia Southern Eagles",
+    "away_team": "Louisiana Tech Bulldogs"
+   },
+   {
+    "commence_time": "2026-12-05T01:00:00Z",
+    "home_team": "Boise State Broncos",
+    "away_team": "San Diego State Aztecs"
+   },
+   {
+    "commence_time": "2026-12-05T01:00:00Z",
+    "home_team": "Utah Utes",
+    "away_team": "Texas Tech Red Raiders"
+   },
+   {
+    "commence_time": "2026-12-05T02:00:00Z",
+    "home_team": "New Mexico Lobos",
+    "away_team": "North Dakota State Bison"
+   },
+   {
+    "commence_time": "2026-12-05T17:00:00Z",
+    "home_team": "Buffalo Bulls",
+    "away_team": "Toledo Rockets"
+   },
+   {
+    "commence_time": "2026-12-05T17:00:00Z",
+    "home_team": "Miami Hurricanes",
+    "away_team": "Wake Forest Demon Deacons"
+   },
+   {
+    "commence_time": "2026-12-05T21:00:00Z",
+    "home_team": "Georgia Bulldogs",
+    "away_team": "Texas Longhorns"
+   },
+   {
+    "commence_time": "2026-12-06T01:00:00Z",
+    "home_team": "Indiana Hoosiers",
+    "away_team": "UCLA Bruins"
+   },
+   {
+    "commence_time": "2026-12-06T01:00:00Z",
+    "home_team": "UTSA Roadrunners",
+    "away_team": "North Texas Mean Green"
+   },
+   {
+    "commence_time": "2026-12-12T20:00:00Z",
+    "home_team": "Army Black Knights",
+    "away_team": "Navy Midshipmen"
+   },
+   {
+    "commence_time": "2026-12-22T18:30:00Z",
+    "home_team": "Miami (OH) RedHawks",
+    "away_team": "Delaware Blue Hens"
+   }
+  ]
+ },
+ "store_nba": {
+  "401910086": {
+   "home": {
+    "abbr": "MIA",
+    "color": "#DA3E6D",
+    "name": "MIA"
+   },
+   "away": {
+    "abbr": "WSH",
+    "color": "#E23651",
+    "name": "WSH"
+   },
+   "start": "7:30 PM ET",
+   "slate_date": "2026-12-03"
+  },
+  "401910087": {
+   "home": {
+    "abbr": "CHI",
+    "color": "#E03963",
+    "name": "CHI"
+   },
+   "away": {
+    "abbr": "CLE",
+    "color": "#D54380",
+    "name": "CLE"
+   },
+   "start": "8:00 PM ET",
+   "slate_date": "2026-12-03"
+  },
+  "401910089": {
+   "home": {
+    "abbr": "POR",
+    "color": "#E03A3E",
+    "name": "POR"
+   },
+   "away": {
+    "abbr": "UTAH",
+    "color": "#9441D7",
+    "name": "UTAH"
+   },
+   "start": "10:00 PM ET",
+   "slate_date": "2026-12-03"
+  }
+ }
+}

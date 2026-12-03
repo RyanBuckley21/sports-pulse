@@ -663,6 +663,39 @@ Sabotage-checked five ways, sources byte-identical afterwards:
 - Testing "clears zero" on the upper bound fails 1.
 
 ```bash
+python3 -m tools.verify.test_line_shop        # from the repo root
+```
+
+**`test_line_shop`** (added 2026-12-03, 32 checks) covers `line_shop.py`: every
+book's moneyline from The Odds API, the best price among the reader's books,
+and its edge against Pinnacle's no-vig chance. The suite pins five rules:
+
+- **The credit budget.** One paid call per sport per Eastern day, after a free
+  balance check. Nothing is bought at or below the 150-credit reserve or for a
+  sport with no game still to start, and no key means no call.
+- **The join**: same Eastern date and both clubs. ESPN's 7:30 tip still joins
+  the feed's 7:40, and CFB's "Texas" names neither "Texas Tech Red Raiders"
+  nor (as "Miami") "Miami (OH) RedHawks".
+- **The prices.** The best price is taken from the configured books only. The
+  chance is the reference's no-vig price, and no edge is claimed outside
+  −250…+100: WSH +370, the capture's only raw edge, gets none.
+- **The board**: a best price on each row, and edges sorted largest first for
+  games still to start.
+- **Settle and report**: append-only and write-once, settled by the home side's
+  result, with no report figure until an edge has settled.
+
+`line_shop_fixture.json` holds the real paid NBA response of 2026-12-03, the
+three free `/events` responses, and the store at `dc41c06`. Two inputs are
+derived or edited, each documented: `start_utc` from the store's own start
+time, and one price (BetRivers CLE −180 → −150) to make an in-band edge.
+
+Sabotaged eight ways in Python (1 / 1 / 1 / 4 (the suite stops) / 3 / 2 / 4 / 3
+failures; see the docstring) and three ways in the browser suite's line-shop
+checks: the edge never printed (1), edges not following the sport filter (1),
+and the section shown with no capture (5, including two section-count
+checks it pushes out of order).
+
+```bash
 python3 -m tools.verify.test_nba              # from the repo root
 ```
 

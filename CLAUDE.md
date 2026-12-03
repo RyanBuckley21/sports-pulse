@@ -31,6 +31,7 @@ python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-
 python3 -m tools.verify.test_odds                # sticky price, OFF lines, bettability, CLV
 python3 -m tools.verify.test_clv_first_seen      # write-once CLV anchor; report names every baseline, never pools them
 python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only
+python3 -m tools.verify.test_line_shop           # line shopping: credit budget, the join, best price, sharp-price edge band
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
@@ -159,6 +160,17 @@ days later in an append-only file. Most have a test. Don't weaken them.
     tie is **UNRESOLVED** (bad feed). An EPL draw **wins** `double_chance` and
     **loses** `match_result`. NFL store keys are nflverse `game_id`s, re-keyed
     from ESPN. CFB team joins go through `_team_ref` (AF/AFA, BUF/BUFF).
+14. **Odds API credit safety (since 2026-12-03).** The key is the owner's FREE
+    one (500 credits a month; owner: "don't go wasting all 500 credits").
+    `line_shop.py` makes at most one 1-credit `/odds` call per sport per
+    Eastern day (write-once run rows), none for a sport with no game still to
+    start, and none at or below `line_shop.reserve_credits` (150), which a
+    FREE `/sports` call reads first. Name at most 9 books plus the reference:
+    10 bookmakers count as one region, 11 cost double. `ODDS_API_KEY` is set
+    only in `daily-stats-and-grade.yml`; anywhere else (especially
+    `deploy-pages.yml`, which runs on every push) it would buy prices nobody
+    commits. Ad-hoc probing from a session spends the same credits: the
+    2026-12-03 build spent 2, then worked from the fixture.
 
 ## Conventions the owner expects
 
@@ -904,6 +916,48 @@ Open on it:
 - **The market chance is the close-ish price, not the price at pick time.**
   `clv_first` keeps only the picked side's anchor, so a no-vig chance at first
   capture cannot be computed from the ledger.
+
+**Line shopping (2026-12-03, `line_shop.py`, `data/line_prices.jsonl`).**
+Owner: "The end goal is a positive ROI. Let's get there", then "line shopping
+with the free key". The model cannot get there: its picks lose at the price in
+every sport, and fading it breaks even (NFL walk-forward 2015-2026, model's
+side disagreeing with the close by 5+ points: follow −9.0% [−15.1, −2.2],
+fade +1.2% [−3.0, +5.0] on 1,856, +0.2% / +2.0% / +3.5% by period). The two
+returns that need no model are the best price and a price that beats the
+sharp market, so:
+
+- **Once a day per sport**, the daily workflow buys one call (1 credit) from
+  The Odds API: Pinnacle plus the nine books in `line_shop.books`, every
+  book's moneyline kept raw, joined to our games (same Eastern date, both
+  clubs). `--settle` settles each game through the graders' adapters.
+- **Each Bets row** shows its best price and book, with DraftKings' beside
+  it. **"Price edges"** lists every side, model lean or not, where a
+  listed book pays more than Pinnacle's no-vig chance is worth.
+- **Edges only for sides Pinnacle prices −250…+100.** Outside that range,
+  proportional de-vig is measured to be off (long underdogs over-rated by
+  1.4pp), which is larger than the edges. The first capture's only raw edge,
+  WSH +370 at BetRivers (+1.7%), was exactly that.
+- **Not yet proven here.** Pinnacle as the reference comes from the betting
+  literature, not from this repo. `python3 line_shop.py --report` prints the
+  record (cash rate against the stated chance, return at the best price, with
+  intervals); the page says "not yet proven" until that record is in.
+
+Open on it:
+- **The `ODDS_API_KEY` repository secret must be added by the owner** (GitHub
+  → Settings → Secrets and variables → Actions). Until then the step logs "not
+  set" and spends nothing. The session credential works only in the cloud
+  sandbox.
+- **`line_shop.books` is a default, not the owner's accounts.** Trim it to the
+  books he holds; an edge at a book he cannot use is worth nothing.
+- **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
+  move by game time, and the page prints the capture time. An afternoon
+  capture would cost about one more credit per sport per day, still inside the
+  budget, but it is the owner's call.
+- **NBA names**: 13 of 30 were seen in the feed; the other 17 come from
+  `team_meta` comments. A mismatch shows as `games_unjoined` in the run row.
+- **No alarm** if the step stops or a sport stops joining.
+- **Edges are small and sides of one game are correlated**, so the record
+  needs hundreds of settled sides before it means anything.
 
 **Every tab says when its data was built (2026-11-16, `web/freshness.js`).**
 Owner: "I need a last update time stamp on all relevant pages so I know I'm

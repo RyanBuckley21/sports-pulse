@@ -1888,3 +1888,25 @@ insights_ui:
       moneyline: "Moneyline"
 
   worldcup: {}
+
+# LINE SHOPPING (2026-12-03, line_shop.py). Operational settings, not
+# calibrated numbers: nothing here reaches a Signal Score.
+line_shop:
+  # The fair-price reference: its two-sided price with the vig removed is the
+  # chance an edge is measured against. Pinnacle is the usual sharp reference
+  # in the betting literature; whether it is good enough HERE is what
+  # `line_shop.py --report` measures. It is not a place to bet unless it is
+  # also listed in `books`.
+  reference: pinnacle
+  # The books the reader can bet at, best price taken among them. At most
+  # nine: the reference plus up to nine names still count as ONE region, so a
+  # call costs 1 credit (The Odds API v4 docs, 2026-12-03). The default is the
+  # large US-regulated books the free plan carries (Caesars and Fanatics are
+  # paid-plan only); trim it to the accounts the owner actually holds.
+  books: [draftkings, fanduel, betmgm, betrivers, espnbet, hardrockbet, ballybet, betparx, fliff]
+  # Never buy below this balance (the free plan has 500 a month). A free call
+  # reads the balance before every paid one. The pipeline needs about 93 a
+  # month at most (one call per sport per Eastern day), so 150 leaves the
+  # owner a third of the plan for his own use.
+  reserve_credits: 150
+  sports: [nba, nfl, cfb]

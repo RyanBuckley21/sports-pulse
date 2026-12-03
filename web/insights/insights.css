@@ -827,6 +827,10 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 /* Two tickets with a leg in common: one loss sinks both (parlay_boost.suggest `shared`). */
 .bet-ticket-shared { margin-top: 8px; font: 600 12px/1.35 var(--font-body); color: var(--gold); }
 .bet-ticket-shared::before { content: "⚠ "; }
+/* Line shopping (line_shop.py): best price per row, and the price-edges list. */
+.bet-shop { margin-top: 4px; font: 600 12px/1.35 var(--font-body); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.bet-shop .is-pos, .bet-edge .is-pos { color: color-mix(in srgb, var(--pos, #2e7d5b) 88%, currentColor); }
+.bet-shop .is-neg { color: color-mix(in srgb, var(--neg, #b4663a) 88%, currentColor); }
 
 .bet-section { margin: 0 0 18px; }
 .bet-h { font: 700 15px var(--font-head); color: var(--text); margin: 0 2px 2px; }
