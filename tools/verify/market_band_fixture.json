@@ -1,0 +1,1664 @@
+{
+ "_source": "data/signal_report_history.jsonl at dc41c06 (2026-12-03), every nba row, trimmed to the fields signal_report.market_band_lines and alltime_lines read",
+ "rows": [
+  {
+   "date": "2026-11-11",
+   "run_id": "2026-11-12T16:50:01Z",
+   "status": "no_store",
+   "sport": "nba"
+  },
+  {
+   "date": "2026-11-12",
+   "run_id": "2026-11-13T17:34:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 87,
+   "side": "DET",
+   "home": "WSH",
+   "away": "DET",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -438,
+   "odds": {
+    "home_ml": 341,
+    "away_ml": -438
+   }
+  },
+  {
+   "date": "2026-11-12",
+   "run_id": "2026-11-13T17:34:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 78,
+   "side": "MIN",
+   "home": "MIN",
+   "away": "DAL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -223,
+   "odds": {
+    "home_ml": -223,
+    "away_ml": 185
+   }
+  },
+  {
+   "date": "2026-11-12",
+   "run_id": "2026-11-13T17:34:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 77,
+   "side": "PHX",
+   "home": "PHX",
+   "away": "CHA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -229,
+   "odds": {
+    "home_ml": -229,
+    "away_ml": 190
+   }
+  },
+  {
+   "date": "2026-11-13",
+   "run_id": "2026-11-14T16:26:23Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 99,
+   "side": "HOU",
+   "home": "HOU",
+   "away": "UTAH",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -1180,
+   "odds": {
+    "home_ml": -1180,
+    "away_ml": 740
+   }
+  },
+  {
+   "date": "2026-11-13",
+   "run_id": "2026-11-14T16:26:23Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 97,
+   "side": "POR",
+   "home": "SAC",
+   "away": "POR",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -468,
+   "odds": {
+    "home_ml": 361,
+    "away_ml": -468
+   }
+  },
+  {
+   "date": "2026-11-13",
+   "run_id": "2026-11-14T16:26:23Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 94,
+   "side": "ATL",
+   "home": "CHI",
+   "away": "ATL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -277,
+   "odds": {
+    "home_ml": 227,
+    "away_ml": -277
+   }
+  },
+  {
+   "date": "2026-11-13",
+   "run_id": "2026-11-14T16:26:23Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 88,
+   "side": "ORL",
+   "home": "ORL",
+   "away": "MIL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -395,
+   "odds": {
+    "home_ml": -395,
+    "away_ml": 312
+   }
+  },
+  {
+   "date": "2026-11-13",
+   "run_id": "2026-11-14T16:26:23Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 85,
+   "side": "MEM",
+   "home": "NO",
+   "away": "MEM",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -162,
+   "odds": {
+    "home_ml": 136,
+    "away_ml": -162
+   }
+  },
+  {
+   "date": "2026-11-13",
+   "run_id": "2026-11-14T16:26:23Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 71,
+   "side": "OKC",
+   "home": "LAC",
+   "away": "OKC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -283,
+   "odds": {
+    "home_ml": 231,
+    "away_ml": -283
+   }
+  },
+  {
+   "date": "2026-11-14",
+   "run_id": "2026-11-15T16:51:46Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 100,
+   "side": "MIN",
+   "home": "MIN",
+   "away": "CHI",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -1080,
+   "odds": {
+    "home_ml": -1080,
+    "away_ml": 690
+   }
+  },
+  {
+   "date": "2026-11-14",
+   "run_id": "2026-11-15T16:51:46Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 95,
+   "side": "MEM",
+   "home": "MEM",
+   "away": "BKN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -122,
+   "odds": {
+    "home_ml": -122,
+    "away_ml": 103
+   }
+  },
+  {
+   "date": "2026-11-14",
+   "run_id": "2026-11-15T16:51:46Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 74,
+   "side": "DET",
+   "home": "MIA",
+   "away": "DET",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -173,
+   "odds": {
+    "home_ml": 146,
+    "away_ml": -173
+   }
+  },
+  {
+   "date": "2026-11-14",
+   "run_id": "2026-11-15T16:51:46Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 73,
+   "side": "DEN",
+   "home": "NO",
+   "away": "DEN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -670,
+   "odds": {
+    "home_ml": 483,
+    "away_ml": -670
+   }
+  },
+  {
+   "date": "2026-11-15",
+   "run_id": "2026-11-16T20:05:11Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 99,
+   "side": "SA",
+   "home": "UTAH",
+   "away": "SA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -1340,
+   "odds": {
+    "home_ml": 810,
+    "away_ml": -1340
+   }
+  },
+  {
+   "date": "2026-11-15",
+   "run_id": "2026-11-16T20:05:11Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 93,
+   "side": "OKC",
+   "home": "SAC",
+   "away": "OKC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -468,
+   "odds": {
+    "home_ml": 361,
+    "away_ml": -468
+   }
+  },
+  {
+   "date": "2026-11-15",
+   "run_id": "2026-11-16T20:05:11Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 92,
+   "side": "BOS",
+   "home": "BOS",
+   "away": "DAL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -750,
+   "odds": {
+    "home_ml": -750,
+    "away_ml": 530
+   }
+  },
+  {
+   "date": "2026-11-15",
+   "run_id": "2026-11-16T20:05:11Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 91,
+   "side": "ATL",
+   "home": "MIL",
+   "away": "ATL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -324,
+   "odds": {
+    "home_ml": 261,
+    "away_ml": -324
+   }
+  },
+  {
+   "date": "2026-11-15",
+   "run_id": "2026-11-16T20:05:11Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 89,
+   "side": "HOU",
+   "home": "WSH",
+   "away": "HOU",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -359,
+   "odds": {
+    "home_ml": 286,
+    "away_ml": -359
+   }
+  },
+  {
+   "date": "2026-11-15",
+   "run_id": "2026-11-16T20:05:11Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 82,
+   "side": "LAL",
+   "home": "PHX",
+   "away": "LAL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -154,
+   "odds": {
+    "home_ml": 130,
+    "away_ml": -154
+   }
+  },
+  {
+   "date": "2026-11-15",
+   "run_id": "2026-11-16T20:05:11Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 75,
+   "side": "LAC",
+   "home": "LAC",
+   "away": "CHA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -110,
+   "odds": {
+    "home_ml": -110,
+    "away_ml": -108
+   }
+  },
+  {
+   "date": "2026-11-16",
+   "run_id": "2026-11-17T18:59:18Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 98,
+   "side": "BOS",
+   "home": "BOS",
+   "away": "ORL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -380,
+   "odds": {
+    "home_ml": -380,
+    "away_ml": 301
+   }
+  },
+  {
+   "date": "2026-11-16",
+   "run_id": "2026-11-17T18:59:18Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 95,
+   "side": "CLE",
+   "home": "CLE",
+   "away": "CHI",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -344,
+   "odds": {
+    "home_ml": -344,
+    "away_ml": 276
+   }
+  },
+  {
+   "date": "2026-11-16",
+   "run_id": "2026-11-17T18:59:18Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 92,
+   "side": "MEM",
+   "home": "WSH",
+   "away": "MEM",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -170,
+   "odds": {
+    "home_ml": 143,
+    "away_ml": -170
+   }
+  },
+  {
+   "date": "2026-11-16",
+   "run_id": "2026-11-17T18:59:18Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 86,
+   "side": "GS",
+   "home": "NO",
+   "away": "GS",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -155,
+   "odds": {
+    "home_ml": 131,
+    "away_ml": -155
+   }
+  },
+  {
+   "date": "2026-11-16",
+   "run_id": "2026-11-17T18:59:18Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 78,
+   "side": "HOU",
+   "home": "MIA",
+   "away": "HOU",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -125,
+   "odds": {
+    "home_ml": 105,
+    "away_ml": -125
+   }
+  },
+  {
+   "date": "2026-11-16",
+   "run_id": "2026-11-17T18:59:18Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 78,
+   "side": "DEN",
+   "home": "DEN",
+   "away": "PHX",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -426,
+   "odds": {
+    "home_ml": -426,
+    "away_ml": 333
+   }
+  },
+  {
+   "date": "2026-11-17",
+   "run_id": "2026-11-18T18:43:24Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 99,
+   "side": "LAL",
+   "home": "LAL",
+   "away": "CHA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -289,
+   "odds": {
+    "home_ml": -289,
+    "away_ml": 236
+   }
+  },
+  {
+   "date": "2026-11-17",
+   "run_id": "2026-11-18T18:43:24Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 82,
+   "side": "SA",
+   "home": "SA",
+   "away": "DET",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -437,
+   "odds": {
+    "home_ml": -437,
+    "away_ml": 340
+   }
+  },
+  {
+   "date": "2026-11-17",
+   "run_id": "2026-11-18T18:43:24Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 80,
+   "side": "LAC",
+   "home": "LAC",
+   "away": "UTAH",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -238,
+   "odds": {
+    "home_ml": -238,
+    "away_ml": 197
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "run_id": "2026-11-19T18:54:28Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 98,
+   "side": "LAL",
+   "home": "LAL",
+   "away": "UTAH",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -567,
+   "odds": {
+    "home_ml": -567,
+    "away_ml": 424
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "run_id": "2026-11-19T18:54:28Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 96,
+   "side": "MIA",
+   "home": "MIA",
+   "away": "MIL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -700,
+   "odds": {
+    "home_ml": -700,
+    "away_ml": 504
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "run_id": "2026-11-19T18:54:28Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 85,
+   "side": "TOR",
+   "home": "TOR",
+   "away": "WSH",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -203,
+   "odds": {
+    "home_ml": -203,
+    "away_ml": 169
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "run_id": "2026-11-19T18:54:28Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 84,
+   "side": "DET",
+   "home": "NO",
+   "away": "DET",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -185,
+   "odds": {
+    "home_ml": 155,
+    "away_ml": -185
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "run_id": "2026-11-19T18:54:28Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 75,
+   "side": "HOU",
+   "home": "IND",
+   "away": "HOU",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -324,
+   "odds": {
+    "home_ml": 261,
+    "away_ml": -324
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "run_id": "2026-11-19T18:54:28Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 75,
+   "side": "BOS",
+   "home": "DEN",
+   "away": "BOS",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -142,
+   "odds": {
+    "home_ml": 120,
+    "away_ml": -142
+   }
+  },
+  {
+   "date": "2026-11-18",
+   "run_id": "2026-11-19T18:54:28Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 71,
+   "side": "PHX",
+   "home": "SAC",
+   "away": "PHX",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -269,
+   "odds": {
+    "home_ml": 221,
+    "away_ml": -269
+   }
+  },
+  {
+   "date": "2026-11-19",
+   "run_id": "2026-11-20T18:24:42Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 98,
+   "side": "SA",
+   "home": "SA",
+   "away": "LAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -1020,
+   "odds": {
+    "home_ml": -1020,
+    "away_ml": 660
+   }
+  },
+  {
+   "date": "2026-11-19",
+   "run_id": "2026-11-20T18:24:42Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 96,
+   "side": "POR",
+   "home": "MIL",
+   "away": "POR",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -494,
+   "odds": {
+    "home_ml": 378,
+    "away_ml": -494
+   }
+  },
+  {
+   "date": "2026-11-19",
+   "run_id": "2026-11-20T18:24:42Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 85,
+   "side": "MEM",
+   "home": "MEM",
+   "away": "GS",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -216,
+   "odds": {
+    "home_ml": -216,
+    "away_ml": 179
+   }
+  },
+  {
+   "date": "2026-11-20",
+   "run_id": "2026-11-21T17:11:29Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 99,
+   "side": "LAL",
+   "home": "LAL",
+   "away": "SAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -890,
+   "odds": {
+    "home_ml": -890,
+    "away_ml": 600
+   }
+  },
+  {
+   "date": "2026-11-20",
+   "run_id": "2026-11-21T17:11:29Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 94,
+   "side": "ATL",
+   "home": "ATL",
+   "away": "CHA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -249,
+   "odds": {
+    "home_ml": -249,
+    "away_ml": 205
+   }
+  },
+  {
+   "date": "2026-11-20",
+   "run_id": "2026-11-21T17:11:29Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 93,
+   "side": "OKC",
+   "home": "OKC",
+   "away": "NO",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -598,
+   "odds": {
+    "home_ml": -598,
+    "away_ml": 443
+   }
+  },
+  {
+   "date": "2026-11-20",
+   "run_id": "2026-11-21T17:11:29Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 78,
+   "side": "DET",
+   "home": "DET",
+   "away": "TOR",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -264,
+   "odds": {
+    "home_ml": -264,
+    "away_ml": 217
+   }
+  },
+  {
+   "date": "2026-11-20",
+   "run_id": "2026-11-21T17:11:29Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 72,
+   "side": "CLE",
+   "home": "CLE",
+   "away": "IND",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -230,
+   "odds": {
+    "home_ml": -230,
+    "away_ml": 191
+   }
+  },
+  {
+   "date": "2026-11-21",
+   "run_id": "2026-11-22T17:40:32Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 99,
+   "side": "SA",
+   "home": "SA",
+   "away": "NO",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -1580,
+   "odds": {
+    "home_ml": -1580,
+    "away_ml": 900
+   }
+  },
+  {
+   "date": "2026-11-21",
+   "run_id": "2026-11-22T17:40:32Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 99,
+   "side": "BOS",
+   "home": "SAC",
+   "away": "BOS",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -790,
+   "odds": {
+    "home_ml": 554,
+    "away_ml": -790
+   }
+  },
+  {
+   "date": "2026-11-21",
+   "run_id": "2026-11-22T17:40:32Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 97,
+   "side": "PHI",
+   "home": "PHI",
+   "away": "MIL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -519,
+   "odds": {
+    "home_ml": -519,
+    "away_ml": 394
+   }
+  },
+  {
+   "date": "2026-11-21",
+   "run_id": "2026-11-22T17:40:32Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 73,
+   "side": "DAL",
+   "home": "DAL",
+   "away": "LAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -217,
+   "odds": {
+    "home_ml": -217,
+    "away_ml": 180
+   }
+  },
+  {
+   "date": "2026-11-22",
+   "run_id": "2026-11-23T21:56:07Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 88,
+   "side": "NY",
+   "home": "NY",
+   "away": "IND",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -296,
+   "odds": {
+    "home_ml": -296,
+    "away_ml": 240
+   }
+  },
+  {
+   "date": "2026-11-22",
+   "run_id": "2026-11-23T21:56:07Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 74,
+   "side": "BOS",
+   "home": "GS",
+   "away": "BOS",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -344,
+   "odds": {
+    "home_ml": 276,
+    "away_ml": -344
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "run_id": "2026-11-24T20:31:54Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 99,
+   "side": "SA",
+   "home": "SAC",
+   "away": "SA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -597,
+   "odds": {
+    "home_ml": 443,
+    "away_ml": -597
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "run_id": "2026-11-24T20:31:54Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 98,
+   "side": "MIN",
+   "home": "MIN",
+   "away": "BKN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -549,
+   "odds": {
+    "home_ml": -549,
+    "away_ml": 413
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "run_id": "2026-11-24T20:31:54Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 96,
+   "side": "MEM",
+   "home": "CHA",
+   "away": "MEM",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -148,
+   "odds": {
+    "home_ml": 125,
+    "away_ml": -148
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "run_id": "2026-11-24T20:31:54Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 96,
+   "side": "HOU",
+   "home": "HOU",
+   "away": "LAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -650,
+   "odds": {
+    "home_ml": -650,
+    "away_ml": 470
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "run_id": "2026-11-24T20:31:54Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 95,
+   "side": "LAL",
+   "home": "LAL",
+   "away": "UTAH",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -800,
+   "odds": {
+    "home_ml": -800,
+    "away_ml": 558
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "run_id": "2026-11-24T20:31:54Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 94,
+   "side": "TOR",
+   "home": "TOR",
+   "away": "MIL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -449,
+   "odds": {
+    "home_ml": -449,
+    "away_ml": 348
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "run_id": "2026-11-24T20:31:54Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 72,
+   "side": "CLE",
+   "home": "CHI",
+   "away": "CLE",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -352,
+   "odds": {
+    "home_ml": 282,
+    "away_ml": -352
+   }
+  },
+  {
+   "date": "2026-11-24",
+   "run_id": "2026-11-25T19:49:04Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 88,
+   "side": "BOS",
+   "home": "WSH",
+   "away": "BOS",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -452,
+   "odds": {
+    "home_ml": 351,
+    "away_ml": -452
+   }
+  },
+  {
+   "date": "2026-11-25",
+   "run_id": "2026-11-26T19:27:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 97,
+   "side": "MEM",
+   "home": "MEM",
+   "away": "LAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -269,
+   "odds": {
+    "home_ml": -269,
+    "away_ml": 220
+   }
+  },
+  {
+   "date": "2026-11-25",
+   "run_id": "2026-11-26T19:27:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 93,
+   "side": "GS",
+   "home": "GS",
+   "away": "SAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -264,
+   "odds": {
+    "home_ml": -264,
+    "away_ml": 217
+   }
+  },
+  {
+   "date": "2026-11-25",
+   "run_id": "2026-11-26T19:27:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 86,
+   "side": "HOU",
+   "home": "HOU",
+   "away": "PHX",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -395,
+   "odds": {
+    "home_ml": -395,
+    "away_ml": 312
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "run_id": "2026-11-28T18:00:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 98,
+   "side": "DET",
+   "home": "DET",
+   "away": "MIL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -452,
+   "odds": {
+    "home_ml": -452,
+    "away_ml": 351
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "run_id": "2026-11-28T18:00:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 84,
+   "side": "TOR",
+   "home": "TOR",
+   "away": "BKN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -374,
+   "odds": {
+    "home_ml": -374,
+    "away_ml": 297
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "run_id": "2026-11-28T18:00:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 78,
+   "side": "BOS",
+   "home": "BOS",
+   "away": "ATL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -378,
+   "odds": {
+    "home_ml": -378,
+    "away_ml": 300
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "run_id": "2026-11-28T18:00:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 77,
+   "side": "POR",
+   "home": "POR",
+   "away": "GS",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -310,
+   "odds": {
+    "home_ml": -310,
+    "away_ml": 251
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "run_id": "2026-11-28T18:00:17Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 74,
+   "side": "NY",
+   "home": "NY",
+   "away": "MIA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -156,
+   "odds": {
+    "home_ml": -156,
+    "away_ml": 131
+   }
+  },
+  {
+   "date": "2026-11-28",
+   "run_id": "2026-11-29T18:35:08Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 87,
+   "side": "OKC",
+   "home": "MIL",
+   "away": "OKC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -670,
+   "odds": {
+    "home_ml": 483,
+    "away_ml": -670
+   }
+  },
+  {
+   "date": "2026-11-28",
+   "run_id": "2026-11-29T18:35:08Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 70,
+   "side": "HOU",
+   "home": "HOU",
+   "away": "PHI",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -620,
+   "odds": {
+    "home_ml": -620,
+    "away_ml": 458
+   }
+  },
+  {
+   "date": "2026-11-29",
+   "run_id": "2026-11-30T23:11:52Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 98,
+   "side": "MIN",
+   "home": "SAC",
+   "away": "MIN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -359,
+   "odds": {
+    "home_ml": 286,
+    "away_ml": -359
+   }
+  },
+  {
+   "date": "2026-11-29",
+   "run_id": "2026-11-30T23:11:52Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 97,
+   "side": "POR",
+   "home": "POR",
+   "away": "NO",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -438,
+   "odds": {
+    "home_ml": -438,
+    "away_ml": 341
+   }
+  },
+  {
+   "date": "2026-11-29",
+   "run_id": "2026-11-30T23:11:52Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 88,
+   "side": "DET",
+   "home": "DET",
+   "away": "ORL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -185,
+   "odds": {
+    "home_ml": -185,
+    "away_ml": 155
+   }
+  },
+  {
+   "date": "2026-11-29",
+   "run_id": "2026-11-30T23:11:52Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 77,
+   "side": "GS",
+   "home": "GS",
+   "away": "LAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -148,
+   "odds": {
+    "home_ml": -148,
+    "away_ml": 125
+   }
+  },
+  {
+   "date": "2026-11-30",
+   "run_id": "2026-12-01T06:04:03Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 98,
+   "side": "SA",
+   "home": "MIL",
+   "away": "SA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -364,
+   "odds": {
+    "home_ml": 290,
+    "away_ml": -364
+   }
+  },
+  {
+   "date": "2026-11-30",
+   "run_id": "2026-12-01T06:04:03Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 74,
+   "side": "OKC",
+   "home": "BKN",
+   "away": "OKC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -336,
+   "odds": {
+    "home_ml": 270,
+    "away_ml": -336
+   }
+  },
+  {
+   "date": "2026-11-30",
+   "run_id": "2026-12-01T06:04:03Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 71,
+   "side": "DET",
+   "home": "DET",
+   "away": "DEN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -173,
+   "odds": {
+    "home_ml": -173,
+    "away_ml": 146
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "run_id": "2026-12-02T07:39:24Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 83,
+   "side": "HOU",
+   "home": "HOU",
+   "away": "TOR",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -249,
+   "odds": {
+    "home_ml": -249,
+    "away_ml": 205
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "run_id": "2026-12-02T07:39:24Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 78,
+   "side": "GS",
+   "home": "GS",
+   "away": "UTAH",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -162,
+   "odds": {
+    "home_ml": -162,
+    "away_ml": 136
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "run_id": "2026-12-02T07:39:24Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 72,
+   "side": "NY",
+   "home": "CHI",
+   "away": "NY",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -305,
+   "odds": {
+    "home_ml": 247,
+    "away_ml": -305
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "run_id": "2026-12-02T07:39:24Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 72,
+   "side": "PHX",
+   "home": "PHX",
+   "away": "LAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -245,
+   "odds": {
+    "home_ml": -245,
+    "away_ml": 202
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 98,
+   "side": "BOS",
+   "home": "BOS",
+   "away": "CHA",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -610,
+   "odds": {
+    "home_ml": -610,
+    "away_ml": 448
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 92,
+   "side": "OKC",
+   "home": "OKC",
+   "away": "BKN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -620,
+   "odds": {
+    "home_ml": -620,
+    "away_ml": 455
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 92,
+   "side": "PHX",
+   "home": "PHX",
+   "away": "SAC",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -408,
+   "odds": {
+    "home_ml": -408,
+    "away_ml": 320
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 92,
+   "side": "MIN",
+   "home": "LAC",
+   "away": "MIN",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -200,
+   "odds": {
+    "home_ml": 167,
+    "away_ml": -200
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 87,
+   "side": "SA",
+   "home": "SA",
+   "away": "TOR",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -650,
+   "odds": {
+    "home_ml": -650,
+    "away_ml": 471
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 86,
+   "side": "NY",
+   "home": "MIL",
+   "away": "NY",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -310,
+   "odds": {
+    "home_ml": 251,
+    "away_ml": -310
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "HIT",
+   "score": 82,
+   "side": "LAL",
+   "home": "NO",
+   "away": "LAL",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -378,
+   "odds": {
+    "home_ml": 299,
+    "away_ml": -378
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "run_id": "2026-12-03T12:22:05Z",
+   "status": "recorded",
+   "sport": "nba",
+   "verdict": "MISS",
+   "score": 80,
+   "side": "ATL",
+   "home": "ATL",
+   "away": "IND",
+   "season_phase": "regular",
+   "bet_type": "moneyline",
+   "basis": "outcome",
+   "price": -237,
+   "odds": {
+    "home_ml": -237,
+    "away_ml": 196
+   }
+  }
+ ]
+}

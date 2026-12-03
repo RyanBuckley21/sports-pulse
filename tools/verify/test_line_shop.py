@@ -1,0 +1,260 @@
+"""Regression tests for line_shop.py: every book's moneyline for the board's
+games, the best price among the reader's books, and the edge of that price
+against the sharp reference's no-vig chance.
+
+Run: python3 -m tools.verify.test_line_shop   (from the repo root)
+
+WHY THIS IS PINNED. The owner's goal is a positive ROI, and the model has none
+to give (CLAUDE.md, "Line shopping"). The best price and the sharp-price edge
+are the two returns that need no model, and each fails silently:
+
+  1. THE BUDGET. Free plan, 500 credits a month, the owner's own key. A paid
+     call happens at most once per sport per Eastern day, never for a sport
+     with no game still to start, and never at or below the reserve, which a
+     FREE call reads first. No key, no call.
+  2. THE JOIN. A feed event is our game on the same Eastern date with BOTH
+     clubs matching; ESPN's 7:30 tip against the feed's 7:40 must still join,
+     tomorrow's games must not, and CFB's "Texas" must not name "Texas Tech
+     Red Raiders" nor "Miami" name "Miami (OH) RedHawks".
+  3. THE PRICES. Best price among the configured books only (the reference is
+     not a place to bet), the no-vig chance from the reference's two prices,
+     and NO edge outside -250..+100, where proportional de-vig is measured to
+     over-rate long underdogs (WSH +370, the capture's only raw "edge").
+  4. THE BOARD. Each row gets its best price; `edges` holds only sides with a
+     positive edge, largest first, for games still to start.
+  5. APPEND-ONLY, WRITE-ONCE, SETTLED BY THE GRADERS' RULE; the report says
+     nothing until a side with an edge has settled.
+
+The fixture is REAL: line_shop_fixture.json holds the paid NBA /odds response
+of 2026-12-03 (every book, trimmed to the fields read), the three free /events
+responses of the same day, and the nba partition of data/insights.games.json
+at dc41c06. Two derived or edited inputs, each documented at its use:
+  * our games' `start_utc` is computed from the store's own `start` and
+    `slate_date` by slate_clock.eastern_to_utc_iso (the store never kept it);
+  * the capture has no in-band edge, so ONE price is edited to make one:
+    BetRivers' CLE -180 -> -150 (Pinnacle CLE -169, inside the band).
+Nothing reads data/, and no request is made: the client is a stub that counts.
+
+Sabotage-checked when written (2026-12-03, PYTHONDONTWRITEBYTECODE=1), counts
+measured, of 32 (section 6, the owner's DraftKings-only config, added five
+the same day), sources byte-identical after:
+  * B1 the reserve check removed: 1 fails (a call at 120 credits).
+  * B2 the write-once key ignored: 1 fails (a second paid call the same day).
+  * B3 no "game still to start" requirement: 1 fails.
+  * J1 the exact start instant instead of the Eastern date: 4 fail and the
+    suite stops (ESPN's 7:30, 8:00 and 10:00 tips are the feed's 7:40, 8:10
+    and 10:10: nothing joins).
+  * J2 the CFB longer-school check removed: 3 fail (four capture names
+    match two schools each).
+  * P1 the reference allowed as the best price: 2 fail.
+  * P2 the -250..+100 band removed: 4 fail (WSH +370 becomes the real
+    capture's one edge, and tops the edited board).
+  * P3 the raw (vig-included) price used as the chance: 3 fail.
+"""
+
+import copy
+import datetime
+import json
+import os
+import sys
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, _ROOT)
+
+import yaml  # noqa: E402
+
+import line_shop as ls  # noqa: E402
+import slate_clock  # noqa: E402
+
+checks = {"pass": 0, "fail": 0}
+failures = []
+
+
+def ok(name, cond, detail=""):
+    if cond:
+        checks["pass"] += 1
+    else:
+        checks["fail"] += 1
+        failures.append(name + (": " + str(detail) if detail else ""))
+
+
+FX = json.load(open(os.path.join(_ROOT, "tools", "verify", "line_shop_fixture.json")))
+CONFIG = yaml.safe_load(open(os.path.join(_ROOT, "config.yaml")))
+CONFIG["line_shop"]["sports"] = ["nba"]
+# The owner's real config names DraftKings only (section 6 tests it). The
+# sections before it pin the multi-book logic on a nine-book list -- the
+# default this shipped with -- so best-price selection is tested at all.
+OWNER = copy.deepcopy(CONFIG)
+CONFIG["line_shop"]["books"] = ["draftkings", "fanduel", "betmgm", "betrivers", "espnbet",
+                                "hardrockbet", "ballybet", "betparx", "fliff"]
+NOW = datetime.datetime(2026, 12, 3, 20, 30, tzinfo=datetime.timezone.utc)
+
+
+def game(pk, v):
+    hhmm = datetime.datetime.strptime(v["start"].replace(" ET", ""), "%I:%M %p").strftime("%H:%M")
+    return {"id": pk, "sport": "nba", "home": v["home"], "away": v["away"],
+            "start_utc": slate_clock.eastern_to_utc_iso(v["slate_date"], hhmm)}
+
+
+DATA = {"insights": {"games": [game(k, v) for k, v in FX["store_nba"].items()]}}
+
+
+class Stub:
+    """OddsClient's two calls, counting the paid one."""
+
+    def __init__(self, left=498, events=None):
+        self.left, self.paid, self.free = left, 0, 0
+        self.events = FX["odds_nba"] if events is None else events
+
+    def credits_left(self):
+        self.free += 1
+        return self.left
+
+    def odds(self, sport_key, books):
+        self.paid += 1
+        self.books = books
+        return self.events, 1, self.left - 1
+
+
+# 1. The budget.
+stub = Stub()
+rows, notes = ls.capture(DATA, [], stub, CONFIG, NOW)
+ok("one paid call for the one sport with games, after one free balance check",
+   stub.paid == 1 and stub.free == 1, (stub.paid, stub.free))
+ok("the call names the reference plus nine books: ten, so one credit",
+   len(stub.books) == 10 and stub.books[0] == "pinnacle", stub.books)
+ok("the run row records the cost and the balance after it",
+   any(r["type"] == "run" and r["credits_used"] == 1 and r["credits_left"] == 497 for r in rows), rows[-1:])
+again = Stub()
+ls.capture(DATA, rows, again, CONFIG, NOW + datetime.timedelta(hours=3))
+ok("a second run the same Eastern day buys nothing (write-once per sport per day)",
+   again.paid == 0, again.paid)
+low = Stub(left=120)
+r_low, n_low = ls.capture(DATA, [], low, CONFIG, NOW)
+ok("at or below the reserve (150) nothing is bought, and the log says why",
+   low.paid == 0 and r_low == [] and "reserve 150" in " ".join(n_low), n_low)
+late = Stub()
+ls.capture(DATA, [], late, CONFIG, datetime.datetime(2026, 12, 4, 5, 0, tzinfo=datetime.timezone.utc))
+ok("no game still to start: no call at all, not even the free one", late.paid == 0 and late.free == 0)
+saved = os.environ.pop("ODDS_API_KEY", None)
+import io, contextlib  # noqa: E401,E402
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    ls.main(["--capture", "--data", os.devnull])
+if saved is not None:
+    os.environ["ODDS_API_KEY"] = saved
+ok("no key: --capture says so and exits without reading the payload or spending",
+   "ODDS_API_KEY is not set" in buf.getvalue(), buf.getvalue())
+
+# 2. The join.
+snaps = [r for r in rows if r["type"] == "snapshot"]
+ok("all three of the store's games join", sorted(s["game"]["id"] for s in snaps) ==
+   sorted(FX["store_nba"]), [s["game"]["id"] for s in snaps])
+ok("ESPN's 7:30 PM tip joins the feed's 7:40 (WSH @ MIA)",
+   any(s["game"]["home"] == "MIA" and s["event"]["commence_time"] == "2026-12-04T00:40:00Z" for s in snaps))
+run = next(r for r in rows if r["type"] == "run")
+ok("the other four events are tomorrow's and later: 7 events, 3 joined", run["events"] == 7 and run["joined"] == 3, run)
+nfl_names = {e[k] for e in FX["events"]["americanfootball_nfl"] for k in ("home_team", "away_team")}
+ok("every one of the feed's 32 NFL names is in NFL_NAMES, one club each",
+   nfl_names == set(ls.NFL_NAMES.values()) and len(set(ls.NFL_NAMES.values())) == 32, nfl_names ^ set(ls.NFL_NAMES.values()))
+nba_seen = {e[k] for e in FX["events"]["basketball_nba"] for k in ("home_team", "away_team")}
+ok("the 13 NBA names the feed showed are all in NBA_NAMES (17 unseen, from team_meta)",
+   len(nba_seen) == 13 and nba_seen <= set(ls.NBA_NAMES.values()), nba_seen - set(ls.NBA_NAMES.values()))
+cfb = lambda school, feed: ls._club_matches("cfb", {"name": school}, feed)
+ok("CFB: 'Texas' names Texas Longhorns", cfb("Texas", "Texas Longhorns"))
+ok("  but not Texas Tech Red Raiders (Texas Tech is its own school)", not cfb("Texas", "Texas Tech Red Raiders"))
+ok("  'Miami' names Miami Hurricanes and not Miami (OH) RedHawks",
+   cfb("Miami", "Miami Hurricanes") and not cfb("Miami", "Miami (OH) RedHawks"))
+cfb_feed = sorted({e[k] for e in FX["events"]["americanfootball_ncaaf"] for k in ("home_team", "away_team")})
+import team_meta  # noqa: E402
+multi = [n for n in cfb_feed if sum(cfb(s, n) for s in team_meta.CFB_TEAMS) > 1]
+ok("no CFB name in the capture matches more than one school", multi == [], multi)
+twice = [dict(e, id=e["id"] + "-dup") for e in FX["odds_nba"]] + FX["odds_nba"]
+pairs, _ = ls.join("nba", twice, DATA["insights"]["games"])
+ok("two candidate events for one game join neither (no guess)", pairs == [], len(pairs))
+
+# 3. The prices.
+cle = next((s for s in snaps if s["game"]["home"] == "CHI"), None)
+if cle is None:     # the join failed; report it, and stop before reading what is not there
+    ok("CLE @ CHI joined, so its prices can be read", False)
+    print("line shop: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))
+    for f in failures:
+        print("  FAIL " + f)
+    sys.exit(1)
+books = ls.settings(CONFIG)["books"]
+chi = ls.side_view(cle["prices"], True, books, "pinnacle")
+ok("CHI: Pinnacle's no-vig chance 39.0% from +149 / -169",
+   abs(chi["fair"] - 0.38996) < 1e-4, chi)
+ok("  best among the reader's books is +150 at DraftKings, not +158 at an exchange", chi["best"]["american"] == 150
+   and chi["best"]["book"] == "draftkings", chi["best"])
+ok("  but +149 is past +100 at Pinnacle, so no edge is claimed", chi["edge"] is None and not chi["in_band"], chi)
+cle_side = ls.side_view(cle["prices"], False, books, "pinnacle")
+ok("CLE (-169 at Pinnacle, in the band): best -175 at BetMGM, edge -4.1% (0.610 x 1.571 - 1)",
+   cle_side["best"]["american"] == -175 and abs(cle_side["edge"] - (-0.04137)) < 1e-4, cle_side)
+wsh = ls.side_view(next(s for s in snaps if s["game"]["home"] == "MIA")["prices"], False, books, "pinnacle")
+ok("WSH +370: outside -250..+100 at Pinnacle (+348), so NO edge, though the best price is shown",
+   wsh["edge"] is None and wsh["best"]["american"] == 370 and not wsh["in_band"], wsh)
+only_ref = ls.side_view({"pinnacle": {"home": -169, "away": 149}}, True, books, "pinnacle")
+ok("the reference alone is not a price to take", only_ref["best"] is None and only_ref["edge"] is None)
+
+# 4. The board. Edited input: BetRivers CLE -180 -> -150 (one field).
+edited = copy.deepcopy(rows)
+for s in edited:
+    if s["type"] == "snapshot" and s["game"]["home"] == "CHI":
+        s["prices"]["betrivers"]["away"] = -150
+board = {"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"},
+                                    {"sport": "nba", "id": "999", "side": "XXX"}]}
+ls.attach(board, edited, CONFIG, NOW)
+ok("a row gets its best price, book and DraftKings' beside it (CLE -150 BetRivers, DK -179)",
+   board["parlay"][0]["shop"]["best_american"] == -150 and board["parlay"][0]["shop"]["best_book"] == "BetRivers"
+   and board["parlay"][0]["shop"]["draftkings"] == -179, board["parlay"][0].get("shop"))
+ok("a row with no snapshot gets nothing", "shop" not in board["parlay"][1])
+ok("edges: exactly CLE -150 at BetRivers, +1.7%", [(e["side"], e["best_american"], e["best_book"]) for e in board["edges"]]
+   == [("CLE", -150, "BetRivers")] and abs(board["edges"][0]["edge"] - (0.61004 * (1 + 100 / 150) - 1)) < 1e-4,
+   board["edges"])
+ok("on the real capture there is no edge at all", ls.attach({"straight": [], "parlay": []}, rows, CONFIG, NOW)["edges"] == [])
+ok("a game that has started leaves the edges",
+   ls.attach({"straight": [], "parlay": []}, edited, CONFIG,
+             datetime.datetime(2026, 12, 4, 2, 0, tzinfo=datetime.timezone.utc))["edges"] == [])
+
+# 5. Settle and report.
+res = ls.settle(edited, lambda leg: "lost" if leg["id"] == "401910087" else None, today="2026-12-04")
+ok("settles the decided game once, by the HOME side's result", len(res) == 1 and res[0]["home_result"] == "lost", res)
+ok("and never twice", ls.settle(edited + res, lambda leg: "won", today="2026-12-04") ==
+   [r for r in ls.settle(edited + res, lambda leg: "won", today="2026-12-04") if r["key"][2] != "401910087"])
+rep = ls.report(edited + res, CONFIG)
+ok("the report counts the CLE edge (CHI lost) as a win at -150: +66.7% returned",
+   "1 settled side" in rep and "won 1" in rep and "returned +66.7%" in rep, rep)
+ok("with no settled edge the report says so, no 0.0%", "no settled side with an edge yet" in ls.report(rows, CONFIG))
+
+
+# 6. The owner's config: DraftKings only (2026-12-03, "I use DraftKings
+# almost exclusively"). Edited input for the edge: DraftKings' CLE -179 ->
+# -150 (one field).
+ok("the owner's config names DraftKings as the only book", ls.settings(OWNER)["books"] == ["draftkings"],
+   ls.settings(OWNER)["books"])
+dk = Stub()
+dk_rows, _ = ls.capture(DATA, [], dk, OWNER, NOW)
+ok("  so the call names two bookmakers, Pinnacle and DraftKings: still one credit",
+   dk.books == ["pinnacle", "draftkings"], dk.books)
+dk_board = ls.attach({"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"}]},
+                     dk_rows, OWNER, NOW)
+s6 = dk_board["parlay"][0]["shop"]
+ok("  a row's best price is DraftKings' own (-179), with the sharp chance 61.0% and edge -4.4%",
+   s6["best_american"] == -179 and s6["best_book"] == "DraftKings" and abs(s6["fair"] - 0.61004) < 1e-4
+   and abs(s6["edge"] - (0.61004 * (1 + 100 / 179) - 1)) < 1e-4, s6)
+ok("  the page's sentence names DraftKings", dk_board["shop_books"] == "DraftKings", dk_board.get("shop_books"))
+dk_edit = copy.deepcopy(dk_rows)
+for s in dk_edit:
+    if s["type"] == "snapshot" and s["game"]["home"] == "CHI":
+        s["prices"]["draftkings"]["away"] = -150
+e6 = ls.attach({"straight": [], "parlay": []}, dk_edit, OWNER, NOW)["edges"]
+ok("  DraftKings CLE -150 against Pinnacle's 61.0% is the one edge, +1.7%",
+   [(e["side"], e["best_american"], e["best_book"]) for e in e6] == [("CLE", -150, "DraftKings")], e6)
+
+
+print("line shop: {} checks pass".format(checks["pass"]) if not checks["fail"]
+      else "line shop: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))
+for f in failures:
+    print("  FAIL " + f)
+sys.exit(1 if checks["fail"] else 0)

@@ -199,6 +199,7 @@
       (l.past_cap ? '<span class="bet-cap">past −1000 cap</span>' : "") +
       "</div>" +
       '<div class="bet-record">' + esc(recordText(l.record, min)) + gap + "</div>" +
+      shopLine(l.shop) +
       (l.notes && l.notes.length
         ? '<div class="bet-notes">' + l.notes.map(function (n) {
             return '<div class="bet-warn">' + esc(n) + "</div>";
@@ -208,6 +209,69 @@
       '<button type="button" class="bet-add" aria-pressed="' + on + '" aria-label="' +
       (on ? "Remove " : "Add ") + esc(l.side) + ' to parlay">' + (on ? "✓" : "+") + "</button>" +
       "</li>"
+    );
+  }
+
+  // LINE SHOPPING (line_shop.py). The best price for this side among the
+  // reader's books, beside DraftKings' (the price the rest of the row uses).
+  // The edge is printed only where line_shop computed one: the sharp
+  // reference's price inside -250..+100, where the no-vig chance was measured.
+  // With DraftKings the only book (the owner's, 2026-12-03) the best price IS
+  // the row's price, so the line says only what the row does not: the sharp
+  // chance and the edge. A better price elsewhere is named when one exists.
+  function shopLine(s) {
+    if (!s || s.best_american == null) return "";
+    var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
+    var elsewhere = s.best_book && s.best_book !== "DraftKings" && s.best_american !== s.draftkings;
+    var parts = [];
+    if (elsewhere) {
+      parts.push("Best " + esc(a(s.best_american)) + " at " + esc(s.best_book) +
+        (s.draftkings != null ? " (DraftKings " + esc(a(s.draftkings)) + ")" : ""));
+    }
+    if (typeof s.fair === "number" && typeof s.edge === "number") {
+      parts.push("sharp chance " + (100 * s.fair).toFixed(1) + '% · <span class="' +
+        (s.edge > 0 ? "is-pos" : "is-neg") + '">' + pct(s.edge, 1) + " against the sharp price</span>");
+    }
+    if (!parts.length) return "";
+    var line = parts.join(" · ");
+    return '<div class="bet-shop">' + line.charAt(0).toUpperCase() + line.slice(1) + "</div>";
+  }
+
+  // PRICE EDGES: sides where a book the reader uses pays more than the sharp
+  // reference's chance is worth. Market against market; the model is not
+  // consulted. Not yet proven here: line_shop.py logs every one and the
+  // record is what decides whether they pay.
+  function edgesSection(board) {
+    if (!board.shop_captured_at) return "";
+    var ref = board.shop_reference || "Pinnacle";
+    var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
+    var shown = (board.edges || []).filter(function (e) {
+      return live(e) && (sportFilter === "all" || e.sport === sportFilter);
+    });
+    var when = new Date(board.shop_captured_at);
+    var stamp = isNaN(when) ? "" : when.toLocaleString("en-US", { timeZone: "America/New_York",
+      weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET";
+    return (
+      '<section class="bet-section bet-edges">' +
+      '<h2 class="bet-h">Price edges <span class="bet-count">' + shown.length + "</span></h2>" +
+      '<p class="bet-note">Where ' + esc(board.shop_books || "your book") + " pays more than " + esc(ref) + "’s price says the side " +
+      "is worth (its two prices with the vig removed). Market against market: the model is not " +
+      "consulted. Only sides " + esc(ref) + " prices from −250 to +100, where that chance was measured " +
+      "unbiased. Not yet proven here: each one is logged and settled. Prices from " + esc(stamp) +
+      "; they move, so check the book before betting.</p>" +
+      (shown.length
+        ? '<ul class="bet-list">' + shown.map(function (e) {
+            return '<li class="bet bet-edge"><div class="bet-main"><div class="bet-line">' +
+              '<span class="bet-sport">' + esc(String(e.sport).toUpperCase()) + "</span>" +
+              '<span class="bet-side">' + esc(e.side) + "</span>" +
+              '<span class="bet-opp">' + (e.at_home ? "vs " : "@ ") + esc(e.opponent) + "</span>" +
+              '<span class="bet-price">' + esc(a(e.best_american)) + "</span></div>" +
+              '<div class="bet-facts"><span>at ' + esc(e.best_book) + "</span>" +
+              "<span>" + esc(ref) + " chance " + (100 * e.fair).toFixed(1) + "%</span>" +
+              '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span></div></div></li>";
+          }).join("") + "</ul>"
+        : '<div class="empty-state">No book beats ' + esc(ref) + "’s price on this board.</div>") +
+      "</section>"
     );
   }
 
@@ -264,8 +328,12 @@
     return out;
   }
 
+  function sameLegs(a, b) {
+    return a.length === b.length && a.every(function (l, i) { return l === b[i]; });
+  }
+
   function suggest(legs) {
-    var out = { eligible: 0, qualifying: 0, skipped: [], value: null, growth: null, why: null };
+    var out = { eligible: 0, qualifying: 0, skipped: [], value: null, growth: null, shared: [], why: null };
     var boostPct = num(promo.boost);
     if (boostPct == null || boostPct <= 0) { out.why = "no boost entered"; return out; }
     var boost = boostPct / 100;
@@ -328,6 +396,11 @@
     if (!bestValue) { out.why = "no combination of these legs meets the terms"; return out; }
     out.value = ticket(bestValue);
     out.growth = bestGrowth ? ticket(bestGrowth) : null;
+    // The legs both tickets carry (parlay_boost.suggest's `shared`, where the
+    // measurement behind reporting rather than avoiding them is written).
+    if (bestGrowth && !sameLegs(bestValue.legs, bestGrowth.legs)) {
+      out.shared = bestValue.legs.filter(function (l) { return bestGrowth.legs.indexOf(l) >= 0; });
+    }
     if (!bestGrowth) out.why = "no qualifying ticket is worth its stake at this boost";
     return out;
   }
@@ -353,7 +426,7 @@
   // on screen rather than re-deriving one.
   var lastTickets = null;
 
-  function ticketCard(kind, title, t) {
+  function ticketCard(kind, title, t, shared) {
     return (
       '<div class="bet-ticket" data-ticket="' + kind + '">' +
       '<div class="bet-ticket-head"><span class="bet-ticket-title">' + esc(title) + "</span>" +
@@ -367,6 +440,12 @@
       // because each leg's chance is only known to a few points.
       (t.kelly > 0 ? '<span class="bet-ticket-kelly">Kelly: at most ' + (100 * t.kelly).toFixed(1) + "% of bankroll</span>" : "") +
       '<button type="button" class="bet-ticket-use" data-ticket-use="' + kind + '">Use these legs</button></div>' +
+      // One losing leg in common sinks both tickets. Named, not avoided: a
+      // second ticket off the first's legs was usually worth nothing.
+      (shared && shared.length ? '<div class="bet-ticket-shared">Shares ' + esc(shared.map(function (l) {
+        return l.side + " " + l.display; }).join(" · ")) + " with the ticket above: if " +
+        (shared.length === 1 ? "it loses" : "any of them loses") + ", both tickets lose. Taking both is " +
+        "close to one bigger bet, not two.</div>" : "") +
       "</div>"
     );
   }
@@ -378,13 +457,12 @@
       return '<div class="bet-tickets is-empty">Enter today’s boost and its terms: the best ' +
         "tickets on this board appear here.</div>";
     }
-    var same = s.value && s.growth && s.value.legs.length === s.growth.legs.length &&
-      s.value.legs.every(function (l, i) { return l === s.growth.legs[i]; });
+    var same = s.value && s.growth && sameLegs(s.value.legs, s.growth.legs);
     var cards = "";
     if (s.value && s.growth) {
       cards = same
         ? ticketCard("value", "Best value per $1, and best for bankroll growth", s.value)
-        : ticketCard("value", "Best value per $1", s.value) + ticketCard("growth", "Best for bankroll growth", s.growth);
+        : ticketCard("value", "Best value per $1", s.value) + ticketCard("growth", "Best for bankroll growth", s.growth, s.shared);
     }
     return (
       '<div class="bet-tickets">' +
@@ -497,6 +575,7 @@
       promoForm() +
       tickets(board) +
       tray(board) +
+      edgesSection(board) +
       section("Parlay pieces", "Priced " + line + " or shorter.", board.parlay, min) +
       section("Straight bets", straightNote, board.straight, min) +
       ticketLog(board.ticket_log) +

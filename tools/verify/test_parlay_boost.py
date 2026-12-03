@@ -67,6 +67,11 @@ dollar, and the best Kelly growth. Sabotage-checked the same way:
 S1-S13 were measured against the first version of the second ticket ("the
 likeliest that keeps half the best value", a judgment constant); G1-G5 against
 the Kelly growth ticket that replaced it the same day.
+
+SHARED LEGS (2026-12-03, 2 checks). `shared` names the legs two DIFFERENT
+tickets have in common. Sabotaged: H1 `shared` filled when the tickets are the
+same (every leg, "shares everything with itself") fails 1; H2 the legs NOT in
+common reported instead fails 1.
 """
 
 import ast
@@ -291,6 +296,8 @@ ok("  every ticket counted meets the terms: 26 qualify, and no three shorter fav
    s["qualifying"] == 26 and pb.check(legs("BUF", "BAY", "KC"), P3) != [], s["qualifying"])
 ok("  with a +300 minimum the growth ticket is the same ticket (nothing shorter qualifies)",
    names(s["growth"]) == names(s["value"]))
+ok("  and the same ticket shares nothing with itself: `shared` is empty, not every leg",
+   s["shared"] == [], s["shared"])
 brute = []
 import itertools  # noqa: E402
 pool = [l for l in ALL if l["decimal"] <= 2.0]
@@ -318,6 +325,8 @@ s4 = pb.suggest(ALL, P4)
 ok("no total minimum: value is still TOR CAR CWS, growth is CAR BUF BAY",
    names(s4["value"]) == ["CAR", "CWS", "TOR"] and names(s4["growth"]) == ["BAY", "BUF", "CAR"],
    (names(s4["value"]), names(s4["growth"])))
+ok("  the two tickets share CAR: `shared` names it, and only it",
+   sorted(l["label"] for l in s4["shared"]) == ["CAR"], s4["shared"])
 ok("  growth cashes more often (32.2% v 21.3%) for less value per $1 (+16.2% v +20.9%)",
    near(got(s4, "growth")["win_prob"], 0.3221, 5e-4) and near(got(s4, "growth")["ev_boosted"], 0.1624, 5e-4)
    and got(s4, "growth")["boosted_american"] == 261, s4["growth"])

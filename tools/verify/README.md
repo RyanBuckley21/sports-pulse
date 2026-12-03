@@ -628,6 +628,76 @@ Sabotage-checked five ways, sources byte-identical afterwards:
 - Pooling the two baselines fails 3.
 
 ```bash
+python3 -m tools.verify.test_market_bands     # from the repo root
+```
+
+**`test_market_bands`** (added 2026-12-03, 17 checks) covers the "Against the
+market, by score" section under NBA's all-time record
+(`signal_report.market_band_lines`). On 2026-12-03 NBA's live picks were 66.7%
+against a backtest of 77.3% over the same weeks of earlier seasons, which reads
+as a reason to change the weights. But the market's no-vig chance on the same 87
+picks was 73.1%, so most of that gap came from the games, not the model. The
+suite pins five rules:
+
+- **Hit rate is compared with the no-vig chance of the same side**
+  (`parlay_boost.fair_prob`), and the real numbers are pinned: all 58-29
+  against 73.1%, −6.4pp [−16.2, +2.9]; 70-79 13-13 against 67.8%.
+- **The latest run per slate**: a date graded twice counts once.
+- **A row without both moneylines is excluded and counted**, never read as
+  a coin flip.
+- **Only NBA prints it**, and a ledger with nothing measurable prints nothing.
+- **The verdict follows the interval.**
+
+`market_band_fixture.json` holds every NBA ledger row at `dc41c06`, trimmed.
+A superseded run and a one-sided price never occurred in NBA's ledger, so each
+is built from one real row with one field changed.
+
+Sabotage-checked five ways, sources byte-identical afterwards:
+
+- The raw (vig-included) price instead of no-vig fails 5. The all-line then
+  reads −9.4pp, "below zero": the vig alone would have printed a verdict
+  against the model.
+- Reading every run, not the latest per slate, fails 1.
+- Reading a one-sided price as 0.5 fails 3.
+- Removing the sport gate fails 1.
+- Testing "clears zero" on the upper bound fails 1.
+
+```bash
+python3 -m tools.verify.test_line_shop        # from the repo root
+```
+
+**`test_line_shop`** (added 2026-12-03, 37 checks; the last five pin the
+owner's DraftKings-only config) covers `line_shop.py`: every
+book's moneyline from The Odds API, the best price among the reader's books,
+and its edge against Pinnacle's no-vig chance. The suite pins five rules:
+
+- **The credit budget.** One paid call per sport per Eastern day, after a free
+  balance check. Nothing is bought at or below the 150-credit reserve or for a
+  sport with no game still to start, and no key means no call.
+- **The join**: same Eastern date and both clubs. ESPN's 7:30 tip still joins
+  the feed's 7:40, and CFB's "Texas" names neither "Texas Tech Red Raiders"
+  nor (as "Miami") "Miami (OH) RedHawks".
+- **The prices.** The best price is taken from the configured books only. The
+  chance is the reference's no-vig price, and no edge is claimed outside
+  −250…+100: WSH +370, the capture's only raw edge, gets none.
+- **The board**: a best price on each row, and edges sorted largest first for
+  games still to start.
+- **Settle and report**: append-only and write-once, settled by the home side's
+  result, with no report figure until an edge has settled.
+
+`line_shop_fixture.json` holds the real paid NBA response of 2026-12-03, the
+three free `/events` responses, and the store at `dc41c06`. Two inputs are
+derived or edited, each documented: `start_utc` from the store's own start
+time, and one price (BetRivers CLE −180 → −150) to make an in-band edge.
+
+Sabotaged eight ways in Python (1 / 1 / 1 / 4 (the suite stops) / 3 / 2 / 4 / 3
+failures; see the docstring) and three ways in the browser suite's line-shop
+checks: the edge never printed (1), edges not following the sport filter (1),
+and the section shown with no capture (5, including two section-count
+checks it pushes out of order). A fourth, the "best elsewhere" line shown
+when DraftKings is the best price, fails 1.
+
+```bash
 python3 -m tools.verify.test_nba              # from the repo root
 ```
 
@@ -711,6 +781,12 @@ says a profit boost is worth (`parlay_boost.py`, and `fair` on each
 - **No chance beats a wrong one:** same-game legs and legs without a market
   chance get no probability and no value.
 - **No default promo and no score in the price.**
+- **Shared legs are named** (since 2026-12-03, 80 checks): `suggest`'s
+  `shared` lists the legs two different tickets have in common (CAR on the
+  fixture board), and is empty when the two are the same ticket. The browser
+  suite checks the second card says so and the first, or a single ticket,
+  does not. Sabotaged four ways, one check each: `shared` filled for one
+  ticket, or with the legs not in common, in each copy.
 
 The board is the real `bets_fixture.json`. Sabotage-checked thirteen ways:
 5 / 8 / 2 / 2 / 6 / 1 / 1 / 1 / 1 / 2 / 1 failures in `parlay_boost.py`, and

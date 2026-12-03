@@ -1,0 +1,533 @@
+"""Line shopping: every book's moneyline for the games on the board, the best
+price the reader can get for each side, and whether that price beats the
+sharp market's own chance.
+
+    python3 line_shop.py --capture --settle    # the daily workflow, after regenerate
+    python3 line_shop.py --report              # read-only
+
+WHY THIS EXISTS (2026-12-03). The owner's goal is a positive ROI. Every
+measurement in this repo says the Signal Score carries nothing the closing
+price does not (NFL, 1,245 picks at the close: +0.01pp [-2.5, +2.4]; live NBA
+-6.4pp, CFB -1.3pp, NFL -5.6pp against the no-vig price on the same picks), and
+fading it breaks even (+1.2% [-3.0, +5.0] on 1,856 NFL games). So the model is
+not the way to a positive return. Two things are, and neither needs a model:
+
+  1. THE BEST PRICE. ESPN shows DraftKings only. Books disagree by more than
+     their margin: on 2026-12-03, CLE @ CHI paid CHI +150 at DraftKings and
+     FanDuel, +158 at the exchanges; UTAH @ POR paid UTAH +331 at DraftKings
+     and +360 on Betfair. Taking the best price on a bet you were going to make
+     anyway is free return.
+  2. A PRICE THAT BEATS THE SHARP MARKET. Pinnacle takes large limits and is
+     the usual reference for a fair price in the betting literature: its
+     two-sided price with the vig removed is the chance used here. When a
+     book the reader can use pays more than that chance is worth, the bet has
+     positive expected value by that reference. THIS IS NOT YET MEASURED HERE:
+     the edges are logged (write-once, first capture of the day) and settled,
+     and `--report` prints cash rate against the stated chance and return
+     against zero, with intervals. Until that record says so, an "edge" on the
+     page is the arithmetic of two prices, and the page says that.
+
+THE FEED is The Odds API (free plan, 500 credits a month, the owner's key in
+the ODDS_API_KEY secret, sent as the `x-api-key` header). Costs, from its v4
+docs, 2026-12-03: `/sports` and `/events` are FREE; `/odds` costs one credit
+per region per market, and naming up to 10 bookmakers counts as ONE region.
+So one call per sport -- h2h, Pinnacle plus up to nine books -- costs 1 credit.
+History is paid-only, which is why this file is the only record there will be.
+
+THE BUDGET, three guards, each enough on its own (the owner, 2026-12-03:
+"don't go wasting all 500 credits"):
+  * at most ONE paid call per sport per Eastern day (write-once, below), and
+    none for a sport with no game still to start on the board: about 3 a day
+    in the busiest week, ~93 a month;
+  * before any paid call, a FREE `/sports` call reads the API's own
+    `x-requests-remaining`; nothing is bought at or below
+    `line_shop.reserve_credits`, so the key keeps a balance for the owner's
+    own use however often this runs;
+  * no key, no call: an unset ODDS_API_KEY logs and exits 0.
+Every run logs `line shop: N credits used this run, M left`.
+
+THE FILE, data/line_prices.jsonl, is APPEND-ONLY (invariant 6):
+  run rows       one per (sport, Eastern capture date): the write-once key, the
+                 call's cost and the credits left after it.
+  snapshot rows  one per joined game: our game id and clubs, the feed's event,
+                 and every book's two prices with their `last_update`. Raw
+                 prices, never derived numbers, so any rule can be re-applied.
+  result rows    one per snapshot once its game is decided, through the
+                 graders' own adapters (boost_log.adapter_resolver).
+
+THE JOIN. A feed event is our game when the Eastern date of its start equals
+ours and BOTH clubs match: NBA and NFL by the full names below; CFB by school
+name (the feed's "Miami Hurricanes" starts with our "Miami "). A clock window
+is not used: on 2026-12-03 ESPN had WSH @ MIA at 7:30 PM ET and the feed 7:40.
+Two candidates for one game join neither: no guess.
+
+Nothing here reaches a Signal Score, a weight or the graded ledger
+(invariant 1): it reads the built board and writes its own file.
+"""
+
+import argparse
+import datetime
+import json
+import os
+import random
+import sys
+
+import parlay_boost
+import slate_clock
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+LOG_PATH = os.path.join(ROOT, "data", "line_prices.jsonl")
+DATA_PATH = os.path.join(ROOT, "output", "data.json")
+API = "https://api.the-odds-api.com/v4"
+SCHEMA = 1
+TIMEOUT = 20
+
+SPORT_KEYS = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "cfb": "americanfootball_ncaaf"}
+
+# The feed's full club names. NFL: all 32 read from the free /events response
+# of 2026-12-03 (tools/verify/line_shop_fixture.json carries it). NBA: the 13
+# clubs in that response, plus team_meta.NBA_TEAMS' own comments for the other
+# 17; a name the feed spells differently simply fails to join (logged, never
+# guessed), and test_line_shop says which were seen.
+NBA_NAMES = {
+    "ATL": "Atlanta Hawks", "BKN": "Brooklyn Nets", "BOS": "Boston Celtics",
+    "CHA": "Charlotte Hornets", "CHI": "Chicago Bulls", "CLE": "Cleveland Cavaliers",
+    "DAL": "Dallas Mavericks", "DEN": "Denver Nuggets", "DET": "Detroit Pistons",
+    "GS": "Golden State Warriors", "HOU": "Houston Rockets", "IND": "Indiana Pacers",
+    "LAC": "Los Angeles Clippers", "LAL": "Los Angeles Lakers", "MEM": "Memphis Grizzlies",
+    "MIA": "Miami Heat", "MIL": "Milwaukee Bucks", "MIN": "Minnesota Timberwolves",
+    "NO": "New Orleans Pelicans", "NY": "New York Knicks", "OKC": "Oklahoma City Thunder",
+    "ORL": "Orlando Magic", "PHI": "Philadelphia 76ers", "PHX": "Phoenix Suns",
+    "POR": "Portland Trail Blazers", "SA": "San Antonio Spurs", "SAC": "Sacramento Kings",
+    "TOR": "Toronto Raptors", "UTAH": "Utah Jazz", "WSH": "Washington Wizards",
+}
+NFL_NAMES = {
+    "ARI": "Arizona Cardinals", "ATL": "Atlanta Falcons", "BAL": "Baltimore Ravens",
+    "BUF": "Buffalo Bills", "CAR": "Carolina Panthers", "CHI": "Chicago Bears",
+    "CIN": "Cincinnati Bengals", "CLE": "Cleveland Browns", "DAL": "Dallas Cowboys",
+    "DEN": "Denver Broncos", "DET": "Detroit Lions", "GB": "Green Bay Packers",
+    "HOU": "Houston Texans", "IND": "Indianapolis Colts", "JAX": "Jacksonville Jaguars",
+    "KC": "Kansas City Chiefs", "LV": "Las Vegas Raiders", "LAC": "Los Angeles Chargers",
+    "LA": "Los Angeles Rams", "MIA": "Miami Dolphins", "MIN": "Minnesota Vikings",
+    "NE": "New England Patriots", "NO": "New Orleans Saints", "NYG": "New York Giants",
+    "NYJ": "New York Jets", "PHI": "Philadelphia Eagles", "PIT": "Pittsburgh Steelers",
+    "SF": "San Francisco 49ers", "SEA": "Seattle Seahawks", "TB": "Tampa Bay Buccaneers",
+    "TEN": "Tennessee Titans", "WAS": "Washington Commanders",
+}
+FULL_NAMES = {"nba": NBA_NAMES, "nfl": NFL_NAMES}
+
+# WHERE AN EDGE CAN BE CLAIMED: the reference's own price for the side must be
+# between -250 and +100. Proportional de-vig was tested against power, Shin,
+# additive and odds-ratio on 4,161 NFL games (tools/devig_calibration.py
+# --methods, 2026-11-12): no band across -250..+100 was measurably off, but at
+# the extremes it is (-500 or shorter: +2.8pp under-rated; +200 or longer: the
+# no-vig chance OVER-rates the side by 1.4pp). An edge of a point or two on a
+# long underdog is exactly that bias: the first capture's only "edge" was WSH
+# +370 at BetRivers, +1.7% by the no-vig chance and about -5% with the
+# measured 1.4pp taken off. Outside the band the best price is still shown;
+# the edge is not computed. Re-measure before widening it.
+EDGE_BAND = (-250, 100)
+
+
+def settings(config):
+    """The `line_shop` config block, with its reference book first-class."""
+    block = (config or {}).get("line_shop") or {}
+    return {
+        "reference": block.get("reference", "pinnacle"),
+        "books": list(block.get("books") or []),
+        "reserve_credits": int(block.get("reserve_credits", 150)),
+        "sports": list(block.get("sports") or SPORT_KEYS),
+    }
+
+
+# ---------------------------------------------------------------- the join
+
+def _club_matches(sport, club, feed_name):
+    """Does our club ({"abbr", "name"}) name the feed's club?"""
+    if not club or not feed_name:
+        return False
+    full = FULL_NAMES.get(sport, {}).get(club.get("abbr"))
+    if full is not None:
+        return full == feed_name
+    school = (club.get("name") or "").strip()
+    if not school:
+        return False
+    if feed_name == school:
+        return True
+    if not feed_name.startswith(school + " "):
+        return False
+    # The rest must be a mascot, not the rest of a LONGER school's name: the
+    # free /events capture of 2026-12-03 has both "Texas Longhorns" and "Texas
+    # Tech Red Raiders", and both "Miami Hurricanes" and "Miami (OH)
+    # RedHawks". "Texas" + "Tech" is itself a school in team_meta.CFB_TEAMS,
+    # so "Texas" does not name the second.
+    import team_meta
+    words = feed_name[len(school) + 1:].split()
+    return not any(" ".join([school] + words[:i]) in team_meta.CFB_TEAMS
+                   for i in range(1, len(words) + 1))
+
+
+def _eastern_day(iso):
+    if not iso:
+        return None
+    when = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return str(slate_clock.eastern_date(when))
+
+
+def join(sport, events, games):
+    """[(event, game)] for each of our `games` that exactly one feed event
+    names; plus the feed events nothing joined (for the log line)."""
+    pairs, used = [], set()
+    for game in games:
+        day = _eastern_day(game.get("start_utc"))
+        hits = [e for e in events
+                if _eastern_day(e.get("commence_time")) == day
+                and _club_matches(sport, game.get("home"), e.get("home_team"))
+                and _club_matches(sport, game.get("away"), e.get("away_team"))]
+        if len(hits) == 1:
+            pairs.append((hits[0], game))
+            used.add(hits[0].get("id"))
+    return pairs, [e for e in events if e.get("id") not in used]
+
+
+# ------------------------------------------------------------- the prices
+
+def book_prices(event, books, reference):
+    """{book: {"home", "away", "title", "last_update"}} from one feed event's
+    h2h market, for the configured books and the reference. A book without
+    both prices is left out: one side cannot be compared or de-vigged."""
+    want = set(books) | {reference}
+    out = {}
+    for bm in event.get("bookmakers") or []:
+        if bm.get("key") not in want:
+            continue
+        market = next((m for m in bm.get("markets") or [] if m.get("key") == "h2h"), None)
+        if not market:
+            continue
+        price = {o.get("name"): o.get("price") for o in market.get("outcomes") or []}
+        home, away = price.get(event.get("home_team")), price.get(event.get("away_team"))
+        if not isinstance(home, (int, float)) or not isinstance(away, (int, float)):
+            continue
+        out[bm["key"]] = {"home": home, "away": away, "title": bm.get("title"),
+                          "last_update": bm.get("last_update")}
+    return out
+
+
+def side_view(prices, side_is_home, books, reference):
+    """For one side: the reference's no-vig chance, the best price among the
+    reader's books (and which book), and the edge of that price against the
+    chance -- or None for whatever cannot be known, and for the edge whenever
+    the reference's price for the side is outside EDGE_BAND. The reference
+    book is not a place to bet unless it is also in `books`."""
+    key = "home" if side_is_home else "away"
+    ref = prices.get(reference)
+    fair = None
+    if ref:
+        pair = parlay_boost.no_vig(ref["home"], ref["away"])
+        fair = None if pair is None else (pair[0] if side_is_home else pair[1])
+    best = None
+    for book in books:
+        p = prices.get(book)
+        if not p:
+            continue
+        dec = parlay_boost.american_to_decimal(p[key])
+        if dec is not None and (best is None or dec > best["decimal"] + 1e-12):
+            best = {"book": book, "title": p.get("title") or book, "american": p[key], "decimal": dec}
+    in_band = bool(ref) and EDGE_BAND[0] <= ref[key] <= EDGE_BAND[1]
+    edge = None if (fair is None or best is None or not in_band) else fair * best["decimal"] - 1.0
+    return {"fair": fair, "best": best, "edge": edge, "in_band": in_band}
+
+
+# ----------------------------------------------------------------- capture
+
+def _done_keys(rows):
+    return {(r["sport"], r["capture_date"]) for r in rows if r.get("type") == "run"}
+
+
+def board_games(data, sport, now):
+    """Our games for `sport` from the built payload whose start is a known
+    instant still in the future: a price taken after the start is not a bet."""
+    out = []
+    for g in ((data.get("insights") or {}).get("games")) or []:
+        if g.get("sport") != sport or not g.get("start_utc"):
+            continue
+        when = datetime.datetime.fromisoformat(g["start_utc"].replace("Z", "+00:00"))
+        if when > now:
+            out.append(g)
+    return out
+
+
+def capture(data, existing, client, config, now=None):
+    """New rows for every configured sport not yet captured today that has a
+    game still to start. `client` is an OddsClient (or a test double with the
+    same two methods). Spends at most one credit per sport; buys nothing once
+    the free balance check reads at or below the reserve."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    cfg = settings(config)
+    today = str(slate_clock.eastern_date(now))
+    done = _done_keys(existing)
+    todo = [s for s in cfg["sports"] if s in SPORT_KEYS and (s, today) not in done
+            and board_games(data, s, now)]
+    out, notes = [], []
+    if not todo:
+        return out, ["nothing to capture (each sport done today, or no game still to start)"]
+    left = client.credits_left()
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    for sport in todo:
+        if left is None or left <= cfg["reserve_credits"]:
+            notes.append("{}: skipped, {} credits left (reserve {})".format(
+                sport, left, cfg["reserve_credits"]))
+            continue
+        events, used, left_after = client.odds(SPORT_KEYS[sport], [cfg["reference"]] + cfg["books"])
+        left = left_after if left_after is not None else left
+        games = board_games(data, sport, now)
+        pairs, unjoined = join(sport, events, games)
+        for event, game in pairs:
+            out.append({
+                "type": "snapshot", "schema": SCHEMA, "sport": sport, "capture_date": today,
+                "captured_at": stamp, "reference": cfg["reference"],
+                "game": {"id": str(game.get("id")), "home": (game.get("home") or {}).get("abbr"),
+                         "away": (game.get("away") or {}).get("abbr"),
+                         "start_utc": game.get("start_utc"),
+                         "game_date": _eastern_day(game.get("start_utc"))},
+                "event": {k: event.get(k) for k in ("id", "commence_time", "home_team", "away_team")},
+                "prices": book_prices(event, cfg["books"], cfg["reference"]),
+            })
+        missed = [g for g in games if all(g is not pg for _, pg in pairs)]
+        out.append({"type": "run", "schema": SCHEMA, "sport": sport, "capture_date": today,
+                    "captured_at": stamp, "events": len(events), "joined": len(pairs),
+                    "games_unjoined": ["{} @ {}".format((g.get("away") or {}).get("abbr"),
+                                                        (g.get("home") or {}).get("abbr")) for g in missed],
+                    "credits_used": used, "credits_left": left})
+        notes.append("{}: {} events, {} of {} board games joined, {} credit{} used, {} left".format(
+            sport, len(events), len(pairs), len(games), used, "" if used == 1 else "s", left))
+    return out, notes
+
+
+class OddsClient:
+    """The two calls capture() makes. `credits_left` is the FREE /sports call;
+    `odds` is the paid one. The key goes in the x-api-key header (the docs
+    allow it, and it keeps the key out of URLs and logs)."""
+
+    def __init__(self, session, key):
+        self.session, self.key = session, key
+        self.spent = 0
+
+    def _get(self, path, params=None):
+        resp = self.session.get(API + path, params=params or {}, timeout=TIMEOUT,
+                                headers={"x-api-key": self.key, "Accept-Encoding": "gzip"})
+        resp.raise_for_status()
+        return resp
+
+    @staticmethod
+    def _int(resp, name):
+        try:
+            return int(resp.headers.get(name))
+        except (TypeError, ValueError):
+            return None
+
+    def credits_left(self):
+        return self._int(self._get("/sports"), "x-requests-remaining")
+
+    def odds(self, sport_key, bookmakers):
+        resp = self._get("/sports/{}/odds".format(sport_key), {
+            "bookmakers": ",".join(bookmakers[:10]), "markets": "h2h", "oddsFormat": "american"})
+        used = self._int(resp, "x-requests-last")
+        self.spent += used or 0
+        return resp.json(), used, self._int(resp, "x-requests-remaining")
+
+
+# ------------------------------------------------------------ the board
+
+def latest_snapshots(rows):
+    """{(sport, game id): newest snapshot row}."""
+    out = {}
+    for r in rows:
+        if r.get("type") != "snapshot":
+            continue
+        key = (r["sport"], r["game"]["id"])
+        if key not in out or r["captured_at"] > out[key]["captured_at"]:
+            out[key] = r
+    return out
+
+
+def _shop(snap, side_is_home, cfg):
+    v = side_view(snap["prices"], side_is_home, cfg["books"], snap.get("reference") or cfg["reference"])
+    dk = snap["prices"].get("draftkings")
+    return {
+        "best_american": v["best"]["american"] if v["best"] else None,
+        "best_book": v["best"]["title"] if v["best"] else None,
+        "draftkings": (dk["home"] if side_is_home else dk["away"]) if dk else None,
+        "fair": v["fair"], "edge": v["edge"], "in_band": v["in_band"],
+        "captured_at": snap["captured_at"],
+        "books": len(snap["prices"]),
+    }
+
+
+def attach(board, rows, config, now=None):
+    """Adds `shop` to every board row with a snapshot, and `edges`: every side
+    of every game still to start whose best price beats the reference's
+    chance, largest first. Display only."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    cfg = settings(config)
+    snaps = latest_snapshots(rows)
+    for row in (board.get("straight") or []) + (board.get("parlay") or []):
+        snap = snaps.get((row.get("sport"), str(row.get("id"))))
+        if snap and row.get("side") in (snap["game"]["home"], snap["game"]["away"]):
+            row["shop"] = _shop(snap, row["side"] == snap["game"]["home"], cfg)
+    edges = []
+    for (sport, gid), snap in snaps.items():
+        start = snap["game"].get("start_utc")
+        if not start or datetime.datetime.fromisoformat(start.replace("Z", "+00:00")) <= now:
+            continue
+        for home in (True, False):
+            s = _shop(snap, home, cfg)
+            if s["edge"] is not None and s["edge"] > 0:
+                g = snap["game"]
+                edges.append(dict(s, sport=sport, id=gid, start_utc=start,
+                                  side=g["home"] if home else g["away"],
+                                  opponent=g["away"] if home else g["home"], at_home=home))
+    edges.sort(key=lambda e: (-e["edge"], e["sport"], e["side"]))
+    board["edges"] = edges
+    board["shop_captured_at"] = max((s["captured_at"] for s in snaps.values()), default=None)
+    board["shop_reference"] = cfg["reference"].capitalize()
+    # The books named in the page's sentence: "DraftKings" for the owner.
+    titles = {k: v.get("title") for s in snaps.values() for k, v in s["prices"].items()}
+    board["shop_books"] = " or ".join(titles.get(b) or b for b in cfg["books"])
+    return board
+
+
+# ------------------------------------------------------ settle and report
+
+def settle(rows, resolve, today=None):
+    """A result row for every snapshot whose game has a decided result, once
+    its Eastern date is before `today`. `resolve(leg)` is
+    boost_log.adapter_resolver's: won / lost / void / None for the HOME side."""
+    today = today or str(slate_clock.eastern_date())
+    done = {tuple(r["key"]) for r in rows if r.get("type") == "result"}
+    out = []
+    for r in rows:
+        if r.get("type") != "snapshot":
+            continue
+        key = (r["sport"], r["capture_date"], r["game"]["id"])
+        if key in done or not r["game"].get("game_date") or r["game"]["game_date"] >= today:
+            continue
+        res = resolve({"sport": r["sport"], "id": r["game"]["id"],
+                       "game_date": r["game"]["game_date"], "side_is_home": True})
+        if res is None:
+            continue
+        out.append({"type": "result", "schema": SCHEMA, "key": list(key),
+                    "home_result": res})
+        done.add(key)
+    return out
+
+
+def _interval(values, iters=4000, seed=17):
+    n = len(values)
+    if n < 2:
+        return None
+    rng = random.Random(seed)
+    means = sorted(sum(values[rng.randrange(n)] for _ in range(n)) / n for _ in range(iters))
+    return means[int(0.025 * iters)], means[int(0.975 * iters)]
+
+
+def report(rows, config):
+    """Every side logged with a positive edge at its best price, against what
+    happened: cash rate against the stated chance, and the flat-stake return
+    at that best price against zero. The question the page's edges must
+    answer before they are believed."""
+    cfg = settings(config)
+    results = {tuple(r["key"]): r["home_result"] for r in rows if r.get("type") == "result"}
+    picks = []
+    for r in rows:
+        if r.get("type") != "snapshot":
+            continue
+        res = results.get((r["sport"], r["capture_date"], r["game"]["id"]))
+        if res not in ("won", "lost"):
+            continue
+        for home in (True, False):
+            v = side_view(r["prices"], home, cfg["books"], r.get("reference") or cfg["reference"])
+            if v["edge"] is None or v["edge"] <= 0:
+                continue
+            won = (res == "won") == home
+            picks.append((won, v["fair"], v["best"]["decimal"] - 1.0 if won else -1.0, v["edge"]))
+    snaps = sum(1 for r in rows if r.get("type") == "snapshot")
+    if not picks:
+        return "line shop: {} game snapshot{} logged; no settled side with an edge yet.".format(
+            snaps, "" if snaps == 1 else "s")
+    n = len(picks)
+    wins = sum(1 for p in picks if p[0])
+    gap = [(1.0 if p[0] else 0.0) - p[1] for p in picks]
+    ret = [p[2] for p in picks]
+    gi, ri = _interval(gap), _interval(ret)
+    fmt = lambda ci: "" if ci is None else " [{:+.1%}, {:+.1%}]".format(*ci)
+    return ("line shop: {} settled side{} priced above the reference's chance: won {} ({:.1%}) "
+            "against {:.1%} stated, gap {:+.1%}{}; returned {:+.1%}{} per $1 against +{:.1%} "
+            "stated. Sides of one game are not independent and edges are small, so this needs "
+            "hundreds before it means anything.").format(
+                n, "" if n == 1 else "s", wins, wins / n, sum(p[1] for p in picks) / n,
+                sum(gap) / n, fmt(gi), sum(ret) / n, fmt(ri), sum(p[3] for p in picks) / n)
+
+
+# ------------------------------------------------------------------ files
+
+def load(path=LOG_PATH):
+    if not os.path.exists(path):
+        return []
+    with open(path) as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def append(rows, path=LOG_PATH):
+    if not rows:
+        return
+    with open(path, "a") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--capture", action="store_true")
+    parser.add_argument("--settle", action="store_true")
+    parser.add_argument("--report", action="store_true")
+    parser.add_argument("--data", default=DATA_PATH, help="the built payload (output/data.json)")
+    args = parser.parse_args(argv)
+    import yaml
+    with open(os.path.join(ROOT, "config.yaml")) as fh:
+        config = yaml.safe_load(fh)
+    rows = load()
+    if args.settle:
+        import requests
+        import boost_log
+        try:
+            new = settle(rows, boost_log.adapter_resolver(requests.Session(), config))
+        except Exception as exc:  # noqa: BLE001 -- retried next run
+            print("line shop: settling FAILED ({}: {}); retried next run".format(
+                type(exc).__name__, str(exc)[:200]))
+        else:
+            append(new)
+            rows += new
+            print("line shop: settled {} game{}".format(len(new), "" if len(new) == 1 else "s"))
+    if args.capture:
+        key = os.environ.get("ODDS_API_KEY")
+        if not key:
+            print("line shop: ODDS_API_KEY is not set -- nothing captured, no credit spent")
+        else:
+            import requests
+            with open(args.data) as fh:
+                data = json.load(fh)
+            client = OddsClient(requests.Session(), key)
+            new, notes = capture(data, rows, client, config)
+            append(new)
+            rows += new
+            for note in notes:
+                print("line shop: " + note)
+            print("line shop: {} credit{} used this run".format(client.spent, "" if client.spent == 1 else "s"))
+    if args.report or not (args.capture or args.settle):
+        print(report(rows, config))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

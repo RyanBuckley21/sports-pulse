@@ -30,6 +30,8 @@ python3 -m tools.verify.test_game_isolation      # per-sport store freeze vs. of
 python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-forward window; empty-store grading exits
 python3 -m tools.verify.test_odds                # sticky price, OFF lines, bettability, CLV
 python3 -m tools.verify.test_clv_first_seen      # write-once CLV anchor; report names every baseline, never pools them
+python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only
+python3 -m tools.verify.test_line_shop           # line shopping: credit budget, the join, best price, sharp-price edge band
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
@@ -54,7 +56,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "300 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "309 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -158,6 +160,17 @@ days later in an append-only file. Most have a test. Don't weaken them.
     tie is **UNRESOLVED** (bad feed). An EPL draw **wins** `double_chance` and
     **loses** `match_result`. NFL store keys are nflverse `game_id`s, re-keyed
     from ESPN. CFB team joins go through `_team_ref` (AF/AFA, BUF/BUFF).
+14. **Odds API credit safety (since 2026-12-03).** The key is the owner's FREE
+    one (500 credits a month; owner: "don't go wasting all 500 credits").
+    `line_shop.py` makes at most one 1-credit `/odds` call per sport per
+    Eastern day (write-once run rows), none for a sport with no game still to
+    start, and none at or below `line_shop.reserve_credits` (150), which a
+    FREE `/sports` call reads first. Name at most 9 books plus the reference:
+    10 bookmakers count as one region, 11 cost double. `ODDS_API_KEY` is set
+    only in `daily-stats-and-grade.yml`; anywhere else (especially
+    `deploy-pages.yml`, which runs on every push) it would buy prices nobody
+    commits. Ad-hoc probing from a session spends the same credits: the
+    2026-12-03 build spent 2, then worked from the fixture.
 
 ## Conventions the owner expects
 
@@ -714,6 +727,18 @@ bankroll growth** (Kelly).
   spanning zero; the bias shows at the extremes (−500 or shorter: +2.8pp
   under-rated; +200 or longer: −1.4pp) and not across −250…+100, where boost
   legs live. **Kept proportional. Re-measure before pricing long underdogs.**
+- **Shared legs are named, not avoided (2026-12-03).** The boost log showed the
+  two tickets almost always overlap: of 95 promo-days with both, 88 shared a
+  leg, 7 were the same ticket, none was disjoint, and each leg sat on about
+  2.5 tickets. That is why 98 settled tickets cashed 9.2% against 22.8%
+  stated, while the 69 distinct legs won 59.4% against a 64.4% market chance
+  (−5.0pp [−16.3, +6.0], within noise): six NFL legs lost and took many
+  tickets with them. Forcing the second ticket onto other legs was measured on
+  boards rebuilt from the store's history and costs too much: no ticket worth
+  its stake on 18 of 21, and +19.1% → +11.5% per $1 on the other 3. So
+  `suggest` returns `shared`, and the second card says "Shares CAR -148 with
+  the ticket above: if it loses, both tickets lose." Overlap changes the swing,
+  not the average.
 - **No boost, no suggestion**; and when no ticket is worth its stake the page
   says so and offers no button.
 - **A started game leaves the board.** Game entities carry `start_utc`
@@ -852,6 +877,91 @@ Open on it:
   and price. It becomes worth merging only with a FREE prop-line source. One
   untested candidate: ESPN's core API may expose prop bets per event; the build
   sandbox cannot reach ESPN, so it would have to be probed from Actions.
+
+**NBA picks against the market, per score band (2026-12-03,
+`signal_report.market_band_lines`).** Owner: "review the picks and see if we
+need to change the weights". The answer was **no**, and the report now prints
+the evidence under NBA's all-time record. Live NBA hit 66.7% (58-29) against a
+backtest of 77.3% over the same weeks of 2023-26, which looks like the model
+breaking. But the market's no-vig chance on the same picks was 73.1%: most of
+the gap came from the games. The model's part was −6.4pp [−16.2, +2.9], with
+90-100 at +1.6pp (31-8), 80-89 at −7.3pp (14-8) and 70-79 at −17.8pp
+[−36.3, +1.1] (13-13). Every interval spans zero. The same review across
+sports (latest run per slate, same method): CFB −1.3pp [−6.4, +3.6] on 251,
+NFL −5.6pp [−16.7, +5.6] on 64. No active sport's picks beat the market's
+chance.
+
+- **Don't raise NBA's threshold to 80 on the 70-79 band.** The threshold came
+  from a rule fixed before testing (the largest that names a side in a third of
+  games). In the full held-out season, 70-74 hit 73.5% and 75-89 hit 73.4%; the
+  backtest's 70-79 band was also weak early in 2025-26 (45.5% on 22), but that
+  is 22 games. Re-read the band at about 100 live picks, against the market.
+  `nba_backtest.py --fit` reproduces config.yaml exactly (re-run 2026-12-03).
+- **The comparison is the same side's no-vig chance** (`parlay_boost.fair_prob`)
+  from the row's stored, sticky `odds` block, so the market here is the last
+  pre-game price, not the first capture. With the vig left in, the all-line
+  reads −9.4pp "below zero": the vig alone would print a verdict.
+- NBA only (`MARKET_BAND_SPORTS`). The function is sport-agnostic, and other
+  sports' output is unchanged. Pinned by `test_market_bands` (17 checks,
+  sabotaged 5 ways).
+
+Open on it:
+- **Pre-existing: the "At the price" and CLV lines read every run, not the
+  latest per slate.** CFB prints 202-74 on 276 priced picks; deduplicated it is
+  185-66 on 251 (ROI −7.9% vs −7.2%). The extra 25 rows come from the
+  2026-09-27 superseding re-grades. NBA, NFL and MLB are unaffected today.
+  The fix is to pass `alltime_lines` the latest-run rows for those two lines.
+  Left out of this change because it moves CFB's printed record; it is the
+  owner's call.
+- **The market chance is the close-ish price, not the price at pick time.**
+  `clv_first` keeps only the picked side's anchor, so a no-vig chance at first
+  capture cannot be computed from the ledger.
+
+**Line shopping (2026-12-03, `line_shop.py`, `data/line_prices.jsonl`).**
+Owner: "The end goal is a positive ROI. Let's get there", then "line shopping
+with the free key". The model cannot get there: its picks lose at the price in
+every sport, and fading it breaks even (NFL walk-forward 2015-2026, model's
+side disagreeing with the close by 5+ points: follow −9.0% [−15.1, −2.2],
+fade +1.2% [−3.0, +5.0] on 1,856, +0.2% / +2.0% / +3.5% by period). The two
+returns that need no model are the best price and a price that beats the
+sharp market, so:
+
+- **Once a day per sport**, the daily workflow buys one call (1 credit) from
+  The Odds API: Pinnacle plus the nine books in `line_shop.books`, every
+  book's moneyline kept raw, joined to our games (same Eastern date, both
+  clubs). `--settle` settles each game through the graders' adapters.
+- **Each Bets row** shows its best price and book, with DraftKings' beside
+  it. **"Price edges"** lists every side, model lean or not, where a
+  listed book pays more than Pinnacle's no-vig chance is worth.
+- **Edges only for sides Pinnacle prices −250…+100.** Outside that range,
+  proportional de-vig is measured to be off (long underdogs over-rated by
+  1.4pp), which is larger than the edges. The first capture's only raw edge,
+  WSH +370 at BetRivers (+1.7%), was exactly that.
+- **Not yet proven here.** Pinnacle as the reference comes from the betting
+  literature, not from this repo. `python3 line_shop.py --report` prints the
+  record (cash rate against the stated chance, return at the best price, with
+  intervals); the page says "not yet proven" until that record is in.
+
+Open on it:
+- ~~The `ODDS_API_KEY` repository secret must be added~~ **Added by the owner
+  2026-12-03.** Check the first daily run's log for `line shop: nba: N events,
+  N of N board games joined, 1 credit used, M left` and a `data/line_prices.jsonl`
+  change in the stats commit.
+- **DraftKings is the only book** (owner, 2026-12-03: "I use DraftKings almost
+  exclusively"), so the call names Pinnacle and DraftKings and "Price edges"
+  means DraftKings bets priced above Pinnacle's chance. Each row's line shows
+  the sharp chance and the edge, not a repeat of the price. DraftKings' margin
+  is wider than Pinnacle's, so expect few edges. Up to nine books cost the same
+  1 credit if he opens other accounts.
+- **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
+  move by game time, and the page prints the capture time. An afternoon
+  capture would cost about one more credit per sport per day, still inside the
+  budget, but it is the owner's call.
+- **NBA names**: 13 of 30 were seen in the feed; the other 17 come from
+  `team_meta` comments. A mismatch shows as `games_unjoined` in the run row.
+- **No alarm** if the step stops or a sport stops joining.
+- **Edges are small and sides of one game are correlated**, so the record
+  needs hundreds of settled sides before it means anything.
 
 **Every tab says when its data was built (2026-11-16, `web/freshness.js`).**
 Owner: "I need a last update time stamp on all relevant pages so I know I'm

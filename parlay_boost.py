@@ -315,17 +315,29 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     shape, plus a "label").
 
     Returns {"eligible", "qualifying", "skipped_sizes", "value", "growth",
-    "why"}. `value` and `growth` are {"legs": [...], "win_prob", "decimal",
+    "shared", "why"}. `value` and `growth` are {"legs": [...], "win_prob", "decimal",
     "boosted_american", "ev_boosted", "kelly", "log_growth"} or None. `growth`
     is None when no qualifying ticket is worth more than its stake (a losing
     bet has no Kelly stake), and may be the same ticket as `value`. `why` says
     so in words when there is nothing to suggest.
 
+    `shared` is the legs the two tickets have in common when they are
+    different tickets ([] otherwise): one losing leg there sinks both. It is
+    REPORTED, not avoided. Avoiding it was measured on 2026-12-03 and costs too
+    much: in the boost log's 95 promo-days with both tickets, 88 shared at
+    least one leg, 7 were the same ticket and none was disjoint, with each leg
+    on about 2.5 tickets (371 uses of 146 legs). On boards rebuilt from the
+    store's history, forcing the second ticket off the first's legs left no
+    ticket worth its stake on 18 of 21, and on the other 3 cut its value from
+    +19.1% to +11.5% per $1. Overlap only changes how much the result swings,
+    not what it is worth on average, so the page names the shared legs and the
+    reader decides whether to take one ticket or both.
+
     No boost, no suggestion: unboosted, every parlay on the board is worth
     less than its stake by the vig, and ranking losers would read as advice."""
     promo = promo or {}
     out = {"eligible": 0, "qualifying": 0, "skipped_sizes": [],
-           "value": None, "growth": None, "why": None}
+           "value": None, "growth": None, "shared": [], "why": None}
     boost_pct = promo.get("boost_pct")
     if boost_pct is None or float(boost_pct) <= 0:
         out["why"] = "no boost entered"
@@ -404,6 +416,8 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
         return out
     out["value"] = ticket(best_value)
     out["growth"] = ticket(best_growth) if best_growth is not None else None
+    if best_growth is not None and best_growth["legs"] != best_value["legs"]:
+        out["shared"] = [leg for leg in best_value["legs"] if leg in best_growth["legs"]]
     if best_growth is None:
         out["why"] = "no qualifying ticket is worth its stake at this boost"
     return out

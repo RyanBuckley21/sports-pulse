@@ -30,6 +30,7 @@ import traceback
 
 import bet_board
 import boost_log
+import line_shop
 import espn_odds
 import signal_report  # read-only: the ledger reader bet_board judges picks by
 import slate_clock
@@ -697,6 +698,10 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
             # (boost_log, a read of its committed file -- no request). Inside
             # this try for the same reason as the board: display only.
             data["insights"]["bets"]["ticket_log"] = boost_log.summary(boost_log.load())
+            # Every book's price for these games, from line_shop.py's committed
+            # snapshots (no request here): the best price per row, and the
+            # sides whose best price beats the sharp reference's chance.
+            line_shop.attach(data["insights"]["bets"], line_shop.load(), config)
         except Exception as exc:  # noqa: BLE001 -- display-only section
             detail = "{}: {}".format(type(exc).__name__, str(exc)[:200])
             print("insights(bets): board FAILED ({}); the Bets tab shows its empty "

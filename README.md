@@ -20,7 +20,7 @@ commits its own state back to the repo.
 | --- | --- | --- |
 | **Who's Hot** (`#/`) | Player leaderboards ranked by raw production over a rolling window (last 10 G, last 20 G, active streaks, …). Descriptive only: no weights and nothing graded. | `sports.<sport>.categories` |
 | **Games** (`#/games`) | Today's slate per league: a 0–100 **Pulse** ("how notable"), key signals, and **Signal Scores**, which give a 0–100 conviction toward a named side for each market. The strongest market that clears the bar is the game's **standout** (the pick). Where a price exists it shows the price, break-even, spread and line movement as labelled rows. Cards warn in amber about things the score can't act on: an NFL starting QB on the injury report short of an official Out ("did not practice", "Questionable"), and a CFB lean resting on three or fewer games per team ("Early read": opponent adjustment doesn't measurably help that early). Both are display only and never move the score. | `insights.games` |
-| **Bets** (`#/bets`) | Every priced moneyline lean today across sports, split into **parlay pieces** (−200 or shorter) and **straight bets**. Each row shows what its price needs and the model's graded record at similar prices, marked unproven under 30 picks. A tray prices the legs you tap into a parlay, and says what a **profit boost** is worth on them: you type today's promo (boost %, minimum legs, minimum total odds, shortest leg allowed) and it shows whether the ticket qualifies, the market's chance of it winning (each leg's two-sided price with the vig removed, not a model estimate), and the value per $1 with and without the boost. Rows carry the same caution notes as the cards. Built by `bet_board.py`. Since 2026-11-12 it also **names the tickets**: type today's promo once (it is remembered) and the page shows the best-value ticket and the best one for bankroll growth (Kelly, with its stake ceiling), built from the market's chances with favourites only, and a game that has started leaves the board. A one-line **ticket record** shows how the tickets it would have named have actually done (`boost_log.py`). | `insights.bets` |
+| **Bets** (`#/bets`) | Every priced moneyline lean today across sports, split into **parlay pieces** (−200 or shorter) and **straight bets**. Each row shows what its price needs and the model's graded record at similar prices, marked unproven under 30 picks. A tray prices the legs you tap into a parlay, and says what a **profit boost** is worth on them: you type today's promo (boost %, minimum legs, minimum total odds, shortest leg allowed) and it shows whether the ticket qualifies, the market's chance of it winning (each leg's two-sided price with the vig removed, not a model estimate), and the value per $1 with and without the boost. Rows carry the same caution notes as the cards. Built by `bet_board.py`. Since 2026-11-12 it also **names the tickets**: type today's promo once (it is remembered) and the page shows the best-value ticket and the best one for bankroll growth (Kelly, with its stake ceiling), with any leg the two share named on the second card (one loss there sinks both), built from the market's chances with favourites only, and a game that has started leaves the board. A one-line **ticket record** shows how the tickets it would have named have actually done (`boost_log.py`). Since 2026-12-03 **line shopping** (`line_shop.py`): each row shows Pinnacle's no-vig chance and the edge of the DraftKings price against it (the owner bets at DraftKings; other books are one config line away), and a **Price edges** list shows DraftKings sides priced above that chance (only for sides Pinnacle prices −250 to +100; not yet proven, logged and settled daily). | `insights.bets` |
 | **Players** (`#/players`) | Top players by Pulse, with signals and matchup angles. | `insights.players` |
 | **Teams** (`#/teams`) | Team Pulse profiles built from the same slate. | `insights.teams` |
 
@@ -120,6 +120,13 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
   sport with enough priced picks to read: 94-39 on 133, a 70.7% hit rate against
   the 76.2% its prices needed, **ROI −10.3%**. Right more often than not, and
   still losing money. That is what "hit rate is not edge" looks like in practice.
+- **NBA's report compares each score band with the market** (since
+  2026-12-03). Under its all-time record, the grading report prints hit rate
+  minus the no-vig market chance of the same side, overall and for scores
+  90-100, 80-89 and 70-79, each with a 95% interval. On the first 87 picks: 66.7%
+  against a market expecting 73.1%, −6.4pp [−16.2, +2.9], and every band spans
+  zero. This, not the backtest's 77.9%, is the comparison a weight or threshold
+  change would have to move.
 - **Prices are for display only.** `espn_odds.py` captures the pre-kickoff line
   for NFL, CFB and MLB and keeps it ("sticky price", since ESPN drops odds at
   kickoff). It records closing-line value, and prices **moneyline picks only**:
@@ -143,6 +150,8 @@ Requires Python 3.11 and `pip install -r requirements.txt` (`requests`, `PyYAML`
 python3 generate_stats.py            # live fetch → output/data.json (+ updates data/*.json stores)
 python3 signal_report.py             # grade yesterday's MLB standouts (stood down: only what its frozen store holds)
 python3 signal_report.py --sport cfb --date 2026-09-20 --no-record   # read-only look at any date
+python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record   # NBA's record ends with "Against the market, by score"
+python3 line_shop.py --report        # how the logged price edges have done (no request, no credit)
 python3 capture_training_data.py     # standalone MLB training capture
 ```
 
@@ -222,6 +231,7 @@ Secrets: `CFBD_API_KEY` (optional; CFB runs keyless on committed cache or the ES
 generate_stats.py        entry point: leaderboards + calls generate_insights.run
 generate_insights.py     game/team builder orchestration, store protection, data["insights"]
 signal_report.py         grading CLI + append-only ledger; per-sport SPORT_ADAPTERS
+line_shop.py             daily multi-book moneylines (The Odds API, free key, 1 credit/sport/day) → best price, sharp-price edges
 {epl,cfb,nfl}_grading.py grading adapters for signal_report
 betting_signals.py       MLB Signal Scores     {nfl,cfb,epl}_signals.py  other sports
 signal_core.py           shared lean math      pulse.py                  Pulse band ladder

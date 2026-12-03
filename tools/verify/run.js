@@ -1095,6 +1095,7 @@ async function betsChecks(browser, base) {
   ok("  priced as parlay_boost.suggest prices it: pays +468, cashes 21.3%, worth +20.9%",
      /pays \+468/.test(k) && /cashes 21\.3%/.test(k) && /worth \+20\.9% per \$1/.test(k), k);
   ok("  the underdog on the board (APP +440) is never a leg", !/APP/.test(k), k);
+  ok("  one ticket (value and growth the same) carries no shared-leg warning", !/Shares/.test(k), k);
   ok("  and it says the chance is the market's, not the model's",
      /not the model.s/.test(k) && /favourites only/.test(k) && /Kelly/.test(k), k);
   await rSet("total", "");
@@ -1106,6 +1107,12 @@ async function betsChecks(browser, base) {
      cards.length === 2 && /Best for bankroll growth/.test(cards[1]) && /CAR -148/.test(cards[1]) && /BUF -340/.test(cards[1]) &&
      /BAY -380/.test(cards[1]) && /pays \+261/.test(cards[1]) && /cashes 32\.2%/.test(cards[1]) &&
      /worth \+16\.2%/.test(cards[1]) && /Kelly: at most 6\.2% of bankroll/.test(cards[1]), cards.join(" | "));
+  // SHARED LEGS (2026-12-03): the second card names what it has in common
+  // with the first (parlay_boost.suggest `shared`: CAR on this board), and
+  // the first card carries no such line.
+  ok("  the growth ticket says it shares CAR -148 with the ticket above, and the value ticket says nothing",
+     cards.length === 2 && /Shares CAR -148 with the ticket above: if it loses, both tickets lose/.test(cards[1]) &&
+     !/Shares/.test(cards[0]), cards.join(" | "));
   await r.click('[data-ticket-use="growth"]'); await r.waitForTimeout(100);
   const used = await r.$eval(".bet-tray", (x) => x.textContent.replace(/\s+/g, " "));
   const ticked = await r.$$eval('.bet-add[aria-pressed="true"]', (n) => n.map((x) => x.closest(".bet").getAttribute("data-key").split(":").pop()).sort().join(","));
@@ -1178,6 +1185,64 @@ async function betsChecks(browser, base) {
   await g.close();
   ok("  and with nothing logged the page says nothing about a record",
      !(await p.$("#insightsRoot .bet-log")));
+
+  // LINE SHOPPING (2026-12-03, line_shop.py). The fixture board predates it,
+  // so the default page must show no shop line and no price-edges section;
+  // then the board is given what line_shop.attach produced on
+  // test_line_shop's edited capture (CLE -150 at BetRivers against
+  // Pinnacle's 61.0%, +1.7%), and a second time with no edge at all.
+  ok("line shop: a board without snapshots shows no best-price line and no price-edges section",
+     !(await p.$("#insightsRoot .bet-shop")) && !(await p.$("#insightsRoot .bet-edges")));
+  const shopPage = async (edges) => {
+    const s = await newPage(browser);
+    await s.route("**/data.json*", async (route) => {
+      const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+      const b = data.insights.bets;
+      b.parlay.forEach((l) => {
+        if (l.side === "BUF") l.shop = { best_american: -320, best_book: "FanDuel", draftkings: -340,
+          fair: 0.7412, edge: -0.0274, in_band: true, captured_at: "2026-12-03T20:30:00Z", books: 5 };
+        // The owner's case (DraftKings only): the best price is the row's own.
+        if (l.side === "KC") l.shop = { best_american: -179, best_book: "DraftKings", draftkings: -179,
+          fair: 0.61004, edge: -0.04391, in_band: true, captured_at: "2026-12-03T20:30:00Z", books: 2 };
+      });
+      b.edges = edges;
+      b.shop_captured_at = "2026-12-03T20:30:00Z";
+      b.shop_reference = "Pinnacle";
+      b.shop_books = "DraftKings";
+      await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+    });
+    await s.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+    await s.waitForTimeout(500);
+    await goRoute(s, "#/bets");
+    await s.click('.bet-filter[data-bet-sport="all"]'); await s.waitForTimeout(80);
+    return s;
+  };
+  const future = new Date(Date.now() + 6 * 3600e3).toISOString();
+  const sp1 = await shopPage([{ sport: "nba", id: "401910087", side: "CLE", opponent: "CHI", at_home: false,
+    best_american: -150, best_book: "BetRivers", draftkings: -179, fair: 0.61004, edge: 0.01673,
+    in_band: true, start_utc: future, captured_at: "2026-12-03T20:30:00Z", books: 5 }]);
+  const shopRow = await sp1.$eval('.bet[data-key*=":BUF"] .bet-shop', (x) => x.textContent).catch(() => "");
+  ok("line shop: a row names its best price and book, DraftKings' beside it, and the edge against the sharp price",
+     /Best −320 at FanDuel \(DraftKings −340\)/.test(shopRow) && /−2\.7% against the sharp price/.test(shopRow), shopRow);
+  const dkRow = await sp1.$eval('.bet[data-key*=":KC"] .bet-shop', (x) => x.textContent).catch(() => "");
+  ok("line shop: a DraftKings-only row repeats no price, and shows the sharp chance and the edge",
+     !/Best/.test(dkRow) && /^Sharp chance 61\.0% · −4\.4% against the sharp price$/.test(dkRow), dkRow);
+  const edgeSec = await sp1.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " ")).catch(() => "");
+  ok("line shop: Price edges lists CLE −150 at BetRivers, Pinnacle chance 61.0%, worth +1.7% per $1",
+     /Price edges 1/.test(edgeSec) && /CLE\s*@ CHI\s*−150/.test(edgeSec) && /at BetRivers/.test(edgeSec) &&
+     /Pinnacle chance 61\.0%/.test(edgeSec) && /worth \+1\.7% per \$1/.test(edgeSec), edgeSec);
+  ok("  and says it is market against market, not yet proven, inside -250..+100, with the capture time",
+     /Where DraftKings pays more than Pinnacle/.test(edgeSec) && /model is not consulted/.test(edgeSec) && /Not yet proven here/.test(edgeSec) && /−250 to \+100/.test(edgeSec) &&
+     /Prices from Thu 3:30 PM ET/.test(edgeSec), edgeSec);
+  await sp1.click('.bet-filter[data-bet-sport="nfl"]'); await sp1.waitForTimeout(80);
+  ok("line shop: the edges follow the sport filter (none on NFL)",
+     /Price edges 0/.test(await sp1.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " "))));
+  await sp1.close();
+  const sp2 = await shopPage([]);
+  const none = await sp2.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " ")).catch(() => "");
+  ok("line shop: a capture with no edge says no book beats Pinnacle's price, and prints nothing unreadable",
+     /No book beats Pinnacle’s price on this board/.test(none) && !/NaN|undefined|null/.test(none), none);
+  await sp2.close();
 
   ok("bets: no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");
   await p.close();

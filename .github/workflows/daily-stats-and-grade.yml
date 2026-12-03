@@ -357,6 +357,23 @@ jobs:
         continue-on-error: true
         run: python3 boost_log.py --settle --capture
 
+      # LINE SHOPPING (2026-12-03, line_shop.py). Settles yesterday's game
+      # snapshots, then captures every book's moneyline for the games just
+      # built. The owner's FREE Odds API key (500 credits a month; secret
+      # ODDS_API_KEY -- unset, the step logs that and spends nothing). At most
+      # one 1-credit call per sport per Eastern day, so only the first of the
+      # four daily runs buys anything; a free balance check before each paid
+      # call stops at line_shop.reserve_credits. After regenerate because the
+      # join reads output/data.json; the board picks the prices up on the next
+      # build (deploy-pages' run on this commit). continue-on-error: a
+      # measurement must never cost the stats commit.
+      - name: Capture and settle line prices
+        if: ${{ !cancelled() && steps.generate_stats.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python3 line_shop.py --settle --capture
+
       # Independent of the grading step: commits only if regeneration itself
       # succeeded.
       - name: Commit stats and signals
@@ -377,7 +394,7 @@ jobs:
           git add data/insights.games.json data/insights.json data/boxscores.json
           # Append-only, written by the step above (it exists in the repo, so
           # this never fails on a missing path).
-          git add data/boost_tickets.jsonl
+          git add data/boost_tickets.jsonl data/line_prices.jsonl
           if git diff --staged --quiet; then
             echo "No changes this run -- nothing to commit."
             exit 0
