@@ -30,6 +30,7 @@ python3 -m tools.verify.test_game_isolation      # per-sport store freeze vs. of
 python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-forward window; empty-store grading exits
 python3 -m tools.verify.test_odds                # sticky price, OFF lines, bettability, CLV
 python3 -m tools.verify.test_clv_first_seen      # write-once CLV anchor; report names every baseline, never pools them
+python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
@@ -852,6 +853,45 @@ Open on it:
   and price. It becomes worth merging only with a FREE prop-line source. One
   untested candidate: ESPN's core API may expose prop bets per event; the build
   sandbox cannot reach ESPN, so it would have to be probed from Actions.
+
+**NBA picks against the market, per score band (2026-12-03,
+`signal_report.market_band_lines`).** Owner: "review the picks and see if we
+need to change the weights". The answer was **no**, and the report now prints
+the evidence under NBA's all-time record. Live NBA hit 66.7% (58-29) against a
+backtest of 77.3% over the same weeks of 2023-26, which looks like the model
+breaking. But the market's no-vig chance on the same picks was 73.1%: most of
+the gap came from the games. The model's part was −6.4pp [−16.2, +2.9], with
+90-100 at +1.6pp (31-8), 80-89 at −7.3pp (14-8) and 70-79 at −17.8pp
+[−36.3, +1.1] (13-13). Every interval spans zero. The same review across
+sports (latest run per slate, same method): CFB −1.3pp [−6.4, +3.6] on 251,
+NFL −5.6pp [−16.7, +5.6] on 64. No active sport's picks beat the market's
+chance.
+
+- **Don't raise NBA's threshold to 80 on the 70-79 band.** The threshold came
+  from a rule fixed before testing (the largest that names a side in a third of
+  games). In the full held-out season, 70-74 hit 73.5% and 75-89 hit 73.4%; the
+  backtest's 70-79 band was also weak early in 2025-26 (45.5% on 22), but that
+  is 22 games. Re-read the band at about 100 live picks, against the market.
+  `nba_backtest.py --fit` reproduces config.yaml exactly (re-run 2026-12-03).
+- **The comparison is the same side's no-vig chance** (`parlay_boost.fair_prob`)
+  from the row's stored, sticky `odds` block, so the market here is the last
+  pre-game price, not the first capture. With the vig left in, the all-line
+  reads −9.4pp "below zero": the vig alone would print a verdict.
+- NBA only (`MARKET_BAND_SPORTS`). The function is sport-agnostic, and other
+  sports' output is unchanged. Pinned by `test_market_bands` (17 checks,
+  sabotaged 5 ways).
+
+Open on it:
+- **Pre-existing: the "At the price" and CLV lines read every run, not the
+  latest per slate.** CFB prints 202-74 on 276 priced picks; deduplicated it is
+  185-66 on 251 (ROI −7.9% vs −7.2%). The extra 25 rows come from the
+  2026-09-27 superseding re-grades. NBA, NFL and MLB are unaffected today.
+  The fix is to pass `alltime_lines` the latest-run rows for those two lines.
+  Left out of this change because it moves CFB's printed record; it is the
+  owner's call.
+- **The market chance is the close-ish price, not the price at pick time.**
+  `clv_first` keeps only the picked side's anchor, so a no-vig chance at first
+  capture cannot be computed from the ledger.
 
 **Every tab says when its data was built (2026-11-16, `web/freshness.js`).**
 Owner: "I need a last update time stamp on all relevant pages so I know I'm

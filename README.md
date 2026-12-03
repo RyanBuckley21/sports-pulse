@@ -120,6 +120,13 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
   sport with enough priced picks to read: 94-39 on 133, a 70.7% hit rate against
   the 76.2% its prices needed, **ROI −10.3%**. Right more often than not, and
   still losing money. That is what "hit rate is not edge" looks like in practice.
+- **NBA's report compares each score band with the market** (since
+  2026-12-03). Under its all-time record, the grading report prints hit rate
+  minus the no-vig market chance of the same side, overall and for scores
+  90-100, 80-89 and 70-79, each with a 95% interval. On the first 87 picks: 66.7%
+  against a market expecting 73.1%, −6.4pp [−16.2, +2.9], and every band spans
+  zero. This, not the backtest's 77.9%, is the comparison a weight or threshold
+  change would have to move.
 - **Prices are for display only.** `espn_odds.py` captures the pre-kickoff line
   for NFL, CFB and MLB and keeps it ("sticky price", since ESPN drops odds at
   kickoff). It records closing-line value, and prices **moneyline picks only**:
@@ -143,6 +150,7 @@ Requires Python 3.11 and `pip install -r requirements.txt` (`requests`, `PyYAML`
 python3 generate_stats.py            # live fetch → output/data.json (+ updates data/*.json stores)
 python3 signal_report.py             # grade yesterday's MLB standouts (stood down: only what its frozen store holds)
 python3 signal_report.py --sport cfb --date 2026-09-20 --no-record   # read-only look at any date
+python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record   # NBA's record ends with "Against the market, by score"
 python3 capture_training_data.py     # standalone MLB training capture
 ```
 

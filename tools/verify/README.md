@@ -628,6 +628,41 @@ Sabotage-checked five ways, sources byte-identical afterwards:
 - Pooling the two baselines fails 3.
 
 ```bash
+python3 -m tools.verify.test_market_bands     # from the repo root
+```
+
+**`test_market_bands`** (added 2026-12-03, 17 checks) covers the "Against the
+market, by score" section under NBA's all-time record
+(`signal_report.market_band_lines`). On 2026-12-03 NBA's live picks were 66.7%
+against a backtest of 77.3% over the same weeks of earlier seasons, which reads
+as a reason to change the weights. But the market's no-vig chance on the same 87
+picks was 73.1%, so most of that gap came from the games, not the model. The
+suite pins five rules:
+
+- **Hit rate is compared with the no-vig chance of the same side**
+  (`parlay_boost.fair_prob`), and the real numbers are pinned: all 58-29
+  against 73.1%, −6.4pp [−16.2, +2.9]; 70-79 13-13 against 67.8%.
+- **The latest run per slate**: a date graded twice counts once.
+- **A row without both moneylines is excluded and counted**, never read as
+  a coin flip.
+- **Only NBA prints it**, and a ledger with nothing measurable prints nothing.
+- **The verdict follows the interval.**
+
+`market_band_fixture.json` holds every NBA ledger row at `dc41c06`, trimmed.
+A superseded run and a one-sided price never occurred in NBA's ledger, so each
+is built from one real row with one field changed.
+
+Sabotage-checked five ways, sources byte-identical afterwards:
+
+- The raw (vig-included) price instead of no-vig fails 5. The all-line then
+  reads −9.4pp, "below zero": the vig alone would have printed a verdict
+  against the model.
+- Reading every run, not the latest per slate, fails 1.
+- Reading a one-sided price as 0.5 fails 3.
+- Removing the sport gate fails 1.
+- Testing "clears zero" on the upper bound fails 1.
+
+```bash
 python3 -m tools.verify.test_nba              # from the repo root
 ```
 

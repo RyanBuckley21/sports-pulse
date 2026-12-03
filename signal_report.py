@@ -173,6 +173,7 @@ import nfl_grading      # the same, for NFL -- see SPORT_ADAPTERS
 import epl_grading      # the same, for EPL -- see SPORT_ADAPTERS
 import nba_grading      # the same, for NBA -- see SPORT_ADAPTERS
 import nba_signals      # read-only: NBA's ranking (list_markets / top_market)
+import parlay_boost     # read-only: fair_prob, the Bets tab's de-vig, for market_band_lines
 
 CONFIG_PATH = "config.yaml"
 STORE_PATH = "data/insights.games.json"
@@ -1387,6 +1388,97 @@ def clv_record_lines(all_rows):
     return out
 
 
+# Which sports print market_band_lines under their all-time record. NBA only,
+# because that is where the question came from (2026-12-03): its live picks
+# hit 66.7% on 87 against the backtest's 77.3% over the same weeks of three
+# seasons, and the 70-79 band went 13-13. The function is sport-agnostic; add a
+# sport here when someone needs the same read for it, and say why.
+MARKET_BAND_SPORTS = ("nba",)
+# Score bands, 10 wide from NBA's standout threshold (70). Anything a later
+# config lets through below 70 lands in "under 70" rather than vanishing.
+MARKET_BANDS = ((90, 101, "90-100"), (80, 90, "80-89"), (70, 80, "70-79"), (0, 70, "under 70"))
+
+
+def market_band_lines(all_rows):
+    """Per score band: did the picks win more or less often than THE MARKET
+    said they would, on the same games?
+
+    WHY THE MARKET AND NOT THE BACKTEST. On 2026-12-03 NBA's live picks were
+    66.7% (58-29) against a backtest of 77.3% over the same calendar weeks of
+    2023-26, which reads as the model breaking. But the market's own no-vig
+    chance on those exact 87 picks was 73.1%: favourites as a whole lost more
+    than usual that month, and the model's part of the gap was -6.4pp
+    [-16.2, +2.9]. A backtest-vs-live comparison mixes the model with the luck
+    of the games; hit rate minus the market's chance for the SAME side on the
+    SAME game takes the games' luck out, and is the number a threshold or
+    weight change would have to move. Nothing here is fed back into scoring
+    (invariant 1): it is read-only, after the fact.
+
+    THE MARKET'S CHANCE is the row's stored `odds` block (sticky, so the last
+    pre-game price the store held, usually close to tip) with the vig removed
+    proportionally by parlay_boost.fair_prob -- the Bets tab's own method,
+    measured on 5,788 NFL sides (tools/devig_calibration.py). A row needs BOTH
+    moneylines; one side alone cannot say how much of it is margin. Rows
+    without them are counted and excluded, never treated as a coin flip.
+
+    LATEST RUN PER SLATE (latest_run_rows), like ledger_totals: a date graded
+    twice must count once. Pushes and ungraded verdicts sit out (an NBA game
+    cannot tie, and a push has no hit/miss to compare).
+
+    THE INTERVAL is the mean of (hit - market chance) per pick, by
+    _clv_interval's exact procedure (4,000 resamples, seed 17), so a run twice
+    on the same ledger prints the same numbers. The null is 0.0pp: a model
+    with no information beyond the price wins exactly as often as priced.
+    Bands are reported, not acted on -- splitting 87 picks four ways is how a
+    13-13 band gets mistaken for a finding; the line says so when it spans
+    zero.
+
+    Silent when no row is measurable, rather than printing a 0.0pp."""
+    usable, missing = [], 0
+    for date_rows in latest_run_rows(all_rows).values():
+        for row in date_rows:
+            if row.get("verdict") not in ("HIT", "MISS") or row.get("score") is None:
+                continue
+            side = row.get("side")
+            if side not in (row.get("home"), row.get("away")):
+                missing += 1
+                continue
+            fair = parlay_boost.fair_prob(row.get("odds"), side == row.get("home"))
+            if fair is None:
+                missing += 1
+                continue
+            usable.append((row["score"], row["verdict"] == "HIT", fair))
+    if not usable:
+        return []
+
+    def line(label, picks):
+        n = len(picks)
+        hits = sum(1 for _, h, _ in picks if h)
+        fair = sum(f for _, _, f in picks) / n
+        diffs = [(1.0 if h else 0.0) - f for _, h, f in picks]
+        ci = _clv_interval(diffs)
+        if ci is None:
+            read, ci_txt = "n=1, no interval", ""
+        else:
+            ci_txt = " [{:+.1f}, {:+.1f}]".format(100.0 * ci[0], 100.0 * ci[1])
+            read = ("interval clears zero" if ci[0] > 0 else
+                    "interval is below zero" if ci[1] < 0 else
+                    "interval spans zero: no evidence either way")
+        return "    {:<9} {:>3}-{:<3} hit {:5.1%}  ·  market {:5.1%}  ·  {:+.1f}pp{}  ·  {}".format(
+            label, hits, n - hits, hits / n, fair, 100.0 * (hits / n - fair), ci_txt, read)
+
+    out = ["Against the market, by score (hit minus the no-vig chance of the same side; "
+           "null 0.0pp):", line("all", usable)]
+    for lo, hi, label in MARKET_BANDS:
+        band = [p for p in usable if lo <= p[0] < hi]
+        if band:
+            out.append(line(label, band))
+    if missing:
+        out.append("    ({} graded pick{} lack a two-sided price and are excluded)".format(
+            missing, "" if missing == 1 else "s"))
+    return out
+
+
 def render(date, picks, rows, store_size, assume_lines, ledger_rows=None,
            not_recorded=None, out=sys.stdout):
     def w(line=""):
@@ -1543,6 +1635,11 @@ def alltime_lines(all_rows, not_recorded=None):
         regular = [r for r in all_rows if _row_phase(r) == "regular"] if split else all_rows
         lines.extend(priced_record_lines(regular))
         lines.extend(clv_record_lines(regular))
+        # One sport's ledger at a time (main filters by sport), so this asks
+        # "is this report for a MARKET_BAND_SPORTS sport". Other sports' output
+        # is byte-for-byte what it was.
+        if {_row_sport(r) for r in regular} <= set(MARKET_BAND_SPORTS):
+            lines.extend(market_band_lines(regular))
         for phase in _PHASE_ORDER:
             if phase == "regular" or phase not in pick_phases:
                 continue
