@@ -36,7 +36,8 @@ at dc41c06. Two derived or edited inputs, each documented at its use:
 Nothing reads data/, and no request is made: the client is a stub that counts.
 
 Sabotage-checked when written (2026-12-03, PYTHONDONTWRITEBYTECODE=1), counts
-measured, of 32, sources byte-identical after:
+measured, of 32 (section 6, the owner's DraftKings-only config, added five
+the same day), sources byte-identical after:
   * B1 the reserve check removed: 1 fails (a call at 120 credits).
   * B2 the write-once key ignored: 1 fails (a second paid call the same day).
   * B3 no "game still to start" requirement: 1 fails.
@@ -80,6 +81,12 @@ def ok(name, cond, detail=""):
 FX = json.load(open(os.path.join(_ROOT, "tools", "verify", "line_shop_fixture.json")))
 CONFIG = yaml.safe_load(open(os.path.join(_ROOT, "config.yaml")))
 CONFIG["line_shop"]["sports"] = ["nba"]
+# The owner's real config names DraftKings only (section 6 tests it). The
+# sections before it pin the multi-book logic on a nine-book list -- the
+# default this shipped with -- so best-price selection is tested at all.
+OWNER = copy.deepcopy(CONFIG)
+CONFIG["line_shop"]["books"] = ["draftkings", "fanduel", "betmgm", "betrivers", "espnbet",
+                                "hardrockbet", "ballybet", "betparx", "fliff"]
 NOW = datetime.datetime(2026, 12, 3, 20, 30, tzinfo=datetime.timezone.utc)
 
 
@@ -219,6 +226,31 @@ rep = ls.report(edited + res, CONFIG)
 ok("the report counts the CLE edge (CHI lost) as a win at -150: +66.7% returned",
    "1 settled side" in rep and "won 1" in rep and "returned +66.7%" in rep, rep)
 ok("with no settled edge the report says so, no 0.0%", "no settled side with an edge yet" in ls.report(rows, CONFIG))
+
+
+# 6. The owner's config: DraftKings only (2026-12-03, "I use DraftKings
+# almost exclusively"). Edited input for the edge: DraftKings' CLE -179 ->
+# -150 (one field).
+ok("the owner's config names DraftKings as the only book", ls.settings(OWNER)["books"] == ["draftkings"],
+   ls.settings(OWNER)["books"])
+dk = Stub()
+dk_rows, _ = ls.capture(DATA, [], dk, OWNER, NOW)
+ok("  so the call names two bookmakers, Pinnacle and DraftKings: still one credit",
+   dk.books == ["pinnacle", "draftkings"], dk.books)
+dk_board = ls.attach({"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"}]},
+                     dk_rows, OWNER, NOW)
+s6 = dk_board["parlay"][0]["shop"]
+ok("  a row's best price is DraftKings' own (-179), with the sharp chance 61.0% and edge -4.4%",
+   s6["best_american"] == -179 and s6["best_book"] == "DraftKings" and abs(s6["fair"] - 0.61004) < 1e-4
+   and abs(s6["edge"] - (0.61004 * (1 + 100 / 179) - 1)) < 1e-4, s6)
+ok("  the page's sentence names DraftKings", dk_board["shop_books"] == "DraftKings", dk_board.get("shop_books"))
+dk_edit = copy.deepcopy(dk_rows)
+for s in dk_edit:
+    if s["type"] == "snapshot" and s["game"]["home"] == "CHI":
+        s["prices"]["draftkings"]["away"] = -150
+e6 = ls.attach({"straight": [], "parlay": []}, dk_edit, OWNER, NOW)["edges"]
+ok("  DraftKings CLE -150 against Pinnacle's 61.0% is the one edge, +1.7%",
+   [(e["side"], e["best_american"], e["best_book"]) for e in e6] == [("CLE", -150, "DraftKings")], e6)
 
 
 print("line shop: {} checks pass".format(checks["pass"]) if not checks["fail"]

@@ -56,7 +56,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "302 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "309 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -943,12 +943,16 @@ sharp market, so:
   intervals); the page says "not yet proven" until that record is in.
 
 Open on it:
-- **The `ODDS_API_KEY` repository secret must be added by the owner** (GitHub
-  → Settings → Secrets and variables → Actions). Until then the step logs "not
-  set" and spends nothing. The session credential works only in the cloud
-  sandbox.
-- **`line_shop.books` is a default, not the owner's accounts.** Trim it to the
-  books he holds; an edge at a book he cannot use is worth nothing.
+- ~~The `ODDS_API_KEY` repository secret must be added~~ **Added by the owner
+  2026-12-03.** Check the first daily run's log for `line shop: nba: N events,
+  N of N board games joined, 1 credit used, M left` and a `data/line_prices.jsonl`
+  change in the stats commit.
+- **DraftKings is the only book** (owner, 2026-12-03: "I use DraftKings almost
+  exclusively"), so the call names Pinnacle and DraftKings and "Price edges"
+  means DraftKings bets priced above Pinnacle's chance. Each row's line shows
+  the sharp chance and the edge, not a repeat of the price. DraftKings' margin
+  is wider than Pinnacle's, so expect few edges. Up to nine books cost the same
+  1 credit if he opens other accounts.
 - **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
   move by game time, and the page prints the capture time. An afternoon
   capture would cost about one more credit per sport per day, still inside the

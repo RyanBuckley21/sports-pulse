@@ -216,13 +216,25 @@
   // reader's books, beside DraftKings' (the price the rest of the row uses).
   // The edge is printed only where line_shop computed one: the sharp
   // reference's price inside -250..+100, where the no-vig chance was measured.
+  // With DraftKings the only book (the owner's, 2026-12-03) the best price IS
+  // the row's price, so the line says only what the row does not: the sharp
+  // chance and the edge. A better price elsewhere is named when one exists.
   function shopLine(s) {
     if (!s || s.best_american == null) return "";
     var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
-    return '<div class="bet-shop">Best ' + esc(a(s.best_american)) + " at " + esc(s.best_book) +
-      (s.draftkings != null && s.draftkings !== s.best_american ? " (DraftKings " + esc(a(s.draftkings)) + ")" : "") +
-      (typeof s.edge === "number" ? '<span class="' + (s.edge > 0 ? "is-pos" : "is-neg") + '"> · ' +
-        pct(s.edge, 1) + " against the sharp price</span>" : "") + "</div>";
+    var elsewhere = s.best_book && s.best_book !== "DraftKings" && s.best_american !== s.draftkings;
+    var parts = [];
+    if (elsewhere) {
+      parts.push("Best " + esc(a(s.best_american)) + " at " + esc(s.best_book) +
+        (s.draftkings != null ? " (DraftKings " + esc(a(s.draftkings)) + ")" : ""));
+    }
+    if (typeof s.fair === "number" && typeof s.edge === "number") {
+      parts.push("sharp chance " + (100 * s.fair).toFixed(1) + '% · <span class="' +
+        (s.edge > 0 ? "is-pos" : "is-neg") + '">' + pct(s.edge, 1) + " against the sharp price</span>");
+    }
+    if (!parts.length) return "";
+    var line = parts.join(" · ");
+    return '<div class="bet-shop">' + line.charAt(0).toUpperCase() + line.slice(1) + "</div>";
   }
 
   // PRICE EDGES: sides where a book the reader uses pays more than the sharp
@@ -242,7 +254,7 @@
     return (
       '<section class="bet-section bet-edges">' +
       '<h2 class="bet-h">Price edges <span class="bet-count">' + shown.length + "</span></h2>" +
-      '<p class="bet-note">Where one of your books pays more than ' + esc(ref) + "’s price says the side " +
+      '<p class="bet-note">Where ' + esc(board.shop_books || "your book") + " pays more than " + esc(ref) + "’s price says the side " +
       "is worth (its two prices with the vig removed). Market against market: the model is not " +
       "consulted. Only sides " + esc(ref) + " prices from −250 to +100, where that chance was measured " +
       "unbiased. Not yet proven here: each one is logged and settled. Prices from " + esc(stamp) +

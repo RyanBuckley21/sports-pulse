@@ -1900,10 +1900,14 @@ line_shop:
   reference: pinnacle
   # The books the reader can bet at, best price taken among them. At most
   # nine: the reference plus up to nine names still count as ONE region, so a
-  # call costs 1 credit (The Odds API v4 docs, 2026-12-03). The default is the
-  # large US-regulated books the free plan carries (Caesars and Fanatics are
-  # paid-plan only); trim it to the accounts the owner actually holds.
-  books: [draftkings, fanduel, betmgm, betrivers, espnbet, hardrockbet, ballybet, betparx, fliff]
+  # call costs 1 credit (The Odds API v4 docs, 2026-12-03). DraftKings only:
+  # the owner, 2026-12-03, "I use DraftKings almost exclusively". An edge or a
+  # better price at a book he does not use is worth nothing to him, so the
+  # page's question becomes "does DraftKings' price beat Pinnacle's chance".
+  # Adding a book here costs no extra credit up to nine; the free plan also
+  # carries fanduel, betmgm, betrivers, espnbet, hardrockbet, ballybet,
+  # betparx and fliff (Caesars and Fanatics are paid-plan only).
+  books: [draftkings]
   # Never buy below this balance (the free plan has 500 a month). A free call
   # reads the balance before every paid one. The pipeline needs about 93 a
   # month at most (one call per sport per Eastern day), so 150 leaves the

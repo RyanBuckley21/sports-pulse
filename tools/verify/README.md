@@ -666,7 +666,8 @@ Sabotage-checked five ways, sources byte-identical afterwards:
 python3 -m tools.verify.test_line_shop        # from the repo root
 ```
 
-**`test_line_shop`** (added 2026-12-03, 32 checks) covers `line_shop.py`: every
+**`test_line_shop`** (added 2026-12-03, 37 checks; the last five pin the
+owner's DraftKings-only config) covers `line_shop.py`: every
 book's moneyline from The Odds API, the best price among the reader's books,
 and its edge against Pinnacle's no-vig chance. The suite pins five rules:
 
@@ -693,7 +694,8 @@ Sabotaged eight ways in Python (1 / 1 / 1 / 4 (the suite stops) / 3 / 2 / 4 / 3
 failures; see the docstring) and three ways in the browser suite's line-shop
 checks: the edge never printed (1), edges not following the sport filter (1),
 and the section shown with no capture (5, including two section-count
-checks it pushes out of order).
+checks it pushes out of order). A fourth, the "best elsewhere" line shown
+when DraftKings is the best price, fails 1.
 
 ```bash
 python3 -m tools.verify.test_nba              # from the repo root

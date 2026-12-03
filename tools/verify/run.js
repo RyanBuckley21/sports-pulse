@@ -1201,10 +1201,14 @@ async function betsChecks(browser, base) {
       b.parlay.forEach((l) => {
         if (l.side === "BUF") l.shop = { best_american: -320, best_book: "FanDuel", draftkings: -340,
           fair: 0.7412, edge: -0.0274, in_band: true, captured_at: "2026-12-03T20:30:00Z", books: 5 };
+        // The owner's case (DraftKings only): the best price is the row's own.
+        if (l.side === "KC") l.shop = { best_american: -179, best_book: "DraftKings", draftkings: -179,
+          fair: 0.61004, edge: -0.04391, in_band: true, captured_at: "2026-12-03T20:30:00Z", books: 2 };
       });
       b.edges = edges;
       b.shop_captured_at = "2026-12-03T20:30:00Z";
       b.shop_reference = "Pinnacle";
+      b.shop_books = "DraftKings";
       await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
     });
     await s.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
@@ -1220,12 +1224,15 @@ async function betsChecks(browser, base) {
   const shopRow = await sp1.$eval('.bet[data-key*=":BUF"] .bet-shop', (x) => x.textContent).catch(() => "");
   ok("line shop: a row names its best price and book, DraftKings' beside it, and the edge against the sharp price",
      /Best −320 at FanDuel \(DraftKings −340\)/.test(shopRow) && /−2\.7% against the sharp price/.test(shopRow), shopRow);
+  const dkRow = await sp1.$eval('.bet[data-key*=":KC"] .bet-shop', (x) => x.textContent).catch(() => "");
+  ok("line shop: a DraftKings-only row repeats no price, and shows the sharp chance and the edge",
+     !/Best/.test(dkRow) && /^Sharp chance 61\.0% · −4\.4% against the sharp price$/.test(dkRow), dkRow);
   const edgeSec = await sp1.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " ")).catch(() => "");
   ok("line shop: Price edges lists CLE −150 at BetRivers, Pinnacle chance 61.0%, worth +1.7% per $1",
      /Price edges 1/.test(edgeSec) && /CLE\s*@ CHI\s*−150/.test(edgeSec) && /at BetRivers/.test(edgeSec) &&
      /Pinnacle chance 61\.0%/.test(edgeSec) && /worth \+1\.7% per \$1/.test(edgeSec), edgeSec);
   ok("  and says it is market against market, not yet proven, inside -250..+100, with the capture time",
-     /model is not consulted/.test(edgeSec) && /Not yet proven here/.test(edgeSec) && /−250 to \+100/.test(edgeSec) &&
+     /Where DraftKings pays more than Pinnacle/.test(edgeSec) && /model is not consulted/.test(edgeSec) && /Not yet proven here/.test(edgeSec) && /−250 to \+100/.test(edgeSec) &&
      /Prices from Thu 3:30 PM ET/.test(edgeSec), edgeSec);
   await sp1.click('.bet-filter[data-bet-sport="nfl"]'); await sp1.waitForTimeout(80);
   ok("line shop: the edges follow the sport filter (none on NFL)",

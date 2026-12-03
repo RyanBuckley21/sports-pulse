@@ -391,6 +391,9 @@ def attach(board, rows, config, now=None):
     board["edges"] = edges
     board["shop_captured_at"] = max((s["captured_at"] for s in snaps.values()), default=None)
     board["shop_reference"] = cfg["reference"].capitalize()
+    # The books named in the page's sentence: "DraftKings" for the owner.
+    titles = {k: v.get("title") for s in snaps.values() for k, v in s["prices"].items()}
+    board["shop_books"] = " or ".join(titles.get(b) or b for b in cfg["books"])
     return board
 
 
