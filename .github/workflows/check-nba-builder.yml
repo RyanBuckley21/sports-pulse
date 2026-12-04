@@ -62,3 +62,44 @@ jobs:
                         odds.get("away_ml"), odds.get("home_ml"),
                         (e.get("standout") or {}).get("side")))
           PY
+      - name: TEMPORARY probe -- played rows without whole-number minutes
+        run: |
+          python3 - <<'PY'
+          import datetime, json, requests
+          from fetchers import nba
+          URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"
+          s = requests.Session()
+          through = datetime.date(2026, 12, 3)
+          start = datetime.date(2026, 10, 21)
+          events = nba.fetch_events_through(s, nba.season_year_for_date(through), through)
+          games = rows = 0
+          for e in events:
+              day = nba.slate_date(e)
+              if not day or not (start.isoformat() <= day <= through.isoformat()):
+                  continue
+              if not nba.is_counted_game(e):
+                  continue
+              g = nba.parse_game(e)
+              if g is None or not g["completed"]:
+                  continue
+              data = s.get(URL, params={"event": g["id"]}, timeout=30).json()
+              games += 1
+              hit = False
+              for t in (data.get("boxscore") or {}).get("players") or []:
+                  for grp in t.get("statistics") or []:
+                      keys = grp.get("keys") or []
+                      for a in grp.get("athletes") or []:
+                          if a.get("didNotPlay") or not a.get("stats"):
+                              continue
+                          rows += 1
+                          st = dict(zip(keys, a["stats"]))
+                          m = st.get("minutes", "<NO KEY>")
+                          if not str(m).isdigit():
+                              hit = True
+                              print("NOMIN", g["id"], day, (t.get("team") or {}).get("abbreviation"),
+                                    (a.get("athlete") or {}).get("displayName"), json.dumps(a, separators=(",", ":"))[:1500])
+                              print("KEYS", json.dumps(keys))
+              if hit:
+                  print("GAME", g["id"], day, g["away"], "@", g["home"])
+          print("played rows", rows, "games", games)
+          PY
