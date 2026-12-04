@@ -43,7 +43,7 @@ python3 -m tools.verify.test_season_phase        # postseason/preseason picks ke
 python3 -m tools.verify.test_nba                 # NBA data layer: counted-game rule, postponed shells, Eastern dates, grading
 python3 -m tools.verify.test_nba_live            # NBA picks: site scores what the backtest measured, config is the fit, builder
 python3 -m tools.verify.test_nba_price_capture   # NBA price capture: pre-game only, change-only rows + run row, append-only
-python3 -m tools.verify.test_nba_leaderboards    # NBA Who's Hot: DNP is not a zero, stats by key, Eastern days, last-5 window, all-or-nothing, minutes context
+python3 -m tools.verify.test_nba_leaderboards    # NBA Who's Hot: DNP is not a zero, stats by key, Eastern days, last-5 window, all-or-nothing, minutes context, blank-minutes lines
 python3 -m tools.verify.test_stand_down          # stood-down sport: grades what its frozen store holds, else no row, no fetch
 python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when it skipped every date
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
@@ -441,6 +441,16 @@ in `fetchers/nba.py` has all of it):
   arrive paired (`"3-6"`).
 - **`didNotPlay` rows are not appearances** (457 of 3,108). `reason` reads
   "COACH'S DECISION" even on players who played, so it means nothing alone.
+- **Nor is a blank-minutes zero line** (2026-12-04): `didNotPlay` false,
+  minutes `"--"`, every stat zero. 4 of 7,052 played rows, 10-21..12-03; no row
+  with any stat lacked minutes, and `active` means nothing (3,844 real lines
+  carry `false`). **The minutes context of 11-12 raised on them, and NBA's
+  boards failed every daily run from 11-26 to 12-03** with the run green and
+  **no NBA boards on the site at all** (the deploy rebuilds `data.json`
+  and leaves a failed sport out). Now skipped (`is_blank_line`) and named in
+  the run log; a blank-minutes line with any stat still raises. Measured by a
+  temporary probe step on `check-nba-builder.yml` (run 47263532707), removed
+  before the PR.
 - **One played row had no athlete at all** (no id, name or position). Skipped.
 - **A blank or missing stat raises.** One failed summary raises. NBA
   contributes all of its rows or none (invariant 5).
@@ -482,6 +492,12 @@ Open on the boards:
 - **Playoffs are not counted** (same gap as the picks). From mid-April the
   boards freeze on the regular season's last 16 days and the log says how many
   days old they are; nothing on the page does beyond each row's last game date.
+- **Nothing alarms when one sport's boards fail.** `generate_stats` keeps the
+  other sports (invariant 5) and logs `FETCH FAILED`, so NBA's boards were
+  absent for a week (11-26..12-03) before anyone read the log, and the
+  freshness stamp said "Updated" throughout: it dates the build, not each
+  sport. An alarm on an active sport missing from the built `data.json` is
+  the fix if it matters.
 - **Before a season's third game there are no boards**, and nothing says why
   (`NO_DATA_SPORTS` is EPL only).
 - **The 3-game floor is a convention** (EPL's), not a measurement, and so is

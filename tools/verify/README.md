@@ -877,8 +877,9 @@ enforced a second time elsewhere, which the docstring records.
 python3 -m tools.verify.test_nba_leaderboards # from the repo root
 ```
 
-**`test_nba_leaderboards`** (added 2026-11-11; 58 checks since 2026-11-12, when
-nine pin the minutes context on each row, sabotaged six ways) pins NBA's Who's Hot
+**`test_nba_leaderboards`** (added 2026-11-11; 69 checks since 2026-12-04: nine
+pin the minutes context on each row, sabotaged six ways, and eleven the
+blank-minutes rule, sabotaged five) pins NBA's Who's Hot
 boards: `fetchers.nba.fetch` and the box-score reading under it. Every failure
 it guards still renders ten names with plausible numbers:
 
@@ -892,6 +893,13 @@ it guards still renders ten names with plausible numbers:
   player shows his current club.
 - **It ends on the last day the league played**, so the boards survive a break.
 - **One failed box score raises** (invariant 5).
+- **A blank-minutes zero line is a DNP, not an outage** (2026-12-04). ESPN
+  listed four players as played with minutes "--" and only zeros (4 of 7,052
+  played rows, 10-21..12-03); the minutes context raised on them and NBA's
+  boards failed every run from 11-26 to 12-03. Such a line is now skipped and
+  named in the run log; one with any stat still raises. Fixture:
+  `nba_nominutes_fixture.json`, the 16 SAC and NO games of 11-14..11-30 that
+  broke production, captured from a runner.
 - **The payload:** seven rate boards, ten deep, with club colours, and every
   top-ten value re-derived by a reader that shares no code with the fetcher.
 

@@ -85,6 +85,35 @@ before the window -- and each series entry its `min`. Sabotaged six ways:
   minutes averaged over the whole lookback     5 fail
   per-game minutes dropped from the series     3 fail
   a box score with no minutes tolerated        1 fail
+
+BLANK-MINUTES LINES (2026-12-04, 11 checks). From 11-26 to 12-03 every daily
+run failed NBA's boards with "NBA box score for Nique Clifford on 2026-11-25
+has no minutes" (then DeAndre Jordan, 11-29), and the site had no NBA boards
+for a week. ESPN had listed a player as played (didNotPlay False) with
+minutes "--" and nothing but zeros: 4 of 7,052 played rows in every decided
+game 10-21..12-03, measured by a temporary probe on a runner (run
+47263532707). No row with any stat lacked minutes, and `active` separates
+nothing (3,844 rows with real stats carry active False). Such a line is now
+read as a DNP and named in the run log; a blank-minutes line WITH a stat
+still raises (the minutes check above, renamed).
+
+The fixture is nba_nominutes_fixture.json: every SAC and NO game from 11-14
+to 11-30 (16 games, the clubs of the three blank lines in it), captured
+2026-12-04T04:02Z by the same probe and trimmed as nba_boxscores_fixture.json
+is (the `active` field dropped, since nothing reads it). On the code before
+the fix it raises the production error. Unedited; is_blank_line's four edges
+are built inline from its stat keys.
+
+Sabotaged five ways (PYTHONDONTWRITEBYTECODE=1, source byte-identical after):
+  blank lines counted (the old behaviour)       6 fail -- the window raises
+                                                 again, so every check on it
+  blank-minutes skipped even with stats         2 fail -- the raise, the edge
+  keys with no minutes read as blank            1 fail -- that edge alone
+  a 0-minute zero line read as blank            3 fail -- the old fixture's
+                                                 2,650 drops to 2,648, Isaac
+                                                 Jones (DET 11-18) joins the
+                                                 log, the edge
+  skipped lines not reported                    1 fail -- the log check
 """
 
 import contextlib
@@ -366,9 +395,68 @@ blk = no_min[a_game]["boxscore"]["players"][0]["statistics"][0]
 scorer = max((a for a in blk["athletes"] if a["stats"]), key=lambda a: int(a["stats"][1]))
 scorer["stats"][blk["keys"].index("minutes")] = "--"
 exc_min = raises(nba.fetch, CONFIG, today="2026-11-11", session=_Session(summaries=no_min))
-ok("a box score with no minutes raises, naming the player",
+ok("a blank-minutes line WITH stats still raises, naming the player (a broken feed, not a DNP)",
    isinstance(exc_min, ValueError) and "minutes" in str(exc_min)
    and scorer["athlete"]["displayName"] in str(exc_min), exc_min)
+
+# --- a blank-minutes zero line is not an appearance (2026-12-04) -------------
+# nba_nominutes_fixture.json is the window that broke production: every SAC
+# and NO game from 11-14 to 11-30, as served. Before the fix, fetch raised
+# "NBA box score for Nique Clifford on 2026-11-25 has no minutes" on it, the
+# exact error of every daily run from 11-26 to 12-03.
+with open(os.path.join(HERE, "nba_nominutes_fixture.json")) as fh:
+    NM = json.load(fh)
+NM_EVENTS, NM_SUMMARIES = NM["events"], NM["summaries"]
+NM_DAY = {str(e["id"]): nba.slate_date(e) for e in NM_EVENTS}
+# Read straight from the fixture, sharing no code with the fetcher.
+nm_blank = []
+for gid, summary in NM_SUMMARIES.items():
+    for block in summary["boxscore"]["players"]:
+        for group in block["statistics"]:
+            mi = group["keys"].index("minutes")
+            for a in group["athletes"]:
+                if a["didNotPlay"] or not a["stats"] or a["stats"][mi].isdigit():
+                    continue
+                rest = [v for i, v in enumerate(a["stats"]) if i != mi]
+                nm_blank.append((NM_DAY[gid], block["team"]["abbreviation"], a["athlete"]["displayName"],
+                                 all(x.lstrip("+-") == "0" for v in rest for x in v.split("-") if x != "")))
+ok("the fixture holds the case: three played rows with minutes '--', each nothing but zeros",
+   sorted(nm_blank) == [("2026-11-25", "SAC", "Nique Clifford", True),
+                        ("2026-11-29", "NO", "DeAndre Jordan", True),
+                        ("2026-11-30", "SAC", "Alex Karaban", True)], nm_blank)
+nm_runs = {}
+for day in ("2026-11-26", "2026-11-30", "2026-12-01"):
+    exc_nm = raises(nba.fetch, CONFIG, today=day, session=_Session(NM_EVENTS, NM_SUMMARIES))
+    nm_runs[day] = None if exc_nm else run(today=day, events=NM_EVENTS, summaries=NM_SUMMARIES)
+ok("the window that failed every run from 11-26 builds (11-26, 11-30 and 12-01 runs)",
+   all(v is not None and v[0] for v in nm_runs.values()), {d: v is None for d, v in nm_runs.items()})
+nm_rec, _, nm_log = nm_runs["2026-11-30"] or ([], None, "")
+ok("  the log names each line it did not count, with club and date",
+   "3 blank-minutes lines not counted (Nique Clifford SAC 2026-11-25; DeAndre Jordan NO 2026-11-29; "
+   "Alex Karaban SAC 2026-11-30)" in nm_log
+   and "1 blank-minutes line not counted (Nique Clifford SAC 2026-11-25)" in (nm_runs["2026-11-26"] or ("", "", ""))[2],
+   nm_log)
+ok("  no row's series holds a game its player was only listed for",
+   nm_rec and not [(r["entity"], s["date"]) for r in nm_rec for s in r["series"]
+                   if (s["date"], r["entity"]) in {(d, n) for d, _, n, _ in nm_blank}])
+ok("  and every game in every series has whole-number minutes",
+   nm_rec and all(isinstance(s["min"], int) for r in nm_rec for s in r["series"]))
+ok("Clifford's two real games stay under the floor: a listed-only line does not lift him to three",
+   nm_rec and not [r for r in nm_rec if r["entity"] == "Nique Clifford"])
+kara = [r for r in nm_rec if r["entity"] == "Alex Karaban"]
+ok("Karaban ranks on his four real games (29, 4, 1, 2 minutes: 9.0 a game), not five",
+   kara and all(r["games_window"] == 4 and r["usage"]["minutes"] == 9.0
+                and [s["min"] for s in r["series"]] == [29, 4, 1, 2] for r in kara),
+   [(r["stat_category"], r["games_window"], r["usage"]) for r in kara])
+nm_keys = NM_SUMMARIES[next(iter(NM_SUMMARIES))]["boxscore"]["players"][0]["statistics"][0]["keys"]
+zero_line = ["0", "0", "0-0", "0-0", "0-0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
+ok("is_blank_line: the captured shape is blank", nba.is_blank_line(nm_keys, ["--"] + zero_line[1:]))
+ok("  a zero line with minutes '0' is NOT (seconds on the floor: an appearance)",
+   not nba.is_blank_line(nm_keys, zero_line))
+ok("  a blank-minutes line with any stat is NOT (it raises downstream instead)",
+   not nba.is_blank_line(nm_keys, ["--", "2"] + zero_line[2:]))
+ok("  a feed whose keys have no minutes at all is NOT (a changed feed, not a DNP)",
+   not nba.is_blank_line(nm_keys[1:], zero_line[1:]))
 
 # --- the window and its floor ------------------------------------------------
 clifford = row_for(RECORDS, "points_pg", "Nique Clifford")
