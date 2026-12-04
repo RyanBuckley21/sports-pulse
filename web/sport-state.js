@@ -193,6 +193,12 @@
     }
     Object.keys(sports).forEach(function (k) { add(k, (sports[k] || {}).label); });
     Object.keys(named).forEach(function (k) { add(k, named[k]); });
+    // A league whose boards FAILED this build stays reachable (2026-12-04).
+    // data.sports drops it, and on a day it has no games it would leave the
+    // picker entirely, so the outage would read as the league being switched
+    // off. generate_stats.boards_failed_payload names it and its label.
+    var failed = d.boards_failed || {};
+    Object.keys(failed).forEach(function (k) { add(k, (failed[k] || {}).label); });
     if (!keys.length) {
       [].concat(ins.players || [], ins.games || [], ins.teams || []).forEach(function (r) {
         add(r && r.sport, null);

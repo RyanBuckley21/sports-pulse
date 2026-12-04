@@ -21,6 +21,9 @@
  *                              state, and the single-document guarantee.
  *   standalone                 The home-screen/PWA declarations whose absence
  *                              was the original bug.
+ *   boards failed              A league whose boards failed this build stays in
+ *                              the picker and Who's Hot says so, with the error,
+ *                              instead of the line for a league with no boards.
  *   bets                       The Bets tab: the -200 split, the record shown
  *                              beside every price, and the parlay tray's sums,
  *                              on a board bet_board.py built from real games.
@@ -1314,6 +1317,64 @@ async function hotContextChecks(browser, base) {
   await p.close();
 }
 
+// ------------------------------------------------------------- boards failed
+// A league whose Who's Hot boards FAILED to build says so (2026-12-04). From
+// 11-26 to 12-03 NBA's boards raised on every run; the deploy left NBA out of
+// data.json's sports, and this screen told the reader "No player leaderboards
+// for NBA. Its games and teams are on the Insights tabs" -- CFB's by-design
+// line -- under a stamp that read "Updated". generate_stats now writes
+// boards_failed, set here on a copy of the fixture with the production error
+// verbatim. NBA is given NO games and NO label anywhere else, so the picker
+// can only offer it through boards_failed; cfb gets a label only, to prove the
+// by-design line is unchanged for a league that never had boards.
+async function boardsFailedChecks(browser, base) {
+  const p = await newPage(browser);
+  const problems = collectProblems(p, base);
+  const ERR = "ValueError: NBA box score for Nique Clifford on 2026-11-25 has no minutes";
+  let home = null;
+  await p.route("**/data.json*", async (route) => {
+    const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+    home = Object.keys(data.sports)[0];
+    data.boards_failed = { nba: { label: "NBA", error: ERR } };
+    const ins = data.insights || (data.insights = {});
+    ins.ui = Object.assign({}, ins.ui, {
+      sport_labels: Object.assign({}, (ins.ui || {}).sport_labels, { cfb: "College Football" }),
+    });
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  });
+  await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#app .player-row");
+  const offered = await p.$$eval("#app [data-sport]", (b) => b.map((x) => x.getAttribute("data-sport")));
+  ok("boards failed: the picker still offers a league whose boards failed", offered.includes("nba"),
+     offered.join(","));
+  const active = await p.$eval("#app .sport-opt.active", (x) => x.getAttribute("data-sport"));
+  ok("  and the default is unchanged (the first league with boards)", active === home, active);
+
+  await p.click("#app .sport-opt.active");
+  await p.click('#app [data-sport="nba"]');
+  await p.waitForSelector("#app .empty-state");
+  const msg = await p.$eval("#app .empty-state", (x) => ({ text: x.textContent, cls: x.className }));
+  ok("boards failed: choosing it says its leaderboards failed to build in this update",
+     /NBA's leaderboards failed to build in this update/.test(msg.text) && /boards-failed/.test(msg.cls),
+     msg.text);
+  ok("  never the by-design line for a league without boards", !/No player leaderboards/.test(msg.text),
+     msg.text);
+  ok("  and names the error the run raised", msg.text.includes(ERR), msg.text);
+  const stamp = await p.$eval("#statusText", (x) => x.textContent);
+  ok("  under the same stamp as every other league (the build itself is on time)",
+     /Updated|Not updated/.test(stamp), stamp);
+
+  await p.click("#app .sport-opt.active");
+  await p.click('#app [data-sport="cfb"]');
+  await p.waitForTimeout(200);
+  const cfb = await p.$eval("#app .empty-state", (x) => ({ text: x.textContent, cls: x.className }));
+  ok("boards failed: a league with no boards BY DESIGN keeps its own line",
+     /No player leaderboards for College Football/.test(cfb.text) && !/boards-failed/.test(cfb.cls),
+     cfb.text);
+  ok("boards failed: no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");
+  await p.close();
+}
+
 // ----------------------------------------------------------------- freshness
 // Every tab says when its data was built, and turns amber/red once that is an
 // earlier Eastern day (freshness.js; owner, 2026-11-16: "I need a last update
@@ -1893,6 +1954,7 @@ const GROUPS = [
   ["router", routerChecks],
   ["bets", betsChecks],
   ["hot context", hotContextChecks],
+  ["boards failed", boardsFailedChecks],
   ["freshness", freshnessChecks],
   ["safe-area", safeAreaChecks],
   ["standalone", standaloneChecks],

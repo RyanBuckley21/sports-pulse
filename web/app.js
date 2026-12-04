@@ -239,9 +239,28 @@
     return SP.sport.render(opts.keys, state.sport, opts.labels);
   }
 
+  // TWO DIFFERENT STATES share this screen, and they must not share its words.
+  // A league with no boards by design (cfb) gets the old line. A league whose
+  // boards FAILED to build this update gets the truth: from 11-26 to 12-03
+  // NBA's boards raised on every run, and this screen told the reader "No
+  // player leaderboards for NBA. Its games and teams are on the Insights tabs"
+  // for a week, while the stamp above it said "Updated" (the build was on
+  // time; one sport in it was missing). data.boards_failed comes from
+  // generate_stats.boards_failed_payload.
   function renderNoBoards() {
     var opts = SP.sport.options(state.data);
     var label = opts.labels[state.sport] || state.sport || "This league";
+    var failed = ((state.data && state.data.boards_failed) || {})[state.sport];
+    if (failed) {
+      return (
+        '<div class="section-title-row"><span class="section-title">' + esc(label) + "</span></div>" +
+        '<p class="empty-state boards-failed">' + esc(label) + "'s leaderboards failed to build in this " +
+        "update, so they are left out rather than shown wrong. They come back on the next update " +
+        "that reads the feed cleanly." +
+        (failed.error ? '<span class="boards-failed-error">' + esc(failed.error) + "</span>" : "") +
+        "</p>"
+      );
+    }
     return (
       '<div class="section-title-row"><span class="section-title">' + esc(label) + "</span></div>" +
       '<p class="empty-state">No player leaderboards for ' + esc(label) +
