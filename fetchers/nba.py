@@ -524,6 +524,22 @@ def build_game_entities(config, game_date, boxscore_cache, team_entities=None,
 #     attributed to anyone, so it is skipped; 2,650 rows are read;
 #   * 9 rows played with minutes "0" (a few seconds on the floor; one has an
 #     assist). They are appearances: ESPN rounds minutes, and the row is real;
+#   * A BLANK-MINUTES ZERO LINE IS NOT AN APPEARANCE (2026-12-04). Measured on
+#     every decided game from 2026-10-21 to 12-03 (319 games, 7,052 rows with
+#     didNotPlay False; a temporary probe on a GitHub runner, run 47263532707):
+#     4 rows carry minutes "--" with didNotPlay False, and all 4 have nothing
+#     but zeros on the rest of the line (Pacome Dadiet 10-23, Nique Clifford
+#     11-25, DeAndre Jordan 11-29, Alex Karaban 11-30). No row with any stat
+#     lacks minutes. ESPN listed them without a record of playing, so they are
+#     read as a DNP: counted as a game with zeros they would drag an average
+#     down exactly as a night off would. Before this, the minutes context
+#     (2026-11-12) raised on them, and Who's Hot NBA failed on every run from
+#     11-26 to 12-03 -- a week with no NBA boards on the site (the deploy
+#     rebuilds data.json and skips a failed sport), with every run green.
+#     A blank-minutes row WITH stats still raises downstream: never observed,
+#     and it would be a broken feed, not a player who did not play.
+#     `active` does NOT tell them apart: 3,844 rows with real stats carry
+#     active False. It is not read;
 #   * `reason` reads "COACH'S DECISION" on players who PLAYED, so it means
 #     nothing unless didNotPlay is true. It is not read;
 #   * position is the athlete's own (G / F / C), identical in every game he
@@ -576,13 +592,28 @@ def parse_stat_line(keys, stats):
     return out
 
 
-def extract_player_rows(summary):
+def is_blank_line(keys, stats):
+    """True for a row ESPN marks as played but records nothing for: minutes is
+    one of the keys yet carries no number ("--"), and every other value reads
+    as zero. 4 of 7,052 played rows, 2026-10-21..12-03 (see the comment block
+    above SUMMARY_URL). A row whose keys have no minutes at all is NOT blank:
+    that is a changed feed, and the minutes guard downstream should say so."""
+    if "minutes" not in keys:
+        return False
+    parsed = parse_stat_line(keys, stats)
+    return "minutes" not in parsed and bool(parsed) and all(v == 0 for v in parsed.values())
+
+
+def extract_player_rows(summary, blank=None):
     """The stat line of everyone who PLAYED in one game: [{id, name, team,
     position, stats}], team as ESPN's abbreviation (team_meta.NBA_TEAMS' key).
 
     didNotPlay rows are skipped, and so is a row with no stats at all (never
     observed without didNotPlay; a line with nothing on it is not an
-    appearance either way). Raises on a summary with no player block: a
+    appearance either way), and so is a blank-minutes zero line
+    (is_blank_line), appended to `blank` as (team, name) when a list is
+    given, so the caller can say how many it set aside. Raises on a summary
+    with no player block: a
     decided game always has one, so its absence is a broken feed, and reading
     it as "nobody played" would quietly shorten every window."""
     teams = ((summary or {}).get("boxscore") or {}).get("players")
@@ -599,6 +630,10 @@ def extract_player_rows(summary):
                 athlete = a.get("athlete") or {}
                 if not athlete.get("id"):
                     continue    # a line ESPN attached to nobody (1 of 2,651)
+                if is_blank_line(keys, a["stats"]):
+                    if blank is not None:
+                        blank.append((abbr, athlete.get("displayName")))
+                    continue    # listed, nothing recorded: not an appearance
                 rows.append({
                     "id": str(athlete["id"]),
                     "name": athlete.get("displayName"),
@@ -625,13 +660,16 @@ def decided_events(events):
     return out
 
 
-def collect_appearances(session, events, start, end, summary_url=SUMMARY_URL):
+def collect_appearances(session, events, start, end, summary_url=SUMMARY_URL, blank=None):
     """{player_id: [appearance, ...]} oldest first, over every decided counted
     game whose EASTERN date is in [start, end] (both YYYY-MM-DD).
 
     One summary request per game. Any failed request raises: a sport
     contributes all of its rows or none (invariant 5), and a window with a
-    game missing would rank players on four games while saying five."""
+    game missing would rank players on four games while saying five.
+
+    `blank`, when a list, collects (date, team, name) for every blank-minutes
+    zero line set aside (an out-parameter, so the return stays a pair)."""
     by_player = {}
     games = 0
     for day, event in decided_events(events):
@@ -641,11 +679,14 @@ def collect_appearances(session, events, start, end, summary_url=SUMMARY_URL):
                         timeout=REQUEST_TIMEOUT)
         r.raise_for_status()
         games += 1
-        for row in extract_player_rows(r.json()):
+        skipped = []
+        for row in extract_player_rows(r.json(), skipped):
             by_player.setdefault(row["id"], []).append({
                 "date": day, "name": row["name"], "team": row["team"],
                 "position": row["position"], "stats": row["stats"],
             })
+        if blank is not None:
+            blank.extend((day, team, name) for team, name in skipped)
     return by_player, games
 
 
@@ -793,14 +834,18 @@ def fetch(config, today=None, session=None):
 
     anchor = datetime.date.fromisoformat(max(played))
     start = anchor - datetime.timedelta(days=lookback - 1)
+    blank = []
     by_player, games = collect_appearances(
         session, events, start.isoformat(), anchor.isoformat(),
-        nba_cfg.get("summary_url", SUMMARY_URL))
+        nba_cfg.get("summary_url", SUMMARY_URL), blank)
     records = build_records(by_player, nba_cfg)
 
     depth = max((r["games_window"] for r in records), default=0)
     stale = (today - anchor).days
-    print("whos-hot(nba): {} games {}..{}, {} players, {} rows, depth {} of {}{}".format(
+    print("whos-hot(nba): {} games {}..{}, {} players, {} rows, depth {} of {}{}{}".format(
         games, start, anchor, len(by_player), len(records), depth, window_games,
+        "" if not blank else ", {} blank-minutes line{} not counted ({})".format(
+            len(blank), "" if len(blank) == 1 else "s",
+            "; ".join("{} {} {}".format(n, t, d) for d, t, n in blank)),
         "" if stale <= 1 else " -- the league last played {} days ago".format(stale)))
     return records

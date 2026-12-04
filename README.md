@@ -287,6 +287,9 @@ on 117 real box scores. Since 2026-11-12 each row also shows his **minutes** a
 game, what they were in the games just before, and the stat **per 36
 minutes**, and every Who's Hot row (any sport) names the player's **next
 game** from the slate: opponent, home or away, and when.
+A player ESPN lists as played but records nothing for (minutes "--", every
+stat zero) is treated as a night off, and the run log names him; before
+2026-12-04 one such line took NBA off Who's Hot for a week (11-26 to 12-03).
 
 **NBA picks are accurate and unproven.** On the held-out 2025-26 season the
 NBA lean named a side in 43% of games and was right 77.9% of the time, against
