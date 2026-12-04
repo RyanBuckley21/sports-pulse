@@ -459,6 +459,99 @@ def build_data(ranked_records, generated_at):
     return {"generated_at": generated_at.isoformat(), "sports": sports_out}
 
 
+# How much of a failed sport's error reaches the page. Each of the two NBA
+# errors of 2026-11-26..12-03 was 73 characters with its type; the full
+# traceback stays in the run log either way.
+BOARD_ERROR_MAX_CHARS = 240
+
+
+def fetch_boards(config, active_sports):
+    """Fetch, describe and normalize every active sport's leaderboards, each in
+    its own try. Returns (all_normalized, failed): the rows of every sport that
+    built, and {sport: "ExcType: message"} for every sport that raised.
+
+    Lifted out of main() on 2026-12-04 so a test can drive the isolation rule
+    with stub fetchers, without the games pipeline main() also runs.
+    """
+    # ONE SPORT'S OUTAGE MUST NOT TAKE THE OTHERS DOWN. Each sport is fetched
+    # inside its own try: an exception here skips that sport for this run and
+    # the loop continues, instead of propagating out of main() and killing the
+    # build before anything is written.
+    #
+    # This was not hypothetical. On 2026-08-22 statsapi.mlb.com read-timed-out
+    # from GitHub's runners three times over three hours, and each time the
+    # whole run died in mlb.fetch -- taking the EPL boards with it, even though
+    # ESPN was reachable throughout and EPL's data was sitting there ready to
+    # build. The sports share a process; they should not share a fate.
+    #
+    # The try spans fetch + competition + normalize, not fetch alone, so a
+    # sport contributes ALL of its rows or NONE of them. all_normalized is
+    # extended only after normalize returns, so a sport that fails midway
+    # cannot leave a partial slate behind for rank_records to publish.
+    #
+    # `except Exception` deliberately does not catch KeyboardInterrupt or
+    # SystemExit, which are not fetch failures and should still stop the run.
+    all_normalized = []
+    failed = {}
+    for sport_key in active_sports:
+        sport_impl = SPORT_FETCHERS.get(sport_key)
+        if not sport_impl:
+            print(f"Skipping '{sport_key}': no fetcher registered in SPORT_FETCHERS")
+            continue
+        try:
+            raw_records = sport_impl["fetch"](config)
+            competition = sport_impl["competition"](config)
+            normalized = normalizer.normalize(sport_key, competition, raw_records)
+        except Exception as exc:
+            failed[sport_key] = "{}: {}".format(type(exc).__name__, exc)[:BOARD_ERROR_MAX_CHARS]
+            # Loud on purpose, and in three parts: an Actions ::error:: annotation
+            # so the run surfaces the skip in the UI summary rather than only in
+            # the log body, a plain line for anyone reading the log, and the full
+            # traceback so the cause is diagnosable without a re-run.
+            print(f"::error title=Sport skipped::{sport_key}: fetch failed, "
+                  f"skipped for this run -- {type(exc).__name__}: {exc}")
+            print(f"whos-hot({sport_key}): FETCH FAILED, skipping this sport for "
+                  f"this run -- {type(exc).__name__}: {exc}")
+            traceback.print_exc()
+            continue
+        all_normalized.extend(normalized)
+
+    # EVERY sport failing is a different event from one failing, and must not
+    # be silently published. Writing a data.json with no sports at all would
+    # blank the site -- and would look exactly like a legitimate quiet day to
+    # everything downstream. Fail the run instead and leave the previously
+    # deployed payload in place, which is the same call _build_game_entities
+    # already makes for the games pipeline ("a red run that leaves yesterday's
+    # data.json served is the better failure").
+    if failed and not all_normalized:
+        raise RuntimeError(
+            "every active sport failed to fetch ({}) -- refusing to write an "
+            "empty data.json over a good one".format(", ".join(failed)))
+
+    if failed:
+        print("whos-hot: {} of {} sports skipped this run ({}); publishing the "
+              "rest".format(len(failed), len(active_sports), ", ".join(failed)))
+
+    return all_normalized, failed
+
+
+def boards_failed_payload(failed):
+    """data.json's `boards_failed`: {sport: {label, error}} for every active
+    sport whose leaderboards raised this run (empty when none did).
+
+    WHY IT IS IN THE PAYLOAD (2026-12-04). From 11-26 to 12-03 NBA's boards
+    raised on every run and the deploy, which rebuilds data.json, left NBA out.
+    The run's ::error:: annotation fired every time and nobody saw it: the
+    owner reads the site, not Actions. NBA stayed in the league picker (it had
+    games), and picking it on Who's Hot said "No player leaderboards for NBA.
+    Its games and teams are on the Insights tabs" -- CFB's by-design message,
+    a false statement about an outage. The page now reads this block and says
+    the boards failed to build. The freshness stamp alone could not: it dates
+    the build, and the build was on time.
+    """
+    return {k: {"label": SPORT_LABELS.get(k, k), "error": v} for k, v in failed.items()}
+
+
 def main():
     config = load_config()
     index_category_labels(config)
@@ -482,65 +575,7 @@ def main():
     # that function's docstring for the full resolution order.
     active_sports = config.get("active_sports") or list(SPORT_FETCHERS)
 
-    # ONE SPORT'S OUTAGE MUST NOT TAKE THE OTHERS DOWN. Each sport is fetched
-    # inside its own try: an exception here skips that sport for this run and
-    # the loop continues, instead of propagating out of main() and killing the
-    # build before anything is written.
-    #
-    # This was not hypothetical. On 2026-08-22 statsapi.mlb.com read-timed-out
-    # from GitHub's runners three times over three hours, and each time the
-    # whole run died in mlb.fetch -- taking the EPL boards with it, even though
-    # ESPN was reachable throughout and EPL's data was sitting there ready to
-    # build. The sports share a process; they should not share a fate.
-    #
-    # The try spans fetch + competition + normalize, not fetch alone, so a
-    # sport contributes ALL of its rows or NONE of them. all_normalized is
-    # extended only after normalize returns, so a sport that fails midway
-    # cannot leave a partial slate behind for rank_records to publish.
-    #
-    # `except Exception` deliberately does not catch KeyboardInterrupt or
-    # SystemExit, which are not fetch failures and should still stop the run.
-    all_normalized = []
-    failed_sports = []
-    for sport_key in active_sports:
-        sport_impl = SPORT_FETCHERS.get(sport_key)
-        if not sport_impl:
-            print(f"Skipping '{sport_key}': no fetcher registered in SPORT_FETCHERS")
-            continue
-        try:
-            raw_records = sport_impl["fetch"](config)
-            competition = sport_impl["competition"](config)
-            normalized = normalizer.normalize(sport_key, competition, raw_records)
-        except Exception as exc:
-            failed_sports.append(sport_key)
-            # Loud on purpose, and in three parts: an Actions ::error:: annotation
-            # so the run surfaces the skip in the UI summary rather than only in
-            # the log body, a plain line for anyone reading the log, and the full
-            # traceback so the cause is diagnosable without a re-run.
-            print(f"::error title=Sport skipped::{sport_key}: fetch failed, "
-                  f"skipped for this run -- {type(exc).__name__}: {exc}")
-            print(f"whos-hot({sport_key}): FETCH FAILED, skipping this sport for "
-                  f"this run -- {type(exc).__name__}: {exc}")
-            traceback.print_exc()
-            continue
-        all_normalized.extend(normalized)
-
-    # EVERY sport failing is a different event from one failing, and must not
-    # be silently published. Writing a data.json with no sports at all would
-    # blank the site -- and would look exactly like a legitimate quiet day to
-    # everything downstream. Fail the run instead and leave the previously
-    # deployed payload in place, which is the same call _build_game_entities
-    # already makes for the games pipeline ("a red run that leaves yesterday's
-    # data.json served is the better failure").
-    if failed_sports and not all_normalized:
-        raise RuntimeError(
-            "every active sport failed to fetch ({}) -- refusing to write an "
-            "empty data.json over a good one".format(", ".join(failed_sports)))
-
-    if failed_sports:
-        print("whos-hot: {} of {} sports skipped this run ({}); publishing the "
-              "rest".format(len(failed_sports), len(active_sports),
-                            ", ".join(failed_sports)))
+    all_normalized, failed_sports = fetch_boards(config, active_sports)
 
     ranked = rank_records(all_normalized, top_n)
 
@@ -557,6 +592,7 @@ def main():
     # of UTC.
     generated_at = datetime.datetime.now(datetime.timezone.utc)
     data = build_data(ranked, generated_at)
+    data["boards_failed"] = boards_failed_payload(failed_sports)
     # AI Insight Generator: enriches `data` with per-player and per-game insight
     # text and maintains the committed insight stores (data/insights.json,
     # data/insights.games.json) + boxscore cache. `config` is passed so the game

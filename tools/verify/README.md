@@ -910,6 +910,36 @@ by editing one field of a real row in a copy (preseason, a postponed shell, a
 blank stat). Sabotage-checked 16 ways, each failing 1 to 12 checks; the table,
 including one cut that is guarded twice, is in the suite's docstring.
 
+**Boards that failed to build (2026-12-04, 8 browser checks, group `boards
+failed`).** From 11-26 to 12-03 NBA's boards raised on every run, and Who's
+Hot answered "No player leaderboards for NBA. Its games and teams are on the
+Insights tabs" -- CFB's by-design line. The fixture copy carries
+`boards_failed: {nba: ...}` with the production error verbatim, and NBA has
+no games or label anywhere else. Pinned: the picker still offers NBA; the
+default league is unchanged; choosing NBA says its leaderboards failed to
+build in this update, never the by-design line, and names the error; cfb (a
+label only) keeps the by-design line. Sabotaged four ways: the picker
+dropping a failed league (1 fail, then the group crashes on the missing
+button), the failure ignored (3; the page prints the old false line
+verbatim), any failure shown for every boardless league (1), the error not
+shown (1).
+
+```bash
+python3 -m tools.verify.test_board_failures   # from the repo root
+```
+
+**`test_board_failures`** (added 2026-12-04, 10 checks) pins
+`generate_stats.fetch_boards` and `data.json`'s `boards_failed`. The sport that
+builds is `nba.fetch` on `nba_boxscores_fixture.json`; the one that fails
+raises the production error of 2026-11-26 verbatim; `main()` runs end to end
+with the games pipeline stubbed and output to a temporary directory. Pinned: a
+failed sport is named with its exception type and message; the other sport
+publishes every row it would alone; the payload carries label and error, and
+is `{}` on a clean run; a long message is cut to 240 characters; every sport
+failing still raises; `main()` writes the block, with the failed sport absent
+from `sports`. Sabotaged six ways (5, 4, 1, 1, 1, 1 fail; table in the suite's
+docstring).
+
 **Who's Hot context (2026-11-12, 11 browser checks, group `hot context`).**
 The fixture's sport carries neither minutes nor a slate for its leaders, so
 both are set on its own top rows in a copy. Pinned: a row shows minutes, the

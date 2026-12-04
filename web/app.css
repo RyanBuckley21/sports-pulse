@@ -342,6 +342,11 @@ body {
 .mag-track { margin-top: 9px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .mag-fill { height: 100%; border-radius: 3px; }
 .empty-state { font: 400 13px var(--font-body); color: var(--text-tertiary); padding: 20px 4px; }
+/* A league whose boards failed this build (2026-12-04): said in the warning
+   colour the freshness stamp uses for "not updated today", because it is the
+   same kind of news -- what is on screen is not the whole picture. */
+.empty-state.boards-failed { color: var(--warning); }
+.boards-failed-error { display: block; margin-top: 8px; color: var(--text-tertiary); font-size: 12px; word-break: break-word; }
 
 /* ---------- detail view ---------- */
 .detail-back-row {

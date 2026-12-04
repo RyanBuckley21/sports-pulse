@@ -44,6 +44,7 @@ python3 -m tools.verify.test_nba                 # NBA data layer: counted-game 
 python3 -m tools.verify.test_nba_live            # NBA picks: site scores what the backtest measured, config is the fit, builder
 python3 -m tools.verify.test_nba_price_capture   # NBA price capture: pre-game only, change-only rows + run row, append-only
 python3 -m tools.verify.test_nba_leaderboards    # NBA Who's Hot: DNP is not a zero, stats by key, Eastern days, last-5 window, all-or-nothing, minutes context, blank-minutes lines
+python3 -m tools.verify.test_board_failures      # a sport whose boards raise: named in data.json's boards_failed, others publish, all-fail still raises
 python3 -m tools.verify.test_stand_down          # stood-down sport: grades what its frozen store holds, else no row, no fetch
 python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when it skipped every date
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
@@ -56,7 +57,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "309 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "317 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -492,12 +493,21 @@ Open on the boards:
 - **Playoffs are not counted** (same gap as the picks). From mid-April the
   boards freeze on the regular season's last 16 days and the log says how many
   days old they are; nothing on the page does beyond each row's last game date.
-- **Nothing alarms when one sport's boards fail.** `generate_stats` keeps the
-  other sports (invariant 5) and logs `FETCH FAILED`, so NBA's boards were
-  absent for a week (11-26..12-03) before anyone read the log, and the
-  freshness stamp said "Updated" throughout: it dates the build, not each
-  sport. An alarm on an active sport missing from the built `data.json` is
-  the fix if it matters.
+- ~~Nothing alarms when one sport's boards fail~~ **The page says so
+  (2026-12-04).** NBA's boards were absent for a week (11-26..12-03) while
+  the run's `::error::` fired unread and Who's Hot told the reader "No player
+  leaderboards for NBA. Its games and teams are on the Insights tabs" (CFB's
+  by-design line). `generate_stats.fetch_boards` (the per-sport loop, lifted
+  out of `main()` so it can be tested) returns `{sport: "Type: message"}`;
+  `boards_failed_payload` writes it to `data.json` as `boards_failed` (always
+  present, `{}` on a clean run; errors cut to 240 characters); the picker
+  keeps a failed league (`sport-state.js` `options`), and `renderNoBoards`
+  says its boards failed this update, in the warning colour, with the error.
+  Pinned by `test_board_failures` (10 checks, sabotaged 6 ways) and the
+  browser group `boards failed` (8, sabotaged 4 ways). Still open: **nothing
+  pushes the news** -- it shows only to a reader who picks that league, and
+  a failure on the picks side (`failed_sports` in the games build) is not in
+  this block.
 - **Before a season's third game there are no boards**, and nothing says why
   (`NO_DATA_SPORTS` is EPL only).
 - **The 3-game floor is a convention** (EPL's), not a measurement, and so is

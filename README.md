@@ -291,6 +291,13 @@ A player ESPN lists as played but records nothing for (minutes "--", every
 stat zero) is treated as a night off, and the run log names him; before
 2026-12-04 one such line took NBA off Who's Hot for a week (11-26 to 12-03).
 
+**A league whose boards fail to build says so.** Each sport's leaderboards
+build on their own, so one feed's outage leaves the others up. Since
+2026-12-04 the league stays in the picker and Who's Hot reads "NBA's
+leaderboards failed to build in this update", with the error, instead of
+the line meant for a league that has no boards (`data.json`'s
+`boards_failed`, written by `generate_stats.boards_failed_payload`).
+
 **NBA picks are accurate and unproven.** On the held-out 2025-26 season the
 NBA lean named a side in 43% of games and was right 77.9% of the time, against
 61.5% for always picking the home team in those games. A 78% pick is a heavy
