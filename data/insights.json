@@ -76,10 +76,32 @@
     "team": "CAR",
     "template_version": "v2"
   },
+  "coby white|cha": {
+    "entity": "Coby White",
+    "generated_at": "2026-12-05T17:06:13.077429+00:00",
+    "last_game_date": "2026-12-02",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "CHA",
+    "template_version": "v2"
+  },
+  "collin murray-boyles|tor": {
+    "entity": "Collin Murray-Boyles",
+    "generated_at": "2026-12-05T17:06:13.077429+00:00",
+    "last_game_date": "2026-12-01",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "TOR",
+    "template_version": "v2"
+  },
   "cooper flagg|dal": {
     "entity": "Cooper Flagg",
     "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-02",
+    "last_game_date": "2026-12-04",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -153,17 +175,6 @@
     "team": "CLE",
     "template_version": "v2"
   },
-  "dyson daniels|atl": {
-    "entity": "Dyson Daniels",
-    "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-02",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "ATL",
-    "template_version": "v2"
-  },
   "george pickens|dal": {
     "entity": "George Pickens",
     "generated_at": "2026-11-16T20:05:19.727658+00:00",
@@ -195,6 +206,17 @@
     "summary": null,
     "takeaways": [],
     "team": "TOR",
+    "template_version": "v2"
+  },
+  "isaiah hartenstein|okc": {
+    "entity": "Isaiah Hartenstein",
+    "generated_at": "2026-12-05T17:06:13.077429+00:00",
+    "last_game_date": "2026-12-02",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "OKC",
     "template_version": "v2"
   },
   "isaiah joe|det": {
@@ -329,17 +351,6 @@
     "team": "LAL",
     "template_version": "v2"
   },
-  "michael porter jr.|bkn": {
-    "entity": "Michael Porter Jr.",
-    "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-02",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "BKN",
-    "template_version": "v2"
-  },
   "myles turner|mil": {
     "entity": "Myles Turner",
     "generated_at": "2026-12-04T18:49:32.971543+00:00",
@@ -384,17 +395,6 @@
     "team": "TOR",
     "template_version": "v2"
   },
-  "shai gilgeous-alexander|okc": {
-    "entity": "Shai Gilgeous-Alexander",
-    "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-02",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "OKC",
-    "template_version": "v2"
-  },
   "tee higgins|cin": {
     "entity": "Tee Higgins",
     "generated_at": "2026-10-26T16:39:49.752137+00:00",
@@ -420,7 +420,7 @@
   "victor wembanyama|sa": {
     "entity": "Victor Wembanyama",
     "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-02",
+    "last_game_date": "2026-12-04",
     "matchup_note": null,
     "story": null,
     "summary": null,
