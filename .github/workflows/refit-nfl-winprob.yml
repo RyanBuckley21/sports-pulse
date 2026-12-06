@@ -79,7 +79,7 @@ jobs:
             echo "No new games -- the model is unchanged."
             exit 0
           fi
-          git commit -m "Refit NFL win probability for $(date -u +%Y-%m-%d)"
+          git commit -m "Refit NFL win probability for $(TZ=America/New_York date +%Y-%m-%d)"
           for attempt in 1 2 3; do
             if git push; then
               exit 0

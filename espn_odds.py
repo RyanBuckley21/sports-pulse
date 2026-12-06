@@ -405,8 +405,14 @@ def apply_bettability(entities, cap, sport=""):
     """Strip the PICK from any game priced past `cap`, leaving the opinion.
 
     WHAT GETS REMOVED IS THE BET, NOT THE ANALYSIS. `standout` and
-    `best_angle` go, so the game stops being presented as something to back
-    and stops reaching the ledger. `betting_signals` and `signal_scores` stay
+    `best_angle` go, so the game stops being presented as something to back.
+    (This said it also "stops reaching the ledger". It never did: the grader
+    falls back to the game's top market when the standout is blank, so past-cap
+    leans have been graded since this shipped -- measured 2026-12-06: 41 CFB,
+    21 NBA, 2 NFL. They are kept on purpose, because the Bets tab lists these
+    games as parlay pieces and their record at that price is the evidence
+    beside them; signal_report.priced_record_lines prints them apart from the
+    bettable picks.) `betting_signals` and `signal_scores` stay
     exactly as they were: the model still thinks Notre Dame beats Michigan
     State, that is still worth showing, and hiding it would be pretending the
     model said nothing when it said something unbackable. The card renders the
@@ -420,11 +426,12 @@ def apply_bettability(entities, cap, sport=""):
     demonstrated it can clear, presented at the top of the page as its most
     confident work.
 
-    THIS CHANGES THE RECORD, deliberately and visibly. From here the graded
-    CFB record counts bettable picks only, so it will read lower than the
-    77.3% that came before it and mean considerably more -- 48% of those 44
-    picks were games decided by 21+ points. The discontinuity is the point,
-    not a side effect.
+    THE RECORD. The intent was that the graded CFB record would count
+    bettable picks only, reading lower than the 77.3% that came before it --
+    48% of those 44 picks were games decided by 21+ points. Because the grader
+    kept recording past-cap leans (above), the headline never changed; the
+    bettable record is printed on its own line instead ("bettable picks
+    alone", 2026-12-06: CFB 152-60, 71.7%, ROI -6.4%).
 
     Returns the number of picks suppressed."""
     if not cap:

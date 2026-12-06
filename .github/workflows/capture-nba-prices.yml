@@ -54,6 +54,10 @@ on:
     # :20, not :00 -- the top of the hour is GitHub's busiest minute.
     # Daylight saving: UTC and deliberately not shifted, as everywhere else in
     # this repo. The window is wide enough that an hour either way is inside it.
+    #
+    # FIRED BY clock.yml (workflow_clock.py) since 2026-12-06: GitHub's own
+    # scheduler ran 1 to 4 of these 16 entries a day from 2026-11-22. The clock
+    # reads these lines and dispatches each on time; they remain the schedule.
     - cron: "20 13-23 * * *"
     - cron: "20 0-4 * * *"
   workflow_dispatch:
@@ -101,7 +105,7 @@ jobs:
             echo "No new price rows this run -- nothing to commit."
             exit 0
           fi
-          git commit -m "Capture NBA prices for $(date -u +%Y-%m-%d)"
+          git commit -m "Capture NBA prices for $(TZ=America/New_York date +%Y-%m-%d)"
           # main moves under this job (grading and regenerate commits). The
           # file is appended by this workflow alone, so a rebase cannot
           # conflict on it; three tries is the pattern the other bots use.

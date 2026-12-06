@@ -33,7 +33,13 @@ THE FILE, data/boost_tickets.jsonl, is APPEND-ONLY (invariant 6):
                of the day wins, the repo's rule for every pre-game snapshot.
                Only legs whose start is a known instant still in the future
                can be on one, so a ticket is never logged after any of its
-               games began.
+               games began. Since schema 2 (2026-12-06), only legs whose game
+               is ON the capture's Eastern date: the Bets tab now opens on the
+               day's games and builds its tickets from them, and the log
+               records what the page names. Schema-1 rows (2026-11-12 to
+               12-06) drew on the whole board, so one Saturday CFB leg sat on
+               tickets logged all week (Louisville on 54 of 200); they stay as
+               written, and the record below is built to survive that overlap.
   result rows  written once per ticket, when every leg's game is decided.
                won / lost, or "reduced" when a leg was called off or tied: a
                book drops that leg and re-prices the rest, the boost may no
@@ -58,7 +64,7 @@ import slate_clock
 
 LOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "boost_tickets.jsonl")
 DATA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "data.json")
-SCHEMA = 1
+SCHEMA = 2
 
 # The measurement grid: the owner's words, 2026-11-10 ("3+ legs +300 odds
 # minimum ... sometimes +400 ... minimum -200 per leg sometimes -250 ...
@@ -132,13 +138,19 @@ def board_legs(board, now):
     return legs
 
 
+def day_legs(board, now, slate):
+    """board_legs whose game is on `slate`, the capture's Eastern date: the
+    legs the Bets tab builds its tickets from when it opens on today."""
+    return [leg for leg in board_legs(board or {}, now) if leg["game_date"] == slate]
+
+
 def capture(board, existing, now=None, slate_date=None):
-    """New ticket rows for today's board: for each reference promo, the value
+    """New ticket rows for today's games: for each reference promo, the value
     and growth tickets, unless that (day, promo, kind) is already logged."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     slate = slate_date or str(slate_clock.eastern_date(now))
     have = {ticket_key(r) for r in existing if r.get("type") == "ticket"}
-    legs = board_legs(board or {}, now)
+    legs = day_legs(board, now, slate)
     rows = []
     for promo_id, promo in REFERENCE_PROMOS:
         named = parlay_boost.suggest(legs, promo)
@@ -151,7 +163,7 @@ def capture(board, existing, now=None, slate_date=None):
             if (slate, promo_id, kind) in have:
                 continue
             rows.append({
-                "type": "ticket", "schema": SCHEMA,
+                "type": "ticket", "schema": SCHEMA, "pool": "game day",
                 "captured_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "slate_date": slate, "promo_id": promo_id, "promo": promo, "kind": kind,
                 "legs": [{k: leg[k] for k in ("sport", "id", "side", "side_is_home", "american",
@@ -244,6 +256,33 @@ def settle(rows, resolve, today=None, now=None):
 
 
 # -------------------------------------------------------------------- report
+#
+# WHY THE RECORD IS BUILT THIS WAY (2026-12-06). The first version gave each
+# ticket's realised-minus-stated gap a bootstrap interval, as if tickets were
+# independent draws. They are not: of 95 promo-days with two tickets, 88 shared
+# a leg, and schema-1 tickets reused one leg across a whole week. One lost leg
+# sinks every ticket it is on, so tickets cash together or not at all, and
+# an interval that resamples tickets is far too narrow. The record now asks
+# the two questions it can answer honestly:
+#
+#   LEGS. Every distinct leg (sport, game, side) on a settled ticket, with the
+#   market chance it was logged at and its result. Did they win as often as
+#   their prices said? Each leg is one game, so these ARE separate draws, up
+#   to games on one day sharing news; the interval resamples whole game days.
+#
+#   TICKETS, against what the prices imply. If every distinct leg won exactly
+#   as often as its no-vig price said, independently, how often would THESE
+#   tickets -- with their real overlap -- have cashed, and what would they have
+#   returned? Simulated: each distinct leg drawn once per world, every ticket
+#   settled from those draws, 4,000 worlds. The realised figure is then read
+#   against that range. Overlap widens the range, which is the point: on the
+#   log of 2026-12-06 the range for the cash rate was several times wider than
+#   the old interval claimed.
+#
+# A leg logged on two days (schema 1) is drawn once, at the chance of its
+# first logging; its result is the same game either way.
+
+
 def _interval(values, iters=BOOTSTRAP_ITERS, seed=BOOTSTRAP_SEED):
     rng = random.Random(seed)
     n = len(values)
@@ -251,28 +290,21 @@ def _interval(values, iters=BOOTSTRAP_ITERS, seed=BOOTSTRAP_SEED):
     return means[int(0.025 * iters)], means[int(0.975 * iters)]
 
 
-def summary(rows, kind=None):
-    """Predicted against realised over settled won/lost tickets.
+def _leg_key(leg):
+    return (leg["sport"], str(leg["id"]), leg["side"])
 
-    {"logged", "settled", "reduced", "cashed", "cash_rate", "expected_rate",
-     "rate_gap", "rate_gap_ci", "roi", "expected_roi", "roi_gap", "roi_gap_ci"}
-    with None for every figure there is no settled ticket behind. The gaps are
-    realised minus predicted, per ticket, so their intervals are paired.
 
-    THE SAME TICKET IS COUNTED ONCE. Five promos and two kinds read one board,
-    and the best-value ticket is usually the same three legs under several of
-    them (all five on 2026-11-12). Counted per row, one Saturday would enter
-    the record five times. So tickets are de-duplicated by day and leg set;
-    the first row logged stands for it.
-
-    DIFFERENT TICKETS FROM ONE DAY STILL SHARE LEGS, so they are not
-    independent draws and these intervals are too narrow by an amount that
-    depends on the overlap. Read them as a floor on the uncertainty."""
+def _graded(rows, kind=None):
+    """(distinct tickets logged, [(ticket, result)] for every settled one,
+    reduced count). THE SAME TICKET IS COUNTED ONCE: five promos and two kinds
+    read one board, and the best-value ticket is usually the same three legs
+    under several of them (all five on 2026-11-12), so tickets are
+    de-duplicated by day and leg set; the first row logged stands for it."""
     tickets, seen = {}, set()
     for r in rows:
         if r.get("type") != "ticket" or (kind is not None and r["kind"] != kind):
             continue
-        same = (r["slate_date"], tuple(sorted((l["sport"], str(l["id"]), l["side"]) for l in r["legs"])))
+        same = (r["slate_date"], tuple(sorted(_leg_key(l) for l in r["legs"])))
         if same in seen:
             continue
         seen.add(same)
@@ -280,28 +312,121 @@ def summary(rows, kind=None):
     results = {tuple(r["key"]): r for r in rows if r.get("type") == "result"}
     pairs = [(tickets[k], results[k]) for k in tickets if k in results]
     graded = [(t, r) for t, r in pairs if r["outcome"] in ("won", "lost")]
-    out = {"logged": len(tickets), "settled": len(graded),
-           "reduced": sum(1 for _, r in pairs if r["outcome"] == "reduced"),
+    reduced = sum(1 for _, r in pairs if r["outcome"] == "reduced")
+    return tickets, graded, reduced
+
+
+def leg_record(rows, kind=None):
+    """{leg key: {"fair", "game_date", "result"}} over every leg of every
+    settled ticket. `fair` is the chance at the leg's FIRST logging; `result`
+    is won / lost / void, or None where no settled ticket learned it (a ticket
+    lost on another leg settles without waiting for the rest)."""
+    _, graded, _ = _graded(rows, kind)
+    legs = {}
+    for t, r in sorted(graded, key=lambda tr: tr[0]["captured_at"]):
+        for leg, res in zip(t["legs"], r["legs"]):
+            rec = legs.setdefault(_leg_key(leg), {"fair": leg["fair"], "game_date": leg["game_date"],
+                                                   "result": None})
+            if res.get("result") in ("won", "lost", "void"):
+                rec["result"] = res["result"]
+    return legs
+
+
+def leg_summary(rows, kind=None):
+    """Distinct decided legs against their market chance: {"n", "won", "rate",
+    "fair", "gap", "gap_ci", "days"}; the interval resamples game days."""
+    decided = [v for v in leg_record(rows, kind).values() if v["result"] in ("won", "lost")]
+    out = {"n": len(decided), "won": sum(1 for v in decided if v["result"] == "won"),
+           "rate": None, "fair": None, "gap": None, "gap_ci": None,
+           "days": len({v["game_date"] for v in decided})}
+    if not decided:
+        return out
+    n = len(decided)
+    out["rate"] = out["won"] / n
+    out["fair"] = sum(v["fair"] for v in decided) / n
+    out["gap"] = out["rate"] - out["fair"]
+    by_day = {}
+    for v in decided:
+        by_day.setdefault(v["game_date"], []).append((1.0 if v["result"] == "won" else 0.0) - v["fair"])
+    days = sorted(by_day)
+    if len(days) >= 2:
+        rng = random.Random(BOOTSTRAP_SEED)
+        gaps = []
+        for _ in range(BOOTSTRAP_ITERS):
+            pick = [by_day[days[rng.randrange(len(days))]] for _ in days]
+            flat = [g for day in pick for g in day]
+            gaps.append(sum(flat) / len(flat))
+        gaps.sort()
+        out["gap_ci"] = [gaps[int(0.025 * BOOTSTRAP_ITERS)], gaps[int(0.975 * BOOTSTRAP_ITERS)]]
+    return out
+
+
+def ticket_null(rows, kind=None, iters=BOOTSTRAP_ITERS, seed=BOOTSTRAP_SEED, _worlds=None):
+    """What the settled tickets would have done if every distinct leg won as
+    often as its logged chance said, independently: {"cash": [lo, hi],
+    "roi": [lo, hi], "cash_p", "roi_p"} -- the 95% range over `iters` worlds,
+    and the two-sided share of worlds at least as far out as what happened.
+    None with no settled ticket."""
+    _, graded, _ = _graded(rows, kind)
+    if not graded:
+        return None
+    chance = {k: v["fair"] for k, v in leg_record(rows, kind).items()}
+    keys = sorted(chance)
+    index = {k: i for i, k in enumerate(keys)}
+    tickets = [([index[_leg_key(l)] for l in t["legs"]],
+                (t["decimal"] - 1.0) * (1.0 + float(t["promo"]["boost_pct"]) / 100.0))
+               for t, _ in graded]
+    n = len(tickets)
+    cash_obs = sum(1 for _, r in graded if r["outcome"] == "won") / n
+    roi_obs = sum(r["return_per_dollar"] for _, r in graded) / n
+    rng = random.Random(seed)
+    cash, roi = [], []
+    for _ in range(iters):
+        won = [rng.random() < chance[k] for k in keys]
+        hits = [all(won[i] for i in legs) for legs, _ in tickets]
+        cash.append(sum(hits) / n)
+        roi.append(sum(pay if h else -1.0 for h, (_, pay) in zip(hits, tickets)) / n)
+    if _worlds is not None:          # the test reads the worlds themselves
+        _worlds.extend(cash)
+
+    def rng95(xs):
+        xs = sorted(xs)
+        return [xs[int(0.025 * iters)], xs[int(0.975 * iters)]]
+
+    def two_sided(xs, obs):
+        lo = sum(1 for x in xs if x <= obs + 1e-12) / iters
+        hi = sum(1 for x in xs if x >= obs - 1e-12) / iters
+        return min(1.0, 2 * min(lo, hi))
+
+    return {"cash": rng95(cash), "roi": rng95(roi),
+            "cash_p": two_sided(cash, cash_obs), "roi_p": two_sided(roi, roi_obs)}
+
+
+def summary(rows, kind=None):
+    """Predicted against realised over settled won/lost tickets.
+
+    {"logged", "settled", "reduced", "cashed", "cash_rate", "expected_rate",
+     "roi", "expected_roi", "null", "legs"} with None for every figure there
+    is no settled ticket behind. `null` is ticket_null (the range the tickets
+    would land in if the prices were right, overlap included), `legs` is
+    leg_summary. There is deliberately no per-ticket interval: tickets share
+    legs, and one resampled as though they did not claimed a precision the
+    log does not have (see the block above)."""
+    tickets, graded, reduced = _graded(rows, kind)
+    out = {"logged": len(tickets), "settled": len(graded), "reduced": reduced,
            "cashed": sum(1 for _, r in graded if r["outcome"] == "won"),
-           "cash_rate": None, "expected_rate": None, "rate_gap": None, "rate_gap_ci": None,
-           "roi": None, "expected_roi": None, "roi_gap": None, "roi_gap_ci": None}
+           "cash_rate": None, "expected_rate": None, "roi": None, "expected_roi": None,
+           "null": None, "legs": leg_summary(rows, kind)}
     if not graded:
         return out
     n = len(graded)
-    hit = [1.0 if r["outcome"] == "won" else 0.0 for _, r in graded]
-    rate_gap = [h - t["win_prob"] for h, (t, _) in zip(hit, graded)]
-    roi_gap = [r["return_per_dollar"] - t["ev_boosted"] for t, r in graded]
     out.update({
-        "cash_rate": sum(hit) / n,
+        "cash_rate": out["cashed"] / n,
         "expected_rate": sum(t["win_prob"] for t, _ in graded) / n,
-        "rate_gap": sum(rate_gap) / n,
         "roi": sum(r["return_per_dollar"] for _, r in graded) / n,
         "expected_roi": sum(t["ev_boosted"] for t, _ in graded) / n,
-        "roi_gap": sum(roi_gap) / n,
+        "null": ticket_null(rows, kind),
     })
-    if n >= 2:
-        out["rate_gap_ci"] = list(_interval(rate_gap))
-        out["roi_gap_ci"] = list(_interval(roi_gap))
     return out
 
 
@@ -312,15 +437,24 @@ def report(rows):
         if not s["settled"]:
             lines.append("{:<12} {} logged, none settled yet".format(label, s["logged"]))
             continue
-        ci = s["rate_gap_ci"]
+        nl = s["null"]
         lines.append(
-            "{:<12} {} settled of {} logged ({} reduced): cashed {:.1%} against {:.1%} stated, "
-            "gap {:+.1%}{}; returned {:+.1%} per $1 against {:+.1%} stated".format(
+            "{:<12} {} settled of {} logged ({} reduced): cashed {:.1%} against {:.1%} stated "
+            "(if the prices were right: {:.1%} to {:.1%}, p {:.2f}); returned {:+.1%} per $1 against "
+            "{:+.1%} stated ({:+.1%} to {:+.1%}, p {:.2f})".format(
                 label, s["settled"], s["logged"], s["reduced"], s["cash_rate"], s["expected_rate"],
-                s["rate_gap"], " [{:+.1%}, {:+.1%}]".format(*ci) if ci else "",
-                s["roi"], s["expected_roi"]))
-    lines.append("Each distinct ticket is counted once. Tickets from one day share legs, so the intervals are too narrow; "
-                 "a boosted ticket cashes rarely, so the return needs hundreds of them.")
+                nl["cash"][0], nl["cash"][1], nl["cash_p"],
+                s["roi"], s["expected_roi"], nl["roi"][0], nl["roi"][1], nl["roi_p"]))
+    lg = leg_summary(rows)
+    if lg["n"]:
+        ci = lg["gap_ci"]
+        lines.append("{:<12} {} distinct legs over {} game days won {:.1%} against {:.1%} by their prices, "
+                     "{:+.1f} points{}".format(
+                         "legs", lg["n"], lg["days"], lg["rate"], lg["fair"], 100 * lg["gap"],
+                         " [{:+.1f}, {:+.1f}]".format(100 * ci[0], 100 * ci[1]) if ci else ""))
+    lines.append("Each distinct ticket is counted once. Tickets share legs, so their range is simulated "
+                 "from the legs (each drawn once at its market chance); the legs' interval resamples "
+                 "game days. A boosted ticket cashes rarely: the return needs hundreds of them.")
     return "\n".join(lines)
 
 
@@ -356,9 +490,10 @@ def main(argv=None):
         new = capture(board, rows)
         append(new)
         rows += new
-        print("boost log: captured {} ticket{} from {} dated priced legs".format(
+        now = datetime.datetime.now(datetime.timezone.utc)
+        print("boost log: captured {} ticket{} from {} priced legs on today's games ({} dated on the board)".format(
             len(new), "" if len(new) == 1 else "s",
-            len(board_legs(board, datetime.datetime.now(datetime.timezone.utc)))))
+            len(day_legs(board, now, str(slate_clock.eastern_date(now)))), len(board_legs(board, now))))
     if args.report or not (args.capture or args.settle):
         print(report(rows))
     return 0
