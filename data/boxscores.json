@@ -2,7 +2,7 @@
   "cfb": {
     "cfbd_usage": {
       "2026-11": 11,
-      "2026-12": 0
+      "2026-12": 2
     },
     "games_teams": {
       "2026": {
@@ -2678,6 +2678,84 @@
           "401934102": {
             "Incarnate Word": 4.0,
             "Montana": 1.0
+          }
+        },
+        "14": {
+          "401858318": {
+            "Miami": 0.0,
+            "Wake Forest": 1.0
+          },
+          "401869532": {
+            "North Texas": 1.0,
+            "UTSA": 2.0
+          },
+          "401869533": {
+            "Texas Tech": 0.0,
+            "Utah": 1.0
+          },
+          "401869534": {
+            "Indiana": 1.0,
+            "UCLA": 2.0
+          },
+          "401869535": {
+            "Jacksonville State": 1.0,
+            "Liberty": 0.0
+          },
+          "401869536": {
+            "Buffalo": 1.0,
+            "Toledo": 1.0
+          },
+          "401869542": {
+            "Boise State": 1.0,
+            "San Diego State": 1.0
+          },
+          "401869545": {
+            "Georgia": 1.0,
+            "Texas": 2.0
+          },
+          "401869546": {
+            "Georgia Southern": 1.0,
+            "Louisiana Tech": 2.0
+          },
+          "401872642": {
+            "Alabama A&M": 1.0,
+            "Prairie View A&M": 4.0
+          },
+          "401874049": {
+            "New Mexico": 1.0,
+            "North Dakota State": 1.0
+          },
+          "401934103": {
+            "Northern Arizona": 0.0,
+            "South Dakota": 0.0
+          },
+          "401934104": {
+            "Mercer": 0.0,
+            "North Dakota": 2.0
+          },
+          "401934105": {
+            "Harvard": 2.0,
+            "Montana State": 1.0
+          },
+          "401934106": {
+            "Montana": 0.0,
+            "Tarleton State": 0.0
+          },
+          "401934107": {
+            "South Dakota State": 0.0,
+            "Weber State": 3.0
+          },
+          "401934108": {
+            "Austin Peay": 1.0,
+            "Lamar": 0.0
+          },
+          "401934109": {
+            "Lehigh": 2.0,
+            "Stephen F. Austin": 0.0
+          },
+          "401934110": {
+            "Tennessee Tech": 2.0,
+            "Youngstown State": 0.0
           }
         },
         "2": {
@@ -9641,6 +9719,108 @@
             "Southern Miss": [
               0.0,
               -0.17
+            ]
+          }
+        },
+        "14": {
+          "401858318": {
+            "Miami": [
+              0.24,
+              0.34
+            ],
+            "Wake Forest": [
+              0.34,
+              0.24
+            ]
+          },
+          "401869532": {
+            "North Texas": [
+              0.08,
+              0.02
+            ],
+            "UTSA": [
+              0.02,
+              0.08
+            ]
+          },
+          "401869533": {
+            "Texas Tech": [
+              0.2,
+              0.18
+            ],
+            "Utah": [
+              0.18,
+              0.2
+            ]
+          },
+          "401869534": {
+            "Indiana": [
+              0.09,
+              -0.02
+            ],
+            "UCLA": [
+              -0.02,
+              0.09
+            ]
+          },
+          "401869535": {
+            "Jacksonville State": [
+              0.28,
+              0.05
+            ],
+            "Liberty": [
+              0.05,
+              0.28
+            ]
+          },
+          "401869536": {
+            "Buffalo": [
+              -0.24,
+              -0.01
+            ],
+            "Toledo": [
+              -0.01,
+              -0.24
+            ]
+          },
+          "401869542": {
+            "Boise State": [
+              0.14,
+              -0.03
+            ],
+            "San Diego State": [
+              -0.03,
+              0.14
+            ]
+          },
+          "401869545": {
+            "Georgia": [
+              0.11,
+              -0.29
+            ],
+            "Texas": [
+              -0.29,
+              0.11
+            ]
+          },
+          "401869546": {
+            "Georgia Southern": [
+              0.37,
+              -0.1
+            ],
+            "Louisiana Tech": [
+              -0.1,
+              0.37
+            ]
+          },
+          "401874049": {
+            "New Mexico": [
+              -0.05,
+              -0.04
+            ],
+            "North Dakota State": [
+              -0.04,
+              -0.05
             ]
           }
         },
