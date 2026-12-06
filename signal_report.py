@@ -1255,17 +1255,7 @@ def priced_record_lines(all_rows):
               if r.get("price") is not None and r.get("verdict") in ("HIT", "MISS", "PUSH")]
     if not priced:
         return []
-    staked = len(priced)
-    ret = 0.0
-    for row in priced:
-        if row["verdict"] == "PUSH":
-            ret += 1.0
-        elif row["verdict"] == "HIT":
-            ret += espn_odds.american_to_decimal(row["price"]) or 1.0
-    roi = (ret - staked) / staked
-    hits = sum(1 for r in priced if r["verdict"] == "HIT")
-    decided = sum(1 for r in priced if r["verdict"] in ("HIT", "MISS"))
-    need = sum(r.get("break_even") or 0.0 for r in priced) / staked
+    hits, decided, staked, roi, need = _priced_sums(priced)
     unpriced = sum(1 for r in all_rows
                    if r.get("verdict") in ("HIT", "MISS") and r.get("price") is None)
     line = ("At the price:      {}-{} on {} priced pick{}  ·  hit {:.1%}  ·  "
@@ -1276,7 +1266,58 @@ def priced_record_lines(all_rows):
     if unpriced:
         out.append("         ({} graded pick{} carry no price and are excluded)".format(
             unpriced, "" if unpriced == 1 else "s"))
+    # PICKS PAST THE BETTABILITY CAP ARE IN THIS RECORD, AND THE LINE SAYS SO
+    # (2026-12-06). espn_odds.apply_bettability blanks a past-cap pick's
+    # `standout`, and its docstring promised that the pick "stops reaching the
+    # ledger". It never did: collect_picks falls back to the game's top market
+    # when the standout is blank, so since 2026-09-24 the grader recorded 41
+    # CFB (34-7), 21 NBA (16-5) and 2 NFL (2-0) past-cap leans. They are kept,
+    # deliberately: the Bets tab lists those games as PARLAY PIECES (the
+    # owner's request), and their graded record at that price is the only
+    # evidence beside them (bet_board.record_for). But a lean priced past what
+    # the model has ever cleared is not a bet, so the bettable record is
+    # printed beside the whole one rather than left for the reader to work out.
+    cap = _bettability_cap(priced)
+    if cap:
+        over = [r for r in priced if (r.get("break_even") or 0.0) > cap + 1e-9]
+        under = [r for r in priced if (r.get("break_even") or 0.0) <= cap + 1e-9]
+        if over and under:
+            oh, od, os_, oroi, _ = _priced_sums(over)
+            uh, ud, us, uroi, _ = _priced_sums(under)
+            out.append("         past the bettability cap (needs over {:.1%}; parlay pieces, never bets): "
+                       "{}-{} on {}  ·  ROI {:+.1%}".format(cap, oh, od - oh, os_, oroi))
+            out.append("         bettable picks alone: {}-{} on {}  ·  hit {:.1%}  ·  ROI {:+.1%}".format(
+                uh, ud - uh, us, (uh / ud) if ud else 0.0, uroi))
     return out
+
+
+def _priced_sums(priced):
+    """(hits, decided, staked, roi, mean break-even) at flat one-unit stakes;
+    a push returns the stake."""
+    staked = len(priced)
+    ret = 0.0
+    for row in priced:
+        if row["verdict"] == "PUSH":
+            ret += 1.0
+        elif row["verdict"] == "HIT":
+            ret += espn_odds.american_to_decimal(row["price"]) or 1.0
+    hits = sum(1 for r in priced if r["verdict"] == "HIT")
+    decided = sum(1 for r in priced if r["verdict"] in ("HIT", "MISS"))
+    need = sum(r.get("break_even") or 0.0 for r in priced) / staked
+    return hits, decided, staked, (ret - staked) / staked, need
+
+
+def _bettability_cap(rows):
+    """The sport's max_break_even when every row is one sport's (the report
+    is per sport), else None."""
+    sports = {_row_sport(r) for r in rows}
+    if len(sports) != 1:
+        return None
+    try:
+        cfg = load_config()
+    except Exception:        # noqa: BLE001 -- no config, no split line
+        return None
+    return (((cfg.get("betting_signals") or {}).get(sports.pop()) or {}).get("max_break_even"))
 
 
 CLV_BOOT, CLV_SEED = 4000, 17   # the 2026-10-22 measurement's exact procedure
@@ -1632,7 +1673,18 @@ def alltime_lines(all_rows, not_recorded=None):
         if gaps:
             lines.append("         gaps: {} — recorded as such, not counted as losses".format(
                 ", ".join(gaps)))
-        regular = [r for r in all_rows if _row_phase(r) == "regular"] if split else all_rows
+        # THE PRICED AND CLV LINES READ EACH SLATE'S LATEST RUN, like the
+        # record above them (2026-12-06). They used to read every run, so a
+        # date graded twice counted twice: CFB's 2026-10-17 was graded by two
+        # runs on 10-18, 25 priced picks each, and "At the price" read 203-75
+        # on 278 (ROI -8.1%) where the slates the headline counts give 186-67
+        # on 253 (-7.4%); its "carry no price" count was inflated the same
+        # way (159 against 119). The headline and the market bands already
+        # used latest_run_rows; now every line of this block describes the
+        # same picks. The book-open drift line moved with it (+1.83pp on 278
+        # to +1.70pp on 253); the first-capture line already read latest runs.
+        latest = [r for rows in latest_run_rows(all_rows).values() for r in rows]
+        regular = [r for r in latest if _row_phase(r) == "regular"] if split else latest
         lines.extend(priced_record_lines(regular))
         lines.extend(clv_record_lines(regular))
         # One sport's ledger at a time (main filters by sport), so this asks
@@ -1644,7 +1696,7 @@ def alltime_lines(all_rows, not_recorded=None):
             if phase == "regular" or phase not in pick_phases:
                 continue
             p_records, _ = ledger_totals(all_rows, phase=phase)
-            p_rows = [r for r in all_rows if _row_phase(r) == phase]
+            p_rows = [r for r in latest if _row_phase(r) == phase]
             p_dates = _phase_dates(all_rows, phase)
             parts = _record_parts(p_records)
             parts.append("{} date{}".format(p_dates, "" if p_dates == 1 else "s"))

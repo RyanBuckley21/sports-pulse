@@ -17,10 +17,15 @@ look better or worse than the truth, and none of them throws:
     stated chance was for a different ticket, so it is counted apart.
   * ONE TICKET UNDER FIVE PROMOS IS ONE TICKET in the record.
   * THE FILE IS APPEND-ONLY (invariant 6).
+  * TODAY'S GAMES ONLY (schema 2, 2026-12-06): a ticket is built from legs on
+    the capture's Eastern date, as the page now builds its own.
+  * TICKETS SHARE LEGS, so the record has no per-ticket interval. It sets the
+    tickets against a simulated range in which each DISTINCT leg is drawn once
+    per world, and counts each leg once, at the chance it was first logged at.
 
 THE BOARD is make_fixture's, built by the real bet_board.build from real
 2026-09-25 games. Its rows predate `start_utc`, so ONE field is set on them
-here (an instant a day after the capture time used). THE RESULTS for the
+here (7 PM Eastern on the capture's day). THE RESULTS for the
 resolver checks are real: three decided NBA games from
 nba_boxscores_fixture.json, read through nba_grading exactly as the grader
 reads them. Ticket outcomes in the settle checks are stated in each assertion,
@@ -42,6 +47,18 @@ suite clean again after each:
   reduced tickets counted in the record        1 fail
   the win paid without the boost               2 fail
   the file rewritten instead of appended       1 fail
+
+RE-CHECKED 2026-12-06 for the game-day capture and the shared-leg record, of
+53, seven cuts, source byte-identical after:
+  capture from the whole board                 2 fail
+  the game day read in UTC                     1 fail
+  a leg keeps its LAST logged chance           4 fail
+  the null draws legs per ticket               1 fail
+  the same ticket counted once per promo       1 fail
+  a leg no ticket learned counted as lost      1 fail
+  a per-ticket interval put back               1 fail
+The shared-leg checks build their tickets by hand, in the shape capture()
+and settle() write, because the overlap has to be exact to be asserted.
 """
 
 import copy
@@ -78,10 +95,17 @@ def near(a, b, tol=1e-9):
 
 
 NOW = datetime.datetime(2026, 9, 25, 14, 0, tzinfo=datetime.timezone.utc)
-LATER = "2026-09-26T23:00:00Z"          # every game a day after the capture
+LATER = "2026-09-25T23:00:00Z"          # every game that evening, 7 PM Eastern
 BOARD = make_fixture._bets()
 for _row in BOARD["straight"] + BOARD["parlay"]:
     _row["start_utc"] = LATER           # THE ONE EDIT: the fixture predates the field
+
+
+def redated(board, start):
+    out = copy.deepcopy(board)
+    for row in out["straight"] + out["parlay"]:
+        row["start_utc"] = start
+    return out
 
 
 def sides(row):
@@ -105,9 +129,10 @@ ok("capture logs the ticket suggest() names: 3 legs at +300 is TOR CAR CWS, 21.3
 ok("  a ticket row carries what settling and auditing need",
    v is not None and v["type"] == "ticket" and v["slate_date"] == "2026-09-25"
    and v["captured_at"] == "2026-09-25T14:00:00Z" and v["promo"]["boost_pct"] == 50
+   and v["schema"] == 2 and v["pool"] == "game day"
    and all(set(l) == {"sport", "id", "side", "side_is_home", "american", "decimal", "fair",
                       "start_utc", "game_date"} for l in v["legs"])
-   and all(l["game_date"] == "2026-09-26" for l in v["legs"]), v)
+   and all(l["game_date"] == "2026-09-25" for l in v["legs"]), v)
 home = {r["side"]: r["side"] == r["home"] for r in BOARD["straight"] + BOARD["parlay"]}
 ok("  each leg records which side of its game it is on",
    v is not None and all(l["side_is_home"] == home[l["side"]] for l in v["legs"])
@@ -125,7 +150,21 @@ for _row in moved["straight"] + moved["parlay"]:
 ok("  even when the prices have moved since: the first capture stands",
    bl.capture(moved, ROWS, now=NOW + datetime.timedelta(hours=6)) == [])
 ok("  and the next day is a new day",
-   len(bl.capture(BOARD, ROWS, now=NOW + datetime.timedelta(hours=20))) == len(ROWS))
+   len(bl.capture(redated(BOARD, "2026-09-26T23:00:00Z"), ROWS, now=NOW + datetime.timedelta(hours=20))) == len(ROWS))
+# THE GAME DAY (schema 2, 2026-12-06): only legs whose game is on the
+# capture's Eastern date. TOR moved to tomorrow evening; then every game moved
+# to 9 PM Eastern, which is already 01:00 UTC on the 26th.
+later = copy.deepcopy(BOARD)
+for _row in later["straight"] + later["parlay"]:
+    if _row["side"] == "TOR":
+        _row["start_utc"] = "2026-09-26T23:00:00Z"
+ok("a leg on a later day is on none of today's tickets",
+   all("TOR" not in sides(r) for r in bl.capture(later, [], now=NOW)) and bl.capture(later, [], now=NOW))
+late = bl.capture(redated(BOARD, "2026-09-26T01:00:00Z"), [], now=NOW)
+ok("  the day is the EASTERN date: a 9 PM ET tip (01:00 UTC tomorrow) is today's",
+   len(late) == len(ROWS) and all(l["game_date"] == "2026-09-25" for r in late for l in r["legs"]))
+ok("  a board whose games are all on another day logs nothing today",
+   bl.capture(redated(BOARD, "2026-09-27T23:00:00Z"), [], now=NOW) == [])
 
 started = copy.deepcopy(BOARD)
 for _row in started["straight"] + started["parlay"]:
@@ -237,7 +276,7 @@ ok("a void leg: 'reduced', with no return claimed -- not a win at the stated pri
    void[0]["outcome"] == "reduced" and void[0]["return_per_dollar"] is None)
 asked = []
 ok("not looked at until its last game's day is over: no result, and no slate requested",
-   settle_with({s: "won" for s in ORDER}, today="2026-09-26", seen=asked) == [] and asked == [])
+   settle_with({s: "won" for s in ORDER}, today="2026-09-25", seen=asked) == [] and asked == [])
 ok("a settled ticket is never settled again", settle_with({s: "won" for s in ORDER}, rows=[T] + won) == [])
 
 # --- the record ----------------------------------------------------------------
@@ -257,14 +296,15 @@ two = [T, K[("b50-2leg-100", "growth")]]
 res = (bl.settle([two[0]], lambda l: "won", today="2026-09-27", now=NOW)
        + bl.settle([two[1]], lambda l: "lost", today="2026-09-27", now=NOW))
 s2 = bl.summary(two + res)
-ok("one won, one lost: cash rate 50% against the mean stated chance, gap = the difference",
+ok("one won, one lost: cash rate 50% against the mean stated chance",
    s2["settled"] == 2 and s2["cashed"] == 1 and s2["cash_rate"] == 0.5
-   and near(s2["expected_rate"], (two[0]["win_prob"] + two[1]["win_prob"]) / 2)
-   and near(s2["rate_gap"], 0.5 - s2["expected_rate"]) and len(s2["rate_gap_ci"]) == 2, s2)
+   and near(s2["expected_rate"], (two[0]["win_prob"] + two[1]["win_prob"]) / 2), s2)
 ok("  return is the mean of +4.68 and -1.00 per $1, against the mean stated value",
    near(s2["roi"], ((two[0]["decimal"] - 1) * 1.5 - 1.0) / 2)
-   and near(s2["expected_roi"], (two[0]["ev_boosted"] + two[1]["ev_boosted"]) / 2)
-   and near(s2["roi_gap"], s2["roi"] - s2["expected_roi"]), s2)
+   and near(s2["expected_roi"], (two[0]["ev_boosted"] + two[1]["ev_boosted"]) / 2), s2)
+ok("  and NO per-ticket interval: tickets share legs, so one would claim a precision the log lacks",
+   not any(k.endswith("_ci") for k in s2) and s2["null"] is not None
+   and all(len(s2["null"][k]) == 2 for k in ("cash", "roi")), sorted(s2))
 red = bl.settle([two[1]], lambda l: "void", today="2026-09-27", now=NOW)
 s3 = bl.summary(two + res[:1] + red)
 ok("a reduced ticket is counted apart and is in neither comparison",
@@ -272,7 +312,66 @@ ok("a reduced ticket is counted apart and is in neither comparison",
 ok("the per-kind record reads only that kind",
    bl.summary(two + res, "value")["settled"] == 1 and bl.summary(two + res, "growth")["cashed"] == 0)
 ok("the report says what it cannot claim",
-   "counted once" in bl.report(two + res) and "too narrow" in bl.report(two + res))
+   "counted once" in bl.report(two + res) and "simulated from the legs" in bl.report(two + res)
+   and "if the prices were right" in bl.report(two + res))
+
+# --- shared legs: the null and the leg record ------------------------------------
+# Tickets built here, the way settle() and capture() write them, so the
+# overlap is exact: X shares leg A with Y, and Z is X's two legs again on a
+# second day (the schema-1 pattern). Chances 0.5, 0.6, 0.7; A logged at 0.5
+# first and at 0.9 the next day.
+
+
+def tk(day, kind, legs, decimal):
+    return {"type": "ticket", "slate_date": day, "promo_id": "p", "kind": kind, "captured_at": day + "T14:00:00Z",
+            "promo": {"boost_pct": 50}, "decimal": decimal, "win_prob": 0.3, "ev_boosted": 0.1,
+            "legs": [{"sport": "nba", "id": i, "side": side, "fair": f, "game_date": g}
+                     for i, side, f, g in legs]}
+
+
+def rs(t, outcome, results):
+    return {"type": "result", "key": [t["slate_date"], t["promo_id"], t["kind"]], "outcome": outcome,
+            "legs": [{"sport": "nba", "id": l["id"], "result": r} for l, r in zip(t["legs"], results)],
+            "return_per_dollar": (t["decimal"] - 1) * 1.5 if outcome == "won" else -1.0}
+
+
+A, B, C = ("1", "AAA", 0.5, "2026-11-01"), ("2", "BBB", 0.6, "2026-11-01"), ("3", "CCC", 0.7, "2026-11-02")
+X = tk("2026-11-01", "value", [A, B], 3.0)
+Y = tk("2026-11-01", "growth", [A, C], 2.5)
+Z = tk("2026-11-02", "value", [(A[0], A[1], 0.9, A[3]), B], 1.5)
+SHARED = [X, Y, Z, rs(X, "won", ["won", "won"]), rs(Y, "lost", ["won", "lost"]), rs(Z, "won", ["won", "won"])]
+lr = bl.leg_record(SHARED)
+ok("leg record: three distinct legs from six ticket-legs, each counted once",
+   sorted(k[2] for k in lr) == ["AAA", "BBB", "CCC"], sorted(lr))
+ok("  a leg logged on two days keeps the chance of its FIRST logging (0.5, not 0.9)",
+   lr[("nba", "1", "AAA")]["fair"] == 0.5, lr)
+ls = bl.leg_summary(SHARED)
+ok("leg summary: 2 of 3 won against a mean chance of 0.6, gap +6.7 points, over 2 game days",
+   ls["n"] == 3 and ls["won"] == 2 and near(ls["fair"], 0.6) and near(ls["gap"], 2 / 3 - 0.6)
+   and ls["days"] == 2 and ls["gap_ci"] is not None and ls["gap_ci"][0] <= ls["gap"] <= ls["gap_ci"][1], ls)
+one_day = [X, rs(X, "won", ["won", "won"])]
+ok("  one game day gives no interval (resampling one day says nothing)",
+   bl.leg_summary(one_day)["gap_ci"] is None and bl.leg_summary(one_day)["n"] == 2)
+early_loss = [Y, rs(Y, "lost", [None, "lost"])]
+ok("  a leg no settled ticket learned (a ticket lost early) is not counted as decided",
+   bl.leg_summary(early_loss)["n"] == 1 and bl.leg_summary(early_loss)["won"] == 0)
+worlds = []
+nl = bl.ticket_null(SHARED, _worlds=worlds)
+# Exact, with A, B, C drawn once per world at 0.5, 0.6, 0.7: X and Z are the
+# same two legs, so they cash together. All three cash only when A, B and C
+# all win: 0.5 * 0.6 * 0.7 = 0.21. Drawn per ticket instead, that would be
+# 0.5*0.6 * 0.5*0.7 * 0.5*0.6 = 0.0315.
+all3 = sum(1 for w in worlds if w == 1.0) / len(worlds)
+ok("null: every distinct leg is drawn ONCE per world: all three tickets cash together 21% of the time",
+   abs(all3 - 0.21) < 0.02 and len(worlds) == bl.BOOTSTRAP_ITERS, all3)
+mean = sum(worlds) / len(worlds)
+ok("  its mean cash rate is the tickets' exact expectation, (0.30 + 0.35 + 0.30) / 3",
+   abs(mean - (0.30 + 0.35 + 0.30) / 3) < 0.015, mean)
+ok("  and the range and p-values are well-formed",
+   0.0 <= nl["cash"][0] <= nl["cash"][1] <= 1.0 and nl["roi"][0] <= nl["roi"][1]
+   and 0.0 <= nl["cash_p"] <= 1.0 and 0.0 <= nl["roi_p"] <= 1.0, nl)
+ok("  the same seed gives the same range (a re-run prints the same report)",
+   bl.ticket_null(SHARED) == nl and bl.ticket_null([]) is None)
 
 # --- the file ------------------------------------------------------------------
 with tempfile.TemporaryDirectory() as tmp:

@@ -42,6 +42,17 @@ counts measured, of 17, sources byte-identical after:
   * S4, the sport gate removed: 1 fails -- CFB's report gains the section.
   * S5, "clears zero" tested on the upper bound (ci[1] > 0): 1 fails -- the
     real all-line, which spans zero, prints "interval clears zero".
+
+SECTION 6 (2026-12-06): alltime_lines' priced and CLV lines now read the latest
+run per slate, as its headline always did. regrade_fixture.json is CFB's
+2026-10-17 (two runs on 10-18, real rows, unedited). Sabotage, of 22:
+  * S6, the priced and CLV lines given every run again: 4 fail -- 34-16 on 50,
+    the book-open drift line "moved toward 28 of 50", and both split lines.
+The same section pins the bettability split of the priced record (past-cap
+leans are graded -- the Bets tab's parlay pieces need that record -- and
+printed apart from the bettable picks). Of 22:
+  * S7, the cap compared with >= (the -1000 lean read as past it): 2 fail.
+  * S8, the split removed: 2 fail.
 """
 
 import copy
@@ -131,6 +142,29 @@ ok("all hits at even money: interval clears zero",
    "clears zero" in band(sr.market_band_lines([mk("HIT", i) for i in range(20)]), "all"))
 ok("all misses at even money: interval is below zero",
    "below zero" in band(sr.market_band_lines([mk("MISS", i) for i in range(20)]), "all"))
+
+# 6. Every line of the all-time block reads each slate's LATEST run
+# (2026-12-06). regrade_fixture.json is CFB's 2026-10-17, graded by two runs
+# on 10-18, 25 priced picks each (real, unedited). The "At the price" line used
+# to read every run and printed 34-16 on 50.
+REGRADE = json.load(open(os.path.join(_ROOT, "tools", "verify", "regrade_fixture.json")))["rows"]
+rg = sr.alltime_lines(REGRADE)
+priced = next((l for l in rg if l.startswith("At the price")), "")
+ok("a slate graded twice is priced once: 17-8 on 25, as in the headline above it",
+   "17-8 on 25 priced picks" in priced and any("17-8 (68%) on 25 picks" in l for l in rg), rg)
+ok("  and so does the book-open drift line (14 of 25 moved toward the pick, not 28 of 50)",
+   "moved toward 14 of 25" in " ".join(rg) and "of 50" not in " ".join(rg), rg)
+# The same real slate carries leans past CFB's bettability cap (-1600, -1450
+# twice, -1350) that the grader recorded although the card withheld them, and
+# one at exactly -1000, whose stored break-even (0.9091) IS the cap.
+ok("past-cap leans are split out of the priced record: 2-2 on 4, ROI -46.7%",
+   any("past the bettability cap (needs over 90.9%; parlay pieces, never bets): 2-2 on 4  ·  ROI -46.7%" in l
+       for l in rg), rg)
+ok("  and the bettable picks are printed alone, the -1000 lean (exactly the cap) among them: 15-6 on 21",
+   any("bettable picks alone: 15-6 on 21  ·  hit 71.4%  ·  ROI -9.3%" in l for l in rg), rg)
+ok("  a sport with no cap (synthetic rows default to MLB) prints no split",
+   not any("bettability cap" in l for l in sr.priced_record_lines(
+       [dict(r, sport="mlb") for r in sr.latest_run_rows(REGRADE)[("2026-10-17", "cfb")]])))
 
 
 print("market bands: {} checks pass".format(checks["pass"]) if not checks["fail"]

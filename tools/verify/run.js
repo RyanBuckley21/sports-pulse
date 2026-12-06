@@ -1166,25 +1166,40 @@ async function betsChecks(browser, base) {
       if (l.side === "BUF") l.start_utc = new Date(Date.now() - 3600e3).toISOString();
       if (l.side === "KC") l.start_utc = new Date(Date.now() + 3600e3).toISOString();
     });
+    // boost_log.summary's shape (2026-12-06): the counts, the range the
+    // tickets would land in if the prices were right, and the legs.
     data.insights.bets.ticket_log = { logged: 9, settled: 6, reduced: 1, cashed: 2, cash_rate: 2 / 6,
-      expected_rate: 0.21, roi: 0.4, expected_roi: 0.22 };
+      expected_rate: 0.21, roi: 0.4, expected_roi: 0.22,
+      null: { cash: [0.0, 0.5], roi: [-1.0, 1.85], cash_p: 0.41, roi_p: 0.55 },
+      legs: { n: 14, won: 8, rate: 8 / 14, fair: 0.6437, gap: 8 / 14 - 0.6437, gap_ci: [-0.231, 0.094], days: 3 } };
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
   });
   await g.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
   await g.waitForTimeout(500);
   await goRoute(g, "#/bets");
+  // KC now has a start, so the page opens on KC's day (the bets-by-day group
+  // pins that); the rows with no time are under All.
+  ok("a board with a dated row opens on that row's day",
+     (await g.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"))) ===
+     "day:" + new Date(Date.now() + 3600e3).toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
+  await g.click('.bet-filter[data-bet-sport="all"]'); await g.waitForTimeout(80);
   const gSides = await g.$$eval("#insightsRoot .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()));
   ok("a game that has started is off the board; one still to start, and rows with no time, stay",
      gSides.indexOf("BUF") < 0 && gSides.indexOf("KC") >= 0 && gSides.indexOf("CAR") >= 0, gSides.join(","));
   const gHeads = await g.$$eval("#insightsRoot .bet-h", (n) => n.map((x) => x.textContent.trim()));
   ok("  the section count drops with it, and the page says a game has started",
-     /^Parlay pieces 1$/.test(gHeads[0] || "") &&
+     /^Parlay pieces 4$/.test(gHeads[0] || "") &&    // All: five pieces less BUF
      /1 game has started and is off the board/.test(await g.$eval("#insightsRoot .bets", (x) => x.textContent)),
      gHeads.join(" | "));
   const logLine = await g.$eval("#insightsRoot .bet-log", (x) => x.textContent).catch(() => "");
-  ok("the ticket record is one sentence with its counts, and claims nothing from six tickets",
+  ok("the ticket record gives its counts, cash rate and return against what was stated",
      /2 of 6 reference tickets cashed \(33%, against 21% stated\)/.test(logLine) &&
-     /\+40% per \$1 against \+22% stated/.test(logLine) && /Too few to judge/.test(logLine), logLine);
+     /\+40% per \$1 against \+22% stated/.test(logLine), logLine);
+  ok("  then the range those tickets would land in if the prices were right, and where they landed",
+     /They share legs, so if every leg had won as often as its price said they would have cashed 0% to 50% of the time and returned −100% to \+185%: what happened is inside that range\./.test(logLine), logLine);
+  ok("  then the legs against their prices, with the interval",
+     /Their 14 legs won 57% against 64% by their prices \(−7\.2 points, −23 to \+9\)\./.test(logLine) &&
+     !/NaN|undefined|null|Too few/.test(logLine), logLine);
   await g.close();
   ok("  and with nothing logged the page says nothing about a record",
      !(await p.$("#insightsRoot .bet-log")));
@@ -1249,6 +1264,94 @@ async function betsChecks(browser, base) {
 
   ok("bets: no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");
   await p.close();
+}
+
+// ---------------------------------------------------------------- bets by day
+// THE TAB OPENS ON THE SOONEST DAY WITH BETS (2026-12-06; owner: "give me bets
+// every day"). The fixture board's rows carry no start instant, so the one
+// field each branch reads, start_utc, is set relative to the clock running
+// the suite: TOR, CAR and CWS two hours out (day A), BUF and BAY a day later
+// (day B), KC two days later (day C); the rest stay undated. Days are Eastern
+// dates, computed here the same way the page must.
+async function betsDayChecks(browser, base) {
+  const day = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const now = Date.now();
+  // KC tips in the evening Eastern, when the UTC date is already the next
+  // one (00:00-03:59 UTC): the first such half hour at least 50 hours out.
+  // A page that read days in UTC would put KC under the wrong date.
+  let kc = 50;
+  while (new Date(now + kc * 3600e3).getUTCHours() > 3) kc += 0.5;
+  const at = { TOR: 2, CAR: 2, CWS: 2, BUF: 26, BAY: 26, KC: kc };
+  const A = day(now + 2 * 3600e3), B = day(now + 26 * 3600e3), C = day(now + kc * 3600e3);
+  const p = await newPage(browser);
+  const problems = collectProblems(p, base);
+  await p.route("**/data.json*", async (route) => {
+    const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+    const b = data.insights.bets;
+    b.parlay.concat(b.straight).forEach((l) => {
+      if (at[l.side]) l.start_utc = new Date(now + at[l.side] * 3600e3).toISOString();
+    });
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  });
+  await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+  await p.evaluate(() => { try { localStorage.clear(); } catch (e) { /* none */ } });
+  await p.reload({ waitUntil: "domcontentloaded" });
+  await p.waitForTimeout(500);
+  await goRoute(p, "#/bets");
+  const chips = await p.$$eval(".bet-filter", (n) => n.map((x) => [x.getAttribute("data-bet-sport"), x.textContent]));
+  const pressed = async () => p.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"));
+  const sides = async () => (await p.$$eval("#insightsRoot .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
+  ok("bets by day: one chip per Eastern day, soonest first, then All, then the sports",
+     chips.slice(0, 4).map((c) => c[0]).join("|") === ["day:" + A, "day:" + B, "day:" + C, "all"].join("|"),
+     JSON.stringify(chips));
+  ok("  the soonest day is labelled Today (or Tomorrow, late in the evening)",
+     chips[0][1] === (A === day(now) ? "Today" : "Tomorrow"), chips[0][1]);
+  ok("the tab opens on the soonest day", (await pressed()) === "day:" + A, await pressed());
+  ok("  showing only that day's games: CAR, CWS, TOR", (await sides()) === "CAR,CWS,TOR", await sides());
+  const pSet = async (field, value) => {
+    await p.fill('.bet-promo-input[data-promo="' + field + '"]', value);
+    await p.press('.bet-promo-input[data-promo="' + field + '"]', "Enter");
+    await p.waitForTimeout(80);
+  };
+  await pSet("boost", "50"); await pSet("legs", "3"); await pSet("total", "+300");
+  let k = await p.$eval(".bet-tickets", (x) => x.textContent.replace(/\s+/g, " "));
+  ok("the day's tickets are built from the day's legs: TOR CAR CWS, pays +468, worth +20.9%",
+     /Boost tickets · (Today|Tomorrow)/.test(k) && /TOR -136/.test(k) && /CAR -148/.test(k) && /CWS -240/.test(k) &&
+     /pays \+468/.test(k) && /worth \+20\.9% per \$1/.test(k), k);
+  await p.click('.bet-filter[data-bet-sport="day:' + B + '"]'); await p.waitForTimeout(80);
+  ok("the next day's chip shows BUF and BAY", (await sides()) === "BAY,BUF", await sides());
+  k = await p.$eval(".bet-tickets", (x) => x.textContent.replace(/\s+/g, " "));
+  ok("  two legs cannot make a 3-leg ticket, and the page says the whole board has one",
+     /fewer than 3 legs fit/i.test(k) && /Across every day on the board there is one: tap All/.test(k) &&
+     !(await p.$(".bet-ticket")), k);
+  await p.click('.bet-filter[data-bet-sport="all"]'); await p.waitForTimeout(80);
+  ok("rows with no start time are under All, not under any day",
+     /APP/.test(await sides()) && (await sides()).split(",").length === 8, await sides());
+  ok("bets by day: nothing unreadable and no console errors",
+     !/NaN|undefined|null/.test(await p.$eval("#insightsRoot .bets", (x) => x.textContent)) && problems.length === 0,
+     problems.join("; ") || "clean");
+  await p.evaluate(() => { try { localStorage.clear(); } catch (e) { /* none */ } });
+  await p.close();
+  // Day A's games all under way: the page opens on day B instead of an empty day.
+  const q = await newPage(browser);
+  await q.route("**/data.json*", async (route) => {
+    const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+    const b = data.insights.bets;
+    b.parlay.concat(b.straight).forEach((l) => {
+      if (at[l.side] === 2) l.start_utc = new Date(now - 3600e3).toISOString();
+      else if (at[l.side]) l.start_utc = new Date(now + at[l.side] * 3600e3).toISOString();
+    });
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  });
+  await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+  await q.waitForTimeout(500);
+  await goRoute(q, "#/bets");
+  // (A, B and C are a day apart, so distinct dates except within an hour of
+  // a daylight-saving change, when this suite is not the thing to trust.)
+  const opened = await q.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"));
+  ok("once a day's games have all started, the tab opens on the next day with bets",
+     opened === "day:" + B, opened + " (expected day:" + B + ")");
+  await q.close();
 }
 
 // --------------------------------------------------------------- hot context
@@ -1398,7 +1501,11 @@ async function freshnessChecks(browser, base) {
     await p.waitForTimeout(150);
     const st = await stampOf(p);
     ok("fresh: " + t + " carries the same stamp under its title",
-       !st.h && st.t === head.t.replace(/just now|\d+ min ago/, (m) => m) && /^Updated /.test(st.t) && st.c === "data-stamp", JSON.stringify(st));
+       // Compared without the age: the header was read first, and a minute
+       // turning over between the two reads ("3 min ago", "4 min ago") failed
+       // this check on 2026-12-06 with both stamps right.
+       !st.h && st.t.replace(/just now|\d+ min ago/, "") === head.t.replace(/just now|\d+ min ago/, "") &&
+       /^Updated /.test(st.t) && st.c === "data-stamp", JSON.stringify(st));
   }
   await goRoute(p, "#/components");
   await p.waitForTimeout(150);
@@ -1953,6 +2060,7 @@ const GROUPS = [
   ["game-only-league", gameOnlyLeagueChecks],
   ["router", routerChecks],
   ["bets", betsChecks],
+  ["bets by day", betsDayChecks],
   ["hot context", hotContextChecks],
   ["boards failed", boardsFailedChecks],
   ["freshness", freshnessChecks],

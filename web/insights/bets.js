@@ -35,13 +35,24 @@
   // slate turns over daily, so a remembered parlay would be yesterday's games.
   var picked = {};
   //
-  // THE FILTER OPENS ON NFL when the board has NFL leans (owner, 2026-11-11),
-  // and on All otherwise -- a Tuesday with only college or Premier League
-  // prices must not open on an empty list. null means "not chosen yet": the
-  // default is settled at the first render that has a board, and after that
-  // the reader's own tap is never overridden.
+  // THE FILTER OPENS ON THE SOONEST DAY WITH BETS (2026-12-06). Owner: "I want
+  // this to give me bets every day." Each Eastern day on the board has a chip
+  // (Today, Tomorrow, Sun), and the page opens on the first day that still has
+  // a game to start: today's games in the morning, tomorrow's once tonight's
+  // are all under way. The tickets are built from that day's legs, so what is
+  // named can be bet today and settles tonight -- not a Thursday NFL leg sat
+  // on Monday's ticket, which is how one CFB leg ended up on 54 of the logged
+  // tickets (boost_log). "All" and the sport chips still show every day.
+  //
+  // Before this the tab opened on NFL (owner, 2026-11-11), which on a weekday
+  // listed only games days away. That rule is kept for a board whose rows
+  // carry no start instant (an older payload), where no day can be named: NFL
+  // when it has leans, All otherwise -- a Tuesday with only college prices
+  // must not open on an empty list. null means "not chosen yet": the default
+  // is settled at the first render that has a board, and after that the
+  // reader's own tap is never overridden (unless the board no longer has it).
   var DEFAULT_SPORT = "nfl";
-  var sportFilter = null;
+  var sportFilter = null;     // "day:YYYY-MM-DD", "all", or a sport key
   var lastData = null;
   var lastRoot = null;
 
@@ -245,9 +256,7 @@
     if (!board.shop_captured_at) return "";
     var ref = board.shop_reference || "Pinnacle";
     var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
-    var shown = (board.edges || []).filter(function (e) {
-      return live(e) && (sportFilter === "all" || e.sport === sportFilter);
-    });
+    var shown = (board.edges || []).filter(inView);
     var when = new Date(board.shop_captured_at);
     var stamp = isNaN(when) ? "" : when.toLocaleString("en-US", { timeZone: "America/New_York",
       weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET";
@@ -276,7 +285,7 @@
   }
 
   function section(title, note, legs, min) {
-    var shown = legs.filter(function (l) { return live(l) && (sportFilter === "all" || l.sport === sportFilter); });
+    var shown = legs.filter(inView);
     return (
       '<section class="bet-section">' +
       '<h2 class="bet-h">' + esc(title) + ' <span class="bet-count">' + shown.length + "</span></h2>" +
@@ -299,10 +308,36 @@
     var t = Date.parse(l.start_utc);
     return isNaN(t) || t > Date.now();
   }
+
+  // THE DAY is the game's EASTERN date (invariant 3), from its start instant,
+  // whatever the reader's own time zone: the slate is Eastern everywhere else
+  // on the site. en-CA formats a date as YYYY-MM-DD. A row with no instant has
+  // no day: it is under All and its sport, never under a day.
+  var EASTERN = "America/New_York";
+  function easternDay(ms) {
+    return new Date(ms).toLocaleDateString("en-CA", { timeZone: EASTERN });
+  }
+  function legDay(l) {
+    var t = l.start_utc ? Date.parse(l.start_utc) : NaN;
+    return isNaN(t) ? null : easternDay(t);
+  }
+  function dayLabel(day) {
+    var today = easternDay(Date.now());
+    // Tomorrow from today's date at 12:00 UTC (07:00-08:00 Eastern), so a
+    // daylight-saving night cannot make "24 hours later" the same date.
+    var tomorrow = easternDay(Date.parse(today + "T12:00:00Z") + 864e5);
+    if (day === today) return "Today";
+    if (day === tomorrow) return "Tomorrow";
+    return new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" });
+  }
+  function inView(l) {
+    if (!live(l)) return false;
+    if (sportFilter === "all") return true;
+    if (sportFilter && sportFilter.indexOf("day:") === 0) return legDay(l) === sportFilter.slice(4);
+    return l.sport === sportFilter;
+  }
   function shownLegs(board) {
-    return board.straight.concat(board.parlay).filter(function (l) {
-      return live(l) && (sportFilter === "all" || l.sport === sportFilter);
-    });
+    return board.straight.concat(board.parlay).filter(inView);
   }
 
   // WHICH TICKET. A copy of parlay_boost.suggest, which holds the reasoning
@@ -407,19 +442,42 @@
 
   // HOW THE NAMED TICKETS HAVE DONE (board.ticket_log, from boost_log.py). Each
   // morning the pipeline logs the tickets this page would name for five
-  // typical promos and settles them when the games finish. One sentence, no
-  // verdict: a boosted ticket cashes about one time in five, so the cash rate
-  // is noise until there are a few dozen and the return until there are
-  // hundreds. The count is shown so the reader can see how little it is.
+  // typical promos and settles them when the games finish. No verdict:
+  //
+  // THE TICKETS SHARE LEGS (2026-12-06), so their record is set against a
+  // RANGE, not an interval: if every leg won as often as its price said, the
+  // cash rate and return these exact tickets would land in, simulated with
+  // each distinct leg drawn once (boost_log.ticket_null). On the log of
+  // 2026-12-06 that range ran from 7% to 50% for a stated 23%: one lost leg
+  // sinks every ticket it is on. Then the legs themselves, which are separate
+  // games: how often they won against what their prices said, with an
+  // interval over game days. A payload from before this has neither, and the
+  // sentence just stops after the counts.
   function ticketLog(log) {
     if (!log || !log.logged) return "";
     if (!log.settled) {
       return '<p class="bet-note bet-log">Ticket record: ' + log.logged + " logged, none settled yet.</p>";
     }
-    return '<p class="bet-note bet-log">Ticket record: ' + log.cashed + " of " + log.settled +
-      " reference tickets cashed (" + (100 * log.cash_rate).toFixed(0) + "%, against " +
-      (100 * log.expected_rate).toFixed(0) + "% stated), returning " + pct(log.roi, 0) +
-      " per $1 against " + pct(log.expected_roi, 0) + " stated. Too few to judge until there are dozens.</p>";
+    var whole = function (x) { return (100 * x).toFixed(0) + "%"; };
+    var text = "Ticket record: " + log.cashed + " of " + log.settled +
+      " reference tickets cashed (" + whole(log.cash_rate) + ", against " + whole(log.expected_rate) +
+      " stated), returning " + pct(log.roi, 0) + " per $1 against " + pct(log.expected_roi, 0) + " stated.";
+    var nl = log.null;
+    if (nl && nl.cash && nl.roi) {
+      var inside = log.cash_rate >= nl.cash[0] - 1e-9 && log.cash_rate <= nl.cash[1] + 1e-9 &&
+                   log.roi >= nl.roi[0] - 1e-9 && log.roi <= nl.roi[1] + 1e-9;
+      text += " They share legs, so if every leg had won as often as its price said they would have cashed " +
+        whole(nl.cash[0]) + " to " + whole(nl.cash[1]) + " of the time and returned " + pct(nl.roi[0], 0) +
+        " to " + pct(nl.roi[1], 0) + ": what happened is " + (inside ? "inside" : "outside") + " that range.";
+    }
+    var lg = log.legs;
+    if (lg && lg.n && typeof lg.gap === "number") {
+      text += " Their " + lg.n + " legs won " + whole(lg.rate) + " against " + whole(lg.fair) + " by their prices (" +
+        (lg.gap > 0 ? "+" : lg.gap < 0 ? "\u2212" : "") + Math.abs(100 * lg.gap).toFixed(1) + " points" +
+        (lg.gap_ci ? ", " + pct(lg.gap_ci[0], 0).replace("%", "") + " to " + pct(lg.gap_ci[1], 0).replace("%", "") : "") +
+        ").";
+    }
+    return '<p class="bet-note bet-log">' + esc(text) + "</p>";
   }
 
   // The last suggestion painted, so "Use these legs" loads exactly the ticket
@@ -453,6 +511,14 @@
   function tickets(board) {
     var s = suggest(shownLegs(board));
     lastTickets = s;
+    var day = sportFilter && sportFilter.indexOf("day:") === 0 ? sportFilter.slice(4) : null;
+    // A day with no ticket says whether the whole board has one, so a quiet
+    // night does not read as "nothing to bet" when the weekend has plenty.
+    var wider = "";
+    if (day && !s.growth && s.why !== "no boost entered") {
+      var all = suggest(board.straight.concat(board.parlay).filter(live));
+      if (all.growth) wider = " Across every day on the board there is one: tap All.";
+    }
     if (s.why === "no boost entered") {
       return '<div class="bet-tickets is-empty">Enter today’s boost and its terms: the best ' +
         "tickets on this board appear here.</div>";
@@ -466,10 +532,11 @@
     }
     return (
       '<div class="bet-tickets">' +
-      '<div class="bet-tickets-h">Today’s boost tickets</div>' +
+      '<div class="bet-tickets-h">Boost tickets' + (day ? " · " + esc(dayLabel(day)) : "") + "</div>" +
       (cards || '<div class="bet-tickets-none">' + esc(s.why ? s.why.charAt(0).toUpperCase() + s.why.slice(1) + "." : "") +
         (s.value && !s.growth ? " The closest is " + esc(s.value.legs.map(function (l) {
-          return l.side + " " + l.display; }).join(" · ")) + ", worth " + pct(s.value.ev, 1) + " per $1." : "") + "</div>") +
+          return l.side + " " + l.display; }).join(" · ")) + ", worth " + pct(s.value.ev, 1) + " per $1." : "") +
+        esc(wider) + "</div>") +
       '<div class="bet-tray-fine">From ' + s.eligible + " leg" + (s.eligible === 1 ? "" : "s") +
       " that fit: favourites only (nothing past +100), one per game. Take the first ticket when the " +
       "promo caps your stake; the second cashes more often and grows a bankroll fastest (Kelly). " +
@@ -513,18 +580,28 @@
   }
 
   function filters(board) {
-    var sports = [];
+    var sports = [], days = [];
     board.straight.concat(board.parlay).filter(live).forEach(function (l) {
       if (sports.indexOf(l.sport) < 0) sports.push(l.sport);
+      var d = legDay(l);
+      if (d && days.indexOf(d) < 0) days.push(d);
     });
-    if (sportFilter === null || (sportFilter !== "all" && sports.indexOf(sportFilter) < 0)) {
+    days.sort();
+    var isDay = sportFilter && sportFilter.indexOf("day:") === 0;
+    var have = sportFilter === "all" || (isDay ? days.indexOf(sportFilter.slice(4)) >= 0
+                                               : sports.indexOf(sportFilter) >= 0);
+    if (sportFilter === null || !have) {
       // Also re-settles a choice the board no longer has (the slate turned
-      // over while the page stayed open), instead of showing nothing.
-      sportFilter = sports.indexOf(DEFAULT_SPORT) >= 0 ? DEFAULT_SPORT : "all";
+      // over, or the day's last game started, while the page stayed open),
+      // instead of showing nothing.
+      sportFilter = days.length ? "day:" + days[0]
+        : sports.indexOf(DEFAULT_SPORT) >= 0 ? DEFAULT_SPORT : "all";
     }
     var labels = {};
     board.straight.concat(board.parlay).forEach(function (l) { labels[l.sport] = l.sport_label; });
-    var opts = [["all", "All"]].concat(sports.map(function (s) { return [s, labels[s]]; }));
+    var opts = days.map(function (d) { return ["day:" + d, dayLabel(d)]; })
+      .concat([["all", "All"]])
+      .concat(sports.map(function (s) { return [s, labels[s]]; }));
     return (
       '<div class="bet-filters" role="group" aria-label="Sport">' +
       opts.map(function (o) {
@@ -559,8 +636,7 @@
     // closing prices (nfl_odds_backtest.py).
     var singles = board.singles_min;
     var singleCount = board.straight.filter(function (l) {
-      return live(l) && (sportFilter === "all" || l.sport === sportFilter) &&
-        singles != null && l.american >= singles;
+      return inView(l) && singles != null && l.american >= singles;
     }).length;
     var straightNote = "Priced longer than " + line + "." + (singles == null ? "" :
       " " + singleCount + " at your singles line (" + singles + " or longer). No measured edge there: " +
@@ -570,7 +646,8 @@
       '<p class="bet-intro">Leans with a price. <b>Needs</b> is the win rate the price requires, ' +
       "<b>market</b> is the book’s own chance with the vig removed, and the <b>record</b> is how the " +
       "model’s graded picks at similar prices did (it counts from " + min + " picks). A high score is " +
-      "not value: the value on this page is the boost.</p>" +
+      "not value: the value on this page is the boost. The day chips hold the games starting that day " +
+      "(Eastern time), and the tickets are built from whatever is selected.</p>" +
       chips +
       promoForm() +
       tickets(board) +
