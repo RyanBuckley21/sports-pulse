@@ -1,0 +1,310 @@
+{
+ "captured": "2026-12-06",
+ "runs": {
+  "capture-nba-prices.yml": [
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-06T07:50:55Z",
+    "event": "schedule",
+    "id": 47624862719,
+    "status": "completed",
+    "updated_at": "2026-12-06T07:51:13Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-06T03:19:13Z",
+    "event": "schedule",
+    "id": 47602633433,
+    "status": "completed",
+    "updated_at": "2026-12-06T03:19:27Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T21:20:47Z",
+    "event": "schedule",
+    "id": 47570643341,
+    "status": "completed",
+    "updated_at": "2026-12-05T21:20:59Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T08:04:51Z",
+    "event": "schedule",
+    "id": 47497244916,
+    "status": "completed",
+    "updated_at": "2026-12-05T08:04:59Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T03:40:55Z",
+    "event": "schedule",
+    "id": 47474587113,
+    "status": "completed",
+    "updated_at": "2026-12-05T03:41:19Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T21:31:28Z",
+    "event": "schedule",
+    "id": 47429439002,
+    "status": "completed",
+    "updated_at": "2026-12-04T21:31:39Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T13:33:54Z",
+    "event": "schedule",
+    "id": 47345008718,
+    "status": "completed",
+    "updated_at": "2026-12-04T13:34:13Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T08:57:10Z",
+    "event": "schedule",
+    "id": 47302022880,
+    "status": "completed",
+    "updated_at": "2026-12-04T08:57:20Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T01:14:31Z",
+    "event": "schedule",
+    "id": 47241589007,
+    "status": "completed",
+    "updated_at": "2026-12-04T01:14:49Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-03T15:56:46Z",
+    "event": "schedule",
+    "id": 47144662015,
+    "status": "completed",
+    "updated_at": "2026-12-03T15:57:00Z"
+   }
+  ],
+  "daily-stats-and-grade.yml": [
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-06T19:43:59Z",
+    "event": "schedule",
+    "id": 47693234450,
+    "status": "completed",
+    "updated_at": "2026-12-06T19:44:26Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-06T18:35:49Z",
+    "event": "schedule",
+    "id": 47686243995,
+    "status": "completed",
+    "updated_at": "2026-12-06T18:36:31Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T22:27:05Z",
+    "event": "schedule",
+    "id": 47576964811,
+    "status": "completed",
+    "updated_at": "2026-12-05T22:27:35Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T21:29:44Z",
+    "event": "schedule",
+    "id": 47571485195,
+    "status": "completed",
+    "updated_at": "2026-12-05T21:30:07Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T19:43:32Z",
+    "event": "schedule",
+    "id": 47561231732,
+    "status": "completed",
+    "updated_at": "2026-12-05T19:43:54Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T18:40:39Z",
+    "event": "schedule",
+    "id": 47555119466,
+    "status": "completed",
+    "updated_at": "2026-12-05T18:41:08Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T17:05:51Z",
+    "event": "workflow_dispatch",
+    "id": 47545813526,
+    "status": "completed",
+    "updated_at": "2026-12-05T17:06:18Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T22:42:08Z",
+    "event": "schedule",
+    "id": 47440482345,
+    "status": "completed",
+    "updated_at": "2026-12-04T22:42:30Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T21:38:07Z",
+    "event": "schedule",
+    "id": 47430520805,
+    "status": "completed",
+    "updated_at": "2026-12-04T21:38:32Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T20:09:48Z",
+    "event": "schedule",
+    "id": 47415743026,
+    "status": "completed",
+    "updated_at": "2026-12-04T20:10:12Z"
+   }
+  ],
+  "deploy-pages.yml": [
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-06T19:44:29Z",
+    "event": "workflow_run",
+    "id": 47693285832,
+    "status": "completed",
+    "updated_at": "2026-12-06T19:45:08Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-06T18:36:36Z",
+    "event": "workflow_run",
+    "id": 47686322629,
+    "status": "completed",
+    "updated_at": "2026-12-06T18:37:09Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T22:27:39Z",
+    "event": "workflow_run",
+    "id": 47577013876,
+    "status": "completed",
+    "updated_at": "2026-12-05T22:28:28Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T21:41:42Z",
+    "event": "schedule",
+    "id": 47572633113,
+    "status": "completed",
+    "updated_at": "2026-12-05T21:42:22Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T21:30:12Z",
+    "event": "workflow_run",
+    "id": 47571530106,
+    "status": "completed",
+    "updated_at": "2026-12-05T21:30:54Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T19:43:56Z",
+    "event": "workflow_run",
+    "id": 47561268065,
+    "status": "completed",
+    "updated_at": "2026-12-05T19:44:31Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T18:41:12Z",
+    "event": "workflow_run",
+    "id": 47555173367,
+    "status": "completed",
+    "updated_at": "2026-12-05T18:41:47Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-05T17:06:20Z",
+    "event": "workflow_run",
+    "id": 47545859490,
+    "status": "completed",
+    "updated_at": "2026-12-05T17:07:01Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T22:42:34Z",
+    "event": "workflow_run",
+    "id": 47440546413,
+    "status": "completed",
+    "updated_at": "2026-12-04T22:43:08Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-04T21:47:35Z",
+    "event": "schedule",
+    "id": 47432028336,
+    "status": "completed",
+    "updated_at": "2026-12-04T21:48:31Z"
+   }
+  ],
+  "refit-nfl-winprob.yml": [
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-03T13:47:35Z",
+    "event": "schedule",
+    "id": 47119445682,
+    "status": "completed",
+    "updated_at": "2026-12-03T13:48:24Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-12-02T09:21:52Z",
+    "event": "schedule",
+    "id": 46850232953,
+    "status": "completed",
+    "updated_at": "2026-12-02T09:22:27Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-11-25T20:37:20Z",
+    "event": "schedule",
+    "id": 45696708979,
+    "status": "completed",
+    "updated_at": "2026-11-25T20:37:57Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-11-24T21:28:11Z",
+    "event": "schedule",
+    "id": 45491401209,
+    "status": "completed",
+    "updated_at": "2026-11-24T21:28:41Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-11-18T19:31:28Z",
+    "event": "schedule",
+    "id": 44381438307,
+    "status": "completed",
+    "updated_at": "2026-11-18T19:32:06Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-11-17T19:59:13Z",
+    "event": "schedule",
+    "id": 44164438450,
+    "status": "completed",
+    "updated_at": "2026-11-17T19:59:44Z"
+   },
+   {
+    "conclusion": "success",
+    "created_at": "2026-11-11T19:00:25Z",
+    "event": "workflow_dispatch",
+    "id": 43083095289,
+    "status": "completed",
+    "updated_at": "2026-11-11T19:00:55Z"
+   }
+  ]
+ },
+ "source": "GET /repos/RyanBuckley21/sports-pulse/actions/workflows/{file}/runs?per_page=10, trimmed to the fields workflow_clock reads"
+}

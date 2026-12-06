@@ -1,0 +1,62 @@
+name: Clock
+
+# Dispatches this repo's scheduled workflows at the times their own cron lines
+# name, because GitHub's scheduler has been landing them 8-9 hours late on most
+# days (from 2026-11-22: the daily update's 5 AM ET entry first ran at 12:40 PM
+# ET or later on 13 of 15 days; the hourly NBA capture ran 1-4 of its 16 times
+# a day). A workflow_dispatch starts within seconds; only cron is late. The
+# measurements, the rules and why each slot is safe to run twice are in
+# workflow_clock.py's docstring.
+#
+# ONE LONG JOB, CHAINED. The job ticks every 3 minutes for 330 minutes, then
+# dispatches the next Clock run; the concurrency group below holds that run
+# until this one exits. A run that dies in its first 30 minutes does not chain
+# (a crash must not loop), and the cron entries below restart the chain: they
+# are as late as every other cron here, but they do land several times a day.
+# Public repository, so the minutes are free; the job sleeps between ticks.
+#
+# TO STOP IT: disable this workflow (Actions -> Clock -> Disable workflow). A
+# disabled workflow cannot be dispatched, so the chain ends at the current run.
+# Cancelling a run is not enough: a run past 30 minutes dispatches its
+# successor on the way out. The driven workflows keep their own cron entries,
+# so stopping the clock puts the site back exactly where it was before it.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # Restarters only. :11, away from the top of the hour.
+    - cron: "11 */3 * * *"
+
+# actions: write is what dispatching a workflow needs; contents: read for the
+# checkout. Nothing here commits.
+permissions:
+  actions: write
+  contents: read
+
+# One clock at a time. A restarter that lands while the chain is alive queues
+# behind it and is replaced by the chain's own successor (or replaces it):
+# either way exactly one runs next.
+concurrency:
+  group: clock
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-24.04
+    # Under GitHub's 360-minute ceiling, over the script's 330 minutes of
+    # ticking plus the successor dispatch.
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            workflow_clock.py
+            .github/workflows
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Tick
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 workflow_clock.py --run

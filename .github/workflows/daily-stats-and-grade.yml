@@ -111,9 +111,19 @@ name: Regenerate stats and grade picks
 # RESIDUAL RISK: correlated delay. The four entries are separate draws but not
 # independent ones -- on 2026-08-27 both were ~9h late together, and four
 # entries all delayed nine hours all land past first pitch. This widens the
-# window that has to fail, it does not close it. Recovery stays manual
-# `workflow_dispatch`, same as the rest of this project's rare-failure
-# handling.
+# window that has to fail, it does not close it.
+#
+# IT BECAME THE NORMAL DAY, AND THE CLOCK NOW FIRES THESE ENTRIES (2026-12-06).
+# From 2026-11-22 the first run after the 10:00 entry came 7.7 hours late or
+# more on 13 of 15 days (12:40 PM ET at the earliest). clock.yml /
+# workflow_clock.py reads the four cron lines below and dispatches each one on
+# time (a dispatch is not delayed; only cron is). These lines are still the
+# schedule and everything above still decides it; GitHub's own late firing of
+# an entry still happens and is a harmless second run (store freeze, graded
+# dates exit, write-once line_shop and boost_log).
+#
+# Commit messages carry the EASTERN date (invariant 3), not the runner's UTC
+# one, so a run after 7 PM ET is not labelled with tomorrow.
 #
 # DAYLIGHT SAVING: DO NOT SHIFT THESE WHEN US DST ENDS. This line used to say
 # "shift every entry +1h in the fall to hold the wall-clock times". Measured
@@ -290,7 +300,7 @@ jobs:
             echo "No new grading rows this run -- nothing to commit."
             exit 0
           fi
-          git commit -m "Grade yesterday's picks for $(date -u +%Y-%m-%d)"
+          git commit -m "Grade yesterday's picks for $(TZ=America/New_York date +%Y-%m-%d)"
           for attempt in 1 2 3; do
             if git push; then
               exit 0
@@ -399,7 +409,7 @@ jobs:
             echo "No changes this run -- nothing to commit."
             exit 0
           fi
-          git commit -m "Regenerate stats and signals for $(date -u +%Y-%m-%d)"
+          git commit -m "Regenerate stats and signals for $(TZ=America/New_York date +%Y-%m-%d)"
           for attempt in 1 2 3; do
             if git push; then
               exit 0
@@ -417,7 +427,7 @@ jobs:
       - name: Annotate failure
         if: failure()
         run: |
-          day="$(date -u +%Y-%m-%d)"
+          day="$(TZ=America/New_York date +%Y-%m-%d)"
           if [ "${{ steps.grade_picks.outcome }}" = "failure" ]; then
             echo "::warning title=Signal report grading failed::signal_report.py failed for $day -- either a genuine no_store/no_picks gap (self-documented in the ledger and still committed) or a real error. See the Grade yesterday's Signal Score picks step logs to tell which."
           fi
