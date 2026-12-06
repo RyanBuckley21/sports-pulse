@@ -14,6 +14,8 @@ name: Clock
 # (a crash must not loop), and the cron entries below restart the chain: they
 # are as late as every other cron here, but they do land several times a day.
 # Public repository, so the minutes are free; the job sleeps between ticks.
+# IF THE REPOSITORY EVER GOES PRIVATE, DISABLE THIS FIRST: about 1,400 runner
+# minutes a day against a private plan's 2,000 a month.
 #
 # TO STOP IT: disable this workflow (Actions -> Clock -> Disable workflow). A
 # disabled workflow cannot be dispatched, so the chain ends at the current run.

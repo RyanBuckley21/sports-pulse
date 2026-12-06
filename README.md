@@ -20,7 +20,7 @@ commits its own state back to the repo.
 | --- | --- | --- |
 | **Who's Hot** (`#/`) | Player leaderboards ranked by raw production over a rolling window (last 10 G, last 20 G, active streaks, …). Descriptive only: no weights and nothing graded. | `sports.<sport>.categories` |
 | **Games** (`#/games`) | Today's slate per league: a 0–100 **Pulse** ("how notable"), key signals, and **Signal Scores**, which give a 0–100 conviction toward a named side for each market. The strongest market that clears the bar is the game's **standout** (the pick). Where a price exists it shows the price, break-even, spread and line movement as labelled rows. Cards warn in amber about things the score can't act on: an NFL starting QB on the injury report short of an official Out ("did not practice", "Questionable"), and a CFB lean resting on three or fewer games per team ("Early read": opponent adjustment doesn't measurably help that early). Both are display only and never move the score. | `insights.games` |
-| **Bets** (`#/bets`) | Every priced moneyline lean today across sports, split into **parlay pieces** (−200 or shorter) and **straight bets**. Each row shows what its price needs and the model's graded record at similar prices, marked unproven under 30 picks. A tray prices the legs you tap into a parlay, and says what a **profit boost** is worth on them: you type today's promo (boost %, minimum legs, minimum total odds, shortest leg allowed) and it shows whether the ticket qualifies, the market's chance of it winning (each leg's two-sided price with the vig removed, not a model estimate), and the value per $1 with and without the boost. Rows carry the same caution notes as the cards. Built by `bet_board.py`. Since 2026-11-12 it also **names the tickets**: type today's promo once (it is remembered) and the page shows the best-value ticket and the best one for bankroll growth (Kelly, with its stake ceiling), with any leg the two share named on the second card (one loss there sinks both), built from the market's chances with favourites only, and a game that has started leaves the board. A one-line **ticket record** shows how the tickets it would have named have actually done (`boost_log.py`). Since 2026-12-03 **line shopping** (`line_shop.py`): each row shows Pinnacle's no-vig chance and the edge of the DraftKings price against it (the owner bets at DraftKings; other books are one config line away), and a **Price edges** list shows DraftKings sides priced above that chance (only for sides Pinnacle prices −250 to +100; not yet proven, logged and settled daily). | `insights.bets` |
+| **Bets** (`#/bets`) | Every priced moneyline lean today across sports, split into **parlay pieces** (−200 or shorter) and **straight bets**. Each row shows what its price needs and the model's graded record at similar prices, marked unproven under 30 picks. A tray prices the legs you tap into a parlay, and says what a **profit boost** is worth on them: you type today's promo (boost %, minimum legs, minimum total odds, shortest leg allowed) and it shows whether the ticket qualifies, the market's chance of it winning (each leg's two-sided price with the vig removed, not a model estimate), and the value per $1 with and without the boost. Rows carry the same caution notes as the cards. Built by `bet_board.py`. Since 2026-11-12 it also **names the tickets**: type today's promo once (it is remembered) and the page shows the best-value ticket and the best one for bankroll growth (Kelly, with its stake ceiling), with any leg the two share named on the second card (one loss there sinks both), built from the market's chances with favourites only, and a game that has started leaves the board. A **ticket record** shows how the tickets it would have named have actually done (`boost_log.py`): the cash rate and return against what was stated, set against the range those same tickets would land in if every leg won as often as its price said (the tickets share legs, so that range is simulated with each distinct leg drawn once), and the legs themselves against their prices. Since 2026-12-06 the tab **opens on today's games**: one chip per Eastern day on the board (Today, Tomorrow, Sun), the page opening on the soonest day with a game still to start, and the tickets built from that day's legs; All and the sport chips still show every day. Since 2026-12-03 **line shopping** (`line_shop.py`): each row shows Pinnacle's no-vig chance and the edge of the DraftKings price against it (the owner bets at DraftKings; other books are one config line away), and a **Price edges** list shows DraftKings sides priced above that chance (only for sides Pinnacle prices −250 to +100; not yet proven, logged and settled daily). | `insights.bets` |
 | **Players** (`#/players`) | Top players by Pulse, with signals and matchup angles. | `insights.players` |
 | **Teams** (`#/teams`) | Team Pulse profiles built from the same slate. | `insights.teams` |
 
@@ -152,6 +152,8 @@ python3 signal_report.py             # grade yesterday's MLB standouts (stood do
 python3 signal_report.py --sport cfb --date 2026-09-20 --no-record   # read-only look at any date
 python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record   # NBA's record ends with "Against the market, by score"
 python3 line_shop.py --report        # how the logged price edges have done (no request, no credit)
+python3 boost_log.py --report        # the logged boost tickets against the range their prices imply, and their legs
+python3 workflow_clock.py --list     # which workflows the clock drives, and their cron lines
 python3 capture_training_data.py     # standalone MLB training capture
 ```
 
@@ -205,6 +207,7 @@ change touches locally first anyway.
 
 | Workflow | When (UTC) | What | Writes |
 | --- | --- | --- | --- |
+| `clock.yml` | always (one chained job; restarted by its own crons every 3 h) | **Fires the scheduled workflows on time.** Reads every workflow's own cron lines and dispatches each slot that has no run, plus a deploy after a daily run nothing followed (`workflow_clock.py`). To stop it, disable the workflow | nothing (`actions: write`, `contents: read`) |
 | `daily-stats-and-grade.yml` | 10:00, 12:00, 13:40, 15:40 | **Grades first** (MLB strict; EPL, CFB and NFL `continue-on-error`), **then** regenerates | ledger, `insights*.json`, `boxscores.json` |
 | `capture-nba-prices.yml` | hourly at :20, 13:20–04:20 (a starting cadence, not yet measured) | **Capture only.** Appends pre-game NBA prices to an append-only file. NBA prices vanish when a game ends, so this runs before NBA is built. Touches no gate, store or page | `data/nba_prices.jsonl` |
 | `check-nba-builder.yml` | **manual only** | Read only. Builds one NBA slate against the live feed and prints it; commits nothing. For checking the builder before activation, or why a slate came out empty | none |
@@ -218,7 +221,11 @@ change touches locally first anyway.
 GitHub's scheduler is routinely hours late and sometimes drops runs. That's why
 there are several redundant cron entries and cross-workflow alarms, and why
 several invariants are enforced in code. The workflow headers record the measured
-reasons. Cron times are fixed in UTC and are deliberately **not** shifted when US
+reasons. From 2026-11-22 the daily update's 5 AM ET entry first ran at 12:40 PM
+ET or later on 13 of 15 days, so since 2026-12-06 **`clock.yml` dispatches the
+scheduled workflows at the times their cron lines name** (a dispatch is not
+delayed; only cron is). The cron lines remain the schedule, and GitHub's own late
+firing is a harmless second run. Commit messages carry the Eastern date. Cron times are fixed in UTC and are deliberately **not** shifted when US
 DST ends. The measured reasons are in `daily-stats-and-grade.yml`.
 
 Secrets: `CFBD_API_KEY` (optional; CFB runs keyless on committed cache or the ESPN fallback).
@@ -245,7 +252,8 @@ espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ra
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
-boost_log.py             logs the boost tickets the Bets tab would name each day and settles them (data/boost_tickets.jsonl)
+boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
+workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
 team_meta.py             abbreviations + brand colours (legibility-lifted)
 nba_grading.py           NBA grading rules (written; registered with the NBA builder)
 nba_backtest.py          NBA signal measurement, offline on a captured 2023-26 dataset; writes nothing
@@ -318,6 +326,24 @@ not. At −150 or longer its picks returned −7.4% [−19.9, +5.7]. A profit bo
 can still make a parlay worth more than its stake, and the Bets tray works
 that out from the book's own prices. That value comes from the boost, not
 from the picks.
+
+**Leans priced past the bettability cap are graded, and reported apart.** The
+card withholds a pick priced past what the model has ever cleared (−1000 in
+college and pro football, about −520 in the NBA) but the grader still records
+the lean, because the Bets tab lists those games as parlay pieces and their
+record at that price is the evidence beside them. The record prints them on
+their own line, with the bettable picks alone beneath (CFB on 2026-12-06:
+past the cap 34-7, bettable 152-60, ROI −6.4%). Every line of the all-time
+record reads each slate's latest grading run, so a date graded twice counts
+once.
+
+**The boost-ticket record does not pretend its tickets are independent.** The
+tickets the page names share legs (one lost leg sinks every ticket it is on),
+so the record sets the tickets' cash rate against the range they would land in
+if every leg won as often as its price said, simulated with each distinct leg
+drawn once. On 2026-12-06: 103 settled tickets cashed 9.7% against 22.7%
+stated, inside a 6.8%–49.5% range; their 72 legs won 58.3% against 64.9% by
+their prices (−6.5 points, −19.3 to +3.8). Not yet evidence either way.
 
 The ledger records hit rates, and a hit rate is not an edge. `nfl_odds_backtest.py`
 found that the NFL picks **do not beat the closing line**, and a walk-forward

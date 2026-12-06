@@ -30,7 +30,7 @@ python3 -m tools.verify.test_game_isolation      # per-sport store freeze vs. of
 python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-forward window; empty-store grading exits
 python3 -m tools.verify.test_odds                # sticky price, OFF lines, bettability, CLV
 python3 -m tools.verify.test_clv_first_seen      # write-once CLV anchor; report names every baseline, never pools them
-python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only
+python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only; past-cap split
 python3 -m tools.verify.test_line_shop           # line shopping: credit budget, the join, best price, sharp-price edge band
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
@@ -47,17 +47,18 @@ python3 -m tools.verify.test_nba_leaderboards    # NBA Who's Hot: DNP is not a z
 python3 -m tools.verify.test_board_failures      # a sport whose boards raise: named in data.json's boards_failed, others publish, all-fail still raises
 python3 -m tools.verify.test_stand_down          # stood-down sport: grades what its frozen store holds, else no row, no fetch
 python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when it skipped every date
+python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
 python3 -m tools.verify.test_bet_board           # Bets tab: -200 split, record matched on PRICE, 30-pick proven gate, singles line, start instant
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest
-python3 -m tools.verify.test_boost_log           # boost-ticket log: pre-game only, write-once a day, settles by side, void is not a win, append-only
+python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
 python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (production since 09-26) + the walk-forward, paired harness
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "317 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "330 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -255,7 +256,15 @@ days later in an append-only file. Most have a test. Don't weaken them.
   that.
 - **GitHub's scheduler is unreliable**: runs are 3–9h late, and some days all of
   them get dropped. Design for it (redundant crons, cross-workflow alarms,
-  freeze guards). Don't assume a cron fires on time.
+  freeze guards). Don't assume a cron fires on time. **Since 2026-12-06
+  `clock.yml` fires the crons** (`workflow_clock.py`): a chained job reads
+  every workflow's own cron lines and dispatches each slot with no run, because
+  a `workflow_dispatch` is not delayed. The cron lines stay the schedule, so
+  edit those, never the clock; a new scheduled workflow with a
+  `workflow_dispatch` trigger is driven automatically. Every driven workflow
+  must stay safe to run twice per slot (GitHub's own late firing still
+  arrives). To stop the clock, disable the workflow; cancelling a run past 30
+  minutes dispatches its successor.
 - **Bot pushes made with `GITHUB_TOKEN` do not trigger other workflows.** That's
   why `deploy-pages.yml` also listens for `workflow_run`.
 - **Hit rate ≠ edge.** The NFL picks don't beat the closing line (PR #56). CFB's
@@ -650,7 +659,9 @@ record and its named baseline, never this table.
 **Current graded record (2026-10-22, latest run per pick):** 928 graded rows;
 123 carry a price and CLV. MLB 51.4% (306-289 on 595 picks over 76 dates), and
 still inverted by confidence. CFB 72.2% (192-74 on 266), down from 78% before
-the bettability cap — expected, and the point of it.
+the bettability cap. (Corrected 2026-12-06: the cap never took past-cap leans
+out of this record -- see "Past-cap leans are graded" -- so the fall was not
+the cap's doing.)
 
 **Container note:** in a fresh cloud container `pip` on PATH is Python 3.13's
 while `python3` is 3.11, so `pip install -r requirements.txt` installs where
@@ -807,15 +818,26 @@ Open on the log:
   (`boost log: settled N tickets`) on 11-16 and 11-17; a count stuck at 0 with
   open tickets means an adapter's slate is not keyed the way the board's ids
   are.
-- **The intervals ignore the overlap between a day's tickets.** Resample by
-  day once there are enough days.
+- ~~The intervals ignore the overlap between a day's tickets.~~ **Fixed
+  2026-12-06.** The per-ticket interval is gone (it read −13.0% [−18.4, −6.9]
+  on 103 tickets, which looked like proof the boost arithmetic was wrong). The
+  record now sets the tickets against a range simulated with each distinct leg
+  drawn once per world: cashed 9.7% against 22.7% stated, inside 6.8%–49.5%
+  (p 0.19). The legs, which are separate games, get their own line with an
+  interval over game days: 72 legs, 58.3% against 64.9%, −6.5 points
+  [−19.3, +3.8]. Neither is evidence yet.
+- **Tickets are logged from the capture day's games only since 2026-12-06**
+  (schema 2, `pool: "game day"`), matching the page's new default. Schema-1
+  rows drew on the whole board, so one leg sat on many days' tickets
+  (Louisville on 54 of 200); they stay as written, and the simulation handles
+  their overlap. A day whose games give fewer legs than a promo needs logs no
+  ticket for it.
 - **Nothing alarms if the step stops running** (it is `continue-on-error`).
 - **A reduced ticket's real payout is not computed.**
 
 Open on the boost work:
-- **The search is by sport filter, not by day.** A Thursday NFL leg and a
-  Saturday CFB leg can share a ticket; a promo tied to one day's games needs
-  the reader to notice. A day filter is the fix if it matters.
+- ~~The search is by sport filter, not by day.~~ **Day chips since
+  2026-12-06**, and the page opens on one. All still mixes days.
 - **NBA legs appear only while the feed prices them** (ESPN strips the line
   at tip), so a late-evening board has none.
 - ~~Predicted vs realised is not tracked.~~ **Logged from 2026-11-12** (above),
@@ -932,13 +954,23 @@ chance.
   sabotaged 5 ways).
 
 Open on it:
-- **Pre-existing: the "At the price" and CLV lines read every run, not the
-  latest per slate.** CFB prints 202-74 on 276 priced picks; deduplicated it is
-  185-66 on 251 (ROI −7.9% vs −7.2%). The extra 25 rows come from the
-  2026-09-27 superseding re-grades. NBA, NFL and MLB are unaffected today.
-  The fix is to pass `alltime_lines` the latest-run rows for those two lines.
-  Left out of this change because it moves CFB's printed record; it is the
-  owner's call.
+- ~~Pre-existing: the "At the price" and CLV lines read every run, not the
+  latest per slate.~~ **Fixed 2026-12-06** ("fix everything"). The 25 extra
+  rows were CFB's 2026-10-17, graded by two runs on 10-18 (not the 09-27
+  re-grades, as this said). CFB's priced line went from 203-75 on 278 (ROI
+  −8.1%) to 186-67 on 253 (−7.4%), and its book-open drift line from +1.83pp
+  on 278 to +1.70pp on 253. NBA, NFL and MLB unchanged. Pinned in
+  `test_market_bands` section 6 on the real 10-17 rows.
+- **Past-cap leans are graded (found 2026-12-06).** `apply_bettability`
+  blanks the standout and its docstring said the pick "stops reaching the
+  ledger"; `collect_picks` falls back to the top market when the standout is
+  blank, so 41 CFB (34-7), 21 NBA (16-5) and 2 NFL (2-0) past-cap leans are in
+  the record since 09-24. **Kept, and printed apart**: the Bets tab lists
+  those games as parlay pieces (owner's request), and their record at that
+  price is the only evidence beside them. "At the price" now adds the past-cap
+  line and "bettable picks alone" (CFB 152-60, 71.7%, ROI −6.4%; NBA 45-24,
+  ROI −9.8%; NFL 37-25, ROI −14.3%). The headline still includes them; making
+  the grader skip them (or the headline exclude them) is the owner's call.
 - **The market chance is the close-ish price, not the price at pick time.**
   `clv_first` keeps only the picked side's anchor, so a no-vig chance at first
   capture cannot be computed from the ledger.
@@ -1008,14 +1040,50 @@ earlier Eastern day; red at two days or more.
   deploy's copy list and cache-bust loop.
 - Pinned by the browser suite's `freshness` group (23 checks; sabotaged 8 ways).
 
-Open on it: **the stamp tells you the data is stale; it does not fix it.** A
-trigger independent of GitHub's scheduler (a free outside cron calling
-`workflow_dispatch`, which needs a token stored with that service) is the fix
-and is the owner's call.
+Open on it: **the stamp tells you the data is stale; it does not fix it.**
+~~A trigger independent of GitHub's scheduler is the fix~~ **`clock.yml`
+(2026-12-06) dispatches the crons on time from inside Actions**, which needs
+no outside service or stored token. It still depends on Actions running at
+all, and its own restarter crons are as late as the rest.
 
-**The Bets tab opens on its NFL filter** when the board has NFL leans, and on
-All otherwise (2026-11-11, owner's request; `bets.js` `DEFAULT_SPORT`). The
-reader's own tap is never overridden by a re-render.
+**The clock (2026-12-06, `clock.yml`, `workflow_clock.py`).** Measured before
+it was built: from 2026-11-22 GitHub ran 1 to 4 of NBA price capture's 16
+hourly entries a day, and the daily update's first run arrived 8-9 hours late
+on most days, so the Bets tab opened on yesterday's slate until midday. One
+job lives 330 minutes, ticks every 3 minutes, and dispatches (a)
+every driven workflow's latest due cron slot that has no run created at or
+after it, and (b) a deploy after each daily run that no deploy followed. Then
+it dispatches its own successor. Pinned by `test_workflow_clock` (40 checks
+on real crons and runs, sabotaged 11 ways).
+
+Open on it:
+- **It has never run in Actions.** After merge, dispatch it once
+  (`gh api repos/RyanBuckley21/sports-pulse/actions/workflows/clock.yml/dispatches -f ref=main`)
+  and read its log: it should print the driven workflows, then
+  `dispatched <file> for <slot>` lines and an hourly heartbeat.
+- **Whether a clock-dispatched daily run starts the deploy's `workflow_run`
+  trigger is unmeasured.** GitHub documents that `GITHUB_TOKEN` events start
+  no workflows except `workflow_dispatch` and `repository_dispatch`. The
+  deploy rule (b) covers it either way; a deploy may run twice.
+- **It holds one runner all day.** Standard runners cost nothing on a public
+  repository, which this is (checked 2026-12-06); it does take one of the
+  account's concurrent job slots. **If the repository ever goes private, stop
+  the clock first**: about 1,400 runner minutes a day against a 2,000-minute
+  monthly allowance.
+- **A chain break waits for a restarter cron** (`11 */3 * * *`), which is as
+  late as every other cron. A run that dies before 30 minutes does not
+  re-dispatch, so a crash cannot loop.
+
+**The Bets tab opens on the soonest day with bets (2026-12-06; owner: "I want
+this to give me bets every day").** One chip per Eastern day on the board
+(Today, Tomorrow, Sun), then All, then the sports; the page opens on the first
+day with a game still to start and builds its tickets from that day's legs. A
+day with no ticket says whether the whole board has one ("tap All"). This
+**replaces the owner's NFL default of 2026-11-11**, which on a weekday listed
+only games days away; the NFL rule is kept only for a board whose rows carry
+no start instant. The reader's own tap is never overridden by a re-render
+(unless the board no longer has that chip). Pinned by the browser group
+`bets by day` (11 checks, sabotaged 6 ways).
 
 **First real ROI (2026-10-29): CFB is negative.** At the price, 94-39 on 133
 priced picks: a 70.7% hit rate against the 76.2% the prices needed, **ROI
@@ -1052,6 +1120,8 @@ Open, in rough priority:
   - **The hourly cadence is not measured** (16 entries, 13:20-04:20 UTC). After
     two weeks, re-derive it from the file: `run` rows give arrival times,
     `price` rows give how early a line appears and how often it moves.
+    **Until 2026-12-06 GitHub ran only 1 to 4 of the 16 a day**, so the file so
+    far cannot answer this; count two weeks from the clock's first run.
   - **Nothing alarms on a silent day.** A day with games and no rows is only
     visible by looking. Add an alarm once a normal day's row count is known.
   - **ESPN's `dates=YYYYMMDD` day boundary is still unmeasured.** The capture

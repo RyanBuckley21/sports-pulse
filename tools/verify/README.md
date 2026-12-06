@@ -631,7 +631,7 @@ Sabotage-checked five ways, sources byte-identical afterwards:
 python3 -m tools.verify.test_market_bands     # from the repo root
 ```
 
-**`test_market_bands`** (added 2026-12-03, 17 checks) covers the "Against the
+**`test_market_bands`** (added 2026-12-03, 22 checks since 2026-12-06) covers the "Against the
 market, by score" section under NBA's all-time record
 (`signal_report.market_band_lines`). On 2026-12-03 NBA's live picks were 66.7%
 against a backtest of 77.3% over the same weeks of earlier seasons, which reads
@@ -658,6 +658,15 @@ Sabotage-checked five ways, sources byte-identical afterwards:
   reads −9.4pp, "below zero": the vig alone would have printed a verdict
   against the model.
 - Reading every run, not the latest per slate, fails 1.
+
+Section 6 (2026-12-06) pins two things about the all-time block on
+`regrade_fixture.json`, CFB's 2026-10-17 graded by two runs on 10-18 (real,
+unedited). **Every line reads each slate's latest run**: "At the price" printed
+34-16 on 50 there before, and the book-open drift line counted 28 of 50. And
+**leans past the bettability cap are printed apart from the bettable picks**
+(2-2 on 4 past it; 15-6 on 21 bettable, the −1000 lean exactly at the cap among
+them). Sabotaged: every run read again fails 4; the cap compared with `>=`
+fails 2; the split removed fails 2.
 - Reading a one-sided price as 0.5 fails 3.
 - Removing the sport gate fails 1.
 - Testing "clears zero" on the upper bound fails 1.
@@ -964,6 +973,20 @@ resolver is checked on three real decided NBA games through `nba_grading`.
 Sabotaged 14 ways, each failing 1 to 3 checks; the table is in the docstring.
 Two browser checks pin the one-sentence record on the Bets tab.
 
+**Re-checked 2026-12-06, 53 checks**, for two changes. Tickets are now logged
+from **the capture day's games only** (schema 2), as the page builds its own:
+a leg on a later day is on none of today's tickets, and the day is the
+Eastern date (a 9 PM ET tip at 01:00 UTC is today's). And the record **no
+longer gives tickets a per-ticket interval**, because they share legs: it
+sets them against a range simulated with each distinct leg drawn once per
+world, and counts each leg once at the chance it was first logged at. The
+shared-leg checks build three tickets by hand (two sharing a leg, one a
+repeat of the first on another day) so the overlap is exact: all three cash
+together in 21% of worlds (0.5 × 0.6 × 0.7), not the 3% independent draws
+would give. Sabotaged seven more ways (2, 1, 4, 1, 1, 1, 1 fail). Three
+browser checks pin the record's sentence: counts, the range and where the
+tickets landed, the legs with their interval.
+
 **The update stamp (2026-11-16, 23 browser checks, group `freshness`).** Every
 tab says when its data was built (`web/freshness.js`). Fresh fixture: Who's
 Hot and all four insights tabs carry the same "Updated ... ET · ..." stamp, the
@@ -977,6 +1000,50 @@ wraps rather than cutting the time off. Sabotaged 8 ways: a 24-hour age for the
 Eastern day 2 fail, UTC for Eastern 5, tabs unstamped 8, no player-page stamp
 1, the timer inert 1, red only at three days 7, the header truncating 1, the
 gallery stamped 1.
+
+**Bets by day (2026-12-06, 11 browser checks, group `bets by day`).** Owner:
+"give me bets every day." The tab opens on the soonest Eastern day with a game
+still to start and builds its tickets from that day's legs. The fixture's rows
+carry no start instant, so `start_utc` is set on six of them relative to the
+suite's own clock (two hours, a day and two days out; the last placed in the
+evening Eastern, when the UTC date is already the next day). Pinned: one chip
+per day, soonest first, then All, then the sports; the first labelled Today
+(or Tomorrow late at night); the tab opens on it showing only its games; the
+day's ticket is TOR CAR CWS at +468, +20.9%; the next day's two legs make no
+3-leg ticket and the page points at All; undated rows are under All only; once
+a day's games have all started, the tab opens on the next. The `bets` group's
+started-game check now widens to All first. Sabotaged six ways in `bets.js`:
+the default ignoring days 5 fail, days in UTC 1, tickets from every day 2, no
+pointer to All 1, days counted from started games 1, the ticket record's
+range verdict inverted 1.
+
+**A flaky stamp check, fixed (2026-12-06).** `freshness`'s "carries the same
+stamp under its title" compared two reads of a relative age, and failed when a
+minute turned over between them ("3 min ago" against "4 min ago"). It now
+compares the stamps without the age.
+
+```bash
+python3 -m tools.verify.test_workflow_clock   # from the repo root
+```
+
+**`test_workflow_clock`** (added 2026-12-06, 40 checks) pins `workflow_clock.py`
+and `clock.yml`, the job that dispatches the scheduled workflows when their
+cron lines say, because GitHub's scheduler lands them hours late. The crons it
+reads are checked against PyYAML's parse of every workflow in the repo
+(commented entries are not schedules), the driven set is named, and cron
+semantics are pinned (ranges, steps, lists, Sunday as 0 and 7, the day-of-month
+OR day-of-week rule, names refused). On the Actions API's real run list of
+2026-12-06 (`clock_runs_fixture.json`, trimmed): which slots were owed at
+19:50 UTC (only the NBA capture's 19:20), the grace period at the next
+morning's 10:00, a cancelled run covering nothing and a failed one covering
+its slot, a deploy owed only when none followed the daily run within five
+minutes, and never for a run past the six-hour horizon. A tick dispatches each
+slot once while the API still lists stale runs; an unreadable run list skips
+that workflow (the suite found that bug: it was planned as "no runs" and
+dispatched); a failed dispatch is retried. The chain: a full run dispatches its
+successor; a crash before 30 minutes does not, so a crash cannot loop. A clock
+started on a branch does nothing. Sabotaged eleven ways (5, 4, 1, 1, 1, 1, 1,
+1, 1, 1, 1 fail; table in the docstring).
 
 ## What it cannot cover
 
