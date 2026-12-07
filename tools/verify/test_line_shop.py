@@ -50,6 +50,8 @@ the same day), sources byte-identical after:
   * P2 the -250..+100 band removed: 4 fail (WSH +370 becomes the real
     capture's one edge, and tops the edited board).
   * P3 the raw (vig-included) price used as the chance: 3 fail.
+Re-checked 2026-12-07 (of 38): attach() skipping the board's market `legs`
+fails 1 (each leg gets the same line as a lean on that game and side).
 """
 
 import copy
@@ -244,6 +246,14 @@ ok("  a row's best price is DraftKings' own (-179), with the sharp chance 61.0% 
    s6["best_american"] == -179 and s6["best_book"] == "DraftKings" and abs(s6["fair"] - 0.61004) < 1e-4
    and abs(s6["edge"] - (0.61004 * (1 + 100 / 179) - 1)) < 1e-4, s6)
 ok("  the page's sentence names DraftKings", dk_board["shop_books"] == "DraftKings", dk_board.get("shop_books"))
+leg_board = ls.attach({"straight": [], "parlay": [], "legs": [{"sport": "nba", "id": "401910087", "side": "CLE"},
+                                                             {"sport": "nba", "id": "401910087", "side": "CHI"}]},
+                      dk_rows, OWNER, NOW)
+ok("  the market legs (2026-12-07) get the same line as the leans: CLE -179 at DraftKings, and CHI its own side",
+   all("shop" in l for l in leg_board["legs"])
+   and leg_board["legs"][0]["shop"]["draftkings"] == -179 and leg_board["legs"][0]["shop"] == s6
+   and leg_board["legs"][1]["shop"]["draftkings"] != -179 and abs(leg_board["legs"][1]["shop"]["fair"] - (1 - 0.61004)) < 1e-4,
+   leg_board["legs"])
 dk_edit = copy.deepcopy(dk_rows)
 for s in dk_edit:
     if s["type"] == "snapshot" and s["game"]["home"] == "CHI":

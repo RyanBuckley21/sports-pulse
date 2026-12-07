@@ -72,6 +72,19 @@ SHARED LEGS (2026-12-03, 2 checks). `shared` names the legs two DIFFERENT
 tickets have in common. Sabotaged: H1 `shared` filled when the tickets are the
 same (every leg, "shares everything with itself") fails 1; H2 the legs NOT in
 common reported instead fails 1.
+
+EVERY PRICED SIDE (section 8, 2026-12-07, 15 checks, of 94). The legs are
+now both sides of every priced game (bet_board.build's `legs`), so a ticket
+may not carry two sides of one game, and when the two tickets take opposite
+sides of one game they can never both cash, which `opposed` names. Section 8
+pins the fixture board's real answer (value NYM TOR CAR +686, 15.7%, +23.7%;
+growth WSH CAR BAY +456; opposed NYM/WSH; shared CAR). Sabotaged, source
+byte-identical after:
+  M1 only the home side as a leg (bet_board)   8 fail
+  M2 two sides of one game allowed on a ticket 8 fail (the P2/P3/3+/4+
+                                                 sweeps, the tickets, opposed,
+                                                 shared, the -120 floor)
+  M3 `opposed` never filled                    1 fail
 """
 
 import ast
@@ -372,8 +385,9 @@ for label, promo in (("no boost", {"min_legs": 3}), ("a zero boost", {"boost_pct
        sn["value"] is None and sn["growth"] is None and sn["why"] == "no boost entered", sn)
 two = legs("TOR", "CAR", "CWS") + [dict(legs("CWS")[0], decimal=1.9, fair=0.5, label="CWS-other")]
 sg = pb.suggest(two, P2)
-ok("two legs from one game are never on one ticket",
-   sg["eligible"] == 3 and all("CWS-other" not in (names(t) or []) for t in (sg["value"], sg["growth"])), sg)
+ok("both sides of one game are eligible (since 2026-12-07), and never on one ticket",
+   sg["eligible"] == 4 and all(not {"CWS", "CWS-other"} <= set(names(t) or [])
+                               for t in (sg["value"], sg["growth"])), sg)
 nofair = legs("TOR", "CAR") + [dict(legs("CWS")[0], fair=None)]
 ok("a leg with no market chance is not eligible",
    pb.suggest(nofair, P2)["eligible"] == 2)
@@ -391,6 +405,42 @@ ok("the page's copy carries the same three constants",
    and pb.SUGGEST_MAX_COMBOS == 1500000)
 ok("  and neither copy keeps the judgment constant the growth ticket replaced",
    "LIKELY_KEEP" not in JS and not hasattr(pb, "SUGGEST_LIKELY_KEEP"))
+
+# ------------------------------------- 8. every priced side (2026-12-07)
+# The board's `legs`: both sides of every game with a two-sided price, chosen
+# by the book alone. The 2026-09-25 fixture has a coin-flip game, WSH -110 /
+# NYM -109, which is the case that matters: both sides fit +100.
+MARKET = [dict(l, game="{}:{}".format(l["sport"], l["id"]), label=l["side"]) for l in BOARD["legs"]]
+ok("the board lists both sides of every priced game: 24 legs from 12 games",
+   len(MARKET) == 24 and len({l["game"] for l in MARKET}) == 12
+   and all(sum(1 for m in MARKET if m["game"] == g) == 2 for g in {l["game"] for l in MARKET}))
+ok("  each priced by the book alone: the two sides' market chances sum to 1",
+   all(near(sum(m["fair"] for m in MARKET if m["game"] == g), 1.0) for g in {l["game"] for l in MARKET}))
+both = [l for l in pb.eligible_legs(MARKET) if l["game"] == "mlb:822681"]
+ok("eligible_legs keeps both sides of a game when both fit (WSH -110 and NYM -109)",
+   sorted(l["label"] for l in both) == ["NYM", "WSH"], both)
+mk = pb.suggest(MARKET, P3)
+ok("50%, 3+ legs, +300 from every side: NYM TOR CAR, pays +686, cashes 15.7%, worth +23.7%",
+   names(mk["value"]) == ["CAR", "NYM", "TOR"] and mk["value"]["boosted_american"] == 686
+   and round(mk["value"]["win_prob"], 3) == 0.157 and round(mk["value"]["ev_boosted"], 3) == 0.237, mk["value"])
+ok("  worth more than the lean pool's best on the same board (+20.9%)",
+   mk["value"]["ev_boosted"] > pb.suggest(ALL, P3)["value"]["ev_boosted"] + 0.02)
+ok("  the growth ticket is WSH CAR BAY: pays +456, cashes 21.8%",
+   names(mk["growth"]) == ["BAY", "CAR", "WSH"] and mk["growth"]["boosted_american"] == 456
+   and round(mk["growth"]["win_prob"], 3) == 0.218, mk["growth"])
+ok("  OPPOSED: the growth ticket's WSH is the other side of the value ticket's NYM, and it is named",
+   [(a["label"], b["label"]) for a, b in mk["opposed"]] == [("NYM", "WSH")], mk["opposed"])
+ok("  and CAR, on both, is still named as shared",
+   [l["label"] for l in mk["shared"]] == ["CAR"], mk["shared"])
+for pid, promo in [("P2", P2), ("P3", P3), ("3+ legs", {"boost_pct": 50, "min_legs": 3}),
+                   ("4+ legs", {"boost_pct": 50, "min_legs": 4})]:
+    sn = pb.suggest(MARKET, promo)
+    tix = [t for t in (sn["value"], sn["growth"]) if t]
+    ok("{}: no ticket carries two sides of one game".format(pid),
+       tix and all(len({l["game"] for l in t["legs"]}) == len(t["legs"]) for t in tix), tix)
+ok("a ticket with no opposite sides reports none", pb.suggest(ALL, P3)["opposed"] == [])
+ok("a -120 leg floor leaves WSH and NYM, ONE game: no two-leg ticket, the sides are not two legs",
+   pb.suggest(MARKET, {"boost_pct": 50, "min_legs": 2, "leg_floor_american": -120})["value"] is None)
 
 print("parlay boost: {} checks pass".format(checks["pass"]) if not checks["fail"]
       else "parlay boost: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))

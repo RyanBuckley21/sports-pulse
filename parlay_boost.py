@@ -265,9 +265,16 @@ def evaluate(legs, promo=None):
 # makes it a bad bet" (he would rather bet that dog alone). The arithmetic
 # above would otherwise always reach for the longest dog on the board.
 #
-# The chance is the MARKET's. Which side the model leans on does not enter the
-# value at all; the board offers its lean for each game because the owner
-# decided the tray keeps to the lean (2026-11-10).
+# The chance is the MARKET's, and so is the choice of legs (2026-12-07). Which
+# side the model leans on never entered the value; until 2026-12-07 it decided
+# which sides could be legs at all (the owner's call of 2026-11-10, "keep it
+# to the lean"). The owner's "Negative ROI is trash" of 2026-12-07 reopened it,
+# and the evidence is in bet_board's docstring: in the -250..+100 range the
+# leans won 7.5 points less often than priced (107 [-15.7, +1.0]), and the lean
+# pool left 71 of 120 replayed promo-days with no ticket worth its stake where
+# every priced side left 13. So the board now offers BOTH sides of every
+# priced game, and this search may use either side of a game but never both
+# on one ticket (exactly one of them wins).
 # ---------------------------------------------------------------------------
 SUGGEST_LEG_MAX_AMERICAN = 100
 # Sizes tried: the promo's minimum (2 when it names none) and up to two more.
@@ -290,12 +297,13 @@ def _combos(n, r):
 
 def eligible_legs(legs, promo=None, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     """The legs a suggested ticket may use: a two-sided price (so a chance can
-    be stated), no longer than `leg_max_american`, no shorter than the promo's
-    leg floor, and one per game (the first listed wins)."""
+    be stated), no longer than `leg_max_american` and no shorter than the
+    promo's leg floor. Both sides of one game can be eligible (since
+    2026-12-07); suggest() never puts two legs of one game on a ticket."""
     promo = promo or {}
     cap = american_to_decimal(leg_max_american)
     floor = american_to_decimal(promo.get("leg_floor_american"))
-    out, seen = [], set()
+    out = []
     for leg in legs or []:
         if leg.get("fair") is None or leg.get("decimal") is None:
             continue
@@ -303,9 +311,6 @@ def eligible_legs(legs, promo=None, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
             continue
         if floor is not None and leg["decimal"] < floor - 1e-9:
             continue
-        if leg.get("game") in seen:
-            continue
-        seen.add(leg.get("game"))
         out.append(leg)
     return out
 
@@ -315,11 +320,14 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     shape, plus a "label").
 
     Returns {"eligible", "qualifying", "skipped_sizes", "value", "growth",
-    "shared", "why"}. `value` and `growth` are {"legs": [...], "win_prob", "decimal",
+    "shared", "opposed", "why"}. `value` and `growth` are {"legs": [...], "win_prob", "decimal",
     "boosted_american", "ev_boosted", "kelly", "log_growth"} or None. `growth`
     is None when no qualifying ticket is worth more than its stake (a losing
     bet has no Kelly stake), and may be the same ticket as `value`. `why` says
     so in words when there is nothing to suggest.
+
+    `opposed` is [(value leg, growth leg)] for each game the two tickets take
+    OPPOSITE sides of ([] otherwise): with one, they can never both cash.
 
     `shared` is the legs the two tickets have in common when they are
     different tickets ([] otherwise): one losing leg there sinks both. It is
@@ -337,7 +345,7 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     less than its stake by the vig, and ranking losers would read as advice."""
     promo = promo or {}
     out = {"eligible": 0, "qualifying": 0, "skipped_sizes": [],
-           "value": None, "growth": None, "shared": [], "why": None}
+           "value": None, "growth": None, "shared": [], "opposed": [], "why": None}
     boost_pct = promo.get("boost_pct")
     if boost_pct is None or float(boost_pct) <= 0:
         out["why"] = "no boost entered"
@@ -374,6 +382,8 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
         return b is None or a["g"] > b["g"] + 1e-15 or (
             abs(a["g"] - b["g"]) <= 1e-15 and a["p"] > b["p"] + 1e-12)
 
+    games = set()
+
     def walk(start, need, dec, p, chosen):
         nonlocal best_value, best_growth
         if need == 0:
@@ -390,8 +400,15 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
             return
         for i in range(start, len(pool) - need + 1):
             leg = pool[i]
+            # Two sides of one game are not two legs: exactly one wins, so the
+            # ticket could never cash. Combinations are still counted against
+            # SUGGEST_MAX_COMBOS by plain n-choose-r, an upper bound.
+            if leg.get("game") in games:
+                continue
             chosen.append(leg)
+            games.add(leg.get("game"))
             walk(i + 1, need - 1, dec * leg["decimal"], p * leg["fair"], chosen)
+            games.discard(leg.get("game"))
             chosen.pop()
 
     sizes = []
@@ -418,6 +435,17 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     out["growth"] = ticket(best_growth) if best_growth is not None else None
     if best_growth is not None and best_growth["legs"] != best_value["legs"]:
         out["shared"] = [leg for leg in best_value["legs"] if leg in best_growth["legs"]]
+        # OPPOSED (2026-12-07): the growth ticket's legs on the OTHER side of a
+        # game the value ticket has a leg in. Possible only since both sides
+        # of a game can be legs, and found on the first board searched that
+        # way: WSH -110 / NYM -109 on 2026-09-25, the value ticket on NYM and
+        # the growth ticket on WSH. Exactly one of a game's sides wins, so the
+        # two tickets can never both cash. Named, like `shared`, not avoided:
+        # each ticket is still the best of its kind, and the reader picks one.
+        value_side = {leg.get("game"): leg for leg in best_value["legs"]}
+        out["opposed"] = [(value_side[leg.get("game")], leg) for leg in best_growth["legs"]
+                          if leg.get("game") in value_side and leg is not value_side[leg.get("game")]
+                          and leg not in best_value["legs"]]
     if best_growth is None:
         out["why"] = "no qualifying ticket is worth its stake at this boost"
     return out

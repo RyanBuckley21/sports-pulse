@@ -480,6 +480,20 @@ and re-raising from the board's `except` fails 1. `bets_fixture.json` is 14
 real games from the store at `f99baf7` plus real ledger rows. Its two edits are
 listed in its `_edits` field.
 
+**The market legs and the leans' record (2026-12-07, 43 checks).** The
+leans lost money at the price in every active sport, so the page's tickets are
+now built from `legs`: both sides of every game with a two-sided price, chosen
+by the price alone and carrying no model field. Pinned on the same fixture: 24
+legs from 12 games, including the three games the model had no lean on; not the
+game whose line was pulled (OFF, with a stored price); each game's two market
+chances sum to 1; a side priced alone gives no leg; legs come in start order.
+`lean_record` is the report's "At the price" figure (a hit returns
+1/break-even − 1, a miss loses $1) with a stood-down sport left out. Sabotaged
+six ways (4, 1, 1, 1, 1, 1 fail). One planned cut, `return []` → `continue`
+on a missing price, turned out not to be a break at all: `fair_prob` needs
+both prices, so neither side of a half-priced game is emitted either way. The
+check was re-sabotaged with a lone price standing in as its own chance.
+
 ```
 python3 -m tools.verify.test_caution_notes   # from the repo root
 ```
@@ -675,8 +689,10 @@ fails 2; the split removed fails 2.
 python3 -m tools.verify.test_line_shop        # from the repo root
 ```
 
-**`test_line_shop`** (added 2026-12-03, 37 checks; the last five pin the
-owner's DraftKings-only config) covers `line_shop.py`: every
+**`test_line_shop`** (added 2026-12-03, 38 checks; five pin the owner's
+DraftKings-only config, and one, since 2026-12-07, that the board's market
+`legs` get the same line as a lean, sabotaged once: 1 fail) covers
+`line_shop.py`: every
 book's moneyline from The Odds API, the best price among the reader's books,
 and its edge against Pinnacle's no-vig chance. The suite pins five rules:
 
@@ -801,6 +817,16 @@ The board is the real `bets_fixture.json`. Sabotage-checked thirteen ways:
 5 / 8 / 2 / 2 / 6 / 1 / 1 / 1 / 1 / 2 / 1 failures in `parlay_boost.py`, and
 8 / 9 for the two `bet_board` cuts.
 
+**Every priced side (section 8, 2026-12-07, 94 checks).** The legs are now
+both sides of every priced game, so the suite pins two rules that a lean pool
+never needed: no ticket carries two sides of one game (swept over four promos),
+and `opposed` names the game where the two tickets take opposite sides, since
+they can then never both cash. The fixture board's real answer: value NYM TOR
+CAR (+686, 15.7%, +23.7%), better than the lean pool's best (+20.9%) on the same
+board; growth WSH CAR BAY (+456, 21.8%); opposed NYM/WSH; shared CAR. A −120
+leg floor leaves only WSH and NYM, one game, so no ticket. Sabotaged three ways
+(8, 8, 1 fail).
+
 The browser suite's `bets` group (now 235 checks in all, was 218) pins the
 page's numbers to that module on the same board, plus two bugs it found while
 being written: a promo change that rebuilt the rows swallowed a tap made in
@@ -811,7 +837,8 @@ the chance (4), break-even boost rounded down (1). The non-number check first
 **passed under sabotage** (it typed into the floor field, where a zero is
 inert) and was moved to the boost field.
 
-**The tickets the page names (2026-11-12, 18 browser checks in `bets`).**
+**The tickets the page names (2026-11-12, 18 browser checks in `bets`;
+numbers updated 2026-12-07 for the market legs, below).**
 `bets.js` copies `parlay_boost.suggest`, and the browser checks are that
 module's own numbers on the same fixture board, so the copies cannot drift:
 50% / 3+ legs / +300 names TOR CAR CWS at +468, 21.3%, +20.9%; with no total
@@ -987,6 +1014,15 @@ would give. Sabotaged seven more ways (2, 1, 4, 1, 1, 1, 1 fail). Three
 browser checks pin the record's sentence: counts, the range and where the
 tickets landed, the legs with their interval.
 
+**Re-checked 2026-12-07, 59 checks**, for schema 3: tickets are named from
+every priced side (pool `"market"`), never two sides of one game, and the
+record is kept **per leg rule**, so the lean-only tickets of schemas 1 and 2
+(103 settled, −52.5%) are not pooled with the new rule's. Pinned on the
+fixture: the capture logs NYM TOR CAR at +686 (NYM was never a lean), a −120
+floor logs nothing, `ticket_rule` sorts schemas 1-3, each rule's record reads
+only its own tickets and legs, and the report prints the market rule first.
+Sabotaged five ways (4, 5, 5, 4, 3 fail).
+
 **The update stamp (2026-11-16, 23 browser checks, group `freshness`).** Every
 tab says when its data was built (`web/freshness.js`). Fresh fixture: Who's
 Hot and all four insights tabs carry the same "Updated ... ET · ..." stamp, the
@@ -1001,6 +1037,30 @@ Eastern day 2 fail, UTC for Eastern 5, tabs unstamped 8, no player-page stamp
 1, the timer inert 1, red only at three days 7, the header truncating 1, the
 gallery stamped 1.
 
+**The Bets tab leads with what is worth its stake (2026-12-07, `bets` and
+`bets by day` groups, suite 338 checks).** Owner: "Negative ROI is trash."
+The page now opens with the tickets, then the price edges, then **Boost legs**
+(every priced side up to +100, by price alone, no score or record), then the
+ticket record. The model's leans close into a `<details>` at the foot, "Model
+leans: not bets", with each sport's record at the price. Pinned on the fixture
+board: the legs on NFL (BAL, CAR, BUF, KC, where BAL had no lean) and on All
+(13, NYM and WSH in, APP +440 out); the tickets are `parlay_boost.suggest`'s
+section-8 numbers (value NYM TOR CAR +686, 15.7%, +23.7%, Kelly 3.4%; growth
+WSH CAR BAY +456; with no total minimum WSH CAR SMU +335, Kelly 6.0%); the
+growth card names the game it takes the other side of; the leans section is
+closed. The "lost money" verdict shows only when every sport's record is below
+zero. The fixture's CFB is +6.7% on its 30 edited rows, so it reads neutral,
+and the real 2026-12-07 figures, injected, read "every sport's leans have lost
+money" in the section and the intro. The ticket record has one line per leg
+rule. Sabotaged nine ways in `bets.js`: no leg list (9 fail and the group
+crashes), the page's search allowing two sides of one game 5, the opposed line
+never printed 1, tickets from the leans again 7, the verdict always "lost
+money" 1, never 1, the leans open 1, a score on a leg row 1, the old rule's
+record dropped 1. A row's text names its opponent ("SMU vs APP"), so the
+APP check reads each row's key, not its text. A first draft of one check
+passed under every input (a stray `|| true`) and was fixed before the
+sabotage run.
+
 **Bets by day (2026-12-06, 11 browser checks, group `bets by day`).** Owner:
 "give me bets every day." The tab opens on the soonest Eastern day with a game
 still to start and builds its tickets from that day's legs. The fixture's rows
@@ -1009,7 +1069,10 @@ suite's own clock (two hours, a day and two days out; the last placed in the
 evening Eastern, when the UTC date is already the next day). Pinned: one chip
 per day, soonest first, then All, then the sports; the first labelled Today
 (or Tomorrow late at night); the tab opens on it showing only its games; the
-day's ticket is TOR CAR CWS at +468, +20.9%; the next day's two legs make no
+day's ticket is TOR CAR CWS at +468, +20.9% (unchanged on the market legs
+since 2026-12-07: those three are the day's only sides up to +100, and a
+start instant set on a lean now reaches both of its game's legs); the next
+day's two legs make no
 3-leg ticket and the page points at All; undated rows are under All only; once
 a day's games have all started, the tab opens on the next. The `bets` group's
 started-game check now widens to All first. Sabotaged six ways in `bets.js`:

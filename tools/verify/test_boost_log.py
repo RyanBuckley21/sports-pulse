@@ -59,6 +59,15 @@ RE-CHECKED 2026-12-06 for the game-day capture and the shared-leg record, of
   a per-ticket interval put back               1 fail
 The shared-leg checks build their tickets by hand, in the shape capture()
 and settle() write, because the overlap has to be exact to be asserted.
+
+RE-CHECKED 2026-12-07 for schema 3 (tickets from EVERY priced side, pool
+"market") and the one-record-per-rule split, of 59, five cuts, source
+byte-identical after:
+  only the home side as a leg (bet_board)      4 fail
+  two sides of one game on a ticket            5 fail
+  capture stamps the old pool ("game day")     5 fail
+  every row read as the market rule            4 fail
+  the board's legs ignored (leans only)        3 fail
 """
 
 import copy
@@ -97,14 +106,33 @@ def near(a, b, tol=1e-9):
 NOW = datetime.datetime(2026, 9, 25, 14, 0, tzinfo=datetime.timezone.utc)
 LATER = "2026-09-25T23:00:00Z"          # every game that evening, 7 PM Eastern
 BOARD = make_fixture._bets()
-for _row in BOARD["straight"] + BOARD["parlay"]:
+
+
+def rows_of(board):
+    """Every row capture could read: the market legs (since 2026-12-07) and
+    the leans, so an edit to a game reaches whichever list is used."""
+    return board.get("legs", []) + board["straight"] + board["parlay"]
+
+
+for _row in rows_of(BOARD):
     _row["start_utc"] = LATER           # THE ONE EDIT: the fixture predates the field
+TOR_GAME = next(r["id"] for r in BOARD["legs"] if r["side"] == "TOR")
 
 
 def redated(board, start):
     out = copy.deepcopy(board)
-    for row in out["straight"] + out["parlay"]:
+    for row in rows_of(out):
         row["start_utc"] = start
+    return out
+
+
+def tor_game(board, **fields):
+    """Both sides of TOR's game (TOR and CIN) get `fields`: a start belongs to
+    a game, not to one side of it."""
+    out = copy.deepcopy(board)
+    for row in rows_of(out):
+        if row["id"] == TOR_GAME:
+            row.update(fields)
     return out
 
 
@@ -120,31 +148,41 @@ def by_key(rows):
 ROWS = bl.capture(BOARD, [], now=NOW)
 K = by_key(ROWS)
 want = pb.suggest([dict(game=l["sport"] + ":" + str(l["id"]), decimal=l["decimal"], fair=l["fair"],
-                        label=l["side"]) for l in BOARD["straight"] + BOARD["parlay"]],
+                        label=l["side"]) for l in BOARD["legs"]],
                   dict(bl.REFERENCE_PROMOS)["b50-3leg-300"])
 v = K.get(("b50-3leg-300", "value"))
-ok("capture logs the ticket suggest() names: 3 legs at +300 is TOR CAR CWS, 21.3%, +20.9%",
-   v is not None and sides(v) == ["CAR", "CWS", "TOR"] and near(v["win_prob"], want["value"]["win_prob"])
-   and near(v["ev_boosted"], want["value"]["ev_boosted"]) and v["boosted_american"] == 468, v)
+ok("capture logs the ticket suggest() names from EVERY priced side: NYM TOR CAR, 15.7%, +23.7%",
+   v is not None and sides(v) == ["CAR", "NYM", "TOR"] and near(v["win_prob"], want["value"]["win_prob"])
+   and near(v["ev_boosted"], want["value"]["ev_boosted"]) and v["boosted_american"] == 686, v)
+ok("  NYM is a side the model never leaned on: the legs are chosen by the price alone",
+   "NYM" not in {r["side"] for r in BOARD["straight"] + BOARD["parlay"]})
+ok("  no logged ticket carries two sides of one game (WSH -110 and NYM -109 both fit +100)",
+   all(len({(l["sport"], l["id"]) for l in r["legs"]}) == len(r["legs"]) for r in ROWS)
+   and any("WSH" in sides(r) for r in ROWS) and any("NYM" in sides(r) for r in ROWS))
 ok("  a ticket row carries what settling and auditing need",
    v is not None and v["type"] == "ticket" and v["slate_date"] == "2026-09-25"
    and v["captured_at"] == "2026-09-25T14:00:00Z" and v["promo"]["boost_pct"] == 50
-   and v["schema"] == 2 and v["pool"] == "game day"
+   and v["schema"] == 3 and v["pool"] == "market" and bl.ticket_rule(v) == "market"
    and all(set(l) == {"sport", "id", "side", "side_is_home", "american", "decimal", "fair",
                       "start_utc", "game_date"} for l in v["legs"])
    and all(l["game_date"] == "2026-09-25" for l in v["legs"]), v)
-home = {r["side"]: r["side"] == r["home"] for r in BOARD["straight"] + BOARD["parlay"]}
+home = {r["side"]: r["side"] == r["home"] for r in BOARD["legs"]}
 ok("  each leg records which side of its game it is on",
    v is not None and all(l["side_is_home"] == home[l["side"]] for l in v["legs"])
    and len({l["side_is_home"] for r in ROWS for l in r["legs"]}) == 2)
 ok("both kinds are logged for every reference promo that has a ticket, each key once",
    len({bl.ticket_key(r) for r in ROWS}) == len(ROWS) and {r["kind"] for r in ROWS} == {"value", "growth"}
    and ("b50-2leg-100", "growth") in K, sorted(K))
-ok("a promo no ticket can meet logs nothing (a -200 floor leaves two legs on this board)",
-   ("b50-3leg-300-floor200", "value") not in K and ("b50-3leg-300-floor200", "growth") not in K)
+_saved = bl.REFERENCE_PROMOS
+bl.REFERENCE_PROMOS = [("b50-2leg-floor120", {"boost_pct": 50, "min_legs": 2, "leg_floor_american": -120})]
+try:
+    ok("a promo no ticket can meet logs nothing (a -120 floor leaves WSH and NYM: one game, not two legs)",
+       bl.capture(BOARD, [], now=NOW) == [])
+finally:
+    bl.REFERENCE_PROMOS = _saved
 ok("WRITE-ONCE: the same day captured again adds nothing", bl.capture(BOARD, ROWS, now=NOW) == [])
 moved = copy.deepcopy(BOARD)
-for _row in moved["straight"] + moved["parlay"]:
+for _row in rows_of(moved):
     if _row["side"] == "TOR":
         _row["decimal"], _row["american"] = 1.5, -200
 ok("  even when the prices have moved since: the first capture stands",
@@ -154,10 +192,7 @@ ok("  and the next day is a new day",
 # THE GAME DAY (schema 2, 2026-12-06): only legs whose game is on the
 # capture's Eastern date. TOR moved to tomorrow evening; then every game moved
 # to 9 PM Eastern, which is already 01:00 UTC on the 26th.
-later = copy.deepcopy(BOARD)
-for _row in later["straight"] + later["parlay"]:
-    if _row["side"] == "TOR":
-        _row["start_utc"] = "2026-09-26T23:00:00Z"
+later = tor_game(BOARD, start_utc="2026-09-26T23:00:00Z")
 ok("a leg on a later day is on none of today's tickets",
    all("TOR" not in sides(r) for r in bl.capture(later, [], now=NOW)) and bl.capture(later, [], now=NOW))
 late = bl.capture(redated(BOARD, "2026-09-26T01:00:00Z"), [], now=NOW)
@@ -166,26 +201,18 @@ ok("  the day is the EASTERN date: a 9 PM ET tip (01:00 UTC tomorrow) is today's
 ok("  a board whose games are all on another day logs nothing today",
    bl.capture(redated(BOARD, "2026-09-27T23:00:00Z"), [], now=NOW) == [])
 
-started = copy.deepcopy(BOARD)
-for _row in started["straight"] + started["parlay"]:
-    if _row["side"] == "TOR":
-        _row["start_utc"] = "2026-09-25T13:00:00Z"       # an hour before the capture
+started = tor_game(BOARD, start_utc="2026-09-25T13:00:00Z")       # an hour before the capture
 ok("a game that has started is on no ticket",
    all("TOR" not in sides(r) for r in bl.capture(started, [], now=NOW))
    and any("TOR" in sides(r) for r in ROWS))
-undated = copy.deepcopy(BOARD)
-for _row in undated["straight"] + undated["parlay"]:
-    if _row["side"] == "TOR":
-        _row["start_utc"] = None
+undated = tor_game(BOARD, start_utc=None)
 ok("a leg with no start instant is on no ticket (it cannot be shown to be pre-game)",
    all("TOR" not in sides(r) for r in bl.capture(undated, [], now=NOW)))
-blank = copy.deepcopy(BOARD)
-for _row in blank["straight"] + blank["parlay"]:
-    _row["start_utc"] = None
+blank = redated(BOARD, None)
 ok("  a board with no instants at all logs nothing", bl.capture(blank, [], now=NOW) == [])
 ok("  and so does an empty or missing board", bl.capture({}, [], now=NOW) == [] and bl.capture(None, [], now=NOW) == [])
 odd = copy.deepcopy(BOARD)
-for _row in odd["straight"] + odd["parlay"]:
+for _row in rows_of(odd):
     if _row["side"] == "TOR":
         _row["home"] = _row["away"] = "ELSE"
 ok("a row whose side is neither of its clubs is left out, not settled on a guess",
@@ -261,7 +288,7 @@ won = settle_with({s: "won" for s in ORDER})
 ok("every leg won: the ticket won, paid at ITS boost ((dec-1) x 1.5 per $1)",
    len(won) == 1 and won[0]["outcome"] == "won" and won[0]["key"] == list(bl.ticket_key(T))
    and near(won[0]["return_per_dollar"], (T["decimal"] - 1.0) * 1.5)
-   and round(won[0]["return_per_dollar"], 2) == 4.68, won)
+   and round(won[0]["return_per_dollar"], 2) == 6.86, won)
 ok("  the result row names each leg's result",
    [(l["id"], l["result"]) for l in won[0]["legs"]] == [(l["id"], "won") for l in T["legs"]])
 lost = settle_with({ORDER[0]: "won", ORDER[1]: "lost", ORDER[2]: "won"})
@@ -299,7 +326,7 @@ s2 = bl.summary(two + res)
 ok("one won, one lost: cash rate 50% against the mean stated chance",
    s2["settled"] == 2 and s2["cashed"] == 1 and s2["cash_rate"] == 0.5
    and near(s2["expected_rate"], (two[0]["win_prob"] + two[1]["win_prob"]) / 2), s2)
-ok("  return is the mean of +4.68 and -1.00 per $1, against the mean stated value",
+ok("  return is the mean of +6.86 and -1.00 per $1, against the mean stated value",
    near(s2["roi"], ((two[0]["decimal"] - 1) * 1.5 - 1.0) / 2)
    and near(s2["expected_roi"], (two[0]["ev_boosted"] + two[1]["ev_boosted"]) / 2), s2)
 ok("  and NO per-ticket interval: tickets share legs, so one would claim a precision the log lacks",
@@ -314,6 +341,28 @@ ok("the per-kind record reads only that kind",
 ok("the report says what it cannot claim",
    "counted once" in bl.report(two + res) and "simulated from the legs" in bl.report(two + res)
    and "if the prices were right" in bl.report(two + res))
+
+# --- one record per leg rule (2026-12-07) --------------------------------------
+# A schema-2 row is the lean rule; a schema-3 row the market rule. The page
+# reports the rule it uses, and the old tickets cannot speak for it.
+OLD = dict(T, schema=2, pool="game day", slate_date="2026-09-24")
+OLD_RES = bl.settle([OLD], lambda l: "lost", today="2026-09-27", now=NOW)
+MIX = [T, OLD] + won + OLD_RES
+ok("ticket_rule: schema 3 'market' is the market rule; schema 2 and schema 1 are the lean rule",
+   bl.ticket_rule(T) == "market" and bl.ticket_rule(OLD) == "lean"
+   and bl.ticket_rule({k: v for k, v in OLD.items() if k not in ("schema", "pool")}) == "lean")
+ok("  each rule's record reads only its own tickets: market 1 won, lean 1 lost, together 2",
+   bl.summary(MIX, rule="market")["cashed"] == 1 and bl.summary(MIX, rule="market")["settled"] == 1
+   and bl.summary(MIX, rule="lean")["cashed"] == 0 and bl.summary(MIX, rule="lean")["settled"] == 1
+   and bl.summary(MIX)["settled"] == 2)
+ok("  and its legs too: the same three legs, won 3 of 3 by the market ticket and 0 of 3 by the lean one",
+   (bl.summary(MIX, rule="market")["legs"]["n"], bl.summary(MIX, rule="market")["legs"]["won"]) == (3, 3)
+   and (bl.summary(MIX, rule="lean")["legs"]["n"], bl.summary(MIX, rule="lean")["legs"]["won"]) == (3, 0)
+   and bl.summary(MIX, rule="market")["null"] is not None)
+rep_text = bl.report(MIX)
+ok("the report prints the market rule first, then the lean rule, each with its own record",
+   rep_text.index("EVERY PRICED SIDE") < rep_text.index("LEANS ONLY")
+   and rep_text.count("all tickets  1 settled of 1 logged") == 2, rep_text)
 
 # --- shared legs: the null and the leg record ------------------------------------
 # Tickets built here, the way settle() and capture() write them, so the

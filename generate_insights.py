@@ -696,8 +696,13 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
                 game_entities, config, signal_report.load_ledger())
             # How the tickets the page would have named have done so far
             # (boost_log, a read of its committed file -- no request). Inside
-            # this try for the same reason as the board: display only.
-            data["insights"]["bets"]["ticket_log"] = boost_log.summary(boost_log.load())
+            # this try for the same reason as the board: display only. One
+            # record per leg rule (2026-12-07): `ticket_log` is the rule the
+            # page uses now (every priced side), `ticket_log_lean` the old
+            # lean-only tickets, which cannot speak for the new rule.
+            ticket_rows = boost_log.load()
+            data["insights"]["bets"]["ticket_log"] = boost_log.summary(ticket_rows, rule="market")
+            data["insights"]["bets"]["ticket_log_lean"] = boost_log.summary(ticket_rows, rule="lean")
             # Every book's price for these games, from line_shop.py's committed
             # snapshots (no request here): the best price per row, and the
             # sides whose best price beats the sharp reference's chance.

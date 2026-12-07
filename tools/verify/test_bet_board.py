@@ -23,6 +23,22 @@ PROVEN_MIN_N gate fails 2; putting -200 on the straight side fails 1; letting
 postseason rows count fails 1; re-raising from the board's except in
 generate_insights fails 1.
 
+THE MARKET LEGS AND THE LEANS' RECORD (2026-12-07, 15 checks, of 43). Since
+the leans lost money at the price in every active sport, the page's tickets are
+built from `legs`: both sides of every game with a two-sided price, chosen by
+nothing but the price. And the leans keep one line, their record at the price
+(`lean_record`). Sabotage-checked the same way, source byte-identical after:
+  L1 only the home side emitted                4 fail (24 legs, the no-lean
+                                                 games, the sums, NYM)
+  L2 a pulled (OFF) line kept                  1 fail
+  L3 a lone price kept, its break-even as the
+     chance (fair_prob or be, continue)        1 fail
+  L4 legs not sorted by start                  1 fail
+  R1 a hit returns 1/be, not 1/be - 1          1 fail
+  R2 the picks gate ignored (MLB counted)      1 fail
+`return []` -> `continue` alone is NOT a break: fair_prob needs both prices,
+so neither side of a half-priced game can be emitted either way.
+
 The fixture (bets_fixture.json) is REAL: 14 games from the committed store at
 f99baf7 and ledger rows from the same commit, trimmed to the fields read. Its
 two edits are listed in its own `_edits` field; the -200 boundary test below
@@ -198,8 +214,71 @@ def test_the_pipeline_carries_the_board_and_survives_it_failing():
     check("  it only costs the tab", "bets" not in (r["data"].get("insights") or {}))
 
 
+def test_every_priced_side_is_a_leg():
+    """THE LEGS (2026-12-07): both sides of every game with a two-sided price,
+    priced by the book alone -- the pool the page builds its tickets from now
+    that the model's lean no longer chooses them (bet_board's docstring)."""
+    fx = _fx()
+    board = bet_board.build(fx["entities"], _config(), fx["ledger_real_priced"])
+    legs = board["legs"]
+    games = {}
+    for l in legs:
+        games.setdefault((l["sport"], l["id"]), []).append(l)
+    check("24 legs: both sides of the 12 games with a two-sided price",
+          len(legs) == 24 and len(games) == 12 and all(len(v) == 2 for v in games.values()),
+          (len(legs), len(games)))
+    check("  including games with no lean at all (BAL/DAL, NYM/WSH, MOST/SMU) and sides the model faded",
+          {"BAL", "DAL", "NYM", "WSH", "MOST", "SMU", "LAC", "CIN"} <= {l["side"] for l in legs})
+    check("  and not the game the book pulled (CFB CMU @ MIA, moneyline OFF, no price)",
+          not any(l["id"] == "401858238" for l in legs) and "CMU" not in {l["side"] for l in legs})
+    check("each game's two market chances sum to 1, and match parlay_boost.fair_prob",
+          all(abs(sum(l["fair"] for l in v) - 1.0) < 1e-5 for v in games.values()))
+    nym = next((l for l in legs if l["side"] == "NYM"), {})
+    check("NYM: -109 away at WSH, decimal 1.917431, needs 52%, market 49.9%",
+          (nym["display"], nym["at_home"], nym["opponent"], round(nym["decimal"], 6),
+           nym["break_even_display"], round(nym["fair"], 3)) == ("-109", False, "WSH", 1.917431, "52%", 0.499)
+          if nym else False, nym)
+    check("a leg carries no model field: no score, no record, no lean",
+          not any(k in l for l in legs for k in ("score", "record", "gap", "notes", "model_prob")))
+    off = copy.deepcopy(fx["entities"])
+    # ONE EDIT: the NYM/WSH line marked pulled while its last prices are still
+    # stored -- the sticky block keeps a price after the book pulls the line,
+    # and a pulled line is not on offer.
+    off["822681"]["odds"]["moneyline_off"] = True
+    check("a pulled line with a stored price gives no legs (sticky is not on offer)",
+          not any(l["side"] in ("NYM", "WSH") for l in bet_board.build(off, _config(), [])["legs"]))
+    half = copy.deepcopy(fx["entities"])
+    half["822681"]["odds"]["away_ml"] = None      # ONE EDIT: one side unpriced
+    check("one side priced alone gives no legs (it cannot say how much of it is margin)",
+          not any(l["side"] in ("NYM", "WSH") for l in bet_board.build(half, _config(), [])["legs"]))
+    timed = copy.deepcopy(fx["entities"])
+    # ONE EDIT per game: start instants, which the fixture predates.
+    for i, k in enumerate(sorted(timed)):
+        timed[k]["start_utc"] = "2026-09-25T{:02d}:00:00Z".format(23 - i % 3)
+    order = [l["start_utc"] for l in bet_board.build(timed, _config(), [])["legs"]]
+    check("legs are ordered by start", order == sorted(order), order)
+
+
+def test_the_leans_record_at_the_price():
+    """lean_record: each sport's graded leans settled at their own prices, the
+    report's "At the price" figure, with a stood-down sport left out."""
+    t = {"nfl": [(0.6, True), (0.5, False)], "mlb": [(0.5, True)], "nba": []}
+    r = bet_board.lean_record(t)
+    check("a hit returns 1/break_even - 1, a miss loses $1: NFL 1-1 at 0.6 and 0.5 is -16.7%",
+          r["nfl"]["hits"] == 1 and r["nfl"]["n"] == 2 and abs(r["nfl"]["roi"] - (-1.0 / 6)) < 1e-4, r)
+    check("  a sport with no graded picks is left out", "nba" not in r)
+    check("  the picks gate keeps a stood-down sport out", "mlb" not in bet_board.lean_record(t, ["nfl", "nba"]))
+    fx = _fx()
+    board = bet_board.build(fx["entities"], _config(), _priced_cfb_rows(fx))
+    lr = board["lean_record"]
+    check("the board carries it from its own record table: CFB's 30 priced rows",
+          set(lr) == {"cfb"} and lr["cfb"]["n"] == 30 and lr["cfb"]["sport_label"] == "CFB", lr)
+
+
 def main():
     for fn in (test_the_split_and_what_is_left_out,
+               test_every_priced_side_is_a_leg,
+               test_the_leans_record_at_the_price,
                test_minus_200_is_a_parlay_piece,
                test_the_record_is_matched_on_price_not_score,
                test_a_proven_band_ranks_and_an_unproven_one_does_not,
