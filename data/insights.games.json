@@ -23,7 +23,7 @@
       "odds": {
         "away_ml": -108,
         "away_ml_open": -142,
-        "captured_at": "2026-12-07T12:03:35Z",
+        "captured_at": "2026-12-07T13:43:45Z",
         "details": "ARMY -1.5",
         "home_ml": -112,
         "home_ml_open": 120,
@@ -937,7 +937,7 @@
       "odds": {
         "away_ml": 101,
         "away_ml_open": -104,
-        "captured_at": "2026-12-07T12:03:35Z",
+        "captured_at": "2026-12-07T13:43:46Z",
         "details": "IND -1.5",
         "home_ml": -119,
         "home_ml_open": -114,
@@ -946,7 +946,7 @@
         "spread": -1.5,
         "spread_close": -1.5,
         "spread_open": -1.5,
-        "total": 236.5
+        "total": 235.5
       },
       "odds_first_seen": null,
       "probables": null,
@@ -992,7 +992,7 @@
       "odds": {
         "away_ml": 196,
         "away_ml_open": 176,
-        "captured_at": "2026-12-07T12:03:35Z",
+        "captured_at": "2026-12-07T13:43:46Z",
         "details": "TOR -6.5",
         "home_ml": -237,
         "home_ml_open": -212,
@@ -1056,11 +1056,11 @@
         "name": "CHI"
       },
       "odds": {
-        "away_ml": 131,
+        "away_ml": 136,
         "away_ml_open": 116,
-        "captured_at": "2026-12-07T12:03:35Z",
+        "captured_at": "2026-12-07T13:43:46Z",
         "details": "CHI -3.5",
-        "home_ml": -155,
+        "home_ml": -161,
         "home_ml_open": -138,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -1113,7 +1113,7 @@
       "odds": {
         "away_ml": -155,
         "away_ml_open": -143,
-        "captured_at": "2026-12-07T12:03:35Z",
+        "captured_at": "2026-12-07T13:43:46Z",
         "details": "GS -3.5",
         "home_ml": 130,
         "home_ml_open": 121,
@@ -1167,11 +1167,11 @@
         "name": "SEA"
       },
       "odds": {
-        "away_ml": 242,
+        "away_ml": 236,
         "away_ml_open": 185,
-        "captured_at": "2026-12-07T12:03:35Z",
+        "captured_at": "2026-12-07T13:43:45Z",
         "details": "SEA -6.5",
-        "home_ml": -297,
+        "home_ml": -289,
         "home_ml_open": -225,
         "moneyline_off": false,
         "provider": "DraftKings",
