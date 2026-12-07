@@ -365,13 +365,15 @@ def _shop(snap, side_is_home, cfg):
 
 
 def attach(board, rows, config, now=None):
-    """Adds `shop` to every board row with a snapshot, and `edges`: every side
+    """Adds `shop` to every board row with a snapshot (the leans and, since
+    2026-12-07, the market `legs`), and `edges`: every side
     of every game still to start whose best price beats the reference's
     chance, largest first. Display only."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     cfg = settings(config)
     snaps = latest_snapshots(rows)
-    for row in (board.get("straight") or []) + (board.get("parlay") or []):
+    for row in ((board.get("straight") or []) + (board.get("parlay") or [])
+                + (board.get("legs") or [])):
         snap = snaps.get((row.get("sport"), str(row.get("id"))))
         if snap and row.get("side") in (snap["game"]["home"], snap["game"]["away"]):
             row["shop"] = _shop(snap, row["side"] == snap["game"]["home"], cfg)

@@ -21,6 +21,14 @@
 // It never ranks or colours a row as "good". A Signal Score cannot see price,
 // and until a price band has PROVEN_MIN_N graded picks there is nothing to say
 // a pick beats its price -- the rows say so rather than implying it.
+//
+// ONLY BETS WORTH MORE THAN THEIR STAKE (2026-12-07). Owner: "Negative ROI is
+// trash." The page leads with the two things priced above their cost by the
+// market itself -- boost tickets and price edges -- and builds the tickets from
+// board.legs, every priced side of every game, not the model's leans (the
+// evidence is in bet_board.py's docstring). The leans have lost money at the
+// price in every sport, so they are no longer listed as bets: they sit in a
+// closed section at the foot of the page whose heading prints that record.
 (function () {
   "use strict";
   var SP = (window.SP = window.SP || {});
@@ -57,6 +65,22 @@
   var lastRoot = null;
 
   function legKey(l) { return l.sport + ":" + l.id + ":" + l.side; }
+
+  // Every side the reader can tap, each once: the market legs, then any lean
+  // they do not cover (an older payload has leans only). A lean and a leg on
+  // the same side share a key, so a tick on one is a tick on both.
+  function leans(board) { return (board.straight || []).concat(board.parlay || []); }
+  function tappable(board) {
+    var seen = {}, out = [];
+    (board.legs || []).concat(leans(board)).forEach(function (l) {
+      var k = legKey(l);
+      if (!seen[k]) { seen[k] = true; out.push(l); }
+    });
+    return out;
+  }
+  // What the tickets, chips and leg list are built from: the market legs, or
+  // the leans on a payload from before 2026-12-07.
+  function sourceLegs(board) { return board.legs ? board.legs : leans(board); }
 
   // TODAY'S PROMO, typed by the reader. There is NO default promo anywhere:
   // DraftKings' terms change by day and state (the owner, 2026-11-10: "3+
@@ -284,6 +308,95 @@
     );
   }
 
+  // A MARKET LEG: one side of one game, priced by the book and nothing else.
+  // No score and no record -- the model chose none of these -- just what the
+  // price needs, the market's chance, the start, and the + for the tray.
+  function legRow(l) {
+    var key = legKey(l);
+    var on = !!picked[key];
+    return (
+      '<li class="bet bet-leg' + (on ? " is-picked" : "") + '" data-key="' + esc(key) + '">' +
+      '<div class="bet-main">' +
+      '<div class="bet-line">' +
+      '<span class="bet-sport">' + esc(l.sport_label) + "</span>" +
+      '<span class="bet-side">' + esc(l.side) + "</span>" +
+      '<span class="bet-opp">' + (l.at_home ? "vs " : "@ ") + esc(l.opponent) + "</span>" +
+      '<span class="bet-price">' + esc(l.display) + "</span>" +
+      "</div>" +
+      '<div class="bet-facts">' +
+      "<span>needs " + esc(l.break_even_display) + "</span>" +
+      "<span>market " + Math.round(100 * l.fair) + "%</span>" +
+      (l.start ? "<span>" + esc(l.start) + "</span>" : "") +
+      "</div>" +
+      shopLine(l.shop) +
+      "</div>" +
+      '<button type="button" class="bet-add" aria-pressed="' + on + '" aria-label="' +
+      (on ? "Remove " : "Add ") + esc(l.side) + ' to parlay">' + (on ? "✓" : "+") + "</button>" +
+      "</li>"
+    );
+  }
+
+  // THE LEGS a ticket can use: every priced side in view up to +100 (the
+  // ticket rule), so the reader can build his own from the same list the
+  // tickets above were built from. Longer prices are left off: the tickets
+  // never use them (see parlay_boost.SUGGEST_LEG_MAX_AMERICAN).
+  function legsSection(board) {
+    if (!board.legs) return "";
+    var shown = board.legs.filter(function (l) {
+      return inView(l) && typeof l.decimal === "number" && l.decimal <= LEG_MAX_DEC + 1e-9;
+    });
+    return (
+      '<section class="bet-section bet-legs">' +
+      '<h2 class="bet-h">Boost legs <span class="bet-count">' + shown.length + "</span></h2>" +
+      '<p class="bet-note">Every priced side up to +100, chosen by the price alone: the model is not ' +
+      "consulted. A leg is not a bet by itself; the vig makes every one worth a little less than " +
+      "its stake until a boost pays it back.</p>" +
+      (shown.length
+        ? '<ul class="bet-list">' + shown.map(legRow).join("") + "</ul>"
+        : '<div class="empty-state">No priced sides on this board.</div>') +
+      "</section>"
+    );
+  }
+
+  // THE MODEL'S LEANS, CLOSED (2026-12-07). Not bets: each sport's graded leans
+  // have lost money at the price (board.lean_record, the report's "At the
+  // price" line), and the heading says so before anything is opened. Kept
+  // because the record beside each row is the evidence, and the Games tab
+  // points here.
+  //
+  // THE VERDICT IS PRINTED ONLY WHEN IT IS TRUE: "lost money in every sport"
+  // when every sport's record at the price is below zero (the ledger of
+  // 2026-12-07: NFL -13.7%, CFB -7.4%, NBA -10.7%). A sport above zero turns
+  // the sentence into the figures alone -- a positive ROI on a few dozen picks
+  // is not an edge, and a blanket "lost money" would then be false.
+  function leanVerdict(board) {
+    var rec = board.lean_record || {};
+    var keys = Object.keys(rec);
+    return {
+      parts: keys.map(function (k) {
+        var r = rec[k];
+        return r.sport_label + " " + r.hits + "–" + (r.n - r.hits) + ", " + pct(r.roi, 1);
+      }),
+      allLost: keys.length > 0 && keys.every(function (k) { return rec[k].roi < 0; }),
+    };
+  }
+
+  function leansSection(board, min, straightNote) {
+    var v = leanVerdict(board);
+    var count = leans(board).filter(inView).length;
+    return (
+      '<details class="bet-leans">' +
+      '<summary class="bet-leans-h">Model leans: not bets <span class="bet-count">' + count + "</span></summary>" +
+      '<p class="bet-note">' + esc(!v.parts.length ? "No lean has been graded at a price yet."
+        : v.allLost ? "Graded at the price they were offered, every sport’s leans have lost money: " + v.parts.join(" · ") + "."
+        : "Graded at the price they were offered: " + v.parts.join(" · ") + ".") +
+      " They are listed for the record, not as bets.</p>" +
+      section("Parlay pieces", "Priced " + board.parlay_max + " or shorter.", board.parlay || [], min) +
+      section("Straight bets", straightNote, board.straight || [], min) +
+      "</details>"
+    );
+  }
+
   function section(title, note, legs, min) {
     var shown = legs.filter(inView);
     return (
@@ -337,7 +450,7 @@
     return l.sport === sportFilter;
   }
   function shownLegs(board) {
-    return board.straight.concat(board.parlay).filter(inView);
+    return sourceLegs(board).filter(inView);
   }
 
   // WHICH TICKET. A copy of parlay_boost.suggest, which holds the reasoning
@@ -368,21 +481,17 @@
   }
 
   function suggest(legs) {
-    var out = { eligible: 0, qualifying: 0, skipped: [], value: null, growth: null, shared: [], why: null };
+    var out = { eligible: 0, qualifying: 0, skipped: [], value: null, growth: null, shared: [], opposed: [], why: null };
     var boostPct = num(promo.boost);
     if (boostPct == null || boostPct <= 0) { out.why = "no boost entered"; return out; }
     var boost = boostPct / 100;
     var floorDec = toDecimal(num(promo.floor));
     var minTotal = toDecimal(num(promo.total));
     var minLegs = Math.max(2, Math.floor(num(promo.legs) || 2));
-    var seen = {};
     var pool = legs.filter(function (l) {
       if (typeof l.fair !== "number" || typeof l.decimal !== "number") return false;
       if (l.decimal > LEG_MAX_DEC + 1e-9) return false;
       if (floorDec != null && l.decimal < floorDec - 1e-9) return false;
-      var g = l.sport + ":" + l.id;
-      if (seen[g]) return false;
-      seen[g] = true;
       return true;
     });
     pool.sort(function (a, b) {
@@ -391,7 +500,7 @@
     out.eligible = pool.length;
     if (pool.length < minLegs) { out.why = "fewer than " + minLegs + " legs fit these terms"; return out; }
 
-    var bestValue = null, bestGrowth = null, chosen = [];
+    var bestValue = null, bestGrowth = null, chosen = [], games = {};
     function walk(start, need, dec, p) {
       if (need === 0) {
         if (minTotal != null && dec < minTotal - 1e-9) return;
@@ -414,8 +523,14 @@
         return;
       }
       for (var i = start; i <= pool.length - need; i++) {
+        // Both sides of a game can be legs (2026-12-07), never on one ticket:
+        // exactly one of them wins. parlay_boost.suggest skips the same way.
+        var g = pool[i].sport + ":" + pool[i].id;
+        if (games[g]) continue;
         chosen.push(pool[i]);
+        games[g] = true;
         walk(i + 1, need - 1, dec * pool[i].decimal, p * pool[i].fair);
+        delete games[g];
         chosen.pop();
       }
     }
@@ -435,6 +550,14 @@
     // measurement behind reporting rather than avoiding them is written).
     if (bestGrowth && !sameLegs(bestValue.legs, bestGrowth.legs)) {
       out.shared = bestValue.legs.filter(function (l) { return bestGrowth.legs.indexOf(l) >= 0; });
+      // The other side of a game the first ticket is on (parlay_boost.suggest
+      // `opposed`): exactly one side wins, so the two can never both cash.
+      bestGrowth.legs.forEach(function (l) {
+        if (bestValue.legs.indexOf(l) >= 0) return;
+        bestValue.legs.forEach(function (v) {
+          if (v.sport === l.sport && String(v.id) === String(l.id)) out.opposed.push([v, l]);
+        });
+      });
     }
     if (!bestGrowth) out.why = "no qualifying ticket is worth its stake at this boost";
     return out;
@@ -453,13 +576,18 @@
   // games: how often they won against what their prices said, with an
   // interval over game days. A payload from before this has neither, and the
   // sentence just stops after the counts.
-  function ticketLog(log) {
+  //
+  // ONE RECORD PER LEG RULE (2026-12-07). `lead` names it: the rule the page
+  // uses now, then the old lean-only tickets (board.ticket_log_lean), which
+  // cannot speak for tickets built another way.
+  function ticketLog(log, lead) {
+    lead = lead || "Ticket record";
     if (!log || !log.logged) return "";
     if (!log.settled) {
-      return '<p class="bet-note bet-log">Ticket record: ' + log.logged + " logged, none settled yet.</p>";
+      return '<p class="bet-note bet-log">' + esc(lead) + ": " + log.logged + " logged, none settled yet.</p>";
     }
     var whole = function (x) { return (100 * x).toFixed(0) + "%"; };
-    var text = "Ticket record: " + log.cashed + " of " + log.settled +
+    var text = lead + ": " + log.cashed + " of " + log.settled +
       " reference tickets cashed (" + whole(log.cash_rate) + ", against " + whole(log.expected_rate) +
       " stated), returning " + pct(log.roi, 0) + " per $1 against " + pct(log.expected_roi, 0) + " stated.";
     var nl = log.null;
@@ -484,7 +612,7 @@
   // on screen rather than re-deriving one.
   var lastTickets = null;
 
-  function ticketCard(kind, title, t, shared) {
+  function ticketCard(kind, title, t, shared, opposed) {
     return (
       '<div class="bet-ticket" data-ticket="' + kind + '">' +
       '<div class="bet-ticket-head"><span class="bet-ticket-title">' + esc(title) + "</span>" +
@@ -504,6 +632,12 @@
         return l.side + " " + l.display; }).join(" · ")) + " with the ticket above: if " +
         (shared.length === 1 ? "it loses" : "any of them loses") + ", both tickets lose. Taking both is " +
         "close to one bigger bet, not two.</div>" : "") +
+      // The other side of a game the ticket above is on: they cannot both
+      // cash. Named for the same reason as a shared leg.
+      (opposed && opposed.length ? '<div class="bet-ticket-shared bet-ticket-opposed">Takes ' +
+        esc(opposed.map(function (o) { return o[1].side + " " + o[1].display + " where the ticket above takes " +
+          o[0].side + " " + o[0].display; }).join("; ")) +
+        ": only one side of a game can win, so these two tickets can never both cash.</div>" : "") +
       "</div>"
     );
   }
@@ -516,7 +650,7 @@
     // night does not read as "nothing to bet" when the weekend has plenty.
     var wider = "";
     if (day && !s.growth && s.why !== "no boost entered") {
-      var all = suggest(board.straight.concat(board.parlay).filter(live));
+      var all = suggest(sourceLegs(board).filter(live));
       if (all.growth) wider = " Across every day on the board there is one: tap All.";
     }
     if (s.why === "no boost entered") {
@@ -528,7 +662,7 @@
     if (s.value && s.growth) {
       cards = same
         ? ticketCard("value", "Best value per $1, and best for bankroll growth", s.value)
-        : ticketCard("value", "Best value per $1", s.value) + ticketCard("growth", "Best for bankroll growth", s.growth, s.shared);
+        : ticketCard("value", "Best value per $1", s.value) + ticketCard("growth", "Best for bankroll growth", s.growth, s.shared, s.opposed);
     }
     return (
       '<div class="bet-tickets">' +
@@ -538,7 +672,8 @@
           return l.side + " " + l.display; }).join(" · ")) + ", worth " + pct(s.value.ev, 1) + " per $1." : "") +
         esc(wider) + "</div>") +
       '<div class="bet-tray-fine">From ' + s.eligible + " leg" + (s.eligible === 1 ? "" : "s") +
-      " that fit: favourites only (nothing past +100), one per game. Take the first ticket when the " +
+      " that fit: every priced side up to +100, never two from one game, chosen by the price alone. " +
+      "Take the first ticket when the " +
       "promo caps your stake; the second cashes more often and grows a bankroll fastest (Kelly). " +
       "Chances are the book’s price with the vig " +
       "removed, not the model’s, and each is only known to about ±3.5 points." +
@@ -553,7 +688,7 @@
   // shows it. "From records" appears only when every leg's price band is
   // proven; otherwise it says why it cannot.
   function tray(board) {
-    var legs = board.straight.concat(board.parlay).filter(function (l) { return live(l) && picked[legKey(l)]; });
+    var legs = tappable(board).filter(function (l) { return live(l) && picked[legKey(l)]; });
     if (!legs.length) {
       return '<div class="bet-tray is-empty">Tap + on any row to build a parlay.</div>';
     }
@@ -581,7 +716,7 @@
 
   function filters(board) {
     var sports = [], days = [];
-    board.straight.concat(board.parlay).filter(live).forEach(function (l) {
+    sourceLegs(board).filter(live).forEach(function (l) {
       if (sports.indexOf(l.sport) < 0) sports.push(l.sport);
       var d = legDay(l);
       if (d && days.indexOf(d) < 0) days.push(d);
@@ -598,7 +733,7 @@
         : sports.indexOf(DEFAULT_SPORT) >= 0 ? DEFAULT_SPORT : "all";
     }
     var labels = {};
-    board.straight.concat(board.parlay).forEach(function (l) { labels[l.sport] = l.sport_label; });
+    sourceLegs(board).forEach(function (l) { labels[l.sport] = l.sport_label; });
     var opts = days.map(function (d) { return ["day:" + d, dayLabel(d)]; })
       .concat([["all", "All"]])
       .concat(sports.map(function (s) { return [s, labels[s]]; }));
@@ -626,8 +761,10 @@
     var min = board.proven_min_n;
     var line = board.parlay_max;
     var chips = filters(board);     // settles sportFilter before anything reads it
-    var all = board.straight.concat(board.parlay);
-    var started = all.filter(function (l) { return !live(l); }).length;
+    // Started GAMES, counted once however many sides of them are listed.
+    var gone = {};
+    tappable(board).forEach(function (l) { if (!live(l)) gone[l.sport + ":" + l.id] = true; });
+    var started = Object.keys(gone).length;
     // THE OWNER'S SINGLES LINE (-150 or longer, 2026-11-10) is narrower than
     // the list's own -200 split, so the list says how many rows meet it. It
     // also says what was measured there, because a list headed "Straight
@@ -635,7 +772,7 @@
     // the model's NFL picks at -150 or longer returned -7.4% over 279 at
     // closing prices (nfl_odds_backtest.py).
     var singles = board.singles_min;
-    var singleCount = board.straight.filter(function (l) {
+    var singleCount = (board.straight || []).filter(function (l) {
       return inView(l) && singles != null && l.american >= singles;
     }).length;
     var straightNote = "Priced longer than " + line + "." + (singles == null ? "" :
@@ -643,19 +780,22 @@
       "the model has not beaten the price.");
     root.innerHTML =
       '<div class="bets">' +
-      '<p class="bet-intro">Leans with a price. <b>Needs</b> is the win rate the price requires, ' +
-      "<b>market</b> is the book’s own chance with the vig removed, and the <b>record</b> is how the " +
-      "model’s graded picks at similar prices did (it counts from " + min + " picks). A high score is " +
-      "not value: the value on this page is the boost. The day chips hold the games starting that day " +
+      '<p class="bet-intro">Only bets worth more than their stake by the book’s own prices: ' +
+      "<b>boost tickets</b>, where the boost pays back more than the vig takes, and <b>price " +
+      "edges</b>, where your book pays more than the sharp market’s chance. <b>Needs</b> is the win " +
+      "rate a price requires; <b>market</b> is the book’s own chance with the vig removed. The model’s " +
+      "leans are not bets" + (leanVerdict(board).allLost ? ": graded at the price, they have lost money in " +
+      "every sport" : "") + " (closed, at the end). The day chips hold the games starting that day " +
       "(Eastern time), and the tickets are built from whatever is selected.</p>" +
       chips +
       promoForm() +
       tickets(board) +
       tray(board) +
       edgesSection(board) +
-      section("Parlay pieces", "Priced " + line + " or shorter.", board.parlay, min) +
-      section("Straight bets", straightNote, board.straight, min) +
-      ticketLog(board.ticket_log) +
+      legsSection(board) +
+      ticketLog(board.ticket_log, board.ticket_log_lean ? "Ticket record (every priced side, from 2026-12-07)" : "Ticket record") +
+      ticketLog(board.ticket_log_lean, "Before that, tickets built from the model’s leans only") +
+      leansSection(board, min, straightNote) +
       (started ? '<p class="bet-note bet-started">' + started + " game" + (started === 1 ? " has" : "s have") +
         " started and " + (started === 1 ? "is" : "are") + " off the board.</p>" : "") +
       (board.unpriced ? '<p class="bet-note">' + board.unpriced +

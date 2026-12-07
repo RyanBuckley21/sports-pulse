@@ -49,16 +49,16 @@ python3 -m tools.verify.test_stand_down          # stood-down sport: grades what
 python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when it skipped every date
 python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
-python3 -m tools.verify.test_bet_board           # Bets tab: -200 split, record matched on PRICE, 30-pick proven gate, singles line, start instant
-python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest
-python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, append-only
+python3 -m tools.verify.test_bet_board           # Bets tab: -200 split, record matched on PRICE, 30-pick proven gate, singles line, start instant, market legs, leans' ROI
+python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game
+python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
 python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (production since 09-26) + the walk-forward, paired harness
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "330 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "338 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -745,9 +745,11 @@ bankroll growth** (Kelly).
   side proportional de-vig over-rates (see the method test below), so a
   boosted value that leans on a long dog is the least trustworthy number the
   page could print. Without the cap the arithmetic always reaches for one.
-- **The chance is the market's.** The model is not consulted, and which side
-  it leans on does not enter the value. The legs offered are its leans only
-  because the owner decided the tray keeps to the lean.
+- **The chance is the market's, and since 2026-12-07 so is the choice of
+  legs.** The model is not consulted. Until then the legs were its leans
+  (the owner's "keep it to the lean" of 2026-11-10); that was reversed after
+  the leans were shown to lose at the price (see "Only bets worth their
+  stake" below).
 - **The second ticket is the Kelly-growth ticket** (`f* = EV / b`,
   `g = P ln(1 + f*b) + (1−P) ln(1 − f*)`), and each card prints `f*` as a
   ceiling ("Kelly: at most 4.8% of bankroll"). It replaced, the same day, a
@@ -775,7 +777,10 @@ bankroll growth** (Kelly).
   its stake on 18 of 21, and +19.1% → +11.5% per $1 on the other 3. So
   `suggest` returns `shared`, and the second card says "Shares CAR -148 with
   the ticket above: if it loses, both tickets lose." Overlap changes the swing,
-  not the average.
+  not the average. **Since 2026-12-07 `opposed` too**: with both sides of a
+  game available, the two tickets can take opposite sides (the fixture's NYM
+  and WSH), and then they can never both cash. Named on the second card, not
+  avoided, for the same reason.
 - **No boost, no suggestion**; and when no ticket is worth its stake the page
   says so and offers no button.
 - **A started game leaves the board.** Game entities carry `start_utc`
@@ -826,6 +831,11 @@ Open on the log:
   (p 0.19). The legs, which are separate games, get their own line with an
   interval over game days: 72 legs, 58.3% against 64.9%, −6.5 points
   [−19.3, +3.8]. Neither is evidence yet.
+- **Schema 3 (2026-12-07): tickets from every priced side** (`pool:
+  "market"`), as the page now builds them. `boost_log.ticket_rule` sorts
+  rows into "market" (schema 3) and "lean" (schemas 1-2), and the report,
+  `summary()` and the page keep **one record per rule**, never pooled: the
+  103 settled lean tickets (−52.5%) say nothing about the new rule.
 - **Tickets are logged from the capture day's games only since 2026-12-06**
   (schema 2, `pool: "game day"`), matching the page's new default. Schema-1
   rows drew on the whole board, so one leg sat on many days' tickets
@@ -847,9 +857,10 @@ Open on the boost work:
   assumed alike. NBA can be checked once `data/nba_prices.jsonl` has a season.
 - **No stake cap is modelled.** Boosts cap the stake, so the percentage is
   per dollar staked, not a dollar value.
-- **The tray prices the board's leans only** (one per game, the side the
-  model named). **Decided 2026-11-10: keep it to the lean** (owner), even
-  though any priced side could be a leg now that the chance is the market's.
+- ~~**The tray prices the board's leans only** (owner, 2026-11-10: keep it
+  to the lean).~~ **Reversed 2026-12-07** (owner: "Negative ROI is trash"):
+  every priced side up to +100 is a leg, chosen by the price alone. Evidence
+  below.
 
 **NFL win probability: a predictor that learns, and is not an edge
 (2026-11-11).** What the owner asked for (2026-11-10): bets identified each
@@ -1084,6 +1095,56 @@ only games days away; the NFL rule is kept only for a board whose rows carry
 no start instant. The reader's own tap is never overridden by a re-render
 (unless the board no longer has that chip). Pinned by the browser group
 `bets by day` (11 checks, sabotaged 6 ways).
+
+**Only bets worth their stake (2026-12-07; owner: "Negative ROI is
+trash").** The page used to present the model's leans as the bets (the
+2026-09-25 Parlay pieces / Straight bets lists, and boost tickets built only
+from leans). Graded at the price, every active sport's leans had lost money
+(latest run per slate: NFL 39-25, −13.7%; CFB 186-67, −7.4%; NBA 61-29,
+−10.7%), and against the market's own no-vig chance they won 2.9 points less
+often than priced (413 picks, [−6.5, +0.5], game days resampled; 7.5 points in
+the −250…+100 range boost legs come from, 107 [−15.7, +1.0]). No interval
+clears zero, but nothing anywhere says the lean adds to the price. So:
+
+- **`bet_board.build` returns `legs`**: both sides of every game with a
+  two-sided price (not a pulled line, not a half-priced game), priced by the
+  book alone, no model field. `parlay_boost.suggest` and its `bets.js` copy
+  build the tickets from them, never two sides of one game on one ticket.
+- **Replayed on the 24 game days 2026-11-12..12-06** (the store's first commit
+  after each 10:00 UTC slot, `boost_log`'s five reference promos): a ticket
+  worth its stake on 107 of 120 promo-days from every side against 49 from
+  the leans, 24 of 24 days against 20, and +24.4% against +18.8% stated on
+  the 49 promo-days both had. **Stated, not realised**: the arithmetic of the
+  boost on the book's prices.
+- **The page's order**: tickets, Price edges, **Boost legs** (every side up
+  to +100 in view, needs and market chance, no score), the ticket record (one
+  line per leg rule), and at the foot a closed `<details>` **"Model leans:
+  not bets"** holding the old Parlay pieces / Straight bets lists, headed by
+  `lean_record` (each active sport's leans at the price: a hit returns
+  1/break-even − 1, a miss −1; MLB is out through the picks gate). The words
+  "lost money" appear only when every sport's ROI is below zero; the fixture's
+  CFB is +6.7% on its edited rows, so the suite checks both texts.
+- `line_shop.attach` shops the legs as well as the leans.
+- Pinned by `test_bet_board` (43), `test_parlay_boost` section 8 (94),
+  `test_boost_log` (59), `test_line_shop` (38), and the browser `bets` and
+  `bets by day` groups (suite 338); sabotaged 12 ways in Python and 9 in
+  `bets.js`.
+
+Open on it:
+- **"Worth its stake" is still a promise, not a result.** The only settled
+  tickets (103, all from leans) cashed 9.7% against 22.7% stated, inside the
+  range their shared legs allow (p 0.19). The market rule's record starts
+  empty on 2026-12-07; read it at a few dozen distinct legs, not tickets.
+- **The leans are still graded and still shown**, closed. Removing them from
+  the page, or the grader, is the owner's call; their record is the evidence
+  that put them there.
+- **Within a game the value search prefers the longer side.** Proportional
+  de-vig gives both sides the same `k` (1 / the game's overround), and value
+  rises as the chance falls, so tickets drift toward near-even games (NYM
+  −109 over WSH −110 on the fixture). The +100 cap still bars underdogs, and
+  the de-vig was measured sound across −250…+100.
+- **Price edges remain the only bet that needs no boost**, and DraftKings'
+  margin makes them rare. Neither source has a settled record yet.
 
 **First real ROI (2026-10-29): CFB is negative.** At the price, 94-39 on 133
 priced picks: a 70.7% hit rate against the 76.2% the prices needed, **ROI

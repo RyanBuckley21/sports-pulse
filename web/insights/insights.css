@@ -834,6 +834,13 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 
 .bet-section { margin: 0 0 18px; }
 .bet-h { font: 700 15px var(--font-head); color: var(--text); margin: 0 2px 2px; }
+/* The model's leans, closed (2026-12-07): not bets, so they sit behind a
+   summary that carries their record at the price. The rows inside keep their
+   own styles; the summary reads as a quieter heading than the bet sections. */
+.bet-leans { margin: 6px 0 18px; padding-top: 10px; border-top: 1px solid var(--glass-border); }
+.bet-leans-h { cursor: pointer; font: 700 13px var(--font-head); color: var(--text-secondary); margin: 0 2px 6px; }
+.bet-leans[open] .bet-leans-h { margin-bottom: 4px; }
+.bet-leans .bet-section { margin-top: 10px; }
 .bet-count { font: 600 12px var(--font-body); color: var(--text-tertiary); margin-left: 4px; }
 .bet-note { font: 400 11px var(--font-body); color: var(--text-tertiary); margin: 0 2px 8px; }
 .bet-list { list-style: none; margin: 0; padding: 0; }

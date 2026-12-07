@@ -49,6 +49,23 @@ THE SINGLES LINE AND THE START (2026-11-12). The board also carries
 split) and each row its game's `start_utc`, so the page can count the straight
 bets he would actually place and drop a game once it has started.
 
+THE LEGS ARE EVERY PRICED SIDE, NOT THE LEANS (2026-12-07). Owner: "Negative
+ROI is trash." Every sport's leans had lost money at the price (latest run per
+slate, ledger of 2026-12-07: NFL 39-25, ROI -13.7%; CFB 186-67, -7.4%; NBA
+61-29, -10.7%), and against the market's own no-vig chance for the same side
+they won 2.9 points less often than priced (413 picks [-6.5, +0.5], game days
+resampled) -- 7.5 points less in the -250..+100 range boost legs come from
+(107 [-15.7, +1.0]). Neither interval clears zero, but nothing anywhere says
+the lean ADDS to the price, and a boost's value is priced from the market
+alone. So `legs` lists both sides of every game with a two-sided price, and
+the page builds its tickets from them; which side the model leans on plays no
+part. Replayed on the 24 game days of 2026-11-12..12-06 (the store's first
+commit after each 10:00 UTC slot, the five reference promos of boost_log):
+a ticket worth its stake on 107 of 120 promo-days from every side against 49
+from the leans alone, on 24 of 24 days against 20, and +24.4% against +18.8%
+stated on the 49 promo-days both had. The leans stay on the board for the
+page's collapsed record, beside `lean_record`: each sport's leans at the price.
+
 DISPLAY ONLY. Nothing here reaches a Signal Score, the ledger or grading; it
 reads the scores and prices after the fact, like espn_odds' other readers.
 """
@@ -104,6 +121,68 @@ def record_for(table, sport, break_even):
         "rate_display": "{:.0f}%".format(100.0 * hits / n) if n else None,
         "proven": n >= PROVEN_MIN_N,
     }
+
+
+def lean_record(table, sports=None):
+    """{sport: {"hits", "n", "roi"}} -- every graded, priced lean in the record
+    (record_table's rows), settled at its own price: a hit returns 1/break_even
+    - 1 per $1 (break_even is 1/decimal, vig in), a miss loses the $1. The
+    numbers the report's "At the price" line prints (checked on the ledger of
+    2026-12-07: CFB 186 of 253, -7.4%; NBA 61 of 90, -10.7%; NFL 39 of 64,
+    -13.7%), so the page can say what the leans have done without a second
+    definition of the record. `sports` (the picks gate) keeps a stood-down
+    sport out: MLB's 7 priced picks read +11.9%, which is noise from a sport
+    with no picks on the page."""
+    out = {}
+    for sport, picks in sorted(table.items()):
+        if not picks or (sports is not None and sport not in sports):
+            continue
+        ret = sum((1.0 / be - 1.0) if hit else -1.0 for be, hit in picks)
+        out[sport] = {"hits": sum(1 for _, hit in picks if hit), "n": len(picks),
+                      "roi": round(ret / len(picks), 4),
+                      "sport_label": SPORT_LABELS.get(sport, sport.upper())}
+    return out
+
+
+def _market_legs(ent):
+    """Both sides of one game as legs, priced by the book and nothing else, or
+    [] when the game lacks a two-sided price (one side alone cannot say how
+    much of it is margin) or the book has pulled the line (`moneyline_off`:
+    the sticky block can still hold the last price, which is not on offer)."""
+    odds = ent.get("odds") or {}
+    home = (ent.get("home") or {}).get("abbr")
+    away = (ent.get("away") or {}).get("abbr")
+    if not home or not away or home == away or odds.get("moneyline_off"):
+        return []
+    sport = ent.get("sport")
+    out = []
+    for side, is_home in ((home, True), (away, False)):
+        american = odds.get("home_ml") if is_home else odds.get("away_ml")
+        dec = espn_odds.american_to_decimal(american)
+        be = espn_odds.break_even(american)
+        fair = parlay_boost.fair_prob(odds, is_home)
+        if dec is None or be is None or fair is None:
+            return []
+        out.append({
+            "sport": sport,
+            "sport_label": SPORT_LABELS.get(sport, (sport or "").upper()),
+            "id": ent.get("gamePk"),
+            "away": away,
+            "home": home,
+            "start": ent.get("start"),
+            "start_utc": ent.get("start_utc"),
+            "side": side,
+            "opponent": away if is_home else home,
+            "at_home": is_home,
+            "american": int(american),
+            "display": "{:+d}".format(int(american)),
+            "decimal": round(dec, 6),
+            "break_even": round(be, 4),
+            "break_even_display": "{:.0f}%".format(100.0 * be),
+            "fair": round(fair, 6),
+            "provider": odds.get("provider"),
+        })
+    return out
 
 
 def _leg(ent, threshold, table, max_break_even):
@@ -189,15 +268,18 @@ def _leg(ent, threshold, table, max_break_even):
 
 
 def build(entities, config, ledger_rows):
-    """{"straight": [...], "parlay": [...], "unpriced": n, "proven_min_n": n}.
+    """{"straight": [...], "parlay": [...], "legs": [...], "lean_record": {...},
+    "unpriced": n, "proven_min_n": n}. `legs` is every priced side of every
+    game (_market_legs), ordered by start, then matchup, home side first.
 
     Both lists rank proven gaps first (largest first), then by Signal Score,
     then -- for parlay pieces -- by the cheaper break-even. Both break ties on the
     matchup so the order is stable between runs."""
     bs_cfg = (config or {}).get("betting_signals") or {}
     table = record_table(ledger_rows)
-    straight, parlay, unpriced = [], [], 0
+    straight, parlay, legs, unpriced = [], [], [], 0
     for ent in (entities or {}).values():
+        legs.extend(_market_legs(ent))
         sport = ent.get("sport")
         cfg = bs_cfg.get(sport) or {}
         threshold = cfg.get("standout_threshold", 0)
@@ -216,6 +298,9 @@ def build(entities, config, ledger_rows):
     straight.sort(key=lambda l: (l["gap"] is None, -(l["gap"] or 0), -l["score"], matchup(l)))
     parlay.sort(key=lambda l: (l["gap"] is None, -(l["gap"] or 0), -l["score"],
                                l["break_even"], matchup(l)))
-    return {"straight": straight, "parlay": parlay, "unpriced": unpriced,
+    legs.sort(key=lambda l: (l["start_utc"] or "~", l["sport"] or "", matchup(l), not l["at_home"]))
+    return {"straight": straight, "parlay": parlay, "legs": legs,
+            "lean_record": lean_record(table, signal_report.configured_game_sports(config)),
+            "unpriced": unpriced,
             "parlay_max": PARLAY_MAX_AMERICAN, "singles_min": SINGLES_MIN_AMERICAN,
             "proven_min_n": PROVEN_MIN_N}

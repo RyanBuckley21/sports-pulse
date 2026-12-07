@@ -900,23 +900,52 @@ async function betsChecks(browser, base) {
   await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(500);
   await goRoute(p, "#/bets");
-  // THE TAB OPENS ON NFL (owner, 2026-11-11) when the board has NFL leans:
-  // the fixture's three (KC and BUF as parlay pieces, CAR straight).
+  // THE TAB OPENS ON NFL (owner, 2026-11-11) when the board's rows carry no
+  // start instant (the fixture's do not), so no day can be named. Since
+  // 2026-12-07 the page leads with the BOOST LEGS -- every priced side up to
+  // +100 (NFL here: CAR -148, BAL -175, BUF -340, KC -575) -- and the model's
+  // leans sit closed at the foot (KC and BUF as parlay pieces, CAR straight).
   const opening = await p.$$eval("#insightsRoot .bet-h", (n) => n.map((x) => x.textContent.trim()));
   ok("bets: opens on the NFL filter", (await p.$eval('.bet-filter[aria-pressed="true"]',
      (x) => x.getAttribute("data-bet-sport"))) === "nfl");
-  ok("  showing only NFL leans (2 parlay pieces, 1 straight)",
-     /^Parlay pieces 2$/.test(opening[0] || "") && /^Straight bets 1$/.test(opening[1] || ""), opening.join(" | "));
+  ok("  showing NFL only: 4 boost legs, then the leans (2 parlay pieces, 1 straight)",
+     /^Boost legs 4$/.test(opening[0] || "") && /^Parlay pieces 2$/.test(opening[1] || "") &&
+     /^Straight bets 1$/.test(opening[2] || ""), opening.join(" | "));
+  ok("  the leg list is every side up to +100 chosen by price: BAL, a side the model never leaned on, is in it",
+     (await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",") ===
+     "BAL,BUF,CAR,KC");
   ok("  every row on screen is an NFL row",
      (await p.$$eval("#insightsRoot .bet", (n) => n.every((x) => /^nfl:/.test(x.getAttribute("data-key"))))));
   // The rest of this group reads the whole board, so widen to All -- and the
   // reader's own choice must then stick through every later re-render.
   await p.click('.bet-filter[data-bet-sport="all"]'); await p.waitForTimeout(100);
   const heads = await p.$$eval("#insightsRoot .bet-h", (n) => n.map((x) => x.textContent.trim()));
-  ok("bets: parlay pieces and straight bets, in that order",
-     /^Parlay pieces 5$/.test(heads[0] || "") && /^Straight bets 3$/.test(heads[1] || ""), heads.join(" | "));
-  const rows = await p.$$eval("#insightsRoot .bet", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
-  const keyed = await p.$$eval("#insightsRoot .bet", (n) => n.map((x) =>
+  ok("bets: boost legs first, then the leans' parlay pieces and straight bets",
+     /^Boost legs 13$/.test(heads[0] || "") && /^Parlay pieces 5$/.test(heads[1] || "") &&
+     /^Straight bets 3$/.test(heads[2] || ""), heads.join(" | "));
+  const legSides = await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+  ok("  a boost leg shows what its price needs and the market's chance, and no score or record",
+     legSides.length === 13 && legSides.every((r) => /needs \d+%/.test(r) && /market \d+%/.test(r) && !/score|graded|record/.test(r)),
+     legSides.join(" | "));
+  // By the side in each row's key: a row also names its opponent (SMU's row
+  // reads "SMU vs APP"), so matching the text would find APP on SMU's row.
+  const legKeys = await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()));
+  ok("  NYM and WSH, a game the model had no lean on, are both legs; APP +440 (past +100) is not",
+     legKeys.indexOf("NYM") >= 0 && legKeys.indexOf("WSH") >= 0 && legKeys.indexOf("APP") < 0, legKeys.join(","));
+  // THE LEANS: closed, under a heading that says they are not bets, with each
+  // sport's record at the price. The fixture's CFB record is positive (+6.7%
+  // on its 30 edited rows), so the page must NOT say "lost money" here.
+  const leansBox = await p.$eval("#insightsRoot .bet-leans", (x) => ({ open: x.open,
+    head: x.querySelector(".bet-leans-h").textContent.replace(/\s+/g, " ").trim(),
+    note: x.querySelector(".bet-note").textContent }));
+  ok("the model's leans are closed, under 'Model leans: not bets'",
+     leansBox.open === false && /^Model leans: not bets 8$/.test(leansBox.head), JSON.stringify(leansBox));
+  ok("  with each sport's record at the price, and no 'lost money' verdict while one sport is above zero",
+     /Graded at the price they were offered: CFB 24–6, \+6\.7% · NFL 0–1, −100\.0%\./.test(leansBox.note) &&
+     !/lost money/.test(leansBox.note) &&
+     !/lost money/.test(await p.$eval("#insightsRoot .bet-intro", (x) => x.textContent)), leansBox.note);
+  const rows = await p.$$eval("#insightsRoot .bet-leans .bet", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+  const keyed = await p.$$eval("#insightsRoot .bet-leans .bet", (n) => n.map((x) =>
     [x.getAttribute("data-key"), x.textContent.replace(/\s+/g, " ").trim()]));
   const find = (side) => (keyed.find((k) => k[0].endsWith(":" + side)) || [null, ""])[1];
   ok("  a proven price band ranks first among parlay pieces (BAY)", /BAY/.test(rows[0] || ""), rows[0]);
@@ -942,7 +971,7 @@ async function betsChecks(browser, base) {
   ok("  with the win rate that price needs", /needs 66%/.test(tray), tray);
   ok("  and no made-up chance while a leg is unproven", /no proven record for every leg/.test(tray), tray);
   ok("  the picked rows show as pressed",
-     (await p.$$eval('.bet-add[aria-pressed="true"]', (n) => n.length)) === 2);
+     (await p.$$eval('.bet-legs .bet-add[aria-pressed="true"]', (n) => n.length)) === 2);
   const league = await p.evaluate(() => SP.sport && SP.sport.get && SP.sport.get());
   await p.click('.bet-filter[data-bet-sport="nfl"]'); await p.waitForTimeout(100);
   const sports = await p.$$eval("#insightsRoot .bet-sport", (n) => n.map((x) => x.textContent));
@@ -1033,16 +1062,32 @@ async function betsChecks(browser, base) {
     const b = data.insights.bets;
     b.parlay = b.parlay.filter((l) => l.sport !== "nfl");
     b.straight = b.straight.filter((l) => l.sport !== "nfl");
+    b.legs = b.legs.filter((l) => l.sport !== "nfl");
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
   });
   await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
   await q.waitForTimeout(500);
   await goRoute(q, "#/bets");
-  ok("no NFL leans on the board: the tab opens on All",
+  ok("no NFL games on the board: the tab opens on All",
      (await q.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"))) === "all");
-  ok("  with every lean showing, not an empty list",
-     (await q.$$eval("#insightsRoot .bet", (n) => n.length)) === 5 &&
+  ok("  with every leg and every lean showing, not an empty list",
+     (await q.$$eval("#insightsRoot .bet-leans .bet", (n) => n.length)) === 5 &&
+     (await q.$$eval("#insightsRoot .bet-legs .bet", (n) => n.length)) === 9 &&
      !(await q.$('.bet-filter[data-bet-sport="nfl"]')));
+  // THE VERDICT WHEN IT IS TRUE: every sport's leans below zero (the real
+  // ledger of 2026-12-07's figures, injected) and the page says so, twice.
+  const lost = await q.evaluate(() => fetch("data.json").then((r) => r.json()).then((d) => {
+    const root = document.getElementById("insightsRoot");
+    d.insights.bets.lean_record = {
+      cfb: { hits: 186, n: 253, roi: -0.074, sport_label: "CFB" },
+      nba: { hits: 61, n: 90, roi: -0.1068, sport_label: "NBA" },
+      nfl: { hits: 39, n: 64, roi: -0.1367, sport_label: "NFL" } };
+    SP.bets.render(d, root);
+    return [root.querySelector(".bet-leans .bet-note").textContent, root.querySelector(".bet-intro").textContent];
+  }));
+  ok("every sport's leans below zero: the leans section and the intro both say they have lost money",
+     /every sport’s leans have lost money: CFB 186–67, −7\.4% · NBA 61–29, −10\.7% · NFL 39–25, −13\.7%/.test(lost[0]) &&
+     /they have lost money in every sport/.test(lost[1]), lost.join(" | "));
   await q.close();
   const wide = await p.evaluate(() => ({
     doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -1068,9 +1113,12 @@ async function betsChecks(browser, base) {
   // TODAY'S BOOST TICKETS (2026-11-12). bets.js repeats parlay_boost.suggest;
   // these are that module's numbers on this same board (test_parlay_boost
   // section 7), so the two copies cannot drift apart unnoticed:
-  //   50%, 3+ legs, +300:  TOR CAR CWS, pays +468, cashes 21.3%, worth +20.9%
-  //   50%, 3+ legs, no total: value unchanged (Kelly 4.5%);
-  //                        growth CAR BUF BAY (+261, 32.2%, +16.2%, Kelly 6.2%)
+  // From EVERY priced side since 2026-12-07 (test_parlay_boost section 8):
+  //   50%, 3+ legs, +300:  value NYM TOR CAR, pays +686, cashes 15.7%, worth +23.7%
+  //                        growth WSH CAR BAY (+456, 21.8%, +21.2%): shares CAR,
+  //                        and takes WSH where the value ticket takes NYM
+  //   50%, 3+ legs, no total: value unchanged (Kelly 3.4%);
+  //                        growth WSH CAR SMU (+335, 27.6%, +20.1%, Kelly 6.0%)
   //   5%, 3+ legs:         nothing is worth its stake
   // A fresh page with its storage cleared first: the promo is remembered now,
   // and the checks above typed one.
@@ -1092,24 +1140,30 @@ async function betsChecks(browser, base) {
      /Enter today.s boost/.test(k) && !(await r.$(".bet-ticket")), k);
   await rSet("boost", "50"); await rSet("legs", "3"); await rSet("total", "+300");
   k = await tix();
-  ok("tickets: 50%, 3+ legs, +300 names the three longest favourites",
-     /TOR -136/.test(k) && /CAR -148/.test(k) && /CWS -240/.test(k) &&
-     (await r.$$eval(".bet-ticket", (n) => n.length)) === 1, k);
-  ok("  priced as parlay_boost.suggest prices it: pays +468, cashes 21.3%, worth +20.9%",
-     /pays \+468/.test(k) && /cashes 21\.3%/.test(k) && /worth \+20\.9% per \$1/.test(k), k);
+  let tc = await r.$$eval(".bet-ticket", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ")));
+  ok("tickets: 50%, 3+ legs, +300 names NYM TOR CAR from every priced side (NYM: no lean at all)",
+     tc.length === 2 && /NYM -109/.test(tc[0]) && /TOR -136/.test(tc[0]) && /CAR -148/.test(tc[0]), tc.join(" | "));
+  ok("  priced as parlay_boost.suggest prices it: pays +686, cashes 15.7%, worth +23.7%",
+     /pays \+686/.test(tc[0]) && /cashes 15\.7%/.test(tc[0]) && /worth \+23\.7% per \$1/.test(tc[0]), tc[0]);
+  ok("  the growth ticket is WSH CAR BAY: pays +456, cashes 21.8%, worth +21.2%",
+     /WSH -110/.test(tc[1]) && /CAR -148/.test(tc[1]) && /BAY -380/.test(tc[1]) && /pays \+456/.test(tc[1]) &&
+     /cashes 21\.8%/.test(tc[1]) && /worth \+21\.2%/.test(tc[1]), tc[1]);
   ok("  the underdog on the board (APP +440) is never a leg", !/APP/.test(k), k);
-  ok("  one ticket (value and growth the same) carries no shared-leg warning", !/Shares/.test(k), k);
-  ok("  and it says the chance is the market's, not the model's",
-     /not the model.s/.test(k) && /favourites only/.test(k) && /Kelly/.test(k), k);
+  ok("  OPPOSED: the growth card says it takes WSH where the value card takes NYM, so both cannot cash",
+     /Takes WSH -110 where the ticket above takes NYM -109: only one side of a game can win, so these two tickets can never both cash/.test(tc[1]) &&
+     !/Takes/.test(tc[0]), tc.join(" | "));
+  ok("  and it says the legs are chosen by the price, and the chance is the market's, not the model's",
+     /not the model.s/.test(k) && /every priced side up to \+100/.test(k) && /never two from one game/.test(k) &&
+     /chosen by the price alone/.test(k) && /Kelly/.test(k), k);
   await rSet("total", "");
   const cards = await r.$$eval(".bet-ticket", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ")));
-  ok("no total minimum: the value ticket is unchanged and carries its Kelly ceiling (4.5%)",
-     cards.length === 2 && /Best value per \$1/.test(cards[0]) && /TOR -136/.test(cards[0]) && /CWS -240/.test(cards[0]) &&
-     /pays \+468/.test(cards[0]) && /Kelly: at most 4\.5% of bankroll/.test(cards[0]), cards.join(" | "));
-  ok("  and the growth ticket is CAR BUF BAY: pays +261, cashes 32.2%, worth +16.2%, Kelly 6.2%",
-     cards.length === 2 && /Best for bankroll growth/.test(cards[1]) && /CAR -148/.test(cards[1]) && /BUF -340/.test(cards[1]) &&
-     /BAY -380/.test(cards[1]) && /pays \+261/.test(cards[1]) && /cashes 32\.2%/.test(cards[1]) &&
-     /worth \+16\.2%/.test(cards[1]) && /Kelly: at most 6\.2% of bankroll/.test(cards[1]), cards.join(" | "));
+  ok("no total minimum: the value ticket is unchanged and carries its Kelly ceiling (3.4%)",
+     cards.length === 2 && /Best value per \$1/.test(cards[0]) && /NYM -109/.test(cards[0]) && /TOR -136/.test(cards[0]) &&
+     /pays \+686/.test(cards[0]) && /Kelly: at most 3\.4% of bankroll/.test(cards[0]), cards.join(" | "));
+  ok("  and the growth ticket is WSH CAR SMU: pays +335, cashes 27.6%, worth +20.1%, Kelly 6.0%",
+     cards.length === 2 && /Best for bankroll growth/.test(cards[1]) && /WSH -110/.test(cards[1]) && /CAR -148/.test(cards[1]) &&
+     /SMU -9000/.test(cards[1]) && /pays \+335/.test(cards[1]) && /cashes 27\.6%/.test(cards[1]) &&
+     /worth \+20\.1%/.test(cards[1]) && /Kelly: at most 6\.0% of bankroll/.test(cards[1]), cards.join(" | "));
   // SHARED LEGS (2026-12-03): the second card names what it has in common
   // with the first (parlay_boost.suggest `shared`: CAR on this board), and
   // the first card carries no such line.
@@ -1118,13 +1172,13 @@ async function betsChecks(browser, base) {
      !/Shares/.test(cards[0]), cards.join(" | "));
   await r.click('[data-ticket-use="growth"]'); await r.waitForTimeout(100);
   const used = await r.$eval(".bet-tray", (x) => x.textContent.replace(/\s+/g, " "));
-  const ticked = await r.$$eval('.bet-add[aria-pressed="true"]', (n) => n.map((x) => x.closest(".bet").getAttribute("data-key").split(":").pop()).sort().join(","));
+  const ticked = await r.$$eval('.bet-legs .bet-add[aria-pressed="true"]', (n) => n.map((x) => x.closest(".bet").getAttribute("data-key").split(":").pop()).sort().join(","));
   ok("Use these legs loads exactly that ticket into the tray, and ticks its rows",
-     /3 legs/.test(used) && /worth \+16\.2% per \$1/.test(used) && ticked === "BAY,BUF,CAR", used + " / " + ticked);
+     /3 legs/.test(used) && /worth \+20\.1% per \$1/.test(used) && ticked === "CAR,SMU,WSH", used + " / " + ticked);
   await r.click('.bet-filter[data-bet-sport="nfl"]'); await r.waitForTimeout(80);
   k = await tix();
   ok("the tickets follow the sport filter: on NFL only NFL legs are offered",
-     !/TOR|CWS|BAY|TULN/.test(k) && /(CAR|BUF|KC)/.test(k), k);
+     !/TOR|CWS|BAY|TULN|NYM|WSH|SMU/.test(k) && /(CAR|BUF|KC)/.test(k), k);
   await r.click('.bet-filter[data-bet-sport="all"]'); await r.waitForTimeout(80);
   await rSet("boost", "5");
   k = await tix();
@@ -1134,7 +1188,7 @@ async function betsChecks(browser, base) {
   const rowText = await r.$eval('.bet[data-key*=":BUF"]', (x) => x.textContent.replace(/\s+/g, " "));
   ok("a row shows the market's chance beside what the price needs (BUF: needs 77%, market 74%)",
      /needs 77%/.test(rowText) && /market 74%/.test(rowText), rowText);
-  const notes = await r.$$eval(".bet-section .bet-note", (n) => n.map((x) => x.textContent));
+  const notes = await r.$$eval(".bet-leans .bet-section .bet-note", (n) => n.map((x) => x.textContent));
   ok("the straight list counts the rows at the owner's singles line and claims no edge",
      /3 at your singles line \(-150 or longer\)/.test(notes[1] || "") && /No measured edge/.test(notes[1] || ""), notes.join(" | "));
   // REMEMBERED. Same browser, page reloaded: the terms come back as typed.
@@ -1162,16 +1216,24 @@ async function betsChecks(browser, base) {
   const g = await newPage(browser);
   await g.route("**/data.json*", async (route) => {
     const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+    // A start belongs to a GAME: both of its sides among the legs get it.
+    const when = {};
     data.insights.bets.parlay.forEach((l) => {
-      if (l.side === "BUF") l.start_utc = new Date(Date.now() - 3600e3).toISOString();
-      if (l.side === "KC") l.start_utc = new Date(Date.now() + 3600e3).toISOString();
+      if (l.side === "BUF") when[l.id] = l.start_utc = new Date(Date.now() - 3600e3).toISOString();
+      if (l.side === "KC") when[l.id] = l.start_utc = new Date(Date.now() + 3600e3).toISOString();
     });
+    data.insights.bets.legs.forEach((l) => { if (when[l.id]) l.start_utc = when[l.id]; });
     // boost_log.summary's shape (2026-12-06): the counts, the range the
     // tickets would land in if the prices were right, and the legs.
     data.insights.bets.ticket_log = { logged: 9, settled: 6, reduced: 1, cashed: 2, cash_rate: 2 / 6,
       expected_rate: 0.21, roi: 0.4, expected_roi: 0.22,
       null: { cash: [0.0, 0.5], roi: [-1.0, 1.85], cash_p: 0.41, roi_p: 0.55 },
       legs: { n: 14, won: 8, rate: 8 / 14, fair: 0.6437, gap: 8 / 14 - 0.6437, gap_ci: [-0.231, 0.094], days: 3 } };
+    // The old rule's record (boost_log.summary(rule="lean")), its own line.
+    data.insights.bets.ticket_log_lean = { logged: 122, settled: 103, reduced: 0, cashed: 10, cash_rate: 10 / 103,
+      expected_rate: 0.227, roi: -0.525, expected_roi: 0.208,
+      null: { cash: [0.068, 0.495], roi: [-0.705, 1.939], cash_p: 0.19, roi_p: 0.19 },
+      legs: { n: 72, won: 42, rate: 42 / 72, fair: 0.649, gap: 42 / 72 - 0.649, gap_ci: [-0.193, 0.038], days: 20 } };
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
   });
   await g.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
@@ -1188,7 +1250,8 @@ async function betsChecks(browser, base) {
      gSides.indexOf("BUF") < 0 && gSides.indexOf("KC") >= 0 && gSides.indexOf("CAR") >= 0, gSides.join(","));
   const gHeads = await g.$$eval("#insightsRoot .bet-h", (n) => n.map((x) => x.textContent.trim()));
   ok("  the section count drops with it, and the page says a game has started",
-     /^Parlay pieces 4$/.test(gHeads[0] || "") &&    // All: five pieces less BUF
+     /^Boost legs 12$/.test(gHeads[0] || "") &&      // All: thirteen legs less BUF
+     /^Parlay pieces 4$/.test(gHeads[1] || "") &&    // All: five pieces less BUF
      /1 game has started and is off the board/.test(await g.$eval("#insightsRoot .bets", (x) => x.textContent)),
      gHeads.join(" | "));
   const logLine = await g.$eval("#insightsRoot .bet-log", (x) => x.textContent).catch(() => "");
@@ -1200,6 +1263,11 @@ async function betsChecks(browser, base) {
   ok("  then the legs against their prices, with the interval",
      /Their 14 legs won 57% against 64% by their prices \(−7\.2 points, −23 to \+9\)\./.test(logLine) &&
      !/NaN|undefined|null|Too few/.test(logLine), logLine);
+  const logLines = await g.$$eval("#insightsRoot .bet-log", (n) => n.map((x) => x.textContent));
+  ok("ONE RECORD PER RULE: the current rule's record is named as such, and the old lean-only tickets get their own line",
+     logLines.length === 2 && /^Ticket record \(every priced side, from 2026-12-07\): 2 of 6/.test(logLines[0]) &&
+     /^Before that, tickets built from the model’s leans only: 10 of 103 reference tickets cashed \(10%, against 23% stated\), returning −53% per \$1/.test(logLines[1]),
+     logLines.join(" | "));
   await g.close();
   ok("  and with nothing logged the page says nothing about a record",
      !(await p.$("#insightsRoot .bet-log")));
@@ -1216,7 +1284,8 @@ async function betsChecks(browser, base) {
     await s.route("**/data.json*", async (route) => {
       const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
       const b = data.insights.bets;
-      b.parlay.forEach((l) => {
+      // The leans and the market legs both carry line_shop.attach's line.
+      b.parlay.concat(b.legs).forEach((l) => {
         if (l.side === "BUF") l.shop = { best_american: -320, best_book: "FanDuel", draftkings: -340,
           fair: 0.7412, edge: -0.0274, in_band: true, captured_at: "2026-12-03T20:30:00Z", books: 5 };
         // The owner's case (DraftKings only): the best price is the row's own.
@@ -1239,7 +1308,7 @@ async function betsChecks(browser, base) {
   const sp1 = await shopPage([{ sport: "nba", id: "401910087", side: "CLE", opponent: "CHI", at_home: false,
     best_american: -150, best_book: "BetRivers", draftkings: -179, fair: 0.61004, edge: 0.01673,
     in_band: true, start_utc: future, captured_at: "2026-12-03T20:30:00Z", books: 5 }]);
-  const shopRow = await sp1.$eval('.bet[data-key*=":BUF"] .bet-shop', (x) => x.textContent).catch(() => "");
+  const shopRow = await sp1.$eval('.bet-legs .bet[data-key*=":BUF"] .bet-shop', (x) => x.textContent).catch(() => "");
   ok("line shop: a row names its best price and book, DraftKings' beside it, and the edge against the sharp price",
      /Best −320 at FanDuel \(DraftKings −340\)/.test(shopRow) && /−2\.7% against the sharp price/.test(shopRow), shopRow);
   const dkRow = await sp1.$eval('.bet[data-key*=":KC"] .bet-shop', (x) => x.textContent).catch(() => "");
@@ -1288,9 +1357,13 @@ async function betsDayChecks(browser, base) {
   await p.route("**/data.json*", async (route) => {
     const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
     const b = data.insights.bets;
+    // A start belongs to a GAME: the lean's game id carries it to both of
+    // that game's sides among the legs (TOR's opponent CIN, CAR's CLE...).
+    const when = {};
     b.parlay.concat(b.straight).forEach((l) => {
-      if (at[l.side]) l.start_utc = new Date(now + at[l.side] * 3600e3).toISOString();
+      if (at[l.side]) when[l.id] = l.start_utc = new Date(now + at[l.side] * 3600e3).toISOString();
     });
+    b.legs.forEach((l) => { if (when[l.id]) l.start_utc = when[l.id]; });
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
   });
   await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
@@ -1300,7 +1373,8 @@ async function betsDayChecks(browser, base) {
   await goRoute(p, "#/bets");
   const chips = await p.$$eval(".bet-filter", (n) => n.map((x) => [x.getAttribute("data-bet-sport"), x.textContent]));
   const pressed = async () => p.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"));
-  const sides = async () => (await p.$$eval("#insightsRoot .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
+  const sides = async () => (await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
+  const leanSides = async () => (await p.$$eval("#insightsRoot .bet-leans .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
   ok("bets by day: one chip per Eastern day, soonest first, then All, then the sports",
      chips.slice(0, 4).map((c) => c[0]).join("|") === ["day:" + A, "day:" + B, "day:" + C, "all"].join("|"),
      JSON.stringify(chips));
@@ -1326,7 +1400,8 @@ async function betsDayChecks(browser, base) {
      !(await p.$(".bet-ticket")), k);
   await p.click('.bet-filter[data-bet-sport="all"]'); await p.waitForTimeout(80);
   ok("rows with no start time are under All, not under any day",
-     /APP/.test(await sides()) && (await sides()).split(",").length === 8, await sides());
+     /NYM/.test(await sides()) && (await sides()).split(",").length === 13 &&
+     /APP/.test(await leanSides()) && (await leanSides()).split(",").length === 8, (await sides()) + " / " + (await leanSides()));
   ok("bets by day: nothing unreadable and no console errors",
      !/NaN|undefined|null/.test(await p.$eval("#insightsRoot .bets", (x) => x.textContent)) && problems.length === 0,
      problems.join("; ") || "clean");
@@ -1337,10 +1412,12 @@ async function betsDayChecks(browser, base) {
   await q.route("**/data.json*", async (route) => {
     const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
     const b = data.insights.bets;
+    const when = {};
     b.parlay.concat(b.straight).forEach((l) => {
-      if (at[l.side] === 2) l.start_utc = new Date(now - 3600e3).toISOString();
-      else if (at[l.side]) l.start_utc = new Date(now + at[l.side] * 3600e3).toISOString();
+      if (at[l.side] === 2) when[l.id] = l.start_utc = new Date(now - 3600e3).toISOString();
+      else if (at[l.side]) when[l.id] = l.start_utc = new Date(now + at[l.side] * 3600e3).toISOString();
     });
+    b.legs.forEach((l) => { if (when[l.id]) l.start_utc = when[l.id]; });
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
   });
   await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
