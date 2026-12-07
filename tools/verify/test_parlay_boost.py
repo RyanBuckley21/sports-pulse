@@ -85,6 +85,15 @@ byte-identical after:
                                                  sweeps, the tickets, opposed,
                                                  shared, the -120 floor)
   M3 `opposed` never filled                    1 fail
+
+A BOOSTED SINGLE (section 9, 2026-12-07, 11 checks, of 105). DraftKings also
+boosts one straight bet; Min legs 1 searches singles too, Max legs 1 singles
+only, a blank minimum is still 2. On the fixture: NYM -109 at 50% pays +138,
+cashes 49.9%, worth +18.5%, Kelly 13.5%; at 25%, +7.1%. Sabotaged four ways:
+  M1  the minimum floored at 2 again                5 fail
+  M2  the maximum ignored by the search             5 fail
+  M3  check() ignoring the maximum                  1 fail
+  M4  a maximum under the minimum searched anyway   1 fail
 """
 
 import ast
@@ -271,7 +280,7 @@ for name in ("signal_core.py", "nfl_signals.py", "cfb_signals.py", "epl_signals.
        "parlay_boost" not in open(os.path.join(_ROOT, name)).read())
 JS = open(os.path.join(_ROOT, "web", "insights", "bets.js")).read()
 ok("the page starts with every promo field blank",
-   'var promo = { boost: "", legs: "", total: "", floor: "" };' in JS)
+   'var promo = { boost: "", legs: "", maxlegs: "", total: "", floor: "" };' in JS)
 
 # ------------------------------------------------- 7. which ticket (suggest)
 # The fixture board's seven favourites, and APP +440, which the owner's rule
@@ -441,6 +450,44 @@ for pid, promo in [("P2", P2), ("P3", P3), ("3+ legs", {"boost_pct": 50, "min_le
 ok("a ticket with no opposite sides reports none", pb.suggest(ALL, P3)["opposed"] == [])
 ok("a -120 leg floor leaves WSH and NYM, ONE game: no two-leg ticket, the sides are not two legs",
    pb.suggest(MARKET, {"boost_pct": 50, "min_legs": 2, "leg_floor_american": -120})["value"] is None)
+
+# ------------------------------------- 9. a boosted single (2026-12-07)
+# DraftKings also boosts one straight bet. Min legs 1 searches singles too;
+# Max legs 1 singles only; a blank minimum still means a parlay (2).
+S1 = {"boost_pct": 50, "min_legs": 1, "max_legs": 1}
+s1 = pb.suggest(MARKET, S1)
+ok("50% on one straight bet: NYM -109 alone, pays +138, cashes 49.9%, worth +18.5%, Kelly 13.5%",
+   s1["value"] is not None and names(s1["value"]) == ["NYM"] and s1["value"]["boosted_american"] == 138
+   and round(s1["value"]["win_prob"], 3) == 0.499 and round(s1["value"]["ev_boosted"], 3) == 0.185
+   and round(s1["value"]["kelly"], 3) == 0.135, s1["value"])
+ok("  which is k(1+b) - b*p - 1 on the market's own price: 0.4989 x 1.9174 x 1.5 - 0.5 x 0.4989 - 1",
+   s1["value"] is not None and near(s1["value"]["ev_boosted"],
+                                    0.49890 * 1.917431 * 1.5 - 0.5 * 0.49890 - 1, 1e-3), s1["value"])
+ok("  a single is one ticket of both kinds, so nothing is shared or opposed",
+   s1["growth"] is not None and names(s1["growth"]) == ["NYM"] and s1["shared"] == [] and s1["opposed"] == [])
+ok("  every ticket named under Max legs 1 has one leg",
+   all(len(t["legs"]) == 1 for t in (s1["value"], s1["growth"]) if t))
+s25 = pb.suggest(MARKET, {"boost_pct": 25, "min_legs": 1, "max_legs": 1})["value"]
+ok("  at 25% the same single is worth +7.1%",
+   s25 is not None and len(s25["legs"]) == 1 and round(s25["ev_boosted"], 3) == 0.071, s25)
+s1p = pb.suggest(MARKET, {"boost_pct": 50, "min_legs": 1})
+ok("Min legs 1 with no maximum: the value ticket is still the parlay (NYM TOR CAR, +23.7%), growth the single",
+   names(s1p["value"]) == ["CAR", "NYM", "TOR"] and names(s1p["growth"]) == ["NYM"], (s1p["value"], s1p["growth"]))
+ok("a blank minimum is still 2: no single is named",
+   all(len(t["legs"]) >= 2 for t in (pb.suggest(MARKET, {"boost_pct": 50})["value"],
+                                     pb.suggest(MARKET, {"boost_pct": 50})["growth"]) if t))
+ok("Max legs 3 caps the search at three legs",
+   all(len(t["legs"]) <= 3 for t in (pb.suggest(MARKET, {"boost_pct": 50, "min_legs": 2, "max_legs": 3})[k]
+                                     for k in ("value", "growth")) if t))
+bad = pb.suggest(MARKET, {"boost_pct": 50, "min_legs": 3, "max_legs": 2})
+ok("a maximum under the minimum names nothing, and says why",
+   bad["value"] is None and bad["why"] == "the most legs allowed is fewer than the fewest", bad["why"])
+ok("check(): two legs against Max legs 1 'takes at most 1 leg'; one leg passes",
+   pb.check(legs("CWS", "CAR"), {"max_legs": 1}) == ["takes at most 1 leg"]
+   and pb.check(legs("CWS"), {"max_legs": 1, "min_legs": 1}) == [])
+ok("the page's copy reads both terms: a Max legs field, and a minimum floored at 1, not 2",
+   '["maxlegs", "Max legs"' in JS and "Math.max(1, Math.floor(num(promo.legs) || 2))" in JS
+   and "Math.max(2," not in JS)
 
 print("parlay boost: {} checks pass".format(checks["pass"]) if not checks["fail"]
       else "parlay boost: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))

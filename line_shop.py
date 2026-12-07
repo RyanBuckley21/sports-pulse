@@ -129,12 +129,35 @@ FULL_NAMES = {"nba": NBA_NAMES, "nfl": NFL_NAMES}
 EDGE_BAND = (-250, 100)
 
 
+# THE BOOKMAKER CAP. The Odds API counts every 10 named bookmakers as one
+# region, and a region is a credit per market per call (v4 docs, 2026-12-03).
+# The reference + `books` + `survey` must therefore stay at 10 names or fewer,
+# or every daily call silently costs 2 credits. settings() refuses an 11th
+# name rather than truncate it: a truncated survey would look like a book that
+# never priced anything.
+MAX_BOOKMAKERS = 10
+
+
 def settings(config):
-    """The `line_shop` config block, with its reference book first-class."""
+    """The `line_shop` config block, with its reference book first-class.
+
+    `survey` (2026-12-07) is the books priced and logged but never offered:
+    the page's best price and its edges come from `books` alone (the owner
+    bets at DraftKings). They ride on the same call at no extra credit, so
+    `--report` can say whether a second account would have found edges that
+    DraftKings did not. Raises ValueError past MAX_BOOKMAKERS names."""
     block = (config or {}).get("line_shop") or {}
+    reference = block.get("reference", "pinnacle")
+    books = list(block.get("books") or [])
+    survey = [b for b in (block.get("survey") or []) if b not in books and b != reference]
+    names = {reference, *books, *survey}
+    if len(names) > MAX_BOOKMAKERS:
+        raise ValueError("line_shop names {} bookmakers (reference, books and survey); more than "
+                         "{} cost two credits a call".format(len(names), MAX_BOOKMAKERS))
     return {
-        "reference": block.get("reference", "pinnacle"),
-        "books": list(block.get("books") or []),
+        "reference": reference,
+        "books": books,
+        "survey": survey,
         "reserve_credits": int(block.get("reserve_credits", 150)),
         "sports": list(block.get("sports") or SPORT_KEYS),
     }
@@ -278,7 +301,8 @@ def capture(data, existing, client, config, now=None):
             notes.append("{}: skipped, {} credits left (reserve {})".format(
                 sport, left, cfg["reserve_credits"]))
             continue
-        events, used, left_after = client.odds(SPORT_KEYS[sport], [cfg["reference"]] + cfg["books"])
+        events, used, left_after = client.odds(SPORT_KEYS[sport],
+                                               [cfg["reference"]] + cfg["books"] + cfg["survey"])
         left = left_after if left_after is not None else left
         games = board_games(data, sport, now)
         pairs, unjoined = join(sport, events, games)
@@ -291,7 +315,7 @@ def capture(data, existing, client, config, now=None):
                          "start_utc": game.get("start_utc"),
                          "game_date": _eastern_day(game.get("start_utc"))},
                 "event": {k: event.get(k) for k in ("id", "commence_time", "home_team", "away_team")},
-                "prices": book_prices(event, cfg["books"], cfg["reference"]),
+                "prices": book_prices(event, cfg["books"] + cfg["survey"], cfg["reference"]),
             })
         missed = [g for g in games if all(g is not pg for _, pg in pairs)]
         out.append({"type": "run", "schema": SCHEMA, "sport": sport, "capture_date": today,
@@ -433,42 +457,97 @@ def _interval(values, iters=4000, seed=17):
     return means[int(0.025 * iters)], means[int(0.975 * iters)]
 
 
-def report(rows, config):
-    """Every side logged with a positive edge at its best price, against what
-    happened: cash rate against the stated chance, and the flat-stake return
-    at that best price against zero. The question the page's edges must
-    answer before they are believed."""
-    cfg = settings(config)
-    results = {tuple(r["key"]): r["home_result"] for r in rows if r.get("type") == "result"}
-    picks = []
+def _edge_sides(rows, books, reference, results=None):
+    """(won or None, fair, return per $1 or None, edge) for every logged side
+    whose best price among `books` beats the reference's chance. With
+    `results`, only sides whose game settled won or lost."""
+    out = []
     for r in rows:
         if r.get("type") != "snapshot":
             continue
-        res = results.get((r["sport"], r["capture_date"], r["game"]["id"]))
-        if res not in ("won", "lost"):
-            continue
+        res = None
+        if results is not None:
+            res = results.get((r["sport"], r["capture_date"], r["game"]["id"]))
+            if res not in ("won", "lost"):
+                continue
         for home in (True, False):
-            v = side_view(r["prices"], home, cfg["books"], r.get("reference") or cfg["reference"])
+            v = side_view(r["prices"], home, books, r.get("reference") or reference)
             if v["edge"] is None or v["edge"] <= 0:
                 continue
-            won = (res == "won") == home
-            picks.append((won, v["fair"], v["best"]["decimal"] - 1.0 if won else -1.0, v["edge"]))
-    snaps = sum(1 for r in rows if r.get("type") == "snapshot")
-    if not picks:
-        return "line shop: {} game snapshot{} logged; no settled side with an edge yet.".format(
-            snaps, "" if snaps == 1 else "s")
+            won = None if res is None else (res == "won") == home
+            out.append((won, v["fair"], None if won is None else (v["best"]["decimal"] - 1.0 if won else -1.0),
+                        v["edge"]))
+    return out
+
+
+def _record(picks):
+    """'won W (x%) against y% stated, gap g [ci]; returned r [ci] per $1
+    against +e stated' for settled edge sides."""
     n = len(picks)
     wins = sum(1 for p in picks if p[0])
     gap = [(1.0 if p[0] else 0.0) - p[1] for p in picks]
     ret = [p[2] for p in picks]
     gi, ri = _interval(gap), _interval(ret)
     fmt = lambda ci: "" if ci is None else " [{:+.1%}, {:+.1%}]".format(*ci)
-    return ("line shop: {} settled side{} priced above the reference's chance: won {} ({:.1%}) "
-            "against {:.1%} stated, gap {:+.1%}{}; returned {:+.1%}{} per $1 against +{:.1%} "
-            "stated. Sides of one game are not independent and edges are small, so this needs "
-            "hundreds before it means anything.").format(
-                n, "" if n == 1 else "s", wins, wins / n, sum(p[1] for p in picks) / n,
-                sum(gap) / n, fmt(gi), sum(ret) / n, fmt(ri), sum(p[3] for p in picks) / n)
+    return "won {} ({:.1%}) against {:.1%} stated, gap {:+.1%}{}; returned {:+.1%}{} per $1 against +{:.1%} stated".format(
+        wins, wins / n, sum(p[1] for p in picks) / n, sum(gap) / n, fmt(gi), sum(ret) / n, fmt(ri),
+        sum(p[3] for p in picks) / n)
+
+
+def report(rows, config):
+    """Every side logged with a positive edge at its best price, against what
+    happened: cash rate against the stated chance, and the flat-stake return
+    at that best price against zero. The question the page's edges must
+    answer before they are believed.
+
+    With a `survey` configured (2026-12-07), a second paragraph answers the
+    owner's other question: would an account at another book have found
+    edges DraftKings did not? It counts every logged edge side at the reader's
+    books against the same at any priced book (reader's plus survey), settled
+    or not, and the settled record of the sides only a surveyed book had.
+    Snapshots from before the survey carry DraftKings and Pinnacle only, so
+    the count starts on its first capture."""
+    cfg = settings(config)
+    results = {tuple(r["key"]): r["home_result"] for r in rows if r.get("type") == "result"}
+    picks = _edge_sides(rows, cfg["books"], cfg["reference"], results)
+    snaps = sum(1 for r in rows if r.get("type") == "snapshot")
+    if not picks:
+        text = "line shop: {} game snapshot{} logged; no settled side with an edge yet.".format(
+            snaps, "" if snaps == 1 else "s")
+    else:
+        n = len(picks)
+        text = ("line shop: {} settled side{} priced above the reference's chance: {}. Sides of one game "
+                "are not independent and edges are small, so this needs hundreds before it means "
+                "anything.").format(n, "" if n == 1 else "s", _record(picks))
+    if not cfg["survey"]:
+        return text
+    surveyed = [r for r in rows if r.get("type") == "snapshot"
+                and any(b in r["prices"] for b in cfg["survey"])]
+    every = cfg["books"] + cfg["survey"]
+    mine = len(_edge_sides(surveyed, cfg["books"], cfg["reference"]))
+    anywhere = len(_edge_sides(surveyed, every, cfg["reference"]))
+    # The settled sides only a surveyed book had: an edge at any book and none
+    # at the reader's own books for that same side.
+    only = []
+    for r in surveyed:
+        res = results.get((r["sport"], r["capture_date"], r["game"]["id"]))
+        if res not in ("won", "lost"):
+            continue
+        for home in (True, False):
+            v_all = side_view(r["prices"], home, every, r.get("reference") or cfg["reference"])
+            v_mine = side_view(r["prices"], home, cfg["books"], r.get("reference") or cfg["reference"])
+            if v_all["edge"] is None or v_all["edge"] <= 0 or (v_mine["edge"] or 0) > 0:
+                continue
+            won = (res == "won") == home
+            only.append((won, v_all["fair"], v_all["best"]["decimal"] - 1.0 if won else -1.0, v_all["edge"]))
+    survey_text = ("\nline shop survey ({} logged, not offered): {} snapshot{} with a surveyed book; "
+                   "{} side{} with an edge at {} against {} at any priced book.").format(
+        ", ".join(cfg["survey"]), len(surveyed), "" if len(surveyed) == 1 else "s",
+        mine, "" if mine == 1 else "s", " or ".join(cfg["books"]) or "the reader's books", anywhere)
+    if only:
+        survey_text += " Settled sides only another book had: {} side{}, {}.".format(
+            len(only), "" if len(only) == 1 else "s", _record(only))
+    return text + survey_text
 
 
 # ------------------------------------------------------------------ files

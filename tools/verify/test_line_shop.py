@@ -52,6 +52,19 @@ the same day), sources byte-identical after:
   * P3 the raw (vig-included) price used as the chance: 3 fail.
 Re-checked 2026-12-07 (of 38): attach() skipping the board's market `legs`
 fails 1 (each leg gets the same line as a lean on that game and side).
+
+THE SURVEY (section 7, 2026-12-07, of 47). Eight more books priced on the
+same call and logged, never offered (the owner bets at DraftKings), so the
+report can say whether a second account would find edges DraftKings did not.
+Sabotaged six ways, PYTHONDONTWRITEBYTECODE=1, source byte-identical after:
+  * V1 the survey left off the call: 1 fails (ten names, one credit).
+  * V2 the survey not kept in the snapshot: 4 fail (the logged books, the
+    report's count, its settled line, the DraftKings-also case).
+  * V3 the page offered a surveyed book: 3 fail (BetMGM's -175 as the row's
+    best, BetRivers' edge on the page).
+  * V4 the eleven-name cap removed: 1 fails.
+  * V5 the survey not de-duplicated against the book and reference: 1 fails.
+  * V6 "only another book had it" not checking DraftKings: 1 fails.
 """
 
 import copy
@@ -89,6 +102,7 @@ CONFIG["line_shop"]["sports"] = ["nba"]
 OWNER = copy.deepcopy(CONFIG)
 CONFIG["line_shop"]["books"] = ["draftkings", "fanduel", "betmgm", "betrivers", "espnbet",
                                 "hardrockbet", "ballybet", "betparx", "fliff"]
+CONFIG["line_shop"]["survey"] = []     # sections 1-5: nine books, nothing surveyed
 NOW = datetime.datetime(2026, 12, 3, 20, 30, tzinfo=datetime.timezone.utc)
 
 
@@ -237,8 +251,9 @@ ok("the owner's config names DraftKings as the only book", ls.settings(OWNER)["b
    ls.settings(OWNER)["books"])
 dk = Stub()
 dk_rows, _ = ls.capture(DATA, [], dk, OWNER, NOW)
-ok("  so the call names two bookmakers, Pinnacle and DraftKings: still one credit",
-   dk.books == ["pinnacle", "draftkings"], dk.books)
+ok("  and surveys eight more on the same call: Pinnacle, DraftKings, then the eight, ten names, one credit",
+   dk.books[:2] == ["pinnacle", "draftkings"] and len(dk.books) == 10 and len(set(dk.books)) == 10
+   and dk.books[2:] == ls.settings(OWNER)["survey"], dk.books)
 dk_board = ls.attach({"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"}]},
                      dk_rows, OWNER, NOW)
 s6 = dk_board["parlay"][0]["shop"]
@@ -261,6 +276,52 @@ for s in dk_edit:
 e6 = ls.attach({"straight": [], "parlay": []}, dk_edit, OWNER, NOW)["edges"]
 ok("  DraftKings CLE -150 against Pinnacle's 61.0% is the one edge, +1.7%",
    [(e["side"], e["best_american"], e["best_book"]) for e in e6] == [("CLE", -150, "DraftKings")], e6)
+
+
+# 7. The survey (2026-12-07): eight more books logged on the same call, never
+# offered. The capture holds FanDuel, BetMGM and BetRivers among them.
+# Edited input, as in section 4: BetRivers' CLE -180 -> -150 (one field).
+snap7 = next(s for s in dk_rows if s["type"] == "snapshot" and s["game"]["home"] == "CHI")
+ok("the snapshot logs the surveyed books the feed priced (FanDuel, BetMGM, BetRivers) beside DraftKings and Pinnacle",
+   set(snap7["prices"]) == {"pinnacle", "draftkings", "fanduel", "betmgm", "betrivers"}, sorted(snap7["prices"]))
+cle_dk = ls.attach({"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"}]},
+                   dk_rows, OWNER, NOW)["parlay"][0]["shop"]
+ok("  but a row's best price is still DraftKings' -179, not BetMGM's -175: a surveyed book is not offered",
+   cle_dk["best_american"] == -179 and cle_dk["best_book"] == "DraftKings", cle_dk)
+sv_edit = copy.deepcopy(dk_rows)
+for s in sv_edit:
+    if s["type"] == "snapshot" and s["game"]["home"] == "CHI" and "betrivers" in s["prices"]:
+        s["prices"]["betrivers"]["away"] = -150
+ok("  and a surveyed book's edge (BetRivers CLE -150) is not on the page's edges",
+   ls.attach({"straight": [], "parlay": []}, sv_edit, OWNER, NOW)["edges"] == [])
+sv_res = ls.settle(sv_edit, lambda leg: "lost" if leg["id"] == "401910087" else None, today="2026-12-04")
+rep7 = ls.report(sv_edit + sv_res, OWNER)
+ok("the report's survey line counts it: 0 sides with an edge at draftkings against 1 at any priced book",
+   "0 sides with an edge at draftkings against 1 at any priced book" in rep7, rep7)
+ok("  and settles it apart: 1 side only another book had, won at -150, +66.7%",
+   "Settled sides only another book had: 1 side, won 1" in rep7 and "returned +66.7%" in rep7, rep7)
+ok("  while the reader's own record stays empty (no settled DraftKings edge)",
+   "no settled side with an edge yet" in rep7, rep7)
+both = copy.deepcopy(sv_edit)
+for s in both:
+    if s["type"] == "snapshot" and s["game"]["home"] == "CHI":
+        s["prices"]["draftkings"]["away"] = -150
+rep7b = ls.report(both + sv_res, OWNER)
+ok("  when DraftKings pays -150 too, the side is DraftKings' edge, not one only another book had",
+   "1 settled side priced above" in rep7b and "only another book had" not in rep7b
+   and "1 side with an edge at draftkings against 1" in rep7b, rep7b)
+eleven = copy.deepcopy(OWNER)
+eleven["line_shop"]["survey"] = eleven["line_shop"]["survey"] + ["lowvig"]
+try:
+    ls.settings(eleven)
+    refused = False
+except ValueError as exc:
+    refused = "two credits" in str(exc)
+ok("an eleventh bookmaker is refused, not truncated: it would double every call's cost", refused)
+dup = copy.deepcopy(OWNER)
+dup["line_shop"]["survey"] = ["draftkings", "pinnacle"] + dup["line_shop"]["survey"]
+ok("  a survey naming the reader's book or the reference again is de-duplicated, not counted twice",
+   ls.settings(dup)["survey"] == ls.settings(OWNER)["survey"])
 
 
 print("line shop: {} checks pass".format(checks["pass"]) if not checks["fail"]

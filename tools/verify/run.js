@@ -901,51 +901,77 @@ async function betsChecks(browser, base) {
   await p.waitForTimeout(500);
   await goRoute(p, "#/bets");
   // THE TAB OPENS ON NFL (owner, 2026-11-11) when the board's rows carry no
-  // start instant (the fixture's do not), so no day can be named. Since
-  // 2026-12-07 the page leads with the BOOST LEGS -- every priced side up to
-  // +100 (NFL here: CAR -148, BAL -175, BUF -340, KC -575) -- and the model's
-  // leans sit closed at the foot (KC and BUF as parlay pieces, CAR straight).
+  // start instant (the fixture's do not), so no day can be named. Since the
+  // owner's "Both, edges first" (2026-12-07) the page leads with price edges
+  // (none on this board: it predates line shopping), then the MODEL'S PICKS,
+  // open (NFL here: KC and BUF as parlay pieces, CAR straight), then the
+  // boost form and tickets, then BUILD YOUR OWN TICKET, closed, one row per
+  // game with both prices: + only on a side up to +100 (NFL: CAR -148,
+  // BAL -175, BUF -340, KC -575).
   const opening = await p.$$eval("#insightsRoot .bet-h", (n) => n.map((x) => x.textContent.trim()));
   ok("bets: opens on the NFL filter", (await p.$eval('.bet-filter[aria-pressed="true"]',
      (x) => x.getAttribute("data-bet-sport"))) === "nfl");
-  ok("  showing NFL only: 4 boost legs, then the leans (2 parlay pieces, 1 straight)",
-     /^Boost legs 4$/.test(opening[0] || "") && /^Parlay pieces 2$/.test(opening[1] || "") &&
-     /^Straight bets 1$/.test(opening[2] || ""), opening.join(" | "));
-  ok("  the leg list is every side up to +100 chosen by price: BAL, a side the model never leaned on, is in it",
-     (await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",") ===
-     "BAL,BUF,CAR,KC");
-  ok("  every row on screen is an NFL row",
-     (await p.$$eval("#insightsRoot .bet", (n) => n.every((x) => /^nfl:/.test(x.getAttribute("data-key"))))));
+  ok("  showing NFL only: the model's 3 picks first (2 parlay pieces, 1 straight)",
+     /^Model picks 3$/.test(opening[0] || "") && /^Parlay pieces 2$/.test(opening[1] || "") &&
+     /^Straight bets 1$/.test(opening[2] || "") && opening.length === 3, opening.join(" | "));
+  const gamesBox = await p.$eval("#insightsRoot .bet-games", (x) => ({ open: x.open,
+    head: x.querySelector(".bet-games-h").textContent.replace(/\s+/g, " ").trim(),
+    rows: [].map.call(x.querySelectorAll(".bet-game"), (g) => g.querySelectorAll(".bet-gside").length) }))
+    .catch(() => ({}));
+  ok("  then 'Build your own ticket', closed: 4 NFL games, one row each with both sides on it",
+     gamesBox.open === false && /^Build your own ticket 4 games$/.test(gamesBox.head || "") &&
+     (gamesBox.rows || []).length === 4 && gamesBox.rows.every((n) => n === 2), JSON.stringify(gamesBox));
+  const addable = async (pg) => (await pg.$$eval("#insightsRoot .bet-games .bet-gside", (n) => n.filter((x) =>
+    x.querySelector(".bet-add")).map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
+  ok("  a + on every side up to +100, chosen by price: BAL, a side the model never picked, has one",
+     (await addable(p)) === "BAL,BUF,CAR,KC", await addable(p));
+  ok("  every keyed row or side on screen is NFL",
+     (await p.$$eval("#insightsRoot [data-key]", (n) => n.length > 0 && n.every((x) => /^nfl:/.test(x.getAttribute("data-key"))))));
   // The rest of this group reads the whole board, so widen to All -- and the
   // reader's own choice must then stick through every later re-render.
   await p.click('.bet-filter[data-bet-sport="all"]'); await p.waitForTimeout(100);
   const heads = await p.$$eval("#insightsRoot .bet-h", (n) => n.map((x) => x.textContent.trim()));
-  ok("bets: boost legs first, then the leans' parlay pieces and straight bets",
-     /^Boost legs 13$/.test(heads[0] || "") && /^Parlay pieces 5$/.test(heads[1] || "") &&
+  ok("bets: the model's picks, then their parlay pieces and straight bets",
+     /^Model picks 8$/.test(heads[0] || "") && /^Parlay pieces 5$/.test(heads[1] || "") &&
      /^Straight bets 3$/.test(heads[2] || ""), heads.join(" | "));
-  const legSides = await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
-  ok("  a boost leg shows what its price needs and the market's chance, and no score or record",
-     legSides.length === 13 && legSides.every((r) => /needs \d+%/.test(r) && /market \d+%/.test(r) && !/score|graded|record/.test(r)),
+  const legSides = await p.$$eval("#insightsRoot .bet-games .bet-gside", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+  ok("  12 games on All, 24 sides: each shows what its price needs and the market's chance, and no score or record",
+     legSides.length === 24 && legSides.every((r) => /needs \d+%/.test(r) && /market \d+%/.test(r) && !/score|graded|record/.test(r)),
      legSides.join(" | "));
-  // By the side in each row's key: a row also names its opponent (SMU's row
-  // reads "SMU vs APP"), so matching the text would find APP on SMU's row.
-  const legKeys = await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()));
-  ok("  NYM and WSH, a game the model had no lean on, are both legs; APP +440 (past +100) is not",
-     legKeys.indexOf("NYM") >= 0 && legKeys.indexOf("WSH") >= 0 && legKeys.indexOf("APP") < 0, legKeys.join(","));
-  // THE LEANS: closed, under a heading that says they are not bets, with each
-  // sport's record at the price. The fixture's CFB record is positive (+6.7%
-  // on its 30 edited rows), so the page must NOT say "lost money" here.
-  const leansBox = await p.$eval("#insightsRoot .bet-leans", (x) => ({ open: x.open,
-    head: x.querySelector(".bet-leans-h").textContent.replace(/\s+/g, " ").trim(),
-    note: x.querySelector(".bet-note").textContent }));
-  ok("the model's leans are closed, under 'Model leans: not bets'",
-     leansBox.open === false && /^Model leans: not bets 8$/.test(leansBox.head), JSON.stringify(leansBox));
+  // By the side in each element's key, never the text.
+  const legKeys = (await addable(p)).split(",");
+  ok("  NYM and WSH, a game the model had no pick on, both carry a +; APP +440 (past +100) does not",
+     legKeys.length === 13 && legKeys.indexOf("NYM") >= 0 && legKeys.indexOf("WSH") >= 0 && legKeys.indexOf("APP") < 0,
+     legKeys.join(","));
+  const pair = await p.$$eval("#insightsRoot .bet-game", (n) => n.map((g) =>
+    [].map.call(g.querySelectorAll(".bet-gside"), (x) => x.getAttribute("data-key").split(":").pop()).join("@")));
+  ok("  a game is ONE row, away @ home: NYM@WSH and APP@NCSU, never two separate picks",
+     pair.length === 12 && pair.indexOf("NYM@WSH") >= 0 && pair.indexOf("APP@NCSU") >= 0, pair.join(" "));
+  ok("  APP's side is shown with its price and no +",
+     /APP\s*\+440/.test(await p.$eval('#insightsRoot .bet-gside[data-key$=":APP"]', (x) => x.textContent).catch(() => "")) &&
+     !(await p.$('#insightsRoot .bet-gside[data-key$=":APP"] .bet-add')));
+  // THE PICKS: open, under one heading whose note gives each sport's record
+  // at the price. The fixture's CFB record is positive (+6.7% on its 30
+  // edited rows), so the page must NOT say "lost money" here.
+  const picksBox = await p.$eval("#insightsRoot .bet-picks", (x) => ({
+    head: x.querySelector(".bet-picks-h").textContent.replace(/\s+/g, " ").trim(),
+    note: x.querySelector(".bet-note").textContent })).catch(() => ({}));
+  // VISIBLE, not merely present: a closed <details> or a hidden section
+  // keeps its rows in the DOM, and an earlier form of this check (no closed
+  // details ancestor) passed with the picks wrapped in a closed one.
+  ok("the model's picks are on the page, open, under 'Model picks'",
+     /^Model picks 8$/.test(picksBox.head || "") && (await p.isVisible("#insightsRoot .bet-picks .bet")) &&
+     (await p.isVisible("#insightsRoot .bet-picks-h")) && !(await p.$("#insightsRoot .bet-leans")), JSON.stringify(picksBox));
   ok("  with each sport's record at the price, and no 'lost money' verdict while one sport is above zero",
-     /Graded at the price they were offered: CFB 24–6, \+6\.7% · NFL 0–1, −100\.0%\./.test(leansBox.note) &&
-     !/lost money/.test(leansBox.note) &&
-     !/lost money/.test(await p.$eval("#insightsRoot .bet-intro", (x) => x.textContent)), leansBox.note);
-  const rows = await p.$$eval("#insightsRoot .bet-leans .bet", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
-  const keyed = await p.$$eval("#insightsRoot .bet-leans .bet", (n) => n.map((x) =>
+     /Graded at the price they were offered: CFB 24–6, \+6\.7% · NFL 0–1, −100\.0%\./.test(picksBox.note || "") &&
+     !/lost money/.test(picksBox.note || "") &&
+     !/lost money/.test(await p.$eval("#insightsRoot .bet-intro", (x) => x.textContent)), picksBox.note);
+  const order = await p.$eval("#insightsRoot .bets", (x) => [".bet-picks", ".bet-promo", ".bet-tickets", ".bet-tray", ".bet-games"]
+    .map((c) => [].indexOf.call(x.children, x.querySelector(c))).join(","));
+  ok("  the order: picks, then the boost form, tickets and tray, then the games",
+     /^(\d+),(\d+),(\d+),(\d+),(\d+)$/.test(order) && order.split(",").map(Number).every((v, i, a) => v >= 0 && (!i || v > a[i - 1])), order);
+  const rows = await p.$$eval("#insightsRoot .bet-picks .bet", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+  const keyed = await p.$$eval("#insightsRoot .bet-picks .bet", (n) => n.map((x) =>
     [x.getAttribute("data-key"), x.textContent.replace(/\s+/g, " ").trim()]));
   const find = (side) => (keyed.find((k) => k[0].endsWith(":" + side)) || [null, ""])[1];
   ok("  a proven price band ranks first among parlay pieces (BAY)", /BAY/.test(rows[0] || ""), rows[0]);
@@ -956,8 +982,8 @@ async function betsChecks(browser, base) {
      /no graded picks at this price yet/.test(find("APP")), find("APP"));
   ok("  a tiny record is shown as unproven", /0–1 .*unproven/.test(find("BUF")), find("BUF"));
   ok("  a price past the -1000 cap is flagged", /past −1000 cap/.test(find("TULN")), find("TULN"));
-  ok("  the lean the book pulled is counted, not hidden",
-     /1 more lean has no price/.test(await p.$eval("#insightsRoot .bets", (x) => x.textContent)));
+  ok("  the pick the book pulled is counted, not hidden",
+     /1 more pick has no price/.test(await p.$eval("#insightsRoot .bets", (x) => x.textContent)));
   ok("  nothing leaks undefined/null/NaN",
      !/undefined|null|NaN/.test(await p.$eval("#insightsRoot .bets", (x) => x.textContent)));
   ok("  the tray starts empty", /Tap \+/.test(await p.$eval(".bet-tray", (x) => x.textContent)));
@@ -970,8 +996,19 @@ async function betsChecks(browser, base) {
   ok("tray: two legs priced as one parlay", /2 legs/.test(tray) && /−193/.test(tray), tray);
   ok("  with the win rate that price needs", /needs 66%/.test(tray), tray);
   ok("  and no made-up chance while a leg is unproven", /no proven record for every leg/.test(tray), tray);
-  ok("  the picked rows show as pressed",
-     (await p.$$eval('.bet-legs .bet-add[aria-pressed="true"]', (n) => n.length)) === 2);
+  ok("  the picked rows show as pressed, and so does the same side on its game row (one key, one tick)",
+     (await p.$$eval('.bet-picks .bet-add[aria-pressed="true"]', (n) => n.length)) === 2 &&
+     (await p.$$eval('.bet-games .bet-add[aria-pressed="true"]', (n) => n.length)) === 2);
+  // A + on a game row: the row holds two sides, so the tap must find the
+  // side's own key (closest [data-key]), not the row's.
+  await p.click(".bet-games-h"); await p.waitForTimeout(80);
+  await p.click('.bet-gside[data-key$=":BAL"] .bet-add'); await p.waitForTimeout(100);
+  ok("  and the section stays open after the tap re-renders the view",
+     await p.$eval("#insightsRoot .bet-games", (x) => x.open).catch(() => false));
+  const tray3 = await p.$eval(".bet-tray", (x) => x.textContent.replace(/\s+/g, " "));
+  ok("  a + on a game row's side adds that side: BAL joins BUF and KC (3 legs)",
+     /3 legs/.test(tray3) && /BAL -175/.test(tray3), tray3);
+  await p.click('.bet-gside[data-key$=":BAL"] .bet-add'); await p.waitForTimeout(100);
   const league = await p.evaluate(() => SP.sport && SP.sport.get && SP.sport.get());
   await p.click('.bet-filter[data-bet-sport="nfl"]'); await p.waitForTimeout(100);
   const sports = await p.$$eval("#insightsRoot .bet-sport", (n) => n.map((x) => x.textContent));
@@ -996,8 +1033,8 @@ async function betsChecks(browser, base) {
     await p.press('.bet-promo-input[data-promo="' + field + '"]', "Enter");
     await p.waitForTimeout(80);
   };
-  ok("promo: four blank fields, no default promo",
-     (await p.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "|||");
+  ok("promo: five blank fields (Max legs since 2026-12-07), no default promo",
+     (await p.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "||||");
   await p.click('.bet-filter[data-bet-sport="all"]'); await p.waitForTimeout(80);   // the NFL filter above hides CWS and TOR
   for (const side of ["CWS", "CAR", "TOR"]) {
     await p.click('.bet[data-key*=":' + side + '"] .bet-add'); await p.waitForTimeout(80);
@@ -1018,7 +1055,7 @@ async function betsChecks(browser, base) {
   t = await trayText();
   ok("terms met: 3 legs, +312 >= +300, shortest leg -240 within -250", /Meets the promo terms entered/.test(t), t);
   ok("  the fields keep what was typed across re-renders",
-     (await p.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "50|3|+300|-250");
+     (await p.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "50|3||+300|-250");
   // The floor is "no leg SHORTER than": -200 refuses CWS at -240 and nothing else.
   await setPromo("floor", "−200");            // a typographic minus, as phones insert
   t = await trayText();
@@ -1071,8 +1108,8 @@ async function betsChecks(browser, base) {
   ok("no NFL games on the board: the tab opens on All",
      (await q.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"))) === "all");
   ok("  with every leg and every lean showing, not an empty list",
-     (await q.$$eval("#insightsRoot .bet-leans .bet", (n) => n.length)) === 5 &&
-     (await q.$$eval("#insightsRoot .bet-legs .bet", (n) => n.length)) === 9 &&
+     (await q.$$eval("#insightsRoot .bet-picks .bet", (n) => n.length)) === 5 &&
+     (await q.$$eval("#insightsRoot .bet-games .bet-gside .bet-add", (n) => n.length)) === 9 &&
      !(await q.$('.bet-filter[data-bet-sport="nfl"]')));
   // THE VERDICT WHEN IT IS TRUE: every sport's leans below zero (the real
   // ledger of 2026-12-07's figures, injected) and the page says so, twice.
@@ -1083,10 +1120,10 @@ async function betsChecks(browser, base) {
       nba: { hits: 61, n: 90, roi: -0.1068, sport_label: "NBA" },
       nfl: { hits: 39, n: 64, roi: -0.1367, sport_label: "NFL" } };
     SP.bets.render(d, root);
-    return [root.querySelector(".bet-leans .bet-note").textContent, root.querySelector(".bet-intro").textContent];
+    return [root.querySelector(".bet-picks .bet-note").textContent, root.querySelector(".bet-intro").textContent];
   }));
-  ok("every sport's leans below zero: the leans section and the intro both say they have lost money",
-     /every sport’s leans have lost money: CFB 186–67, −7\.4% · NBA 61–29, −10\.7% · NFL 39–25, −13\.7%/.test(lost[0]) &&
+  ok("every sport's picks below zero: the picks section and the intro both say they have lost money",
+     /every sport’s picks have lost money: CFB 186–67, −7\.4% · NBA 61–29, −10\.7% · NFL 39–25, −13\.7%/.test(lost[0]) &&
      /they have lost money in every sport/.test(lost[1]), lost.join(" | "));
   await q.close();
   const wide = await p.evaluate(() => ({
@@ -1172,14 +1209,37 @@ async function betsChecks(browser, base) {
      !/Shares/.test(cards[0]), cards.join(" | "));
   await r.click('[data-ticket-use="growth"]'); await r.waitForTimeout(100);
   const used = await r.$eval(".bet-tray", (x) => x.textContent.replace(/\s+/g, " "));
-  const ticked = await r.$$eval('.bet-legs .bet-add[aria-pressed="true"]', (n) => n.map((x) => x.closest(".bet").getAttribute("data-key").split(":").pop()).sort().join(","));
+  const ticked = await r.$$eval('.bet-games .bet-add[aria-pressed="true"]', (n) => n.map((x) => x.closest("[data-key]").getAttribute("data-key").split(":").pop()).sort().join(","));
   ok("Use these legs loads exactly that ticket into the tray, and ticks its rows",
      /3 legs/.test(used) && /worth \+20\.1% per \$1/.test(used) && ticked === "CAR,SMU,WSH", used + " / " + ticked);
   await r.click('.bet-filter[data-bet-sport="nfl"]'); await r.waitForTimeout(80);
   k = await tix();
   ok("the tickets follow the sport filter: on NFL only NFL legs are offered",
      !/TOR|CWS|BAY|TULN|NYM|WSH|SMU/.test(k) && /(CAR|BUF|KC)/.test(k), k);
+  // A BOOSTED SINGLE (2026-12-07): Min legs 1, Max legs 1 names one straight
+  // bet. test_parlay_boost section 9 on this board: NYM -109, pays +138,
+  // cashes 49.9%, worth +18.5%, Kelly 13.5%; one card, since a single is the
+  // value and the growth ticket at once.
   await r.click('.bet-filter[data-bet-sport="all"]'); await r.waitForTimeout(80);
+  await rSet("boost", "50"); await rSet("legs", "1"); await rSet("maxlegs", "1"); await rSet("total", "");
+  const single = await r.$$eval(".bet-ticket", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ")));
+  ok("a boosted single: Min 1, Max 1 names NYM -109 alone, pays +138, cashes 49.9%, worth +18.5%, Kelly 13.5%",
+     single.length === 1 && /NYM -109/.test(single[0]) &&
+     /pays \+138/.test(single[0]) && /cashes 49\.9%/.test(single[0]) && /worth \+18\.5% per \$1/.test(single[0]) &&
+     /Kelly: at most 13\.5% of bankroll/.test(single[0]) && !/TOR|CAR|WSH/.test(single[0]), single.join(" | "));
+  ok("  and its card carries one leg", (await r.$$eval(".bet-ticket .bet-ticket-leg", (n) => n.length)) === 1);
+  const trayMax = await r.$eval(".bet-tray", (x) => x.textContent.replace(/\s+/g, " "));
+  ok("  the tray's three legs (loaded above) no longer qualify: 'takes at most 1 leg'",
+     /Doesn’t qualify: takes at most 1 leg/.test(trayMax), trayMax);
+  await rSet("maxlegs", "");
+  const s1p = await r.$$eval(".bet-ticket", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ")));
+  ok("  Min 1 with no maximum: the value ticket is the parlay (pays +686), the growth ticket the single (+138)",
+     s1p.length === 2 && /pays \+686/.test(s1p[0]) && /pays \+138/.test(s1p[1]), s1p.join(" | "));
+  await rSet("legs", "3"); await rSet("maxlegs", "2");
+  k = await tix();
+  ok("  a maximum under the minimum names nothing and says why",
+     !(await r.$(".bet-ticket")) && /The most legs allowed is fewer than the fewest/.test(k), k);
+  await rSet("maxlegs", "");
   await rSet("boost", "5");
   k = await tix();
   ok("a 5% boost: no ticket is recommended, and the page says none is worth its stake",
@@ -1188,7 +1248,7 @@ async function betsChecks(browser, base) {
   const rowText = await r.$eval('.bet[data-key*=":BUF"]', (x) => x.textContent.replace(/\s+/g, " "));
   ok("a row shows the market's chance beside what the price needs (BUF: needs 77%, market 74%)",
      /needs 77%/.test(rowText) && /market 74%/.test(rowText), rowText);
-  const notes = await r.$$eval(".bet-leans .bet-section .bet-note", (n) => n.map((x) => x.textContent));
+  const notes = await r.$$eval(".bet-picks .bet-section .bet-note", (n) => n.map((x) => x.textContent));
   ok("the straight list counts the rows at the owner's singles line and claims no edge",
      /3 at your singles line \(-150 or longer\)/.test(notes[1] || "") && /No measured edge/.test(notes[1] || ""), notes.join(" | "));
   // REMEMBERED. Same browser, page reloaded: the terms come back as typed.
@@ -1197,7 +1257,7 @@ async function betsChecks(browser, base) {
   await r.waitForTimeout(500);
   await goRoute(r, "#/bets");
   ok("the promo typed is remembered across a reload, field for field",
-     (await r.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "50|3|+400|");
+     (await r.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "50|3||+400|");
   ok("  and the tickets are already on screen without retyping",
      !!(await r.$(".bet-tickets-h")));
   await r.evaluate(() => { localStorage.setItem("sp.bets.promo.v1", "{not json"); });
@@ -1205,7 +1265,7 @@ async function betsChecks(browser, base) {
   await r.waitForTimeout(500);
   await goRoute(r, "#/bets");
   ok("unreadable saved terms are a blank form, not a broken page",
-     (await r.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "|||" &&
+     (await r.$$eval(".bet-promo-input", (n) => n.map((x) => x.value).join("|"))) === "||||" &&
      (await r.$$eval("#insightsRoot .bet", (n) => n.length)) > 0);
   await r.evaluate(() => { try { localStorage.clear(); } catch (e) { /* none */ } });
   await r.close();
@@ -1245,13 +1305,14 @@ async function betsChecks(browser, base) {
      (await g.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"))) ===
      "day:" + new Date(Date.now() + 3600e3).toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
   await g.click('.bet-filter[data-bet-sport="all"]'); await g.waitForTimeout(80);
-  const gSides = await g.$$eval("#insightsRoot .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()));
+  const gSides = await g.$$eval("#insightsRoot [data-key]", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()));
   ok("a game that has started is off the board; one still to start, and rows with no time, stay",
      gSides.indexOf("BUF") < 0 && gSides.indexOf("KC") >= 0 && gSides.indexOf("CAR") >= 0, gSides.join(","));
   const gHeads = await g.$$eval("#insightsRoot .bet-h", (n) => n.map((x) => x.textContent.trim()));
   ok("  the section count drops with it, and the page says a game has started",
-     /^Boost legs 12$/.test(gHeads[0] || "") &&      // All: thirteen legs less BUF
+     /^Model picks 7$/.test(gHeads[0] || "") &&      // All: eight picks less BUF
      /^Parlay pieces 4$/.test(gHeads[1] || "") &&    // All: five pieces less BUF
+     /^Build your own ticket 11 games$/.test(await g.$eval(".bet-games-h", (x) => x.textContent.replace(/\s+/g, " ").trim())) &&
      /1 game has started and is off the board/.test(await g.$eval("#insightsRoot .bets", (x) => x.textContent)),
      gHeads.join(" | "));
   const logLine = await g.$eval("#insightsRoot .bet-log", (x) => x.textContent).catch(() => "");
@@ -1308,7 +1369,7 @@ async function betsChecks(browser, base) {
   const sp1 = await shopPage([{ sport: "nba", id: "401910087", side: "CLE", opponent: "CHI", at_home: false,
     best_american: -150, best_book: "BetRivers", draftkings: -179, fair: 0.61004, edge: 0.01673,
     in_band: true, start_utc: future, captured_at: "2026-12-03T20:30:00Z", books: 5 }]);
-  const shopRow = await sp1.$eval('.bet-legs .bet[data-key*=":BUF"] .bet-shop', (x) => x.textContent).catch(() => "");
+  const shopRow = await sp1.$eval('.bet-picks .bet[data-key*=":BUF"] .bet-shop', (x) => x.textContent).catch(() => "");
   ok("line shop: a row names its best price and book, DraftKings' beside it, and the edge against the sharp price",
      /Best −320 at FanDuel \(DraftKings −340\)/.test(shopRow) && /−2\.7% against the sharp price/.test(shopRow), shopRow);
   const dkRow = await sp1.$eval('.bet[data-key*=":KC"] .bet-shop', (x) => x.textContent).catch(() => "");
@@ -1318,6 +1379,11 @@ async function betsChecks(browser, base) {
   ok("line shop: Price edges lists CLE −150 at BetRivers, Pinnacle chance 61.0%, worth +1.7% per $1",
      /Price edges 1/.test(edgeSec) && /CLE\s*@ CHI\s*−150/.test(edgeSec) && /at BetRivers/.test(edgeSec) &&
      /Pinnacle chance 61\.0%/.test(edgeSec) && /worth \+1\.7% per \$1/.test(edgeSec), edgeSec);
+  const edgeOrder = await sp1.$eval("#insightsRoot .bets", (x) => [".bet-edges", ".bet-picks"]
+    .map((c) => [].indexOf.call(x.children, x.querySelector(c))));
+  ok("  EDGES FIRST (owner, 2026-12-07): the section sits above the model's picks, and says it is the only bet worth its stake unboosted",
+     edgeOrder[0] >= 0 && edgeOrder[1] > edgeOrder[0] &&
+     /The only bets on this page worth more than their stake without a boost/.test(edgeSec), edgeOrder.join(",") + " " + edgeSec);
   ok("  and says it is market against market, not yet proven, inside -250..+100, with the capture time",
      /Where DraftKings pays more than Pinnacle/.test(edgeSec) && /model is not consulted/.test(edgeSec) && /Not yet proven here/.test(edgeSec) && /−250 to \+100/.test(edgeSec) &&
      /Prices from Thu 3:30 PM ET/.test(edgeSec), edgeSec);
@@ -1373,8 +1439,10 @@ async function betsDayChecks(browser, base) {
   await goRoute(p, "#/bets");
   const chips = await p.$$eval(".bet-filter", (n) => n.map((x) => [x.getAttribute("data-bet-sport"), x.textContent]));
   const pressed = async () => p.$eval('.bet-filter[aria-pressed="true"]', (x) => x.getAttribute("data-bet-sport"));
-  const sides = async () => (await p.$$eval("#insightsRoot .bet-legs .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
-  const leanSides = async () => (await p.$$eval("#insightsRoot .bet-leans .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
+  // The sides a ticket can use (a + on a game row), and the model's picks.
+  const sides = async () => (await p.$$eval("#insightsRoot .bet-games .bet-gside", (n) => n.filter((x) => x.querySelector(".bet-add"))
+    .map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
+  const leanSides = async () => (await p.$$eval("#insightsRoot .bet-picks .bet", (n) => n.map((x) => x.getAttribute("data-key").split(":").pop()))).sort().join(",");
   ok("bets by day: one chip per Eastern day, soonest first, then All, then the sports",
      chips.slice(0, 4).map((c) => c[0]).join("|") === ["day:" + A, "day:" + B, "day:" + C, "all"].join("|"),
      JSON.stringify(chips));

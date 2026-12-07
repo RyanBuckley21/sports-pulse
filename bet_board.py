@@ -63,8 +63,10 @@ part. Replayed on the 24 game days of 2026-11-12..12-06 (the store's first
 commit after each 10:00 UTC slot, the five reference promos of boost_log):
 a ticket worth its stake on 107 of 120 promo-days from every side against 49
 from the leans alone, on 24 of 24 days against 20, and +24.4% against +18.8%
-stated on the 49 promo-days both had. The leans stay on the board for the
-page's collapsed record, beside `lean_record`: each sport's leans at the price.
+stated on the 49 promo-days both had. The leans stay on the board as the
+page's MODEL PICKS (open since the owner's "Both, edges first" of the same
+day, below the price edges), beside `lean_record`: each sport's leans at the
+price, which the page prints above them.
 
 DISPLAY ONLY. Nothing here reaches a Signal Score, the ledger or grading; it
 reads the scores and prices after the fact, like espn_odds' other readers.

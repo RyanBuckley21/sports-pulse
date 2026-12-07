@@ -67,7 +67,7 @@
     {
       hash: "#/bets", id: "bets", label: "Bets", tab: true,
       section: "insights", view: "bets",
-      title: "Bets", note: "Today's priced leans, every sport.",
+      title: "Bets", note: "Price edges, the model's picks and boost tickets, every sport.",
     },
     {
       hash: "#/players", id: "players", label: "Players", tab: true,

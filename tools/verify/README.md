@@ -715,6 +715,17 @@ three free `/events` responses, and the store at `dc41c06`. Two inputs are
 derived or edited, each documented: `start_utc` from the store's own start
 time, and one price (BetRivers CLE −180 → −150) to make an in-band edge.
 
+**The survey (section 7, 2026-12-07, 47 checks).** Eight more books
+(`line_shop.survey`: FanDuel, BetMGM, BetRivers, ESPN BET, Hard Rock, Bally,
+betPARX, Fliff) ride on the same call. Pinnacle, DraftKings and the eight make
+ten names: still one region and one credit. They are logged and never offered.
+A row's best price is still DraftKings' own (−179, not BetMGM's −175), and a
+surveyed book's edge is not on the page. The report's survey line counts edges
+at DraftKings against edges at any priced book, and settles apart the sides
+only another book had. An eleventh name raises (it would double every call's
+cost), and a survey that repeats the book or the reference is de-duplicated.
+Sabotaged six ways: 1 / 4 / 3 / 1 / 1 / 1 fail.
+
 Sabotaged eight ways in Python (1 / 1 / 1 / 4 (the suite stops) / 3 / 2 / 4 / 3
 failures; see the docstring) and three ways in the browser suite's line-shop
 checks: the edge never printed (1), edges not following the sport filter (1),
@@ -826,6 +837,18 @@ CAR (+686, 15.7%, +23.7%), better than the lean pool's best (+20.9%) on the same
 board; growth WSH CAR BAY (+456, 21.8%); opposed NYM/WSH; shared CAR. A −120
 leg floor leaves only WSH and NYM, one game, so no ticket. Sabotaged three ways
 (8, 8, 1 fail).
+
+**A boosted single (section 9, 2026-12-07, 105 checks).** DraftKings also
+boosts a single straight bet, so the promo gained a **Max legs** term. Min legs
+1 searches singles as well as parlays, Max legs 1 searches singles only, and a
+blank minimum still means 2. On the fixture board a 50% boost on one bet names
+NYM −109 alone: pays +138, cashes 49.9%, worth +18.5% (Kelly 13.5%). At 25% it
+is worth +7.1%. With Min 1 and no maximum, the value ticket stays the
+three-leg parlay (+23.7%) and the growth ticket becomes the single. A maximum
+under the minimum names nothing and says why. Sabotaged four ways in Python
+(5 / 5 / 1 / 1 fail) and four in `bets.js`: the minimum floored at 2 fails 3
+browser checks, the maximum ignored by the search 2, the tray ignoring it 1,
+and a maximum under the minimum searched anyway 1.
 
 The browser suite's `bets` group (now 235 checks in all, was 218) pins the
 page's numbers to that module on the same board, plus two bugs it found while
@@ -1060,6 +1083,41 @@ record dropped 1. A row's text names its opponent ("SMU vs APP"), so the
 APP check reads each row's key, not its text. A first draft of one check
 passed under every input (a stray `|| true`) and was fixed before the
 sabotage run.
+
+**Edges first, then the picks (2026-12-07, later the same day; suite 350).**
+The owner wanted the picks back ("I wanted ML picks to place bets on") and
+chose "Both, edges first". The order is now Price edges, Model picks (open),
+the boost form, tickets and tray, then Build your own ticket (closed, one row
+per game). The paragraph above describes the layout this replaced; its counts
+stand for the cuts it made. Pinned on the fixture board:
+
+- **Picks, NFL**: 3, under "Model picks" with Parlay pieces 2 and Straight
+  bets 1; on All, 8. They must be *visible*. The first form of that check
+  (no closed `<details>` ancestor) passed with the picks wrapped in a closed
+  one, which a sabotage run caught.
+- **The picks' note** gives each sport's record at the price, with no "lost
+  money" while CFB is +6.7%.
+- **The games**: 4 NFL games, 12 on All, each one row with two sides, away @
+  home (NYM@WSH, APP@NCSU). A + sits only on sides up to +100 (BAL, BUF, CAR,
+  KC on NFL; 13 on All), and APP +440 shows its price with no +.
+- **A tick is shared**: a side picked in the picks list shows ticked on its
+  game row too. A + on a game row adds that side (BAL), and the section stays
+  open after the tap re-renders the view.
+- **Order**: the edges section sits above the picks on the line-shop board,
+  and says it is the only bet worth its stake unboosted.
+
+Sabotaged eight ways in `bets.js`:
+
+| cut | fails |
+| --- | --- |
+| the + reading the row's key instead of the side's | 1 |
+| the picks hidden, or wrapped in a closed `<details>` | 1 each, and the group stops (its clicks find nothing visible) |
+| the games section open on arrival | 1, and the group stops |
+| its open state not kept across a render | 1, and the group stops |
+| a + on sides past +100 | 7 |
+| one row per side instead of per game | 3 |
+| the picks above the edges | 1 |
+| the verdict always "lost money" | 1 |
 
 **Bets by day (2026-12-06, 11 browser checks, group `bets by day`).** Owner:
 "give me bets every day." The tab opens on the soonest Eastern day with a game

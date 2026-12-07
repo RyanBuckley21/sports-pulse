@@ -115,6 +115,8 @@ def check(legs, promo):
     offer):
 
       min_legs            fewest legs allowed
+      max_legs            most legs allowed (2026-12-07; 1 for a boost on
+                          a single straight bet)
       min_total_american  the whole ticket must pay at least this (+300)
       leg_floor_american  no leg may be SHORTER than this (-200 admits -150
                           and +120, refuses -250)
@@ -124,6 +126,9 @@ def check(legs, promo):
     min_legs = promo.get("min_legs")
     if min_legs is not None and len(legs) < min_legs:
         reasons.append("needs {}+ legs".format(int(min_legs)))
+    max_legs = promo.get("max_legs")
+    if max_legs is not None and len(legs) > max_legs:
+        reasons.append("takes at most {} leg{}".format(int(max_legs), "" if int(max_legs) == 1 else "s"))
     floor = promo.get("leg_floor_american")
     floor_dec = american_to_decimal(floor)
     if floor_dec is not None:
@@ -277,9 +282,23 @@ def evaluate(legs, promo=None):
 # on one ticket (exactly one of them wins).
 # ---------------------------------------------------------------------------
 SUGGEST_LEG_MAX_AMERICAN = 100
-# Sizes tried: the promo's minimum (2 when it names none) and up to two more.
-# Two more is where a floor of -250 can still reach +300; beyond that each leg
-# only adds vig.
+# Sizes tried: the promo's minimum (2 when it names none) and up to two more,
+# never past its maximum. Two more is where a floor of -250 can still reach
+# +300; beyond that each leg only adds vig.
+#
+# A SINGLE IS A TICKET (2026-12-07). DraftKings also gives profit boosts on
+# one straight bet, and the owner asked for moneyline picks with a positive
+# return. A boosted single is the cleanest one on the board: the same formula
+# with one leg, k(1+b) - b*p - 1, so a 50% boost on a near-even side of a
+# game with a 4.5% overround (k = 0.957) is worth about +18% per $1, from the
+# market's own price and no model. On the fixture, NYM -109 against WSH -110
+# pays +138, cashes 49.9% and is worth +18.5%; at a 25% boost, +7.1%. Every
+# plain moneyline rule tested on 21 NFL seasons and the store's 1,029 price
+# paths lost to the vig (CLAUDE.md, "Searched for a positive-ROI moneyline
+# rule"), so this and the price edges are the moneyline bets with a positive
+# expected value the page can name. A promo with min_legs 1 searches singles
+# too; max_legs 1 searches singles only. A blank minimum still means 2: the
+# parlay boost it was built for.
 SUGGEST_EXTRA_LEGS = 2
 # Combinations tried per size before a size is skipped. 40 legs choose 5 is
 # 658,008; the page repeats this search on a phone.
@@ -356,8 +375,13 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     # combinations identically: longest price first, then label.
     pool.sort(key=lambda l: (-l["decimal"], str(l.get("label"))))
     out["eligible"] = len(pool)
-    min_legs = max(2, int(promo.get("min_legs") or 2))
+    min_legs = max(1, int(promo.get("min_legs") or 2))
+    max_legs = promo.get("max_legs")
+    max_legs = None if max_legs is None else int(max_legs)
     min_total = american_to_decimal(promo.get("min_total_american"))
+    if max_legs is not None and max_legs < min_legs:
+        out["why"] = "the most legs allowed is fewer than the fewest"
+        return out
     if len(pool) < min_legs:
         out["why"] = "fewer than {} legs fit these terms".format(min_legs)
         return out
@@ -413,7 +437,7 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
 
     sizes = []
     for size in range(min_legs, min_legs + SUGGEST_EXTRA_LEGS + 1):
-        if size > len(pool):
+        if size > len(pool) or (max_legs is not None and size > max_legs):
             break
         if _combos(len(pool), size) > SUGGEST_MAX_COMBOS:
             out["skipped_sizes"].append(size)
