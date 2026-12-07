@@ -125,3 +125,60 @@
 {"capture_date": "2026-12-06", "captured_at": "2026-12-06T18:36:27Z", "credits_left": 487, "credits_used": 1, "events": 13, "games_unjoined": [], "joined": 6, "schema": 1, "sport": "nfl", "type": "run"}
 {"capture_date": "2026-12-06", "captured_at": "2026-12-06T18:36:27Z", "event": {"away_team": "Navy Midshipmen", "commence_time": "2026-12-12T20:00:00Z", "home_team": "Army Black Knights", "id": "ea19c798fc1f9c5f8c38a3a60be9448f"}, "game": {"away": "NAVY", "game_date": "2026-12-12", "home": "ARMY", "id": "401862844", "start_utc": "2026-12-12T20:00:00Z"}, "prices": {"draftkings": {"away": -108, "home": -112, "last_update": "2026-12-06T18:35:56Z", "title": "DraftKings"}}, "reference": "pinnacle", "schema": 1, "sport": "cfb", "type": "snapshot"}
 {"capture_date": "2026-12-06", "captured_at": "2026-12-06T18:36:27Z", "credits_left": 486, "credits_used": 1, "events": 6, "games_unjoined": [], "joined": 1, "schema": 1, "sport": "cfb", "type": "run"}
+{"home_result": "lost", "key": ["nfl", "2026-12-03", "2026_13_DET_ATL"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-03", "2026_13_SF_NYG"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_CIN_CLE"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_LAC_TB"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_JAX_CHI"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_BUF_NE"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_CAR_MIN"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-03", "2026_13_GB_NO"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_HOU_PIT"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_MIA_DEN"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_PHI_ARI"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-03", "2026_13_WAS_TEN"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-04", "2026_13_DET_ATL"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-04", "2026_13_SF_NYG"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_CIN_CLE"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_LAC_TB"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_JAX_CHI"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_BUF_NE"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_CAR_MIN"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-04", "2026_13_GB_NO"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_HOU_PIT"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_MIA_DEN"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_PHI_ARI"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-04", "2026_13_WAS_TEN"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-05", "2026_13_GB_NO"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-05", "2026_13_DET_ATL"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nfl", "2026-12-05", "2026_13_SF_NYG"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_BUF_NE"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_CIN_CLE"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_LAC_TB"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_JAX_CHI"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_CAR_MIN"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_HOU_PIT"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_MIA_DEN"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_PHI_ARI"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-05", "2026_13_WAS_TEN"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nba", "2026-12-06", "401937100"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nba", "2026-12-06", "401937096"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nba", "2026-12-06", "401937099"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nba", "2026-12-06", "401937101"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nba", "2026-12-06", "401937097"], "schema": 1, "type": "result"}
+{"home_result": "lost", "key": ["nba", "2026-12-06", "401937098"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nba", "2026-12-06", "401937102"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-06", "2026_13_BUF_NE"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-06", "2026_13_CAR_MIN"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-06", "2026_13_HOU_PIT"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-06", "2026_13_MIA_DEN"], "schema": 1, "type": "result"}
+{"home_result": "won", "key": ["nfl", "2026-12-06", "2026_13_PHI_ARI"], "schema": 1, "type": "result"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "event": {"away_team": "Charlotte Hornets", "commence_time": "2026-12-08T00:40:00Z", "home_team": "Toronto Raptors", "id": "59ebce97464775b69a51777d9647b2e8"}, "game": {"away": "CHA", "game_date": "2026-12-07", "home": "TOR", "id": "401937104", "start_utc": "2026-12-08T00:30:00Z"}, "prices": {"draftkings": {"away": 196, "home": -237, "last_update": "2026-12-07T10:04:17Z", "title": "DraftKings"}, "pinnacle": {"away": 192, "home": -223, "last_update": "2026-12-07T10:05:14Z", "title": "Pinnacle"}}, "reference": "pinnacle", "schema": 1, "sport": "nba", "type": "snapshot"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "event": {"away_team": "Brooklyn Nets", "commence_time": "2026-12-08T01:10:00Z", "home_team": "Chicago Bulls", "id": "47d21aa0e127c074ea66dd811163731b"}, "game": {"away": "BKN", "game_date": "2026-12-07", "home": "CHI", "id": "401937105", "start_utc": "2026-12-08T01:00:00Z"}, "prices": {"draftkings": {"away": 131, "home": -155, "last_update": "2026-12-07T10:04:17Z", "title": "DraftKings"}, "pinnacle": {"away": 135, "home": -154, "last_update": "2026-12-07T10:05:14Z", "title": "Pinnacle"}}, "reference": "pinnacle", "schema": 1, "sport": "nba", "type": "snapshot"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "event": {"away_team": "Golden State Warriors", "commence_time": "2026-12-08T01:10:00Z", "home_team": "New Orleans Pelicans", "id": "a7a7abf6dcc5b365e26e34e4205f08db"}, "game": {"away": "GS", "game_date": "2026-12-07", "home": "NO", "id": "401937106", "start_utc": "2026-12-08T01:00:00Z"}, "prices": {"draftkings": {"away": -148, "home": 124, "last_update": "2026-12-07T10:04:17Z", "title": "DraftKings"}, "pinnacle": {"away": -139, "home": 123, "last_update": "2026-12-07T10:05:14Z", "title": "Pinnacle"}}, "reference": "pinnacle", "schema": 1, "sport": "nba", "type": "snapshot"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "event": {"away_team": "Miami Heat", "commence_time": "2026-12-08T00:10:00Z", "home_team": "Indiana Pacers", "id": "940d19d7badf9ce2d7ed05d9a8554024"}, "game": {"away": "MIA", "game_date": "2026-12-07", "home": "IND", "id": "401937103", "start_utc": "2026-12-08T00:00:00Z"}, "prices": {"draftkings": {"away": 101, "home": -119, "last_update": "2026-12-07T10:04:17Z", "title": "DraftKings"}, "pinnacle": {"away": -102, "home": -110, "last_update": "2026-12-07T10:05:14Z", "title": "Pinnacle"}}, "reference": "pinnacle", "schema": 1, "sport": "nba", "type": "snapshot"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "credits_left": 485, "credits_used": 1, "events": 6, "games_unjoined": [], "joined": 4, "schema": 1, "sport": "nba", "type": "run"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "event": {"away_team": "Dallas Cowboys", "commence_time": "2026-12-08T01:15:00Z", "home_team": "Seattle Seahawks", "id": "0db4646c964ecdff19957373fe707546"}, "game": {"away": "DAL", "game_date": "2026-12-07", "home": "SEA", "id": "2026_13_DAL_SEA", "start_utc": "2026-12-08T01:15:00Z"}, "prices": {"draftkings": {"away": 247, "home": -304, "last_update": "2026-12-07T10:04:59Z", "title": "DraftKings"}, "pinnacle": {"away": 243, "home": -280, "last_update": "2026-12-07T10:05:23Z", "title": "Pinnacle"}}, "reference": "pinnacle", "schema": 1, "sport": "nfl", "type": "snapshot"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "credits_left": 484, "credits_used": 1, "events": 16, "games_unjoined": [], "joined": 1, "schema": 1, "sport": "nfl", "type": "run"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "event": {"away_team": "Navy Midshipmen", "commence_time": "2026-12-12T20:00:00Z", "home_team": "Army Black Knights", "id": "ea19c798fc1f9c5f8c38a3a60be9448f"}, "game": {"away": "NAVY", "game_date": "2026-12-12", "home": "ARMY", "id": "401862844", "start_utc": "2026-12-12T20:00:00Z"}, "prices": {"draftkings": {"away": -108, "home": -112, "last_update": "2026-12-07T10:04:20Z", "title": "DraftKings"}}, "reference": "pinnacle", "schema": 1, "sport": "cfb", "type": "snapshot"}
+{"capture_date": "2026-12-07", "captured_at": "2026-12-07T10:05:30Z", "credits_left": 483, "credits_used": 1, "events": 49, "games_unjoined": [], "joined": 1, "schema": 1, "sport": "cfb", "type": "run"}
