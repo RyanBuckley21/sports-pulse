@@ -818,11 +818,10 @@ paired bootstrap intervals; the Bets tab shows one sentence of it.
   the printed intervals are too narrow; the report says so.
 
 Open on the log:
-- **Settlement has never run against live results.** The first tickets
-  (2026-11-12) settle after Sunday 11-15. Read the step's log line
-  (`boost log: settled N tickets`) on 11-16 and 11-17; a count stuck at 0 with
-  open tickets means an adapter's slate is not keyed the way the board's ids
-  are.
+- ~~Settlement has never run against live results.~~ **It runs daily**:
+  103 tickets settled by 2026-12-06, and 23 more on 12-07 (run 47796510625,
+  `boost log: settled 23 tickets`). A count stuck at 0 with open tickets would
+  still mean an adapter's slate is not keyed the way the board's ids are.
 - ~~The intervals ignore the overlap between a day's tickets.~~ **Fixed
   2026-12-06.** The per-ticket interval is gone (it read −13.0% [−18.4, −6.9]
   on 103 tickets, which looked like proof the boost arithmetic was wrong). The
@@ -1013,9 +1012,9 @@ sharp market, so:
 
 Open on it:
 - ~~The `ODDS_API_KEY` repository secret must be added~~ **Added by the owner
-  2026-12-03.** Check the first daily run's log for `line shop: nba: N events,
-  N of N board games joined, 1 credit used, M left` and a `data/line_prices.jsonl`
-  change in the stats commit.
+  2026-12-03, and joining**: on 2026-12-07 (run 47796510625) every board
+  game joined in all three sports (NBA 4 of 4, NFL 1 of 1, CFB 1 of 1), 3
+  credits, 483 left.
 - **DraftKings is the only book** (owner, 2026-12-03: "I use DraftKings almost
   exclusively"), so the call names Pinnacle and DraftKings and "Price edges"
   means DraftKings bets priced above Pinnacle's chance. Each row's line shows
@@ -1068,14 +1067,25 @@ it dispatches its own successor. Pinned by `test_workflow_clock` (40 checks
 on real crons and runs, sabotaged 11 ways).
 
 Open on it:
-- **It has never run in Actions.** After merge, dispatch it once
-  (`gh api repos/RyanBuckley21/sports-pulse/actions/workflows/clock.yml/dispatches -f ref=main`)
-  and read its log: it should print the driven workflows, then
-  `dispatched <file> for <slot>` lines and an hourly heartbeat.
-- **Whether a clock-dispatched daily run starts the deploy's `workflow_run`
-  trigger is unmeasured.** GitHub documents that `GITHUB_TOKEN` events start
-  no workflows except `workflow_dispatch` and `repository_dispatch`. The
-  deploy rule (b) covers it either way; a deploy may run twice.
+- ~~It has never run in Actions.~~ **Running since 2026-12-06 21:43 UTC; do
+  not dispatch another.** First morning, checked 2026-12-07:
+  - **The chain held.** 47705616649 (333 min) → 47741222343 (332 min;
+    dispatched the 03:20 and 04:20 NBA slots, hourly heartbeat) →
+    47783870274.
+  - **A late restarter cron is replaced, not run twice.** The 06:11 restarter
+    arrived at 07:57 (47776080502). It waited in the `clock` concurrency
+    group, and the successor replaced it at 08:49 without it ever starting.
+  - **Every overnight NBA slot (23:20 to 04:20) was dispatched within 2-4
+    minutes.** GitHub's own late firings (03:36, 08:36) added duplicates,
+    which are safe.
+  - **The daily update ran at 10:05** (47796510625, dispatched; on 12-06 its
+    first run came at 18:35) and the deploy at 10:11 (47797554277).
+- ~~Whether a clock-dispatched daily run starts the deploy's `workflow_run`
+  trigger is unmeasured.~~ **Measured 2026-12-07: it does not.** No
+  `workflow_run` deploy followed 47796510625, and rule (b) dispatched one six
+  minutes later. A daily run dispatched by a person (47545813526, 12-05) did
+  start one (47545859490), as GitHub documents for `GITHUB_TOKEN` events.
+  So rule (b) is the deploy path on clock days; don't remove it.
 - **It holds one runner all day.** Standard runners cost nothing on a public
   repository, which this is (checked 2026-12-06); it does take one of the
   account's concurrent job slots. **If the repository ever goes private, stop
@@ -1135,6 +1145,10 @@ Open on it:
   tickets (103, all from leans) cashed 9.7% against 22.7% stated, inside the
   range their shared legs allow (p 0.19). The market rule's record starts
   empty on 2026-12-07; read it at a few dozen distinct legs, not tickets.
+  Its first capture (12-07, run 47796510625) logged a ticket for all five
+  reference promos from 10 legs on a board with two leans (where the old
+  rule could not make a 3-leg ticket). Value: IND −119 / GS −148 / CHI
+  −155, +611 boosted, 17.4%, +24.0%.
 - **The leans are still graded and still shown**, closed. Removing them from
   the page, or the grader, is the owner's call; their record is the evidence
   that put them there.
