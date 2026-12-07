@@ -31,7 +31,7 @@ python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-
 python3 -m tools.verify.test_odds                # sticky price, OFF lines, bettability, CLV
 python3 -m tools.verify.test_clv_first_seen      # write-once CLV anchor; report names every baseline, never pools them
 python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only; past-cap split
-python3 -m tools.verify.test_line_shop           # line shopping: credit budget, the join, best price, sharp-price edge band
+python3 -m tools.verify.test_line_shop           # line shopping: credit budget, the join, best price, sharp-price edge band, the 8-book survey (logged, never offered; 10 names max)
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
@@ -50,7 +50,7 @@ python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when 
 python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
 python3 -m tools.verify.test_bet_board           # Bets tab: -200 split, record matched on PRICE, 30-pick proven gate, singles line, start instant, market legs, leans' ROI
-python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game
+python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
@@ -58,12 +58,13 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "338 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "350 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
 python3 signal_report.py --sport mlb --date YYYY-MM-DD --no-record  # read-only grading look
 python3 signal_report.py --date D --rev <sha> --no-record           # grade from a past store
+python3 -m tools.moneyline_rules --nfl --paths  # the 2026-12-07 search for a positive-ROI moneyline rule (read-only; --nfl fetches nflverse)
 ```
 
 **The browser job is pinned to `ubuntu-24.04`** (2026-11-11). `ubuntu-latest`
@@ -1021,6 +1022,18 @@ Open on it:
   the sharp chance and the edge, not a repeat of the price. DraftKings' margin
   is wider than Pinnacle's, so expect few edges. Up to nine books cost the same
   1 credit if he opens other accounts.
+- **Eight more books are surveyed on the same call (2026-12-07)**:
+  `line_shop.survey` (FanDuel, BetMGM, BetRivers, ESPN BET, Hard Rock, Bally,
+  betPARX, Fliff). With Pinnacle and DraftKings that is ten names, so still
+  one region and one credit; `settings()` raises on an eleventh rather than
+  truncate. They are logged, never offered: the page's best price and edges
+  come from `books` alone. `--report` adds a survey line that counts edges at
+  DraftKings against edges at any priced book, and settles apart the sides
+  only another book had. That answers "would a second account pay?" with no
+  credit spent. Snapshots before 12-07 carry DraftKings and Pinnacle only, so
+  the count starts with the first capture after merge. **Check that capture's
+  snapshot carries the surveyed books**: a free-plan book the API does not
+  serve would simply be absent, not an error.
 - **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
   move by game time, and the page prints the capture time. An afternoon
   capture would cost about one more credit per sport per day, still inside the
@@ -1126,19 +1139,34 @@ clears zero, but nothing anywhere says the lean adds to the price. So:
   the leans, 24 of 24 days against 20, and +24.4% against +18.8% stated on
   the 49 promo-days both had. **Stated, not realised**: the arithmetic of the
   boost on the book's prices.
-- **The page's order**: tickets, Price edges, **Boost legs** (every side up
-  to +100 in view, needs and market chance, no score), the ticket record (one
-  line per leg rule), and at the foot a closed `<details>` **"Model leans:
-  not bets"** holding the old Parlay pieces / Straight bets lists, headed by
-  `lean_record` (each active sport's leans at the price: a hit returns
-  1/break-even − 1, a miss −1; MLB is out through the picks gate). The words
-  "lost money" appear only when every sport's ROI is below zero; the fixture's
-  CFB is +6.7% on its edited rows, so the suite checks both texts.
+- ~~**The page's order**: tickets, Price edges, Boost legs, the ticket
+  record, and at the foot a closed "Model leans: not bets"~~ **Replaced the
+  same day** (owner: "I wanted ML picks to place bets on", "I told you to make
+  it better right?", and the layout he chose, "Both, edges first"). It was
+  live for a few hours. The order now:
+  1. **Price edges**, marked as the only bets on the page worth more than
+     their stake with no boost.
+  2. **Model picks**, open: the Parlay pieces / Straight bets lists. Each row
+     carries its record at the price, and the heading's note prints
+     `lean_record` (each active sport's leans at the price: a hit returns
+     1/break-even − 1, a miss −1; MLB is out through the picks gate). The
+     words "lost money" appear only when every sport's ROI is below zero; the
+     fixture's CFB is +6.7% on its edited rows, so the suite checks both
+     texts.
+  3. The **boost form** (now with Max legs), **tickets** and **tray**.
+  4. **Build your own ticket**, closed: one row per game, away @ home, both
+     prices, a + only on a side up to +100, no score and no shop line. This
+     answers the owner's screenshot of the flat Boost legs list: "Both sides
+     of the same game are picks?". The section stays open across the
+     re-render each + causes (a browser check found it closing under the
+     finger).
+  5. The ticket record.
 - `line_shop.attach` shops the legs as well as the leans.
 - Pinned by `test_bet_board` (43), `test_parlay_boost` section 8 (94),
   `test_boost_log` (59), `test_line_shop` (38), and the browser `bets` and
   `bets by day` groups (suite 338); sabotaged 12 ways in Python and 9 in
-  `bets.js`.
+  `bets.js`. The layout of the same evening: the browser suite at 350,
+  sabotaged 8 more ways in `bets.js` (tools/verify/README.md).
 
 Open on it:
 - **"Worth its stake" is still a promise, not a result.** The only settled
@@ -1149,9 +1177,9 @@ Open on it:
   reference promos from 10 legs on a board with two leans (where the old
   rule could not make a 3-leg ticket). Value: IND −119 / GS −148 / CHI
   −155, +611 boosted, 17.4%, +24.0%.
-- **The leans are still graded and still shown**, closed. Removing them from
-  the page, or the grader, is the owner's call; their record is the evidence
-  that put them there.
+- **The leans are still graded, and shown as the model's picks**, open,
+  with their record. Nothing found makes them pay at the price (below).
+  Re-ranking them by price would break invariant 1.
 - **Within a game the value search prefers the longer side.** Proportional
   de-vig gives both sides the same `k` (1 / the game's overround), and value
   rises as the chance falls, so tickets drift toward near-even games (NYM
@@ -1159,6 +1187,51 @@ Open on it:
   the de-vig was measured sound across −250…+100.
 - **Price edges remain the only bet that needs no boost**, and DraftKings'
   margin makes them rare. Neither source has a settled record yet.
+
+**Searched for a positive-ROI moneyline rule (2026-12-07; owner: "Improve
+the ROI. Positive. Figure it out. You have so much data.").** The answer is
+no. `python3 -m tools.moneyline_rules --nfl --paths` re-runs all of it in
+about five seconds.
+
+- **NFL closing moneylines, 2006-2026.** Three rules from the literature were
+  set before looking, trained on 2006-2017 and tested once on 2018-2026 at the
+  side's own price (vig in, tie a push, intervals by season-week, overround
+  1.02-1.08):
+
+  | rule | test ROI |
+  | --- | --- |
+  | every side (the vig) | −4.09% |
+  | favourites the market rates 75%+ | −1.82% [−6.05, +2.19] |
+  | home underdogs | −6.81% |
+  | sides the spread prices better than the moneyline | +2.68% [−3.94, +9.49] on 1,065 |
+
+  The spread rule lost in training (−2.16%), split 11 seasons up and 10
+  down, and its raw result had rested on prices with impossible overrounds.
+- **The store's own price paths** (389 commits, 1,029 games), bet at the
+  first capture and judged against the last price's no-vig chance (expected
+  ROI):
+
+  | rule | expected ROI |
+  | --- | --- |
+  | every side | −3.55% |
+  | follow a 2+ point move from the open | −4.39% |
+  | fade it | −2.97% [−4.42, −0.62] |
+  | fade a 4+ point move | −2.49% [−4.64, +1.29] |
+
+- **DraftKings against Pinnacle, 12-03..07:** 174 sides, median −3.9%, and
+  1 of 40 inside −250…+100 above Pinnacle's chance (+0.37%).
+- **What the page does with it.** The moneyline returns the vig and nothing
+  else, so the bets with a positive expected value are the two that need no
+  rule:
+  - **a boost**: since this change a single straight bet too (Max legs 1,
+    `parlay_boost` section 9). A 50% boost on the fixture's NYM −109 is
+    +18.5% per $1;
+  - **a price edge**: now measured across nine books, with the eight
+    surveyed ones logged but not offered.
+- **What would change the answer** is information the price does not have
+  (none found: `nfl_winprob --audit`), or prices earlier than the first
+  capture. The second means more Odds API calls a day: the owner's call, at
+  about one credit per sport per extra capture.
 
 **First real ROI (2026-10-29): CFB is negative.** At the price, 94-39 on 133
 priced picks: a 70.7% hit rate against the 76.2% the prices needed, **ROI

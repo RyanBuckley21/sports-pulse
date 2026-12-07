@@ -229,7 +229,7 @@ ok("the reference promo ids are unique, and every one is a 50% boost with a 2+ l
    and all(p["boost_pct"] == 50 and p["min_legs"] >= 2 for _, p in bl.REFERENCE_PROMOS))
 JS = open(os.path.join(_ROOT, "web", "insights", "bets.js")).read()
 ok("they are a measurement grid, not a default: the page's promo still starts blank",
-   'var promo = { boost: "", legs: "", total: "", floor: "" };' in JS and "b50-3leg" not in JS)
+   'var promo = { boost: "", legs: "", maxlegs: "", total: "", floor: "" };' in JS and "b50-3leg" not in JS)
 
 # --- one leg, from real results ----------------------------------------------
 with open(os.path.join(_ROOT, "tools", "verify", "nba_boxscores_fixture.json")) as fh:

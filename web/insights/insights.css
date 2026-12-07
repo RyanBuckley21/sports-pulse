@@ -834,13 +834,32 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 
 .bet-section { margin: 0 0 18px; }
 .bet-h { font: 700 15px var(--font-head); color: var(--text); margin: 0 2px 2px; }
-/* The model's leans, closed (2026-12-07): not bets, so they sit behind a
-   summary that carries their record at the price. The rows inside keep their
-   own styles; the summary reads as a quieter heading than the bet sections. */
-.bet-leans { margin: 6px 0 18px; padding-top: 10px; border-top: 1px solid var(--glass-border); }
-.bet-leans-h { cursor: pointer; font: 700 13px var(--font-head); color: var(--text-secondary); margin: 0 2px 6px; }
-.bet-leans[open] .bet-leans-h { margin-bottom: 4px; }
-.bet-leans .bet-section { margin-top: 10px; }
+/* The model's picks (2026-12-07): open, under one heading whose note carries
+   their record at the price; the two lists inside are sub-headings. */
+.bet-picks { margin: 0 0 18px; }
+.bet-promo-h { font: 700 15px var(--font-head); color: var(--text); margin: 0 2px 6px; }
+.bet-sub { font: 700 13px var(--font-head); color: var(--text-secondary); margin: 8px 2px 2px; }
+.bet-picks .bet-section { margin-bottom: 12px; }
+/* Build your own ticket (2026-12-07): closed, one row per game with both
+   sides side by side, so a game never reads as two picks. Quieter than the
+   sections above it. */
+.bet-games { margin: 6px 0 18px; padding-top: 10px; border-top: 1px solid var(--glass-border); }
+.bet-games-h { cursor: pointer; font: 700 13px var(--font-head); color: var(--text-secondary); margin: 0 2px 6px; }
+.bet-games[open] .bet-games-h { margin-bottom: 4px; }
+.bet.bet-game { display: block; padding: 8px 10px; }
+.bet-gstart { font: 500 11px var(--font-body); color: var(--text-tertiary); }
+.bet-gsides { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.bet-gat { flex: none; font: 500 11px var(--font-body); color: var(--text-tertiary); }
+.bet-gside {
+  flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
+  padding: 6px 8px; border-radius: var(--r-md, 10px);
+  background: var(--glass-inset); border: 1px solid var(--glass-border);
+}
+.bet-gside.is-picked { border-color: var(--gold); }
+.bet-gside .bet-price { margin-left: 0; }
+.bet-gside .bet-add { width: 30px; height: 30px; font-size: 16px; margin-left: auto; }
+.bet-gfacts { flex-basis: 100%; order: 3; font: 500 10px var(--font-body); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.bet-add-none { margin-left: auto; width: 30px; text-align: center; color: var(--text-tertiary); }
 .bet-count { font: 600 12px var(--font-body); color: var(--text-tertiary); margin-left: 4px; }
 .bet-note { font: 400 11px var(--font-body); color: var(--text-tertiary); margin: 0 2px 8px; }
 .bet-list { list-style: none; margin: 0; padding: 0; }

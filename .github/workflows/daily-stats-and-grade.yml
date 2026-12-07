@@ -376,13 +376,15 @@ jobs:
       # call stops at line_shop.reserve_credits. After regenerate because the
       # join reads output/data.json; the board picks the prices up on the next
       # build (deploy-pages' run on this commit). continue-on-error: a
-      # measurement must never cost the stats commit.
+      # measurement must never cost the stats commit. --report (2026-12-07)
+      # prints the record and the eight-book survey's count into the run log,
+      # from the file alone: no request, no credit.
       - name: Capture and settle line prices
         if: ${{ !cancelled() && steps.generate_stats.outcome == 'success' }}
         continue-on-error: true
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-        run: python3 line_shop.py --settle --capture
+        run: python3 line_shop.py --settle --capture --report
 
       # Independent of the grading step: commits only if regeneration itself
       # succeeded.
