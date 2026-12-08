@@ -21,14 +21,14 @@
         "name": "Army"
       },
       "odds": {
-        "away_ml": -110,
+        "away_ml": -118,
         "away_ml_open": -142,
-        "captured_at": "2026-12-08T01:02:18Z",
+        "captured_at": "2026-12-08T03:10:11Z",
         "details": "NAVY -1.5",
-        "home_ml": -110,
+        "home_ml": -102,
         "home_ml_open": 120,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 1.5,
         "spread_close": 1.5,
         "spread_open": 2.5,
