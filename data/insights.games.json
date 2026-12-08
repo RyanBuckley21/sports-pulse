@@ -23,12 +23,12 @@
       "odds": {
         "away_ml": -110,
         "away_ml_open": -142,
-        "captured_at": "2026-12-07T23:40:14Z",
+        "captured_at": "2026-12-08T01:02:18Z",
         "details": "NAVY -1.5",
         "home_ml": -110,
         "home_ml_open": 120,
         "moneyline_off": false,
-        "provider": "Draft Kings",
+        "provider": "DraftKings",
         "spread": 1.5,
         "spread_close": 1.5,
         "spread_open": 2.5,
@@ -1167,18 +1167,18 @@
         "name": "SEA"
       },
       "odds": {
-        "away_ml": 217,
+        "away_ml": 218,
         "away_ml_open": 185,
-        "captured_at": "2026-12-07T23:40:14Z",
+        "captured_at": "2026-12-08T01:02:18Z",
         "details": "SEA -6",
-        "home_ml": -264,
+        "home_ml": -265,
         "home_ml_open": -225,
         "moneyline_off": false,
-        "provider": "Draft Kings",
+        "provider": "DraftKings",
         "spread": -6.0,
         "spread_close": -6.0,
         "spread_open": -4.5,
-        "total": 51.5
+        "total": 50.5
       },
       "odds_first_seen": {
         "away_ml": 244,
