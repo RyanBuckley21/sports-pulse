@@ -1917,7 +1917,9 @@ line_shop:
   # second account would find more is a question these eight answer for
   # free: Pinnacle + DraftKings + eight = 10 names, still ONE region, still 1
   # credit a call. `line_shop.py --report` prints the count. settings()
-  # refuses an eleventh name (it would double every call's cost).
+  # refuses an eleventh name (it would double every call's cost). First
+  # capture, 2026-12-08: all eight priced on 18 of 18 games, 1 credit a sport
+  # (`espnbet` is titled "theScore Bet" there; the key still works).
   survey: [fanduel, betmgm, betrivers, espnbet, hardrockbet, ballybet, betparx, fliff]
   # Never buy below this balance (the free plan has 500 a month). A free call
   # reads the balance before every paid one. The pipeline needs about 93 a
