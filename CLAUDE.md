@@ -1031,9 +1031,13 @@ Open on it:
   DraftKings against edges at any priced book, and settles apart the sides
   only another book had. That answers "would a second account pay?" with no
   credit spent. Snapshots before 12-07 carry DraftKings and Pinnacle only, so
-  the count starts with the first capture after merge. **Check that capture's
-  snapshot carries the surveyed books**: a free-plan book the API does not
-  serve would simply be absent, not an error.
+  the count starts with the first capture after merge. ~~Check that capture's
+  snapshot carries the surveyed books~~ **Checked 2026-12-08** (run
+  48035963645): all eight priced on 18 of 18 snapshots (NBA 2, NFL 15, CFB 1),
+  1 credit per sport, 480 left; the run log's survey line read 0 edges at
+  DraftKings against 0 at any book. The API now titles `espnbet` "theScore
+  Bet"; the key is unchanged. A free-plan book the API stops serving would
+  simply be absent, not an error.
 - **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
   move by game time, and the page prints the capture time. An afternoon
   capture would cost about one more credit per sport per day, still inside the
