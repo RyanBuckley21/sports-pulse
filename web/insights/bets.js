@@ -35,6 +35,22 @@
 // boost form, tickets (singles too) and tray; then BUILD YOUR OWN TICKET,
 // closed, one row per game with both prices -- the flat list of every side
 // read as two picks per game ("Both sides of the same game are picks?").
+//
+// SIMPLER (2026-12-10). Owner: "The bets UI page is crazy busy. Simplify it
+// without losing important data." On the real board of 2026-12-10 the page
+// ran 2,524px and 780 words at 430px, and about 490 of those words were eight
+// explanatory paragraphs (the intro, the price-edges note, the picks note,
+// the two list notes, the tickets' and the tray's fine print, the
+// build-your-own note) plus the ticket record's two long sentences. Every
+// number stays on the page; the prose moved:
+//   * each section keeps one line, and the definitions and caveats live in
+//     ONE closed "How to read this page" section at the foot (helpBox);
+//   * the boost terms fold to a one-line summary once a boost is saved
+//     (promoForm), open while none is;
+//   * the ticket record is a closed section whose summary line carries its
+//     headline numbers (recordBox);
+//   * a row prints one fair chance: Pinnacle's where prices were shopped
+//     (the sharper of the two), the book's own otherwise.
 (function () {
   "use strict";
   var SP = (window.SP = window.SP || {});
@@ -115,6 +131,7 @@
   function savePromo() {
     try { window.localStorage.setItem(PROMO_KEY, JSON.stringify(promo)); } catch (err) { /* fine */ }
   }
+  // Labels short enough for three fields to a row on a phone (2026-12-10).
   var PROMO_FIELDS = [
     ["boost", "Boost %", "50"],
     ["legs", "Min legs", "3"],
@@ -122,7 +139,7 @@
     // maximum (parlay_boost.check's max_legs).
     ["maxlegs", "Max legs", "any"],
     ["total", "Min total odds", "+300"],
-    ["floor", "Shortest leg allowed", "-200"]
+    ["floor", "Shortest leg", "-200"]
   ];
 
   // "+300", "-200", "−200" (a typographic minus, as phones insert) or "50%".
@@ -190,23 +207,50 @@
       lines.push('<div class="bet-tray-ev bet-tray-boosted ' + (ev > 0 ? "is-pos" : "is-neg") + '">With a ' +
         boost + "% boost: pays " + toAmerican(boosted) + ", worth " + pct(ev, 1) + " per $1</div>");
     }
-    lines.push('<div class="bet-tray-fine">Chance is the book\u2019s own price with the vig removed, ' +
-      "legs treated as independent. Not a model estimate; each leg\u2019s chance is only known to " +
-      "about \u00b13.5 points.</div>");
+    // The caveat on these chances (the market's, not the model's, about
+    // +/-3.5 points a leg) is said once beside the tickets just above the
+    // tray, and in full in helpBox (2026-12-10: it was repeated here too).
     return lines.join("");
   }
 
+  // THE TERMS, IN ONE LINE. What the form holds, as the closed box's summary,
+  // so a reader whose promo is remembered sees it without four fields.
+  function promoSummary() {
+    var boost = num(promo.boost);
+    if (boost == null || boost <= 0) return "Type the terms of today\u2019s boost";
+    var parts = [boost + "% boost"];
+    var mn = num(promo.legs), mx = num(promo.maxlegs);
+    var legWord = function (n) { return n === 1 ? " leg" : " legs"; };
+    if (mn != null && mx != null) parts.push(mn === mx ? mn + legWord(mn) : mn + "\u2013" + mx + " legs");
+    else if (mn != null) parts.push(mn + "+ legs");
+    else if (mx != null) parts.push("up to " + mx + legWord(mx));
+    var total = num(promo.total);
+    if (total != null) parts.push("pays " + signed(total) + " or more");
+    var floor = num(promo.floor);
+    if (floor != null) parts.push("no leg shorter than " + signed(floor));
+    return parts.join(" \u00b7 ");
+  }
+
+  // FOLDED ONCE A BOOST IS SAVED (2026-12-10). The five fields took three
+  // rows of a phone screen on every visit, though the terms repeat far more
+  // often than they change. The box opens by itself while no boost is
+  // entered; after that the reader's own open or close is kept across
+  // re-renders (render reads it from the DOM, as for the games section).
+  var promoOpen = null;           // null: not touched yet, so it follows the boost
+
   function promoForm() {
+    var open = promoOpen == null ? num(promo.boost) == null : promoOpen;
     return (
-      // A heading (2026-12-07): the form sits mid-page now, under the picks.
-      '<div class="bet-promo-h">Today\u2019s boost: type its terms</div>' +
+      '<details class="bet-promo-box"' + (open ? " open" : "") + ">" +
+      '<summary class="bet-promo-sum"><span class="bet-promo-terms">' + esc(promoSummary()) + "</span>" +
+      '<span class="bet-promo-edit">Terms</span></summary>' +
       '<div class="bet-promo" role="group" aria-label="Today\u2019s boost terms">' +
       PROMO_FIELDS.map(function (f) {
         return '<label class="bet-promo-field"><span>' + esc(f[1]) + "</span>" +
           '<input type="text" inputmode="text" autocomplete="off" class="bet-promo-input" data-promo="' +
           f[0] + '" placeholder="' + esc(f[2]) + '" value="' + esc(promo[f[0]]) + '"></label>';
       }).join("") +
-      "</div>"
+      "</div></details>"
     );
   }
 
@@ -214,19 +258,30 @@
   // state for nearly every band until priced picks accumulate (capture began
   // 2026-09-24) -- it is shown rather than hidden so the absence of evidence
   // is on screen next to every price.
-  function recordText(r, min) {
+  // "unproven" alone since 2026-12-10: the floor it falls short of is in
+  // helpBox, not repeated on every row.
+  function recordText(r) {
     if (!r || !r.n) return "no graded picks at this price yet";
     var w = r.hits + "–" + (r.n - r.hits) + " (" + r.rate_display + ")";
     return r.proven ? w + " at " + r.band + " prices"
-                    : w + " at " + r.band + " prices · unproven, under " + min;
+                    : w + " at " + r.band + " prices · unproven";
   }
 
-  function row(l, min) {
+  // The sharp reference's name for the row's shop line, set by render from
+  // the board (line_shop.attach's shop_reference).
+  var shopRef = "Pinnacle";
+
+  function row(l) {
     var key = legKey(l);
     var on = !!picked[key];
     var gap = l.gap == null ? "" :
       '<span class="bet-gap ' + (l.gap > 0 ? "is-pos" : "is-neg") + '">' +
       (l.gap > 0 ? "+" : "") + Math.round(l.gap * 100) + " pts vs price</span>";
+    // ONE FAIR CHANCE PER ROW (2026-12-10). Where prices were shopped the row
+    // printed "market 68%" and, a line lower, "Sharp chance 68.1%": two
+    // estimates of one number. The shop line's (the sharp book's) is the
+    // better one, so "market" is shown only on a row without it.
+    var sharp = l.shop && typeof l.shop.fair === "number" && typeof l.shop.edge === "number";
     return (
       '<li class="bet' + (on ? " is-picked" : "") + '" data-key="' + esc(key) + '">' +
       '<div class="bet-main">' +
@@ -237,16 +292,16 @@
       '<span class="bet-price">' + esc(l.display) + "</span>" +
       "</div>" +
       '<div class="bet-facts">' +
+      (l.start ? "<span>" + esc(l.start) + "</span>" : "") +
+      "<span>score " + esc(l.score) + "</span>" +
       "<span>needs " + esc(l.break_even_display) + "</span>" +
       // The market's own chance for this side (the price with the vig taken
       // out). It sits beside "needs" because the gap between them is the vig
       // -- the cost of the bet before any opinion about the game.
-      (typeof l.fair === "number" ? "<span>market " + Math.round(100 * l.fair) + "%</span>" : "") +
-      "<span>score " + esc(l.score) + "</span>" +
-      (l.start ? "<span>" + esc(l.start) + "</span>" : "") +
+      (!sharp && typeof l.fair === "number" ? "<span>market " + Math.round(100 * l.fair) + "%</span>" : "") +
       (l.past_cap ? '<span class="bet-cap">past −1000 cap</span>' : "") +
       "</div>" +
-      '<div class="bet-record">' + esc(recordText(l.record, min)) + gap + "</div>" +
+      '<div class="bet-record">' + esc(recordText(l.record)) + gap + "</div>" +
       shopLine(l.shop) +
       (l.notes && l.notes.length
         ? '<div class="bet-notes">' + l.notes.map(function (n) {
@@ -276,9 +331,12 @@
       parts.push("Best " + esc(a(s.best_american)) + " at " + esc(s.best_book) +
         (s.draftkings != null ? " (DraftKings " + esc(a(s.draftkings)) + ")" : ""));
     }
+    // "Pinnacle 61.0% · worth -4.4% per $1" since 2026-12-10 (was "Sharp
+    // chance 61.0% · -4.4% against the sharp price"): the reference by name,
+    // and "worth ... per $1" as the tickets and price edges word it.
     if (typeof s.fair === "number" && typeof s.edge === "number") {
-      parts.push("sharp chance " + (100 * s.fair).toFixed(1) + '% · <span class="' +
-        (s.edge > 0 ? "is-pos" : "is-neg") + '">' + pct(s.edge, 1) + " against the sharp price</span>");
+      parts.push(esc(shopRef) + " " + (100 * s.fair).toFixed(1) + '% · <span class="' +
+        (s.edge > 0 ? "is-pos" : "is-neg") + '">worth ' + pct(s.edge, 1) + " per $1</span>");
     }
     if (!parts.length) return "";
     var line = parts.join(" · ");
@@ -297,15 +355,17 @@
     var when = new Date(board.shop_captured_at);
     var stamp = isNaN(when) ? "" : when.toLocaleString("en-US", { timeZone: "America/New_York",
       weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET";
+    // One line (2026-12-10); the method and its limits (market against
+    // market, -250..+100, not yet proven) are in helpBox. With no edge the
+    // line itself says so and the list is left out.
     return (
       '<section class="bet-section bet-edges">' +
       '<h2 class="bet-h">Price edges <span class="bet-count">' + shown.length + "</span></h2>" +
-      '<p class="bet-note">The only bets on this page worth more than their stake without a boost. Where ' +
-      esc(board.shop_books || "your book") + " pays more than " + esc(ref) + "’s price says the side " +
-      "is worth (its two prices with the vig removed). Market against market: the model is not " +
-      "consulted. Only sides " + esc(ref) + " prices from −250 to +100, where that chance was measured " +
-      "unbiased. Not yet proven here: each one is logged and settled. Prices from " + esc(stamp) +
-      "; they move, so check the book before betting.</p>" +
+      (shown.length
+        ? '<p class="bet-note">Worth more than their stake with no boost: ' + esc(board.shop_books || "your book") +
+          " pays more than " + esc(ref) + "’s price says the side is worth. Prices from " + esc(stamp) +
+          "; check the book before betting.</p>"
+        : '<p class="bet-note">No book beats ' + esc(ref) + "’s price (prices from " + esc(stamp) + ").</p>") +
       (shown.length
         ? '<ul class="bet-list">' + shown.map(function (e) {
             return '<li class="bet bet-edge"><div class="bet-main"><div class="bet-line">' +
@@ -317,7 +377,7 @@
               "<span>" + esc(ref) + " chance " + (100 * e.fair).toFixed(1) + "%</span>" +
               '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span></div></div></li>";
           }).join("") + "</ul>"
-        : '<div class="empty-state">No book beats ' + esc(ref) + "’s price on this board.</div>") +
+        : "") +
       "</section>"
     );
   }
@@ -371,9 +431,8 @@
       '<details class="bet-games"' + (gamesOpen ? " open" : "") + ">" +
       '<summary class="bet-games-h">Build your own ticket <span class="bet-count">' + games.length +
       (games.length === 1 ? " game" : " games") + "</span></summary>" +
-      '<p class="bet-note">Every priced game, both sides, chosen by the price alone. A side here is not ' +
-      "a pick (the model’s picks are above): tap + to add one to the tray. Only sides up to +100 can be " +
-      "added; a longer price never makes a boosted ticket worth more.</p>" +
+      '<p class="bet-note">Both sides of every priced game, not picks. Tap + to add a side to the tray ' +
+      "(sides up to +100).</p>" +
       (games.length
         ? '<ul class="bet-list">' + games.map(function (sides) {
             var l = sides[0];
@@ -415,33 +474,37 @@
     };
   }
 
-  function picksSection(board, min, straightNote) {
+  // One line of record above the lists (2026-12-10), and each list's line
+  // in its own heading: what "parlay piece" means, and how many straight
+  // bets meet the owner's singles line. A list with nothing in view is left
+  // out rather than printed as "None on this board".
+  function picksSection(board, sub) {
     var v = leanVerdict(board);
     var count = leans(board).filter(inView).length;
     return (
       '<section class="bet-picks">' +
       '<h2 class="bet-h bet-picks-h">Model picks <span class="bet-count">' + count + "</span></h2>" +
-      '<p class="bet-note">' + esc("The model’s side of each game it leans on, with its record at similar " +
-        "prices on every row. " + (!v.parts.length ? "No pick has been graded at a price yet."
-        : v.allLost ? "Graded at the price they were offered, every sport’s picks have lost money: " +
-          v.parts.join(" · ") + ". On that record a pick is not worth its stake by itself; a price edge or " +
-          "a boosted ticket is."
-        : "Graded at the price they were offered: " + v.parts.join(" · ") + ".")) + "</p>" +
-      section("Parlay pieces", "Priced " + board.parlay_max + " or shorter.", board.parlay || [], min) +
-      section("Straight bets", straightNote, board.straight || [], min) +
+      '<p class="bet-note">' + esc(!v.parts.length ? "No pick has been graded at a price yet."
+        : v.allLost ? "Lost money at the price in every sport: " + v.parts.join(" · ") +
+          ". Alone, a pick is not worth its stake."
+        : "Graded at the price: " + v.parts.join(" · ") + ".") + "</p>" +
+      (count
+        ? section("Parlay pieces", sub.parlay, board.parlay || []) +
+          section("Straight bets", sub.straight, board.straight || [])
+        : '<div class="empty-state">No model picks in view.</div>') +
       "</section>"
     );
   }
 
-  function section(title, note, legs, min) {
+  function section(title, sub, legs) {
     var shown = legs.filter(inView);
+    if (!shown.length) return "";
     return (
       '<section class="bet-section">' +
-      '<h3 class="bet-h bet-sub">' + esc(title) + ' <span class="bet-count">' + shown.length + "</span></h3>" +
-      '<p class="bet-note">' + esc(note) + "</p>" +
-      (shown.length
-        ? '<ul class="bet-list">' + shown.map(function (l) { return row(l, min); }).join("") + "</ul>"
-        : '<div class="empty-state">None on this board.</div>') +
+      // The count first, then the list's line, which may wrap on a phone.
+      '<h3 class="bet-h bet-sub">' + esc(title) + ' <span class="bet-count">' + shown.length + "</span>" +
+      (sub ? ' <span class="bet-sub-note">· ' + esc(sub) + "</span>" : "") + "</h3>" +
+      '<ul class="bet-list">' + shown.map(function (l) { return row(l); }).join("") + "</ul>" +
       "</section>"
     );
   }
@@ -649,6 +712,74 @@
     return '<p class="bet-note bet-log">' + esc(text) + "</p>";
   }
 
+  // THE RECORD, FOLDED (2026-12-10). The two sentences above ran to about
+  // 130 words at the foot of every visit. They are kept word for word inside
+  // a closed section whose summary carries the headline: the current rule's
+  // cashed count and return against what was stated (the old lean-only
+  // record's, on a board where the current rule has logged nothing).
+  var recordOpen = false;
+
+  function recordBox(board) {
+    var cur = board.ticket_log, old = board.ticket_log_lean;
+    var body = ticketLog(cur, old ? "Ticket record (every priced side, from 2026-12-07)" : "Ticket record") +
+      ticketLog(old, "Before that, tickets built from the model’s leans only");
+    if (!body) return "";
+    var head = cur && cur.logged ? cur : old;
+    var sum = !head.settled ? head.logged + " logged, none settled yet"
+      : head.cashed + " of " + head.settled + " cashed · " + pct(head.roi, 0) + " per $1 against " +
+        pct(head.expected_roi, 0) + " stated";
+    return (
+      '<details class="bet-fold bet-recordbox"' + (recordOpen ? " open" : "") + ">" +
+      '<summary class="bet-fold-h">Ticket record <span class="bet-count">' + esc(sum) + "</span></summary>" +
+      body + "</details>"
+    );
+  }
+
+  // HOW TO READ THIS PAGE (2026-12-10): every definition and caveat the
+  // sections used to print in full, said once, closed by default. Nothing
+  // here is a number; the numbers stay where they are read.
+  var helpOpen = false;
+
+  function helpBox(board) {
+    var ref = board.shop_reference || "Pinnacle";
+    var book = board.shop_books || "your book";
+    var items = [
+      ["Needs", "the win rate a price requires to break even, the book’s vig included."],
+      ["Market", "the book’s own chance for a side: its two prices with the vig removed. Where prices were " +
+        "shopped a row shows " + ref + "’s chance instead, the sharper estimate, and “worth” is what $1 at " +
+        book + "’s price returns if that chance is right."],
+      ["Score", "the model’s Signal Score. It cannot see the price, so a high score is not value."],
+      ["Record at this price", "how the model’s graded picks did at similar prices (a ten-point band of " +
+        "what the price needs). Under " + board.proven_min_n + " picks it is unproven; “pts vs price” is " +
+        "a proven record minus what the price needs."],
+      ["Price edges", "where " + book + " pays more than " + ref + "’s price says the side is worth (its two " +
+        "prices with the vig removed). Market against market: the model is not consulted. Only sides " + ref +
+        " prices from −250 to +100, where that chance was measured unbiased. Not yet proven here: each one " +
+        "is logged and settled. Prices move, so check the book before betting."],
+      ["Model picks", "the model’s side of each game it leans on, graded at the price it was offered. " +
+        "Parlay pieces are priced " + board.parlay_max + " or shorter, straight bets longer." +
+        (board.singles_min == null ? "" : " At your singles line (" + board.singles_min + " or longer) " +
+          "there is no measured edge: the model has not beaten the price.") +
+        " A pick past −1000 is too short to bet alone."],
+      ["Boost tickets", "a boost multiplies the winnings, so it is worth most on the fewest legs at the " +
+        "longest prices the terms allow. Legs are every priced side up to +100, never two from one game, " +
+        "chosen by the price alone. Take the first ticket when the promo caps your stake; the second " +
+        "cashes more often and grows a bankroll fastest (Kelly). Kelly is a ceiling: most bettors stake a " +
+        "fraction of it. Two tickets that share a leg lose together."],
+      ["Chances", "every chance on a ticket or in the tray is the book’s price with the vig removed, legs " +
+        "treated as independent: the market’s, not the model’s. Each leg’s is only known to about ±3.5 points."],
+      ["Days", "each day chip holds the games starting that day, Eastern time, and everything on the page " +
+        "follows the chip. A game that has started leaves the board."]
+    ];
+    return (
+      '<details class="bet-fold bet-help"' + (helpOpen ? " open" : "") + ">" +
+      '<summary class="bet-fold-h">How to read this page</summary>' +
+      '<dl class="bet-help-list">' + items.map(function (it) {
+        return "<dt>" + esc(it[0]) + "</dt><dd>" + esc(it[1]) + "</dd>";
+      }).join("") + "</dl></details>"
+    );
+  }
+
   // The last suggestion painted, so "Use these legs" loads exactly the ticket
   // on screen rather than re-deriving one.
   var lastTickets = null;
@@ -671,14 +802,13 @@
       // second ticket off the first's legs was usually worth nothing.
       (shared && shared.length ? '<div class="bet-ticket-shared">Shares ' + esc(shared.map(function (l) {
         return l.side + " " + l.display; }).join(" · ")) + " with the ticket above: if " +
-        (shared.length === 1 ? "it loses" : "any of them loses") + ", both tickets lose. Taking both is " +
-        "close to one bigger bet, not two.</div>" : "") +
+        (shared.length === 1 ? "it loses" : "any of them loses") + ", both tickets lose.</div>" : "") +
       // The other side of a game the ticket above is on: they cannot both
       // cash. Named for the same reason as a shared leg.
       (opposed && opposed.length ? '<div class="bet-ticket-shared bet-ticket-opposed">Takes ' +
         esc(opposed.map(function (o) { return o[1].side + " " + o[1].display + " where the ticket above takes " +
           o[0].side + " " + o[0].display; }).join("; ")) +
-        ": only one side of a game can win, so these two tickets can never both cash.</div>" : "") +
+        ": these two tickets can never both cash.</div>" : "") +
       "</div>"
     );
   }
@@ -686,7 +816,7 @@
   function tickets(board) {
     var s = suggest(shownLegs(board));
     lastTickets = s;
-    var day = sportFilter && sportFilter.indexOf("day:") === 0 ? sportFilter.slice(4) : null;
+    var day = sportFilter && sportFilter.indexOf("day:") === 0;
     // A day with no ticket says whether the whole board has one, so a quiet
     // night does not read as "nothing to bet" when the weekend has plenty.
     var wider = "";
@@ -695,8 +825,8 @@
       if (all.growth) wider = " Across every day on the board there is one: tap All.";
     }
     if (s.why === "no boost entered") {
-      return '<div class="bet-tickets is-empty">Enter today’s boost and its terms: the best ' +
-        "tickets on this board appear here. A boost on one straight bet is Min legs 1, Max legs 1.</div>";
+      return '<div class="bet-tickets is-empty">The best tickets appear here once a boost is entered. ' +
+        "A boosted single is Min legs 1, Max legs 1.</div>";
     }
     var same = s.value && s.growth && sameLegs(s.value.legs, s.growth.legs);
     var cards = "";
@@ -705,21 +835,35 @@
         ? ticketCard("value", "Best value per $1, and best for bankroll growth", s.value)
         : ticketCard("value", "Best value per $1", s.value) + ticketCard("growth", "Best for bankroll growth", s.growth, s.shared, s.opposed);
     }
+    // The heading lives in boostSection (2026-12-10), outside this block, so
+    // the block onChange swaps holds no heading and no field. One line of
+    // fine print: what the legs are and whose chance it is; which ticket to
+    // take, and why, is in helpBox.
     return (
       '<div class="bet-tickets">' +
-      '<div class="bet-tickets-h">Boost tickets' + (day ? " · " + esc(dayLabel(day)) : "") + "</div>" +
       (cards || '<div class="bet-tickets-none">' + esc(s.why ? s.why.charAt(0).toUpperCase() + s.why.slice(1) + "." : "") +
         (s.value && !s.growth ? " The closest is " + esc(s.value.legs.map(function (l) {
           return l.side + " " + l.display; }).join(" · ")) + ", worth " + pct(s.value.ev, 1) + " per $1." : "") +
         esc(wider) + "</div>") +
       '<div class="bet-tray-fine">From ' + s.eligible + " leg" + (s.eligible === 1 ? "" : "s") +
       " that fit: every priced side up to +100, never two from one game, chosen by the price alone. " +
-      "Take the first ticket when the " +
-      "promo caps your stake; the second cashes more often and grows a bankroll fastest (Kelly). " +
-      "Chances are the book’s price with the vig " +
-      "removed, not the model’s, and each is only known to about ±3.5 points." +
+      "Chances are the market’s, about ±3.5 points a leg." +
       (s.skipped.length ? " Tickets of " + s.skipped.join(" and ") + " legs were not searched (too many)." : "") +
       "</div></div>"
+    );
+  }
+
+  // THE BOOST, AS ONE BLOCK (2026-12-10): its heading, the folded terms and
+  // the tickets they name. The tray stays outside it, a child of the page,
+  // because its sticky position is bounded by its parent.
+  function boostSection(board) {
+    var day = sportFilter && sportFilter.indexOf("day:") === 0 ? sportFilter.slice(4) : null;
+    return (
+      '<section class="bet-boost">' +
+      '<h2 class="bet-h bet-boost-h">Boost tickets' + (day ? " · " + esc(dayLabel(day)) : "") + "</h2>" +
+      promoForm() +
+      tickets(board) +
+      "</section>"
     );
   }
 
@@ -799,10 +943,18 @@
       root.innerHTML = '<div class="empty-state">No bets board in this update.</div>';
       return;
     }
-    var min = board.proven_min_n;
     var line = board.parlay_max;
+    shopRef = board.shop_reference || "Pinnacle";
+    // Every closed-by-default section keeps the reader's open or close
+    // across a re-render (each tap repaints the view).
     var games = root.querySelector(".bet-games");
     if (games) gamesOpen = games.open;
+    var box = root.querySelector(".bet-promo-box");
+    if (box) promoOpen = box.open;
+    var rec = root.querySelector(".bet-recordbox");
+    if (rec) recordOpen = rec.open;
+    var help = root.querySelector(".bet-help");
+    if (help) helpOpen = help.open;
     var chips = filters(board);     // settles sportFilter before anything reads it
     // Started GAMES, counted once however many sides of them are listed.
     var gone = {};
@@ -818,31 +970,31 @@
     var singleCount = (board.straight || []).filter(function (l) {
       return inView(l) && singles != null && l.american >= singles;
     }).length;
-    var straightNote = "Priced longer than " + line + "." + (singles == null ? "" :
-      " " + singleCount + " at your singles line (" + singles + " or longer). No measured edge there: " +
-      "the model has not beaten the price.");
+    // In the list's heading since 2026-12-10; "no measured edge there" is in
+    // helpBox, and each row's record at its price says it where it is read.
+    var sub = {
+      parlay: line + " or shorter",
+      straight: "longer than " + line + (singles == null ? "" :
+        " · " + singleCount + " at your singles line (" + singles + " or longer)")
+    };
+    // THE ORDER (2026-12-10): no intro paragraph; the chips, then price
+    // edges, the model's picks, the boost (terms and tickets), the tray, the
+    // games to build from, the ticket record and the help, both closed.
     root.innerHTML =
       '<div class="bets">' +
-      '<p class="bet-intro"><b>Price edges</b> come first: where your book pays more than the sharp ' +
-      "market’s chance, the only bets here worth more than their stake with no boost. Then the <b>model’s " +
-      "picks</b>, each with its record at similar prices" + (leanVerdict(board).allLost ? " (graded at the " +
-      "price, they have lost money in every sport)" : "") + ". A <b>boost</b> turns the vig around: type " +
-      "today’s terms and the best tickets appear, a single straight bet included. <b>Needs</b> is the win " +
-      "rate a price requires; <b>market</b> is the book’s own chance with the vig removed. The day chips " +
-      "hold the games starting that day (Eastern time), and everything below follows the chip.</p>" +
       chips +
       edgesSection(board) +
-      picksSection(board, min, straightNote) +
-      promoForm() +
-      tickets(board) +
+      picksSection(board, sub) +
+      boostSection(board) +
       tray(board) +
       gamesSection(board) +
-      ticketLog(board.ticket_log, board.ticket_log_lean ? "Ticket record (every priced side, from 2026-12-07)" : "Ticket record") +
-      ticketLog(board.ticket_log_lean, "Before that, tickets built from the model’s leans only") +
-      (started ? '<p class="bet-note bet-started">' + started + " game" + (started === 1 ? " has" : "s have") +
-        " started and " + (started === 1 ? "is" : "are") + " off the board.</p>" : "") +
-      (board.unpriced ? '<p class="bet-note">' + board.unpriced +
-        " more pick" + (board.unpriced === 1 ? " has" : "s have") + " no price from the book.</p>" : "") +
+      recordBox(board) +
+      (started || board.unpriced ? '<p class="bet-note bet-foot">' +
+        (started ? started + " game" + (started === 1 ? " has" : "s have") +
+          " started and " + (started === 1 ? "is" : "are") + " off the board. " : "") +
+        (board.unpriced ? board.unpriced + " more pick" + (board.unpriced === 1 ? " has" : "s have") +
+          " no price from the book." : "") + "</p>" : "") +
+      helpBox(board) +
       "</div>";
   }
 
@@ -901,6 +1053,11 @@
       holder.innerHTML = pair[1](board);
       old.parentNode.replaceChild(holder.firstChild, old);
     });
+    // The folded box's one-line summary of the terms (2026-12-10): text in
+    // the <summary>, beside the fields but not holding one, so it is as safe
+    // to rewrite as the tray.
+    var terms = lastRoot.querySelector(".bet-promo-terms");
+    if (terms) terms.textContent = promoSummary();
   }
   document.addEventListener("change", onChange);
 

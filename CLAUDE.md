@@ -58,7 +58,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "350 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "361 passed, 0 failed" or more
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -720,7 +720,9 @@ in sign with the live ledger at the singles floor (12-28, ROI −40.2%
   from the boost: three legs at +312 lose 12.3% unboosted and are worth +20.9%
   at a 50% boost. The no-vig method was measured on 5,788 NFL sides
   (`tools/devig_calibration.py`): no band is measurably off, and each is only
-  known to about ±3.5pp, which the tray says beside every value.
+  known to about ±3.5pp, which the page says beside the tickets, just above
+  the tray, and in its help section (since 2026-12-10; until then it was
+  printed under every value).
 - **There is no default promo.** Every term is typed by the reader. Since
   2026-11-12 what he typed is remembered in his browser (`localStorage`,
   guarded); that is his last entry coming back, still not a default.
@@ -1171,6 +1173,37 @@ clears zero, but nothing anywhere says the lean adds to the price. So:
   `bets by day` groups (suite 338); sabotaged 12 ways in Python and 9 in
   `bets.js`. The layout of the same evening: the browser suite at 350,
   sabotaged 8 more ways in `bets.js` (tools/verify/README.md).
+- **Simpler (2026-12-10; owner: "The bets UI page is crazy busy. Simplify
+  it without losing important data.").** Measured on the real board of
+  12-10 at 430px with a promo saved: 2,524px and 780 words before, about
+  1,760px and 370 words after. About 490 of the old words were eight
+  explanatory paragraphs; every number stayed, and the prose moved:
+  - **No intro paragraph.** Each section keeps one line, and the
+    definitions and caveats (needs, market, score, the record band, how
+    price edges are judged, the singles line's missing edge, which ticket
+    to take and Kelly, the ±3.5-point chance, the Eastern day chips) live
+    in ONE closed **"How to read this page"** at the foot (`helpBox`).
+  - **The boost is one block**: heading, the terms, the tickets. The terms
+    **fold to a one-line summary** ("50% boost · 3+ legs · pays +300 or
+    more") once a boost is saved, and are open while none is. The tray
+    stays a child of the page, because its sticky position is bounded by
+    its parent.
+  - **The ticket record is folded**, its headline in the summary ("1 of 4
+    cashed · −14% per $1 against +22% stated"), the two sentences word for
+    word inside.
+  - **A row prints one fair chance**: Pinnacle's, where prices were shopped
+    ("Pinnacle 68.1% · worth −3.4% per $1"), the book's own ("market 68%")
+    otherwise. They were two estimates of one number on one row.
+  - Each list's line is in its heading ("Parlay pieces 5 · -200 or
+    shorter"), an empty list is left out, and the price-edges section is
+    one line when there is no edge.
+  - Every closed section keeps the reader's open or close across the
+    re-render each tap causes.
+  - **Found on the way**: the check "the tickets are already on screen
+    without retyping" read the tickets block's heading, which was printed
+    whatever the promo, so it could not fail. It now counts the tickets.
+  - Browser suite 361 (11 new checks, 20 rewritten); sabotaged 14 ways in
+    `bets.js` (tools/verify/README.md).
 
 Open on it:
 - **"Worth its stake" is still a promise, not a result.** The only settled

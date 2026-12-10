@@ -737,12 +737,12 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
    nothing is proven yet, and a green row would claim what the data cannot.
    The only tints are the gap chip, which appears only once a price band has
    enough graded picks to mean something. */
-.bet-intro { font: 400 12px/1.5 var(--font-body); color: var(--text-secondary); margin: 0 2px 12px; }
-.bet-intro b { color: var(--text); font-weight: 600; }
-.bet-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+/* No intro paragraph since 2026-12-10: its definitions are in .bet-help. The
+   chips are a touch narrower so a typical board's eight fit one row at 430px. */
+.bet-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
 .bet-filter {
   font: 600 12px var(--font-body); color: var(--text-secondary);
-  padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  padding: 6px 9px; border-radius: 999px; cursor: pointer;
   background: var(--glass-inset); border: 1px solid var(--glass-border);
 }
 .bet-filter[aria-pressed="true"] { color: var(--text); border-color: var(--gold); }
@@ -782,9 +782,20 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .ba-model-fine { display: block; margin-top: 2px; font: 400 11px/1.4 var(--font-body); color: var(--text-tertiary); }
 
 /* Today's boost terms, and what the tray says a boost is worth (bets.js
-   boostLines). The fine print is always shown with the number: the chance is
-   the market's, not the model's, and is only known to a few points per leg. */
-.bet-promo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+   boostLines). The caveat on the chance (the market's, not the model's, a few
+   points a leg) is one line beside the tickets just above the tray, and in
+   full in the help section (2026-12-10; it was repeated in the tray too). */
+/* The terms fold to one line once a boost is saved (2026-12-10); three fields
+   to a row when open. */
+.bet-promo-box { margin: 0 0 10px; }
+.bet-promo-sum { display: flex; align-items: baseline; gap: 10px; cursor: pointer; list-style: none;
+  font: 600 13px/1.4 var(--font-body); color: var(--text); }
+.bet-promo-sum::-webkit-details-marker { display: none; }
+.bet-promo-terms { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bet-promo-edit { flex: none; font: 600 12px var(--font-body); color: var(--gold); }
+.bet-promo-edit::after { content: " \25BE"; }
+.bet-promo-box[open] .bet-promo-edit::after { content: " \25B4"; }
+.bet-promo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
 .bet-promo-field { display: flex; flex-direction: column; gap: 3px; font: 600 11px var(--font-body); color: var(--text-secondary); }
 .bet-promo-input {
   width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: var(--r-md, 10px);
@@ -803,10 +814,11 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
    promo typed above. Two at most -- best value, and best bankroll growth --
    each with its legs, what it pays boosted, the market's chance and its worth.
    The button is a full 44px tall: it is the one control here meant for a thumb. */
-.bet-tickets { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-lg);
+/* One card for the boost since 2026-12-10: heading, folded terms, tickets. */
+.bet-boost { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-lg);
   background: var(--glass-fill-soft); border: 1px solid var(--glass-border); }
+.bet-boost-h { margin: 0 0 6px; }
 .bet-tickets.is-empty { font: 500 12px/1.4 var(--font-body); color: var(--text-tertiary); }
-.bet-tickets-h { font: 700 15px var(--font-head); color: var(--text); margin-bottom: 8px; }
 .bet-tickets-none { font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); overflow-wrap: anywhere; }
 .bet-ticket { padding: 10px 12px; margin-bottom: 8px; border-radius: var(--r-md, 10px);
   background: var(--glass-inset); border: 1px solid var(--glass-border); }
@@ -837,15 +849,22 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 /* The model's picks (2026-12-07): open, under one heading whose note carries
    their record at the price; the two lists inside are sub-headings. */
 .bet-picks { margin: 0 0 18px; }
-.bet-promo-h { font: 700 15px var(--font-head); color: var(--text); margin: 0 2px 6px; }
-.bet-sub { font: 700 13px var(--font-head); color: var(--text-secondary); margin: 8px 2px 2px; }
+.bet-sub { font: 700 13px var(--font-head); color: var(--text-secondary); margin: 8px 2px 4px; }
+.bet-sub-note { font: 500 11px var(--font-body); color: var(--text-tertiary); }
 .bet-picks .bet-section { margin-bottom: 12px; }
 /* Build your own ticket (2026-12-07): closed, one row per game with both
    sides side by side, so a game never reads as two picks. Quieter than the
    sections above it. */
-.bet-games { margin: 6px 0 18px; padding-top: 10px; border-top: 1px solid var(--glass-border); }
-.bet-games-h { cursor: pointer; font: 700 13px var(--font-head); color: var(--text-secondary); margin: 0 2px 6px; }
-.bet-games[open] .bet-games-h { margin-bottom: 4px; }
+.bet-games, .bet-fold { margin: 6px 0 10px; padding-top: 10px; border-top: 1px solid var(--glass-border); }
+.bet-games-h, .bet-fold-h { cursor: pointer; font: 700 13px var(--font-head); color: var(--text-secondary); margin: 0 2px 6px; }
+.bet-games[open] .bet-games-h, .bet-fold[open] .bet-fold-h { margin-bottom: 4px; }
+/* The ticket record and "How to read this page" (2026-12-10): closed at the
+   foot, the record's headline in its summary. */
+.bet-fold-h .bet-count { font-weight: 500; }
+.bet-help-list { margin: 4px 2px 0; font: 400 12px/1.45 var(--font-body); color: var(--text-secondary); }
+.bet-help-list dt { font-weight: 700; color: var(--text); margin-top: 8px; }
+.bet-help-list dd { margin: 1px 0 0; }
+.bet-foot { margin-top: 6px; }
 .bet.bet-game { display: block; padding: 8px 10px; }
 .bet-gstart { font: 500 11px var(--font-body); color: var(--text-tertiary); }
 .bet-gsides { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
