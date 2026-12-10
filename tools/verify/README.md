@@ -1119,6 +1119,62 @@ Sabotaged eight ways in `bets.js`:
 | the picks above the edges | 1 |
 | the verdict always "lost money" | 1 |
 
+**Simpler (2026-12-10, suite 361: 11 new checks, 20 rewritten).** Owner: "The
+bets UI page is crazy busy. Simplify it without losing important data." On
+the real board of 12-10 at 430px the page went from 2,524px and 780 words to
+about 1,760px and 370. The prose moved and the numbers stayed, so the checks
+pin both halves:
+
+- **No intro**: the chips are the page's first element.
+- **The boost is one block**: the terms box, then the tickets, inside
+  `.bet-boost`; the tray, the games and the help follow it as children of the
+  page, in that order.
+- **The terms fold**: the summary reads what was typed ("50% boost · 3+ legs
+  · pays +300 or more") as soon as a field commits. After a reload with a
+  saved boost the box is closed and its fields hidden; a tap on the summary
+  opens it, and it stays open through a re-render. Unreadable saved terms
+  give an open, blank box.
+- **The help**: closed, last on the page, its terms exactly Needs, Market,
+  Score, Record at this price, Price edges, Model picks, Boost tickets,
+  Chances, Days; it stays open through a re-render once opened. The caveats
+  that left the sections (not the model's chance, ±3.5 points; no edge at the
+  singles line; market against market, −250…+100, not yet proven) are read
+  from it.
+- **The record folds**: closed, its summary "Ticket record 2 of 6 cashed ·
+  +40% per $1 against +22% stated" (the current rule's, not the lean-only
+  record's), its sentences hidden.
+- **One fair chance per row**: a shopped row (KC) has no "market"; an
+  unshopped one (CAR) keeps it. The shop line reads "Pinnacle 61.0% · worth
+  −4.4% per $1".
+- **An empty list is left out**: day B's two picks are both parlay pieces,
+  and no "Straight bets 0" is printed.
+- **Price edges with no edge** is the heading and one line, with no list.
+
+One old check was found unable to fail: "the tickets are already on screen
+without retyping" read the tickets block's heading, which was printed whatever
+the promo. It now counts the tickets, after widening to All (on NFL no three
+legs reach the +400 it reloads with).
+
+Sabotaged 14 ways in `bets.js`, each restored byte-identical (the suite at
+`VERIFY_TIMEOUT_MS=4000`):
+
+| cut | fails |
+| --- | --- |
+| the intro paragraph put back | 1 |
+| the terms box always open | 2 |
+| its open state not kept across a render | the group stops: the box closes under the typist and the next field cannot be filled |
+| the summary not rewritten when a field commits | 1 |
+| the summary dropping the total | 2 |
+| the help missing "Days" | 1 |
+| the help's open state not kept | 1 |
+| the record open on arrival | 1 |
+| the record's summary from the lean-only rule | 1 |
+| "market" on a shopped row too | 1 |
+| "market" on no row | 2 |
+| an empty list printed | 1 |
+| the tray inside the boost block | 1 |
+| the no-edge line back to its old text | 1 |
+
 **Bets by day (2026-12-06, 11 browser checks, group `bets by day`).** Owner:
 "give me bets every day." The tab opens on the soonest Eastern day with a game
 still to start and builds its tickets from that day's legs. The fixture's rows
