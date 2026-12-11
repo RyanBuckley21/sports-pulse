@@ -134,7 +134,7 @@
   "cooper flagg|dal": {
     "entity": "Cooper Flagg",
     "generated_at": "2026-12-08T04:35:53.778519+00:00",
-    "last_game_date": "2026-12-04",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -189,7 +189,7 @@
   "donovan clingan|por": {
     "entity": "Donovan Clingan",
     "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-05",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -222,7 +222,7 @@
   "immanuel quickley|tor": {
     "entity": "Immanuel Quickley",
     "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-07",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -233,7 +233,7 @@
   "isaiah hartenstein|okc": {
     "entity": "Isaiah Hartenstein",
     "generated_at": "2026-12-05T17:06:13.077429+00:00",
-    "last_game_date": "2026-12-06",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -299,7 +299,7 @@
   "michael porter jr.|bkn": {
     "entity": "Michael Porter Jr.",
     "generated_at": "2026-12-08T04:35:53.778519+00:00",
-    "last_game_date": "2026-12-07",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -365,7 +365,7 @@
   "scottie barnes|tor": {
     "entity": "Scottie Barnes",
     "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-07",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -376,7 +376,7 @@
   "shai gilgeous-alexander|okc": {
     "entity": "Shai Gilgeous-Alexander",
     "generated_at": "2026-12-11T03:06:35.031287+00:00",
-    "last_game_date": "2026-12-06",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -409,7 +409,7 @@
   "trey murphy iii|no": {
     "entity": "Trey Murphy III",
     "generated_at": "2026-12-09T10:02:54.558466+00:00",
-    "last_game_date": "2026-12-07",
+    "last_game_date": "2026-12-10",
     "matchup_note": null,
     "story": null,
     "summary": null,
