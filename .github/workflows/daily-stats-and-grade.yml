@@ -120,7 +120,11 @@ name: Regenerate stats and grade picks
 # time (a dispatch is not delayed; only cron is). These lines are still the
 # schedule and everything above still decides it; GitHub's own late firing of
 # an entry still happens and is a harmless second run (store freeze, graded
-# dates exit, write-once line_shop and boost_log).
+# dates exit, write-once line_shop and boost_log) -- EXCEPT from midnight to
+# 04:00 ET, where it is the run "WHY NOT EARLIER STILL" forbids. Those copies
+# began landing there once the clock ran (12-10 15:40 copy at 00:04 ET on
+# 12-11, ~13h late, grading three NBA games still in play), so the job's first
+# step now holds them (slate_clock.grading_hold, 2026-12-12).
 #
 # Commit messages carry the EASTERN date (invariant 3), not the runner's UTC
 # one, so a run after 7 PM ET is not labelled with tomorrow.
@@ -187,6 +191,31 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
 
+      # HOLD UNTIL LAST NIGHT'S GAMES CAN HAVE ENDED (2026-12-12). From
+      # midnight to 04:00 Eastern "yesterday" names a slate whose late games
+      # may still be on, and grading it then leaves them PENDING for good: this
+      # run's regenerate rolls the store forward, so no later run can re-grade
+      # them (see the header's "WHY NOT EARLIER STILL"). No cron entry lands
+      # there; GitHub's own late copies of them do. On 2026-12-11 the copy of
+      # the 12-10 15:40 entry ran at 05:04 UTC (00:04 ET), after the clock had
+      # run that slot on time, and graded three NBA games that were still in
+      # the 3rd and 4th quarters. The rule and its evidence live in
+      # slate_clock.grading_hold; test_slate_dates pins it, that every grading,
+      # commit and regenerate step below reads it, and that no entry is held.
+      #
+      # Fail-open: if the check itself cannot run, the job behaves as it did
+      # before the hold existed. A held run does nothing and stays green; the
+      # next entry (10:00 UTC at the latest) does the work.
+      - name: Hold while last night's games may still be on
+        id: hold
+        run: |
+          if python3 -c "import slate_clock, sys; sys.exit(0 if slate_clock.grading_hold() else 1)"; then
+            echo "hold=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Held until 4 AM ET::$(TZ=America/New_York date '+%H:%M ET') is before slate_clock.GRADING_HOLD_UNTIL_HOUR: yesterday's late games may still be on, so this run grades and regenerates nothing."
+          else
+            echo "hold=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Reads yesterday's picks out of whatever the committed store currently
       # holds -- which, at this point in the job, is still whatever the LAST
       # run of this workflow left behind (i.e. yesterday's slate). Must run
@@ -203,6 +232,7 @@ jobs:
       # would hide the only failure it can still have.
       - name: Grade yesterday's Signal Score picks
         id: grade_picks
+        if: ${{ steps.hold.outputs.hold != 'true' }}
         run: python3 signal_report.py
 
       # EPL, graded as its own invocation rather than as a loop inside
@@ -226,7 +256,7 @@ jobs:
       # Revisit once EPL has a real graded record to protect.
       - name: Grade yesterday's EPL picks
         id: grade_picks_epl
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
         continue-on-error: true
         run: python3 signal_report.py --sport epl
 
@@ -246,7 +276,7 @@ jobs:
       # an empty Monday is routine rather than a signal.
       - name: Grade yesterday's CFB picks
         id: grade_picks_cfb
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
         continue-on-error: true
         run: python3 signal_report.py --sport cfb
 
@@ -258,7 +288,7 @@ jobs:
       # clean without a row or a fetch (signal_report's stand-down path).
       - name: Grade yesterday's NBA picks
         id: grade_picks_nba
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
         continue-on-error: true
         run: python3 signal_report.py --sport nba
 
@@ -273,7 +303,7 @@ jobs:
       # argues against. MLB's step stays strict.
       - name: Grade yesterday's NFL picks
         id: grade_picks_nfl
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
         continue-on-error: true
         run: python3 signal_report.py --sport nfl
 
@@ -290,7 +320,7 @@ jobs:
       # this on a cancelled job.
       - name: Commit grading
         id: commit_grading
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -348,7 +378,7 @@ jobs:
       # exhausted quota -- which is the right way round.
       - name: Regenerate stats and signals
         id: generate_stats
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
         env:
           SP_SKIP_INSIGHTS: "1"
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}

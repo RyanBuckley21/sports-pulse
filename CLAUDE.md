@@ -27,7 +27,7 @@ pip install -r requirements.txt                  # requests, PyYAML (Python 3.11
 
 # Python suites: offline, deterministic, run from the repo root; each prints "N checks pass"
 python3 -m tools.verify.test_game_isolation      # per-sport store freeze vs. off-day clear
-python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-forward window; empty-store grading exits
+python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-forward window; empty-store grading exits; the overnight hold
 python3 -m tools.verify.test_odds                # sticky price, OFF lines, bettability, CLV
 python3 -m tools.verify.test_clv_first_seen      # write-once CLV anchor; report names every baseline, never pools them
 python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only; past-cap split
@@ -126,7 +126,10 @@ days later in an append-only file. Most have a test. Don't weaken them.
    skip-if-present: the earliest pre-game snapshot wins.
 7. **Grade before regenerate** in `daily-stats-and-grade.yml`. The store holds one
    slate at a time, and regenerating first grades today's gamePks under
-   yesterday's date.
+   yesterday's date. **And neither before 04:00 Eastern**
+   (`slate_clock.grading_hold`, since 2026-12-12): a run after midnight grades
+   yesterday's late games PENDING, then rolls the store forward, and nothing
+   can re-grade them. The daily job's first step holds such a run.
 8. **Calibrated numbers are measured, never guessed.** Every weight, scale and
    threshold in `config.yaml` comes from a backtest, and the derivation is
    written beside it. To change one, re-run the relevant `*_backtest.py`, then
@@ -264,7 +267,8 @@ days later in an append-only file. Most have a test. Don't weaken them.
   edit those, never the clock; a new scheduled workflow with a
   `workflow_dispatch` trigger is driven automatically. Every driven workflow
   must stay safe to run twice per slot (GitHub's own late firing still
-  arrives). To stop the clock, disable the workflow; cancelling a run past 30
+  arrives, and since the clock it can arrive ~13 hours late, after midnight
+  Eastern; see "The overnight hold" below). To stop the clock, disable the workflow; cancelling a run past 30
   minutes dispatches its successor.
 - **Bot pushes made with `GITHUB_TOKEN` do not trigger other workflows.** That's
   why `deploy-pages.yml` also listens for `workflow_run`.
@@ -1038,7 +1042,12 @@ Open on it:
   48035963645): all eight priced on 18 of 18 snapshots (NBA 2, NFL 15, CFB 1),
   1 credit per sport, 480 left; the run log's survey line read 0 edges at
   DraftKings against 0 at any book. The API now titles `espnbet` "theScore
-  Bet"; the key is unchanged. A free-plan book the API stops serving would
+  Bet"; the key is unchanged. **First answer (2026-12-12, snapshots 12-05..11):
+  no.** In Pinnacle's −250…+100 range, no surveyed book priced a side above
+  Pinnacle's no-vig chance (58 sides each; Fliff 36, BetMGM 47; FanDuel's
+  best −0.04%, every book's median −3.2% to −5.7%). DraftKings did once in
+  98 (PHI −183 against Pinnacle −203 on 12-05, +0.37%), and that side lost.
+  A second account would not have found an edge. A free-plan book the API stops serving would
   simply be absent, not an error.
 - **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
   move by game time, and the page prints the capture time. An afternoon
@@ -1113,6 +1122,45 @@ Open on it:
 - **A chain break waits for a restarter cron** (`11 */3 * * *`), which is as
   late as every other cron. A run that dies before 30 minutes does not
   re-dispatch, so a crash cannot loop.
+
+**The overnight hold (2026-12-12; owner: "Review the performance since your
+changes. Make adjustments as needed.").** The review of 12-07..11 found one
+defect, and the clock's on-time slots exposed it. GitHub keeps firing its own
+copies of the daily entries, now about 13 hours late. On 12-10/11 they ran at
+02:02, 04:33, 05:54, 03:06, 05:04, 06:47 and 07:46 UTC, and the ones after
+05:00 UTC are past midnight Eastern. The 05:04 UTC copy (00:04 ET on 12-11)
+graded 12-10 while HOU @ LAC was in the 3rd quarter and two more games were
+unfinished. It wrote MIN −408, LAL −248 and HOU −405 as PENDING, then
+regenerated, and every later run read 12-10 as "already graded" with no store
+left to re-grade from. Both losses were missing from NBA's record.
+
+- **`slate_clock.grading_hold`**: midnight to 04:00 Eastern, the daily job's
+  first step holds the run, so it grades, regenerates and captures nothing.
+  The latest finishes are about 02:00 EST for CFB and about 1 AM ET for NBA.
+  No cron entry is in the window, so only late or manual runs are held.
+  `test_slate_dates` pins the rule, that no entry falls in it, and that every
+  grading, commit and regenerate step reads it (16 checks, sabotaged 10 ways).
+- **The three picks were re-graded from `53516d4`'s store** (the grading
+  commit of that run) as a superseding NBA run for 12-10, the route
+  2026-09-27 used: MIN MISS, LAL MISS, HOU HIT (run `2026-12-12T00:14:38Z`,
+  six rows appended, none removed). 12-10 is 3-3, and NBA's record at the
+  price went from 67-31 (ROI −9.9%) to 68-33 on 101 (ROI −11.3%); against
+  the market, −6.0pp [−15.0, +2.7]. The stranding hid two losses at −408 and
+  −248, so the record it left was flattering.
+- **Nothing else needed changing.** The other two empty days had no counted
+  NBA games: 12-09 was a Cup off day, and 12-11 had only SA @ BOS (type 39).
+  On both, the line shop spent its NBA credit on the next day's games before
+  books had posted them (5 of 13 joined on 12-09, 0 of 8 on 12-11). That is
+  one credit on a sport's off day, 471 left. It is left as is.
+
+Open on it:
+- **A pick left PENDING by any other cause still sticks**, for example a
+  game suspended past midnight. Nothing re-grades it from git history,
+  because the daily job's checkout is shallow. `signal_report.latest_run_rows`
+  shows such picks. Re-grade by hand with `--rev <the grading commit>`, as
+  above.
+- **Nothing alarms on a stranded PENDING.** The deploy's grading-drop alarm
+  counts rows, and a PENDING row is a row.
 
 **The Bets tab opens on the soonest day with bets (2026-12-06; owner: "I want
 this to give me bets every day").** One chip per Eastern day on the board
@@ -1223,7 +1271,10 @@ Open on it:
   −109 over WSH −110 on the fixture). The +100 cap still bars underdogs, and
   the de-vig was measured sound across −250…+100.
 - **Price edges remain the only bet that needs no boost**, and DraftKings'
-  margin makes them rare. Neither source has a settled record yet.
+  margin makes them rare: 1 in 98 sides through 12-11 (see the survey
+  above), settled 0-1. The boost tickets' record is still noise (12-12:
+  market rule 10 tickets, 3 cashed, +48.7% against +22.7% stated, range
+  −100% to +269%; 15 legs 66.7% against 61.8% priced).
 
 **Searched for a positive-ROI moneyline rule (2026-12-07; owner: "Improve
 the ROI. Positive. Figure it out. You have so much data.").** The answer is

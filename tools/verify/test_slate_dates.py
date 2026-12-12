@@ -35,6 +35,16 @@ THREE GROUPS:
   die and write a `no_store` row; on the real 08-26..28 window it wrote three
   for CFB and two for EPL on dates neither league had a fixture.
 
+  overnight hold (2026-12-12) -- nothing grades "yesterday" from midnight to
+  04:00 Eastern. GitHub's late copy of the 12-10 15:40 UTC entry ran at
+  00:04 ET on 12-11, graded 12-10 with three NBA games still in play, and
+  rolled the store forward, so those picks stuck at PENDING.
+  slate_clock.grading_hold is pinned at the incident instant and either side
+  of 04:00 in both halves of the year. The checks also prove that no cron
+  entry falls in the hold, and they sweep the daily workflow to show every
+  grading, commit and regenerate step reads it. Sabotaged 10 ways
+  (tools/verify/README.md).
+
 Offline: no network, no committed file is touched, and the one grading path
 exercised uses a stub slate.
 """
@@ -447,6 +457,96 @@ ok("  a missing or unreadable time gives nothing",
 for sport in ("nfl", "cfb", "nba"):
     src = open(_os.path.join(_root, "fetchers", "%s.py" % sport)).read()
     ok("fetchers/{} puts start_utc on its game entities".format(sport), '"start_utc": slate_clock.' in src)
+
+
+# --- the overnight hold (2026-12-12) -----------------------------------------
+# GitHub's late copy of the 12-10 15:40 UTC entry ran at 2026-12-11T05:04:15Z,
+# 00:04 EST, graded 12-10 with three NBA games still in play, and rolled the
+# store forward, so the three picks stayed PENDING. Midnight to 04:00 Eastern
+# is held; everything else, every cron entry included, is not.
+H = slate_clock.grading_hold
+utc = lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+ok("the incident run (05:04Z, 00:04 EST) is held", H(utc("2026-12-11T05:04:15Z")) is True)
+ok("  as is 03:59:59 EST", H(utc("2026-12-11T08:59:59Z")) is True)
+ok("  but 04:00 EST is not", H(utc("2026-12-11T09:00:00Z")) is False)
+ok("  nor 23:59 EST, which grades the day before yesterday (final long ago)",
+   H(utc("2026-12-11T04:59:00Z")) is False)
+ok("  nor the 10:00Z entry's clock dispatch on the same day (05:04 EST)",
+   H(utc("2026-12-11T10:04:25Z")) is False)
+ok("in daylight time the hold moves with Eastern: 00:00 EDT (04:00Z) is held",
+   H(utc("2026-08-29T04:00:00Z")) is True and H(utc("2026-08-29T07:59:00Z")) is True)
+ok("  and 04:00 EDT (08:00Z) is not", H(utc("2026-08-29T08:00:00Z")) is False)
+try:
+    H(datetime.datetime(2026, 12, 11, 0, 4))
+    ok("a naive datetime raises", False, "it returned instead")
+except ValueError:
+    ok("grading_hold refuses a naive datetime", True)
+ok("grading_hold() with no argument answers for now", H() in (True, False))
+
+import re  # noqa: E402
+import yaml  # noqa: E402
+import workflow_clock  # noqa: E402
+_wf = _os.path.join(_root, ".github", "workflows", "daily-stats-and-grade.yml")
+_wf_text = open(_wf).read()
+
+# No entry is held, in either half of the year: the hold is for late and
+# manual runs, never for the schedule. A slot is checked on time and 30
+# minutes late (the clock dispatches within 2-4).
+_held = []
+for cron in workflow_clock.cron_entries(_wf_text):
+    minute, hour = cron.split()[:2]
+    if not (minute.isdigit() and hour.isdigit()):
+        _held.append((cron, "not a plain daily time; check it by hand"))
+        continue
+    for day in ("2026-12-11", "2026-07-15"):
+        slot = utc("{}T{:02d}:{:02d}:00Z".format(day, int(hour), int(minute)))
+        for late in (0, 30):
+            if H(slot + datetime.timedelta(minutes=late)):
+                _held.append((cron, day, late))
+ok("no daily cron entry falls in the hold (winter and summer, on time and 30 min late)",
+   not _held and workflow_clock.cron_entries(_wf_text), _held)
+
+# Every step that grades, commits a grade or regenerates reads the hold, and
+# the hold runs before all of them. The steps after regenerate (boost log, line
+# shop, the stats commit) are gated on its outcome, which a held run skips.
+_steps = yaml.safe_load(_wf_text)["jobs"]["grade-and-regenerate"]["steps"]
+_ids = [s.get("id") for s in _steps]
+_gate = "steps.hold.outputs.hold != 'true'"
+ok("the daily job has a hold step", "hold" in _ids, _ids)
+_hold_at = _ids.index("hold") if "hold" in _ids else len(_ids)
+_ungated, _early, _acting = [], [], []
+for i, s in enumerate(_steps):
+    run = s.get("run") or ""
+    cond = str(s.get("if") or "")
+    # Invocations, not mentions: "Annotate failure" names signal_report.py in
+    # its messages and acts on nothing.
+    acts = bool(re.search(r"python3 (signal_report|generate_stats|boost_log|line_shop)\.py", run)
+                or "git commit" in run)
+    if not acts:
+        continue
+    _acting.append(s.get("id") or s.get("name"))
+    if i < _hold_at:
+        _early.append(s.get("id") or s.get("name"))
+    if _gate not in cond and "steps.generate_stats.outcome == 'success'" not in cond:
+        _ungated.append(s.get("id") or s.get("name"))
+# The sweep must SEE the steps it vouches for, or it passes on nothing.
+ok("  the sweep finds the five graders, both commits and regenerate",
+   {"grade_picks", "grade_picks_epl", "grade_picks_cfb", "grade_picks_nba",
+    "grade_picks_nfl", "commit_grading", "generate_stats", "commit_stats"} <= set(_acting),
+   _acting)
+ok("  it runs before every step that grades, regenerates or commits", not _early, _early)
+ok("  and each of those reads it (directly, or through regenerate's outcome)",
+   not _ungated, _ungated)
+_gen = [s for s in _steps if s.get("id") == "generate_stats"]
+ok("  regenerate itself reads it, so the steps gated on its outcome are held too",
+   bool(_gen) and _gate in str(_gen[0].get("if")), _gen and _gen[0].get("if"))
+ok("  the strict MLB step keeps success() semantics (no !cancelled() widening)",
+   [str(s.get("if")) for s in _steps if s.get("id") == "grade_picks"]
+   == ["${{ " + _gate + " }}"])
+_hold_run = (_steps[_hold_at].get("run") or "") if _hold_at < len(_steps) else ""
+ok("  the hold step asks slate_clock.grading_hold, and fails open",
+   "slate_clock.grading_hold()" in _hold_run and "hold=false" in _hold_run
+   and _hold_run.index("hold=true") < _hold_run.index("hold=false"))
 
 
 print("slate dates: {} checks pass".format(checks["pass"]) if not checks["fail"]

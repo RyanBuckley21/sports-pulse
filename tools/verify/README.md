@@ -102,6 +102,50 @@ the point rather than a safety rail: a real offseason has to stay visibly
 empty, since "nothing on" is information. Sabotage-checked both ways — never
 falling forward, and removing the cap.
 
+`test_slate_dates` also covers **the overnight hold** (2026-12-12, 89 -> 106
+checks). GitHub's own late copy of the daily update's 12-10 15:40 UTC entry ran
+at 2026-12-11T05:04:15Z, 00:04 Eastern, about 13 hours late and after
+`clock.yml` had already run that slot. Its grading asked for "yesterday",
+12-10, while three NBA games were still in the 3rd and 4th quarters, and wrote
+them PENDING. Its regenerate then rolled the store to 12-11, so every later run
+found 12-10 "already graded" with no store to re-grade it from. MIN −408 and
+LAL −248 (both losses) and HOU −405 stayed out of the record until they were
+re-graded from that commit's store. `slate_clock.grading_hold` now holds
+midnight to 04:00 Eastern, and the daily job's first step reads it. The checks:
+
+- the incident instant is held, as are 03:59:59 EST and 00:00 EDT;
+- 04:00 EST, 04:00 EDT, 23:59 EST and the 10:00 UTC entry's own dispatch
+  (05:04 EST) are not held;
+- a naive datetime raises;
+- **no cron entry in the workflow falls in the hold**, on time or 30 minutes
+  late, in winter and in summer. The crons are read with `workflow_clock`'s
+  own reader.
+- A sweep of the workflow (PyYAML) checks that the hold step runs before every
+  step that invokes the grader, regenerate, the boost log or the line shop, or
+  commits. Each of those steps must read the hold, either directly or through
+  regenerate's outcome, and the sweep must find all eight of the steps it
+  vouches for. The strict MLB step keeps `success()` semantics, and the step
+  fails open.
+
+Sabotaged 10 ways (`PYTHONDONTWRITEBYTECODE=1`); each failed exactly the
+expected checks, and the restored files pass 106:
+
+| sabotage | failed |
+| --- | --- |
+| `grading_hold` always False | 3 (incident, 03:59:59, 00:00 EDT) |
+| hold until 05:00 | 2 (04:00 EST, 04:00 EDT) |
+| UTC hour instead of Eastern | 3 (incident, 03:59:59, 00:00 EDT) |
+| `<=` instead of `<` | 2 (04:00 EST, 04:00 EDT) |
+| NBA grading step without the hold | 1 (the sweep names `grade_picks_nba`) |
+| hold step moved after MLB grading | 1 (runs before every step: `grade_picks`) |
+| a cron entry at 08:00 UTC (03:00 EST) | 1 (no entry held: winter, on time and late) |
+| MLB step widened to `!cancelled()` | 1 (keeps `success()`) |
+| hold step fails closed | 1 (fails open) |
+| regenerate without the hold | 2 (the sweep, and regenerate reads it) |
+
+The hold to 05:00 does not trip the cron check, which is correct: the 10:00
+UTC entry is 05:00 EST, and `< 5` does not hold 05:00.
+
 It also pins the `qualifier` a Pulse carries when it was computed over a
 different window than the card implies — CFB week 0, where a program's only
 form is last season's. Two assertions with opposite failure modes: the text
