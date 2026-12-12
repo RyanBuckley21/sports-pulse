@@ -73,6 +73,54 @@ def yesterday():
     return (eastern_now().date() - datetime.timedelta(days=1)).isoformat()
 
 
+# NOTHING GRADES "YESTERDAY" UNTIL ITS LAST GAME CAN HAVE ENDED (2026-12-12).
+#
+# Once the Eastern date turns, "yesterday" names a slate whose late games may
+# still be on. A run in that window grades them PENDING, and the same run's
+# regenerate then rolls the store forward to the new slate. The PENDING rows
+# stick: every later run finds the date "already graded" with no store left to
+# re-grade it from (daily-stats-and-grade.yml's header has called an 02:00 ET
+# run unsafe since August for exactly this reason).
+#
+# It happened on 2026-12-11. GitHub's own copy of the 12-10 15:40 UTC entry
+# arrived at 05:04 UTC, 00:04 ET, about 13 hours late (clock.yml had already
+# run that slot on time). It graded 12-10 with three NBA games still being
+# played ("8:48 - 3rd", "End of 3rd", "10:27 - 4th"), so MIN -408, LAL -248
+# and HOU -405 were left PENDING, and the two that lost were missing from the
+# record until they were re-graded from that commit's store.
+#
+# 04:00 ET, measured against the latest finishes: the latest late-night
+# kickoff in November 2025 was 03:30 UTC (CFB), finishing around 07:00 UTC,
+# 02:00 EST; NBA's latest tips are 10:30 PM ET (HOU @ LAC on 12-10 was in the
+# 3rd quarter at 00:04 ET) and end near 1 AM ET. The daily workflow's first
+# entry, 10:00 UTC, is 05:00 EST / 06:00 EDT, so no scheduled slot is held:
+# only a late or manual run in the small hours is.
+GRADING_HOLD_UNTIL_HOUR = 4
+
+
+def grading_hold(when=None):
+    """True from midnight to GRADING_HOLD_UNTIL_HOUR Eastern: a run then must
+    neither grade yesterday nor regenerate past it. `when` is tz-aware (a naive
+    one raises, as in eastern_date); None means now.
+
+    Before midnight is not held. A run at 11 PM ET grades the day before
+    yesterday, final long ago, and its regenerate leaves a started slate frozen
+    (generate_insights._games_store_writable)."""
+    if when is None:
+        local = eastern_now()
+    else:
+        if when.tzinfo is None:
+            raise ValueError(
+                "slate_clock.grading_hold needs a timezone-aware datetime; got a naive "
+                "one, which cannot be converted without inventing a zone")
+        try:
+            from zoneinfo import ZoneInfo
+            local = when.astimezone(ZoneInfo(_ZONE))
+        except Exception:  # no tzdata available
+            local = when.astimezone(_FALLBACK)
+    return local.hour < GRADING_HOLD_UNTIL_HOUR
+
+
 # How far past an empty fixture window a slate may be pulled forward from.
 #
 # Two weeks, and both bounds are deliberate. Short enough that a genuine

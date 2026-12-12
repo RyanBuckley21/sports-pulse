@@ -226,7 +226,10 @@ reasons. From 2026-11-22 the daily update's 5 AM ET entry first ran at 12:40 PM
 ET or later on 13 of 15 days, so since 2026-12-06 **`clock.yml` dispatches the
 scheduled workflows at the times their cron lines name** (a dispatch is not
 delayed; only cron is). The cron lines remain the schedule, and GitHub's own late
-firing is a harmless second run. Commit messages carry the Eastern date. Cron times are fixed in UTC and are deliberately **not** shifted when US
+firing is a harmless second run, except between midnight and 4 AM Eastern: there
+it would grade last night's late games before they finish, so the daily update
+holds any run in that window and does nothing (`slate_clock.grading_hold`, since
+2026-12-12). Commit messages carry the Eastern date. Cron times are fixed in UTC and are deliberately **not** shifted when US
 DST ends. The measured reasons are in `daily-stats-and-grade.yml`.
 
 Secrets: `CFBD_API_KEY` (optional; CFB runs keyless on committed cache or the ESPN fallback).
