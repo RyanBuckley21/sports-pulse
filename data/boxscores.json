@@ -2,7 +2,7 @@
   "cfb": {
     "cfbd_usage": {
       "2026-11": 11,
-      "2026-12": 2
+      "2026-12": 4
     },
     "games_teams": {
       "2026": {
@@ -2756,6 +2756,28 @@
           "401934110": {
             "Tennessee Tech": 2.0,
             "Youngstown State": 0.0
+          }
+        },
+        "15": {
+          "401862844": {
+            "Army": 0.0,
+            "Navy": 1.0
+          },
+          "401934111": {
+            "Mercer": 1.0,
+            "Montana State": 1.0
+          },
+          "401934112": {
+            "South Dakota State": 0.0,
+            "Youngstown State": 2.0
+          },
+          "401934113": {
+            "South Dakota": 2.0,
+            "Tarleton State": 0.0
+          },
+          "401934114": {
+            "Austin Peay": 1.0,
+            "Stephen F. Austin": 2.0
           }
         },
         "2": {
@@ -9821,6 +9843,18 @@
             "North Dakota State": [
               -0.04,
               -0.05
+            ]
+          }
+        },
+        "15": {
+          "401862844": {
+            "Army": [
+              0.35,
+              0.25
+            ],
+            "Navy": [
+              0.25,
+              0.35
             ]
           }
         },

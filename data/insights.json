@@ -24,7 +24,7 @@
   "bones hyland|min": {
     "entity": "Bones Hyland",
     "generated_at": "2026-12-09T10:02:54.558466+00:00",
-    "last_game_date": "2026-12-10",
+    "last_game_date": "2026-12-12",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -142,17 +142,6 @@
     "team": "DAL",
     "template_version": "v2"
   },
-  "davion mitchell|mia": {
-    "entity": "Davion Mitchell",
-    "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-10",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "MIA",
-    "template_version": "v2"
-  },
   "deshaun watson|cle": {
     "entity": "Deshaun Watson",
     "generated_at": "2026-11-30T23:12:02.230818+00:00",
@@ -197,17 +186,6 @@
     "team": "SAC",
     "template_version": "v2"
   },
-  "donovan clingan|por": {
-    "entity": "Donovan Clingan",
-    "generated_at": "2026-12-04T18:49:32.971543+00:00",
-    "last_game_date": "2026-12-10",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "POR",
-    "template_version": "v2"
-  },
   "george pickens|dal": {
     "entity": "George Pickens",
     "generated_at": "2026-11-16T20:05:19.727658+00:00",
@@ -241,17 +219,6 @@
     "team": "TOR",
     "template_version": "v2"
   },
-  "isaiah hartenstein|okc": {
-    "entity": "Isaiah Hartenstein",
-    "generated_at": "2026-12-05T17:06:13.077429+00:00",
-    "last_game_date": "2026-12-10",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "OKC",
-    "template_version": "v2"
-  },
   "isaiah joe|det": {
     "entity": "Isaiah Joe",
     "generated_at": "2026-12-04T18:49:32.971543+00:00",
@@ -274,17 +241,6 @@
     "team": "CIN",
     "template_version": "v2"
   },
-  "jaden mcdaniels|min": {
-    "entity": "Jaden McDaniels",
-    "generated_at": "2026-12-11T06:47:59.540559+00:00",
-    "last_game_date": "2026-12-10",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "MIN",
-    "template_version": "v2"
-  },
   "jahmyr gibbs|det": {
     "entity": "Jahmyr Gibbs",
     "generated_at": "2026-09-28T18:01:12.086363+00:00",
@@ -296,6 +252,17 @@
     "team": "DET",
     "template_version": "v2"
   },
+  "joan beringer|min": {
+    "entity": "Joan Beringer",
+    "generated_at": "2026-12-13T10:03:44.760209+00:00",
+    "last_game_date": "2026-12-06",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "MIN",
+    "template_version": "v2"
+  },
   "justin jefferson|min": {
     "entity": "Justin Jefferson",
     "generated_at": "2026-12-07T10:05:26.862482+00:00",
@@ -305,6 +272,17 @@
     "summary": null,
     "takeaways": [],
     "team": "MIN",
+    "template_version": "v2"
+  },
+  "karl-anthony towns|ny": {
+    "entity": "Karl-Anthony Towns",
+    "generated_at": "2026-12-13T10:03:44.760209+00:00",
+    "last_game_date": "2026-12-12",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "NY",
     "template_version": "v2"
   },
   "luka doncic|lal": {
@@ -329,10 +307,21 @@
     "team": "BKN",
     "template_version": "v2"
   },
+  "nikola jokic|den": {
+    "entity": "Nikola Jokic",
+    "generated_at": "2026-12-13T10:03:44.760209+00:00",
+    "last_game_date": "2026-12-12",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "DEN",
+    "template_version": "v2"
+  },
   "og anunoby|ny": {
     "entity": "OG Anunoby",
     "generated_at": "2026-12-08T04:35:53.778519+00:00",
-    "last_game_date": "2026-12-02",
+    "last_game_date": "2026-12-12",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -415,6 +404,17 @@
     "summary": null,
     "takeaways": [],
     "team": "WSH",
+    "template_version": "v2"
+  },
+  "trey murphy iii|no": {
+    "entity": "Trey Murphy III",
+    "generated_at": "2026-12-13T10:03:44.760209+00:00",
+    "last_game_date": "2026-12-10",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "NO",
     "template_version": "v2"
   },
   "victor wembanyama|sa": {
