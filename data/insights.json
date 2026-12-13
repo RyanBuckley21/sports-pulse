@@ -2,7 +2,7 @@
   "anthony davis|wsh": {
     "entity": "Anthony Davis",
     "generated_at": "2026-12-09T10:02:54.558466+00:00",
-    "last_game_date": "2026-12-10",
+    "last_game_date": "2026-12-12",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -120,17 +120,6 @@
     "team": "CAR",
     "template_version": "v2"
   },
-  "coby white|cha": {
-    "entity": "Coby White",
-    "generated_at": "2026-12-11T03:06:35.031287+00:00",
-    "last_game_date": "2026-12-10",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "CHA",
-    "template_version": "v2"
-  },
   "cooper flagg|dal": {
     "entity": "Cooper Flagg",
     "generated_at": "2026-12-08T04:35:53.778519+00:00",
@@ -173,6 +162,17 @@
     "summary": null,
     "takeaways": [],
     "team": "CLE",
+    "template_version": "v2"
+  },
+  "desmond bane|orl": {
+    "entity": "Desmond Bane",
+    "generated_at": "2026-12-13T03:39:29.594132+00:00",
+    "last_game_date": "2026-12-12",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "ORL",
     "template_version": "v2"
   },
   "devonta smith|phi": {
@@ -222,7 +222,7 @@
   "goga bitadze|orl": {
     "entity": "Goga Bitadze",
     "generated_at": "2026-12-07T10:05:26.862482+00:00",
-    "last_game_date": "2026-12-10",
+    "last_game_date": "2026-12-12",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -384,15 +384,15 @@
     "team": "TOR",
     "template_version": "v2"
   },
-  "shai gilgeous-alexander|okc": {
-    "entity": "Shai Gilgeous-Alexander",
-    "generated_at": "2026-12-11T03:06:35.031287+00:00",
-    "last_game_date": "2026-12-10",
+  "stephen curry|gs": {
+    "entity": "Stephen Curry",
+    "generated_at": "2026-12-13T03:39:29.594132+00:00",
+    "last_game_date": "2026-12-12",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
-    "team": "OKC",
+    "team": "GS",
     "template_version": "v2"
   },
   "tee higgins|cin": {
@@ -409,7 +409,7 @@
   "trae young|wsh": {
     "entity": "Trae Young",
     "generated_at": "2026-12-08T03:10:10.308519+00:00",
-    "last_game_date": "2026-12-10",
+    "last_game_date": "2026-12-12",
     "matchup_note": null,
     "story": null,
     "summary": null,
