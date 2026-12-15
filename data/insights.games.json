@@ -23,12 +23,12 @@
       "odds": {
         "away_ml": -108,
         "away_ml_open": -142,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "BYU -1.5",
         "home_ml": -112,
         "home_ml_open": 120,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -1.5,
         "spread_close": -1.5,
         "spread_open": 2.5,
@@ -93,12 +93,12 @@
       "odds": {
         "away_ml": 185,
         "away_ml_open": 205,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "TENN -4.5",
         "home_ml": -225,
         "home_ml_open": -250,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -4.5,
         "spread_close": -4.5,
         "spread_open": -6.0,
@@ -152,12 +152,12 @@
       "odds": {
         "away_ml": 750,
         "away_ml_open": 950,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "TEX -18.5",
         "home_ml": -1200,
         "home_ml_open": -1650,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -18.5,
         "spread_close": -18.5,
         "spread_open": -21.0,
@@ -211,12 +211,12 @@
       "odds": {
         "away_ml": 215,
         "away_ml_open": 200,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "MIA -7",
         "home_ml": -265,
         "home_ml_open": -245,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -7.0,
         "spread_close": -7.0,
         "spread_open": -6.5,
@@ -268,14 +268,14 @@
         "name": "Tulsa"
       },
       "odds": {
-        "away_ml": 164,
+        "away_ml": 160,
         "away_ml_open": 205,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "TLSA -4",
-        "home_ml": -198,
+        "home_ml": -192,
         "home_ml_open": -250,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -4.0,
         "spread_close": -4.0,
         "spread_open": -6.5,
@@ -340,12 +340,12 @@
       "odds": {
         "away_ml": 340,
         "away_ml_open": 330,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "UNT -12.5",
         "home_ml": -440,
         "home_ml_open": -425,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -12.5,
         "spread_close": -12.5,
         "spread_open": -11.5,
@@ -410,12 +410,12 @@
       "odds": {
         "away_ml": -130,
         "away_ml_open": -155,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "CONN -2.5",
         "home_ml": 110,
         "home_ml_open": 130,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 2.5,
         "spread_close": 2.5,
         "spread_open": 3.0,
@@ -469,12 +469,12 @@
       "odds": {
         "away_ml": 410,
         "away_ml_open": 310,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "ALA -14",
         "home_ml": -550,
         "home_ml_open": -395,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -14.0,
         "spread_close": -14.0,
         "spread_open": -11.5,
@@ -539,12 +539,12 @@
       "odds": {
         "away_ml": -225,
         "away_ml_open": -185,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "APP -6",
         "home_ml": 185,
         "home_ml_open": 160,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 6.0,
         "spread_close": 6.0,
         "spread_open": 4.0,
@@ -598,12 +598,12 @@
       "odds": {
         "away_ml": 340,
         "away_ml_open": 245,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "TXST -13.5",
         "home_ml": -440,
         "home_ml_open": -305,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -13.5,
         "spread_close": -13.5,
         "spread_open": -7.5,
@@ -657,12 +657,12 @@
       "odds": {
         "away_ml": -142,
         "away_ml_open": 105,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "DEL -3",
         "home_ml": 120,
         "home_ml_open": -125,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 3.0,
         "spread_close": 3.0,
         "spread_open": -2.5,
@@ -716,12 +716,12 @@
       "odds": {
         "away_ml": 235,
         "away_ml_open": 225,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "GASO -7.5",
         "home_ml": -290,
         "home_ml_open": -278,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -7.5,
         "spread_close": -7.5,
         "spread_open": -7.5,
@@ -775,12 +775,12 @@
       "odds": {
         "away_ml": 190,
         "away_ml_open": 160,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "WASH -6",
         "home_ml": -230,
         "home_ml_open": -192,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -6.0,
         "spread_close": -6.0,
         "spread_open": -4.5,
@@ -834,12 +834,12 @@
       "odds": {
         "away_ml": 160,
         "away_ml_open": 185,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "FRES -4.5",
         "home_ml": -192,
         "home_ml_open": -225,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -4.5,
         "spread_close": -4.5,
         "spread_open": -6.0,
@@ -1748,12 +1748,12 @@
       "odds": {
         "away_ml": -194,
         "away_ml_open": -194,
-        "captured_at": "2026-12-15T10:58:57Z",
+        "captured_at": "2026-12-15T12:03:23Z",
         "details": "SA -4.5",
         "home_ml": 162,
         "home_ml_open": 162,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 4.5,
         "spread_close": 4.5,
         "spread_open": 4.5,
@@ -1814,12 +1814,12 @@
       "odds": {
         "away_ml": -121,
         "away_ml_open": -125,
-        "captured_at": "2026-12-15T10:58:57Z",
+        "captured_at": "2026-12-15T12:03:23Z",
         "details": "DEN -1.5",
         "home_ml": 102,
         "home_ml_open": 106,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 1.5,
         "spread_close": 1.5,
         "spread_open": 1.5,
@@ -1870,12 +1870,12 @@
       "odds": {
         "away_ml": 206,
         "away_ml_open": 154,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "WSH -5.5",
-        "home_ml": -250,
+        "home_ml": -249,
         "home_ml_open": -185,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -5.5,
         "spread_close": -5.5,
         "spread_open": -3.5,
@@ -1923,7 +1923,7 @@
       "template_version": "v3",
       "venue": "Northwest Stadium",
       "win_prob": {
-        "away": 0.3671,
+        "away": 0.3669,
         "features": {
           "deff": -0.0125,
           "margin": 5.692,
@@ -1934,8 +1934,8 @@
           "rest": 0.0,
           "to": 2.0
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.6329
+        "fitted_at": "2026-12-15",
+        "home": 0.6331
       }
     },
     "2026_15_BAL_PIT": {
@@ -1961,12 +1961,12 @@
       "odds": {
         "away_ml": 121,
         "away_ml_open": -135,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "PIT -2.5",
         "home_ml": -143,
         "home_ml_open": 114,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -2.5,
         "spread_close": -2.5,
         "spread_open": 2.5,
@@ -2003,7 +2003,7 @@
       "template_version": "v3",
       "venue": "Acrisure Stadium",
       "win_prob": {
-        "away": 0.4339,
+        "away": 0.4327,
         "features": {
           "deff": -0.0954,
           "margin": 5.846,
@@ -2014,8 +2014,8 @@
           "rest": -1.0,
           "to": 1.3846
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.5661
+        "fitted_at": "2026-12-15",
+        "home": 0.5673
       }
     },
     "2026_15_CHI_BUF": {
@@ -2041,12 +2041,12 @@
       "odds": {
         "away_ml": 125,
         "away_ml_open": 154,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "BUF -2.5",
         "home_ml": -148,
         "home_ml_open": -185,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -2.5,
         "spread_close": -2.5,
         "spread_open": -3.5,
@@ -2083,7 +2083,7 @@
       "template_version": "v3",
       "venue": "Highmark Stadium",
       "win_prob": {
-        "away": 0.3975,
+        "away": 0.3979,
         "features": {
           "deff": 0.0419,
           "margin": 1.2309999999999999,
@@ -2094,8 +2094,8 @@
           "rest": 0.0,
           "to": -0.38460000000000005
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.6025
+        "fitted_at": "2026-12-15",
+        "home": 0.6021
       }
     },
     "2026_15_CIN_CAR": {
@@ -2121,12 +2121,12 @@
       "odds": {
         "away_ml": -203,
         "away_ml_open": -142,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "CIN -3.5",
         "home_ml": 170,
         "home_ml_open": 120,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 3.5,
         "spread_close": 3.5,
         "spread_open": 2.5,
@@ -2163,7 +2163,7 @@
       "template_version": "v3",
       "venue": "Bank of America Stadium",
       "win_prob": {
-        "away": 0.4946,
+        "away": 0.4951,
         "features": {
           "deff": 0.0411,
           "margin": -6.077,
@@ -2174,8 +2174,8 @@
           "rest": 0.0,
           "to": 0.2308
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.5054
+        "fitted_at": "2026-12-15",
+        "home": 0.5049
       }
     },
     "2026_15_CLE_NYG": {
@@ -2201,12 +2201,12 @@
       "odds": {
         "away_ml": 121,
         "away_ml_open": 185,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "NYG -2.5",
         "home_ml": -143,
         "home_ml_open": -225,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -2.5,
         "spread_close": -2.5,
         "spread_open": -4.5,
@@ -2243,7 +2243,7 @@
       "template_version": "v3",
       "venue": "MetLife Stadium",
       "win_prob": {
-        "away": 0.4464,
+        "away": 0.4466,
         "features": {
           "deff": 0.043399999999999994,
           "margin": -1.384,
@@ -2254,8 +2254,8 @@
           "rest": 0.0,
           "to": -0.3077
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.5536
+        "fitted_at": "2026-12-15",
+        "home": 0.5534
       }
     },
     "2026_15_DAL_LA": {
@@ -2281,12 +2281,12 @@
       "odds": {
         "away_ml": 179,
         "away_ml_open": 195,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "LAR -3.5",
-        "home_ml": -214,
+        "home_ml": -215,
         "home_ml_open": -238,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -3.5,
         "spread_close": -3.5,
         "spread_open": -5.5,
@@ -2323,7 +2323,7 @@
       "template_version": "v3",
       "venue": "SoFi Stadium",
       "win_prob": {
-        "away": 0.4893,
+        "away": 0.4864,
         "features": {
           "deff": -0.185,
           "margin": 4.154,
@@ -2334,8 +2334,8 @@
           "rest": -6.0,
           "to": 0.3077
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.5107
+        "fitted_at": "2026-12-15",
+        "home": 0.5136
       }
     },
     "2026_15_DEN_LV": {
@@ -2361,12 +2361,12 @@
       "odds": {
         "away_ml": -306,
         "away_ml_open": -218,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "DEN -6.5",
         "home_ml": 249,
         "home_ml_open": 180,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 6.5,
         "spread_close": 6.5,
         "spread_open": 4.5,
@@ -2403,7 +2403,7 @@
       "template_version": "v3",
       "venue": "Allegiant Stadium",
       "win_prob": {
-        "away": 0.4971,
+        "away": 0.4977,
         "features": {
           "deff": 0.1295,
           "margin": -8.384,
@@ -2414,8 +2414,8 @@
           "rest": 0.0,
           "to": 0.2308
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.5029
+        "fitted_at": "2026-12-15",
+        "home": 0.5023
       }
     },
     "2026_15_DET_MIN": {
@@ -2441,12 +2441,12 @@
       "odds": {
         "away_ml": 166,
         "away_ml_open": -125,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "MIN -3.5",
         "home_ml": -199,
         "home_ml_open": 105,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -3.5,
         "spread_close": -3.5,
         "spread_open": 1.5,
@@ -2483,7 +2483,7 @@
       "template_version": "v3",
       "venue": "U.S. Bank Stadium",
       "win_prob": {
-        "away": 0.5079,
+        "away": 0.509,
         "features": {
           "deff": -0.1276,
           "margin": -2.0,
@@ -2494,8 +2494,8 @@
           "rest": 3.0,
           "to": 0.2308
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.4921
+        "fitted_at": "2026-12-15",
+        "home": 0.491
       }
     },
     "2026_15_IND_TEN": {
@@ -2521,12 +2521,12 @@
       "odds": {
         "away_ml": -102,
         "away_ml_open": -125,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "TEN -1.5",
         "home_ml": -116,
         "home_ml_open": 105,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -1.5,
         "spread_close": -1.5,
         "spread_open": 1.5,
@@ -2563,7 +2563,7 @@
       "template_version": "v3",
       "venue": "Nissan Stadium",
       "win_prob": {
-        "away": 0.4363,
+        "away": 0.4367,
         "features": {
           "deff": 0.10170000000000001,
           "margin": -3.6159999999999997,
@@ -2574,8 +2574,8 @@
           "rest": 0.0,
           "to": 0.7693
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.5637
+        "fitted_at": "2026-12-15",
+        "home": 0.5633
       }
     },
     "2026_15_JAX_HOU": {
@@ -2601,12 +2601,12 @@
       "odds": {
         "away_ml": -101,
         "away_ml_open": 130,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "HOU -1.5",
         "home_ml": -117,
         "home_ml_open": -155,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -1.5,
         "spread_close": -1.5,
         "spread_open": -3.0,
@@ -2643,7 +2643,7 @@
       "template_version": "v3",
       "venue": "Reliant Stadium",
       "win_prob": {
-        "away": 0.5078,
+        "away": 0.5086,
         "features": {
           "deff": 0.10490000000000001,
           "margin": -7.923,
@@ -2654,8 +2654,8 @@
           "rest": 1.0,
           "to": 0.0
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.4922
+        "fitted_at": "2026-12-15",
+        "home": 0.4914
       }
     },
     "2026_15_MIA_GB": {
@@ -2681,12 +2681,12 @@
       "odds": {
         "away_ml": 650,
         "away_ml_open": 425,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "GB -13.5",
         "home_ml": -980,
         "home_ml_open": -575,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -13.5,
         "spread_close": -13.5,
         "spread_open": -10.5,
@@ -2745,7 +2745,7 @@
           "rest": 0.0,
           "to": 0.6154
         },
-        "fitted_at": "2026-12-08",
+        "fitted_at": "2026-12-15",
         "home": 0.6856
       }
     },
@@ -2772,12 +2772,12 @@
       "odds": {
         "away_ml": 450,
         "away_ml_open": 120,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "KC -10.5",
         "home_ml": -610,
         "home_ml_open": -142,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -10.5,
         "spread_close": -10.5,
         "spread_open": -2.5,
@@ -2825,7 +2825,7 @@
       "template_version": "v3",
       "venue": "GEHA Field at Arrowhead Stadium",
       "win_prob": {
-        "away": 0.3805,
+        "away": 0.3793,
         "features": {
           "deff": -0.0959,
           "margin": 7.461,
@@ -2836,8 +2836,8 @@
           "rest": -3.0,
           "to": 0.7692
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.6195
+        "fitted_at": "2026-12-15",
+        "home": 0.6207
       }
     },
     "2026_15_NO_TB": {
@@ -2863,12 +2863,12 @@
       "odds": {
         "away_ml": 247,
         "away_ml_open": 170,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "TB -6.5",
         "home_ml": -304,
         "home_ml_open": -205,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": -6.5,
         "spread_close": -6.5,
         "spread_open": -3.5,
@@ -2905,7 +2905,7 @@
       "template_version": "v3",
       "venue": "Raymond James Stadium",
       "win_prob": {
-        "away": 0.3953,
+        "away": 0.3948,
         "features": {
           "deff": -0.0975,
           "margin": 6.693,
@@ -2916,8 +2916,8 @@
           "rest": 0.0,
           "to": 1.6154
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.6047
+        "fitted_at": "2026-12-15",
+        "home": 0.6052
       }
     },
     "2026_15_NYJ_ARI": {
@@ -2943,12 +2943,12 @@
       "odds": {
         "away_ml": -187,
         "away_ml_open": -120,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "NYJ -3.5",
         "home_ml": 157,
         "home_ml_open": 100,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 3.5,
         "spread_close": 3.5,
         "spread_open": 1.5,
@@ -2985,7 +2985,7 @@
       "template_version": "v3",
       "venue": "State Farm Stadium",
       "win_prob": {
-        "away": 0.4642,
+        "away": 0.4679,
         "features": {
           "deff": 0.05430000000000001,
           "margin": -7.154,
@@ -2996,8 +2996,8 @@
           "rest": 7.0,
           "to": -0.8461000000000001
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.5358
+        "fitted_at": "2026-12-15",
+        "home": 0.5321
       }
     },
     "2026_15_SEA_PHI": {
@@ -3023,12 +3023,12 @@
       "odds": {
         "away_ml": -690,
         "away_ml_open": -105,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "SEA -11.5",
         "home_ml": 499,
         "home_ml_open": -115,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 11.5,
         "spread_close": 11.5,
         "spread_open": -1.5,
@@ -3076,7 +3076,7 @@
       "template_version": "v3",
       "venue": "Lincoln Financial Field",
       "win_prob": {
-        "away": 0.5893,
+        "away": 0.59,
         "features": {
           "deff": 0.1615,
           "margin": -15.077,
@@ -3087,8 +3087,8 @@
           "rest": 0.0,
           "to": -0.5384
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.4107
+        "fitted_at": "2026-12-15",
+        "home": 0.41
       }
     },
     "2026_15_SF_LAC": {
@@ -3112,14 +3112,14 @@
         "name": "LAC"
       },
       "odds": {
-        "away_ml": -700,
+        "away_ml": -690,
         "away_ml_open": 120,
-        "captured_at": "2026-12-15T10:58:56Z",
+        "captured_at": "2026-12-15T12:03:22Z",
         "details": "SF -11.5",
-        "home_ml": 502,
+        "home_ml": 500,
         "home_ml_open": -142,
         "moneyline_off": false,
-        "provider": "DraftKings",
+        "provider": "Draft Kings",
         "spread": 11.5,
         "spread_close": 11.5,
         "spread_open": -2.5,
@@ -3167,7 +3167,7 @@
       "template_version": "v3",
       "venue": "SoFi Stadium",
       "win_prob": {
-        "away": 0.6921,
+        "away": 0.6924,
         "features": {
           "deff": 0.047900000000000005,
           "margin": -18.923000000000002,
@@ -3178,8 +3178,8 @@
           "rest": 0.0,
           "to": -1.3077
         },
-        "fitted_at": "2026-12-08",
-        "home": 0.3079
+        "fitted_at": "2026-12-15",
+        "home": 0.3076
       }
     }
   }
