@@ -1,4 +1,15 @@
 {
+  "aday mara|okc": {
+    "entity": "Aday Mara",
+    "generated_at": "2026-12-15T09:15:46.400661+00:00",
+    "last_game_date": "2026-12-13",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "OKC",
+    "template_version": "v2"
+  },
   "alperen sengun|hou": {
     "entity": "Alperen Sengun",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
@@ -10,21 +21,10 @@
     "team": "HOU",
     "template_version": "v2"
   },
-  "amon-ra st. brown|det": {
-    "entity": "Amon-Ra St. Brown",
-    "generated_at": "2026-12-14T01:38:05.188221+00:00",
-    "last_game_date": "2026-12-13",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "DET",
-    "template_version": "v2"
-  },
   "anthony davis|wsh": {
     "entity": "Anthony Davis",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -35,7 +35,7 @@
   "ausar thompson|det": {
     "entity": "Ausar Thompson",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-13",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -57,7 +57,7 @@
   "bones hyland|min": {
     "entity": "Bones Hyland",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -134,7 +134,7 @@
   "cooper flagg|dal": {
     "entity": "Cooper Flagg",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-10",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -153,6 +153,28 @@
     "team": "DAL",
     "template_version": "v2"
   },
+  "daniel gafford|dal": {
+    "entity": "Daniel Gafford",
+    "generated_at": "2026-12-15T09:15:46.400661+00:00",
+    "last_game_date": "2026-12-14",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "DAL",
+    "template_version": "v2"
+  },
+  "davion mitchell|mia": {
+    "entity": "Davion Mitchell",
+    "generated_at": "2026-12-15T09:15:46.400661+00:00",
+    "last_game_date": "2026-12-14",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "MIA",
+    "template_version": "v2"
+  },
   "deshaun watson|cle": {
     "entity": "Deshaun Watson",
     "generated_at": "2026-11-30T23:12:02.230818+00:00",
@@ -167,7 +189,7 @@
   "desmond bane|orl": {
     "entity": "Desmond Bane",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -208,39 +230,6 @@
     "team": "DAL",
     "template_version": "v2"
   },
-  "giannis antetokounmpo|mia": {
-    "entity": "Giannis Antetokounmpo",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "MIA",
-    "template_version": "v2"
-  },
-  "goga bitadze|orl": {
-    "entity": "Goga Bitadze",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "ORL",
-    "template_version": "v2"
-  },
-  "immanuel quickley|tor": {
-    "entity": "Immanuel Quickley",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-13",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "TOR",
-    "template_version": "v2"
-  },
   "isaiah hartenstein|okc": {
     "entity": "Isaiah Hartenstein",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
@@ -272,6 +261,17 @@
     "summary": null,
     "takeaways": [],
     "team": "DET",
+    "template_version": "v2"
+  },
+  "jakobi meyers|jax": {
+    "entity": "Jakobi Meyers",
+    "generated_at": "2026-12-15T09:15:46.400661+00:00",
+    "last_game_date": "2026-12-14",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "JAX",
     "template_version": "v2"
   },
   "james cook|buf": {
@@ -321,7 +321,7 @@
   "karl-anthony towns|ny": {
     "entity": "Karl-Anthony Towns",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -340,37 +340,15 @@
     "team": "LAL",
     "template_version": "v2"
   },
-  "michael porter jr.|no": {
-    "entity": "Michael Porter Jr.",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-13",
+  "matisse thybulle|lal": {
+    "entity": "Matisse Thybulle",
+    "generated_at": "2026-12-15T09:15:46.400661+00:00",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
-    "team": "NO",
-    "template_version": "v2"
-  },
-  "nikola jokic|den": {
-    "entity": "Nikola Jokic",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "DEN",
-    "template_version": "v2"
-  },
-  "og anunoby|ny": {
-    "entity": "OG Anunoby",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "NY",
+    "team": "LAL",
     "template_version": "v2"
   },
   "puka nacua|la": {
@@ -398,7 +376,7 @@
   "scottie barnes|tor": {
     "entity": "Scottie Barnes",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-13",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -409,7 +387,7 @@
   "stephen curry|gs": {
     "entity": "Stephen Curry",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -420,7 +398,7 @@
   "trae young|wsh": {
     "entity": "Trae Young",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-12",
+    "last_game_date": "2026-12-14",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -437,6 +415,28 @@
     "summary": null,
     "takeaways": [],
     "team": "SA",
+    "template_version": "v2"
+  },
+  "walker kessler|lal": {
+    "entity": "Walker Kessler",
+    "generated_at": "2026-12-15T09:15:46.400661+00:00",
+    "last_game_date": "2026-12-14",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "LAL",
+    "template_version": "v2"
+  },
+  "zion williamson|no": {
+    "entity": "Zion Williamson",
+    "generated_at": "2026-12-15T09:15:46.400661+00:00",
+    "last_game_date": "2026-12-14",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "NO",
     "template_version": "v2"
   }
 }
