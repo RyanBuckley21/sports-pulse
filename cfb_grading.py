@@ -38,7 +38,10 @@ PUSH and UNPRICED are unreachable, per the paragraph above.
 
 import datetime
 
+import requests
+
 import espn_dates
+import slate_clock
 
 REQUEST_TIMEOUT = 30
 # ESPN status names that mean "no result on this date". Weather is the common
@@ -112,6 +115,8 @@ def fetch_slate(session, config, date):
     ONE DATE, not the builder's seven-day window -- the grader is asked about a
     specific date and must not pull in a neighbouring Saturday. Picks for the
     rest of the window are handled by store_spans_dates, not by widening this.
+    And ESPN's answer is FILTERED to that date (slate_from_events), because in
+    bowl season ESPN does not honour the date it is asked for.
     """
     url, group = _scoreboard_url(config)
     # SCOREBOARD_LIMIT, never more: this asked for 1000 until 2026-09-27, and
@@ -121,8 +126,75 @@ def fetch_slate(session, config, date):
                                  "groups": group, "limit": espn_dates.SCOREBOARD_LIMIT},
                     timeout=REQUEST_TIMEOUT)
     r.raise_for_status()
-    return {str(e["id"]): e for e in espn_dates.checked_events(r.json(), what="cfb slate " + date)
-            if e.get("id")}
+    return slate_from_events(espn_dates.checked_events(r.json(), what="cfb slate " + date), date)
+
+
+class OffDateSlate(requests.RequestException):
+    """ESPN answered a one-date request with games from other dates only, and
+    the asked date lies outside the dates it did return: it ignored the date,
+    so this response cannot say whether the date had games.
+
+    A RequestException on purpose: signal_report treats it like any failed
+    schedule fetch (die, no ledger row, the step fails), which is what it is.
+    A later run that finds the store rolled past the date records the gap as
+    no_store, loudly, rather than this run calling it a day with no games."""
+
+
+def event_slate_date(event):
+    """The Eastern slate date of an event's own start instant, or None."""
+    stamp = slate_clock.utc_iso((event or {}).get("date"))
+    if not stamp:
+        return None
+    return slate_clock.eastern_date(
+        datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")))
+
+
+def slate_from_events(events, date):
+    """The events whose own Eastern date is `date`, keyed by id.
+
+    ESPN IGNORES THE DATE IN BOWL SEASON (measured 2026-12-15). Every month key
+    (202609, 202611, 202612) returned the same 47 postseason events, 12-15 to
+    01-25. And the one-date requests the grader makes returned bowl games for
+    12-12 and 12-13 on the mornings of 12-13 and 12-14 (the rows prove it: their
+    `result` is ESPN's own "12/18 - 2:30 PM EST" status for games played 12-15
+    to 12-18), while the same requests returned the right slate by 12-15. Taken
+    as given, that put four bowl picks on 12-12's and 12-13's slates, graded
+    PENDING by nine runs (six for 12-12, three for 12-13), and left 12-12's real
+    game (Army-Navy, no pick) out, so that morning's first run, still reading
+    the Army-Navy week's store, found no overlap and recorded a false no_store
+    gap. Nothing was lost: PENDING is not counted, and each game is graded under
+    its own date once played.
+
+    So the date is enforced here, the way nba_grading has always done it:
+      * a game is kept only if its own start is on `date`, Eastern
+        (BUFF @ UNT, 02:00Z on 12-16, is a 9 PM ET game on 12-15);
+      * an answer with games but none on `date` is trusted as "no games that
+        day" only when `date` lies inside the span of dates it did return (a
+        bowl block asked about 12-17, a day off between bowls). Outside that
+        span ESPN plainly answered another question, and this raises
+        OffDateSlate rather than grade nothing.
+    An empty answer is still "no games" (12-13, 12-14 and 12-17 return none).
+
+    ON A NORMAL DAY THIS REMOVES NOTHING (measured 2026-12-15): every one of
+    the 958 events ESPN listed on the 151 days 2025-08-23..2026-01-20, one
+    request a day, was on its own Eastern date. That includes Hawaii's late
+    home kickoffs (03:59Z in September is 11:59 PM EDT; 04:00Z in November is
+    11 PM EST), and the 9 PM ET bowls stamped the next UTC day.
+    """
+    on, seen = {}, []
+    for e in events:
+        day = event_slate_date(e)
+        if day:
+            seen.append(day)
+        if e.get("id") and day == date:
+            on[str(e["id"])] = e
+    if events and not on and seen and not (min(seen) <= date <= max(seen)):
+        raise OffDateSlate(
+            "ESPN answered cfb dates={} with {} event{} from {} to {}, none on {}: "
+            "it ignored the date".format(date.replace("-", ""), len(events),
+                                         "" if len(events) == 1 else "s",
+                                         min(seen), max(seen), date))
+    return on
 
 
 def fetch_replay_dates(session, config, pks):
