@@ -374,3 +374,13 @@ recorded roughly the most prominent quarter of the slate: 44-14 (76%) on 58
 picks. With every pick graded, the same Saturdays read 76-33 (70%) on 109.
 The corrections are new ledger rows that supersede the old ones for their
 dates; nothing was rewritten.
+
+**In bowl season ESPN can answer a date with other days' games.** On the
+mornings of 2026-12-13 and 12-14 the college scoreboard, asked for 12-12 and
+12-13, returned bowl games played 12-15 to 12-18, and the grader recorded four
+bowl picks as PENDING under the wrong dates. PENDING is not counted, so the
+record was not changed, and each game is graded under its own date once it is
+played. The CFB grader now keeps only games whose own Eastern start date is the
+date it grades, and stops with an error when ESPN's answer plainly belongs to
+other days. On a normal day this removes nothing (958 games on 151 days of
+2025-26, every one listed under its own Eastern date).

@@ -299,6 +299,43 @@ truncation check fails 1, NFL's replay lookup at 1000 fails 1. AN UNABBREVIATED
 PROGRAM: a side like "Sacramento State" must grade, not fall to UNRESOLVED
 through the leading-token rule; removing the whole-name match fails 1.
 
+Since 2026-12-15 (129 checks) it pins THE DATE ESPN WAS ASKED. In bowl season
+ESPN's college scoreboard stopped honouring the date: on the mornings of 12-13
+and 12-14 the grader's one-date requests for 12-12 and 12-13 came back with
+bowl games played 12-15..12-18, so four bowl picks (ALA −550, TLSA, UNT −440,
+IU +105) were graded PENDING under the wrong dates by nine runs, and 12-12's
+first run wrote a false `no_store` row. Every month key still returns the same
+47-event bowl block. `cfb_bowl_dates_fixture.json` is that block and the real
+one-date answers for 12-12, 12-13 and 12-15, captured live on 2026-12-15,
+trimmed to `id`, `date`, `shortName` and `season.type`. `fetch_slate` now keeps
+only events whose own Eastern date is the graded date
+(`cfb_grading.slate_from_events`), and raises `OffDateSlate` (a
+`RequestException`, so the grader dies with no ledger row) when the answer has
+games but none on the date and the date lies outside the span it returned. On
+a normal day the filter removes nothing: one request a day for 151 days,
+2025-08-23..2026-01-20, listed 958 events, every one on its own Eastern date,
+Hawaii's 11:59 PM ET kickoffs included.
+
+| sabotage | fails |
+| --- | --- |
+| no date filter | 14 (the refusals, the 12-15 slate, the Eastern conversion, the four stranded picks, …) |
+| the UTC date instead of the Eastern | 11 (BUFF @ UNT at 02:00Z, IU @ BYU at 01:00Z, the empty 12-17, …) |
+| never refuse | 6 (both refusals and their messages, a date after the span, `fetch_slate`'s refusal) |
+| always refuse an answer with nothing on the date | 1 (12-17, a day off inside the bowl block) |
+| refuse only dates before the span | 1 (a date after it) |
+| `fetch_slate` skipping the filter | 2 (both `fetch_slate` checks through the stub) |
+
+The page-limit stub's events were moved onto the Saturday they are asked for
+(a second edited field beside `id`), because the filter would otherwise drop
+the fixture's 2025 dates.
+
+The same block exposed a second defect, pinned in **`test_epl_fetch`** (44
+checks), the suite that owns `espn_dates.fetch_window`: a month walk across
+December and January received the block once per month key and listed every
+bowl game twice. `fetch_window` now keeps an event's first appearance by id.
+Dropping the id check fails exactly the block check (94 events, not 47);
+de-duplicating events that carry no id fails exactly the no-id check.
+
 Offline and deterministic. `cfb_games_fixture.json` is REAL ESPN data captured
 from live responses across four 2025 dates — thirteen games including a genuine
 overtime final (SMU 26-20 Miami) and both abbreviation mismatches — trimmed to

@@ -129,8 +129,21 @@ def fetch_window(get_json, start, end, params=None, max_months=MAX_MONTHS):
     impose a different one.
     """
     lo, hi = compact(start), compact(end)
-    out = []
+    # ONE EVENT ONCE, by id. In bowl season ESPN's college scoreboard ignores
+    # the month key (measured 2026-12-15: 202609, 202611 and 202612 all return
+    # the same 47 postseason events, 12-15 to 01-25), so a window across
+    # 12-15..01-25 got every bowl game twice, once per month asked. An event
+    # with no id is kept as it comes; there is nothing to match it on.
+    out, seen = [], set()
     for key in month_keys(start, end, max_months):
         payload = get_json(dict(params or {}, dates=key)) or {}
-        out.extend(e for e in (payload.get("events") or []) if in_window(e, lo, hi))
+        for e in payload.get("events") or []:
+            if not in_window(e, lo, hi):
+                continue
+            eid = e.get("id")
+            if eid is not None:
+                if str(eid) in seen:
+                    continue
+                seen.add(str(eid))
+            out.append(e)
     return out

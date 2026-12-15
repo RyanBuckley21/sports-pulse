@@ -27,6 +27,16 @@ on trust:
   their own functions -- the property that keeps a CFB change from reaching an
   MLB verdict.
 
+  THE DATE ESPN WAS ASKED (2026-12-15). In bowl season ESPN answered the
+  grader's one-date requests for 12-12 and 12-13 with games played 12-15 to
+  12-18, and four bowl picks were graded PENDING under the wrong dates.
+  fetch_slate now keeps only events whose own Eastern date is the one graded,
+  and refuses an answer whose games all fall on other dates outside the asked
+  one. `cfb_bowl_dates_fixture.json` is the real 47-event block and the real
+  day answers. Sabotaged 6 ways (tools/verify/README.md): no filter, a UTC
+  date, never refusing, always refusing, refusing only dates before the
+  span, and fetch_slate skipping the filter; each failed only its own checks.
+
   THE ENDPOINT AGREEMENT. config.yaml's cfb.scoreboard_url and
   fetchers/cfb.ESPN_CFB_SCOREBOARD are two copies of one URL, for two real
   consumers (grader and fallback schedule). This asserts they are equal, which
@@ -264,8 +274,11 @@ ok("  falling back to the fetcher's when config is absent",
 # 65 games and deferred 12 of 17 picks as "not on this date" -- never graded.
 # The stub below answers like ESPN does: every event it has when the limit is
 # honoured, the first 25 when it is not. Its events are the fixture's real
-# ones, replicated with only `id` changed so there are enough to fill a
-# Saturday (the one edit; nothing else in an event is read here).
+# ones, replicated with `id` changed so there are enough to fill a Saturday,
+# and `date` moved onto the Saturday asked for: since 2026-12-15 fetch_slate
+# keeps only events whose own Eastern date is the one graded (see the bowl
+# section below), so the fixture's 2025 dates would otherwise be filtered out.
+# Those are the two edits; nothing else in an event is read here.
 import espn_dates  # noqa: E402
 
 _real = json.load(open(FIXTURE))
@@ -276,6 +289,7 @@ def _saturday(n):
     for i in range(n):
         e = copy.deepcopy(_real[i % len(_real)])
         e["id"] = str(900000 + i)
+        e["date"] = "2026-09-26T19:30Z"
         out.append(e)
     return out
 
@@ -323,6 +337,112 @@ for _f in ("cfb_grading.py", "epl_grading.py", "nfl_grading.py", "espn_odds.py",
     ok("{} asks ESPN for no limit over 500".format(_f), not _big, _big)
 ok("fetchers/epl's SCOREBOARD_LIMIT is the shared one",
    __import__("fetchers.epl", fromlist=["x"]).SCOREBOARD_LIMIT == espn_dates.SCOREBOARD_LIMIT)
+
+
+
+# ---------------------------------------------------------------------------
+# THE DATE ESPN WAS ASKED (2026-12-15). In bowl season ESPN's college-football
+# scoreboard stopped honouring the date: on the mornings of 12-13 and 12-14 the
+# grader's one-date requests for 12-12 and 12-13 came back with bowl games
+# played 12-15..12-18, so four bowl picks were graded PENDING under the wrong
+# dates by nine runs, and 12-12's first run wrote a false no_store gap. By
+# 12-15 the one-date requests were right again, but every MONTH key still
+# returned the same 47-event bowl block. `cfb_bowl_dates_fixture.json` holds
+# that block and the day responses, captured live (ids, dates and names
+# untouched; trimmed to the fields read). The block is the shape of the bad
+# answer, so it stands in for what 12-12 and 12-13 were sent.
+import requests  # noqa: E402
+
+_bowl = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                    "cfb_bowl_dates_fixture.json")))["responses"]
+BLOCK = _bowl["202612"]
+STRANDED = {"401874406": "2026-12-18",   # CIN @ ALA, ALA -550
+            "401874403": "2026-12-15",   # KENN @ TLSA
+            "401874404": "2026-12-15",   # BUFF @ UNT, 02:00Z = 9 PM ET
+            "401874295": "2026-12-18"}   # IU @ BYU, 01:00Z = 8 PM ET
+ok("the fixture is the 47-event bowl block, and holds the four stranded picks",
+   len(BLOCK) == 47 and set(STRANDED) <= {e["id"] for e in BLOCK}, len(BLOCK))
+
+
+def _raises(events, date):
+    try:
+        cfb_grading.slate_from_events(events, date)
+    except cfb_grading.OffDateSlate as exc:
+        return str(exc)
+    return None
+
+
+for _d in ("2026-12-12", "2026-12-13"):
+    _msg = _raises(BLOCK, _d)
+    ok("the block sent for {} is refused, not graded".format(_d), _msg is not None)
+    ok("  and the refusal names the date and the span ESPN returned",
+       bool(_msg) and _d in _msg and "2026-12-15" in _msg and "2027-01-25" in _msg, _msg)
+ok("the refusal is a RequestException, so the grader dies with no ledger row",
+   issubclass(cfb_grading.OffDateSlate, requests.RequestException))
+_src = open(os.path.join(REPO, "signal_report.py")).read()
+ok("  and signal_report catches RequestException around the adapter's fetch_slate",
+   re.search(r'try:\s*\n\s*slate = sport\["fetch_slate"\]\(session, config, args\.date\)\s*\n'
+             r'\s*except requests\.RequestException', _src) is not None)
+
+_s15 = cfb_grading.slate_from_events(BLOCK, "2026-12-15")
+ok("the block asked as 12-15 keeps exactly its two 12-15 games",
+   set(_s15) == {"401874403", "401874404"}, sorted(_s15))
+ok("  BUFF @ UNT at 02:00Z on 12-16 is a 12-15 game (Eastern, not UTC)",
+   "401874404" in _s15 and "401874404" not in cfb_grading.slate_from_events(BLOCK, "2026-12-16"))
+for _pk, _day in sorted(STRANDED.items()):
+    _kept_on = [d for d in sorted({cfb_grading.event_slate_date(e) for e in BLOCK})
+                if _pk in cfb_grading.slate_from_events(BLOCK, d)]
+    ok("stranded pick {} is on {} and no other date".format(_pk, _day), _kept_on == [_day], _kept_on)
+ok("a day inside the block with no game (12-17) is 'no games', not a refusal",
+   _raises(BLOCK, "2026-12-17") is None and cfb_grading.slate_from_events(BLOCK, "2026-12-17") == {})
+ok("  12-17 is empty only in Eastern time (USA @ FRES is 00:30Z on 12-17, 7:30 PM ET 12-16)",
+   any(e["date"].startswith("2026-12-17") for e in BLOCK)
+   and "401932016" in cfb_grading.slate_from_events(BLOCK, "2026-12-16"))
+ok("a date after the span is refused too, not only one before it like 12-12",
+   _raises(BLOCK, "2027-01-26") is not None and _raises(BLOCK, "2027-01-25") is None)
+
+ok("the real 12-12 answer keeps Army-Navy",
+   list(cfb_grading.slate_from_events(_bowl["20261212"], "2026-12-12")) == ["401862844"])
+ok("the real 12-15 answer keeps both its games, the 9 PM ET one included",
+   set(cfb_grading.slate_from_events(_bowl["20261215"], "2026-12-15")) == {"401874403", "401874404"})
+ok("an empty answer (12-13 as it came back on 12-15) is 'no games'",
+   _bowl["20261213"] == [] and cfb_grading.slate_from_events([], "2026-12-13") == {})
+
+
+class _Dated:
+    """Answers each one-date request from the fixture's capture for that key,
+    or with the bowl block, the way ESPN answered on 12-13 and 12-14."""
+
+    def __init__(self, ignore_dates):
+        self.ignore, self.asked = ignore_dates, []
+
+    def get(self, url, params=None, timeout=None):
+        key = (params or {}).get("dates")
+        self.asked.append(key)
+        body = {"events": BLOCK if self.ignore else _bowl.get(key, [])}
+
+        class R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return body
+        return R()
+
+
+_bad = _Dated(ignore_dates=True)
+try:
+    cfb_grading.fetch_slate(_bad, _cfg, "2026-12-12")
+    _fs = None
+except requests.RequestException as exc:
+    _fs = exc
+ok("fetch_slate on 12-13's answer for 12-12 raises (through the filter)",
+   isinstance(_fs, cfb_grading.OffDateSlate) and _bad.asked == ["20261212"], (_fs, _bad.asked))
+ok("fetch_slate on the block asked as 12-15 grades 12-15's two games only",
+   set(cfb_grading.fetch_slate(_Dated(ignore_dates=True), _cfg, "2026-12-15"))
+   == {"401874403", "401874404"})
+ok("fetch_slate on the honest 12-12 answer is Army-Navy",
+   list(cfb_grading.fetch_slate(_Dated(ignore_dates=False), _cfg, "2026-12-12")) == ["401862844"])
 
 
 print("cfb grading: {} checks pass".format(checks["pass"]) if not checks["fail"]

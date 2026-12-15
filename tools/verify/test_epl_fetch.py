@@ -19,11 +19,19 @@ So the guard that matters most here is the cheapest one: no call this module
 makes may ever ask for a range again. It would have caught the outage the day
 ESPN changed, and it is the one check that cannot go stale.
 
+ONE EVENT ONCE (2026-12-15). In bowl season ESPN's college scoreboard
+answers every month key with the same postseason block, so a window across two
+months listed each bowl game twice. fetch_window now keeps an event's first
+appearance by id, checked on the real 47-event block. Sabotaged 2 ways:
+dropping the id check fails exactly the block check (94 events, not 47), and
+de-duplicating events with no id fails exactly the no-id check.
+
 NO NETWORK. Every response below is a fake session replaying trimmed real
 payloads.
 """
 
 import datetime
+import json
 import os
 import re
 import sys
@@ -225,6 +233,21 @@ ok("  and narrows a whole month to the days asked for",
 _calls[:] = []
 espn_dates.fetch_window(_fake_get, datetime.date(2026, 9, 24), datetime.date(2026, 10, 7))
 ok("  crossing a month end takes two requests", _calls == ["202609", "202610"], _calls)
+
+# BOWL SEASON (2026-12-15): ESPN's college scoreboard answers EVERY month key
+# with the same postseason block, so a window across two months got each bowl
+# game twice. The block is real (cfb_bowl_dates_fixture.json, captured live).
+_block = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                     "cfb_bowl_dates_fixture.json")))["responses"]["202612"]
+_calls[:] = []
+_bowls = espn_dates.fetch_window(lambda params: (_calls.append(params["dates"]) or {"events": _block}),
+                                 datetime.date(2026, 12, 15), datetime.date(2027, 1, 31))
+ok("a month walk ESPN answers with one block twice lists each game once",
+   _calls == ["202612", "202701"] and len(_bowls) == 47
+   and len({e["id"] for e in _bowls}) == 47, (_calls, len(_bowls)))
+ok("  an event with no id is kept each time (nothing to match it on)",
+   len(espn_dates.fetch_window(lambda params: {"events": [{"date": "2026-12-20T14:00Z"}]},
+                               datetime.date(2026, 12, 15), datetime.date(2027, 1, 31))) == 2)
 
 
 # NO RANGE ANYWHERE. There were SIX call sites across five files, and fixing

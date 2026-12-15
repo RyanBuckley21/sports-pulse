@@ -35,10 +35,10 @@ python3 -m tools.verify.test_line_shop           # line shopping: credit budget,
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
-python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides
+python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
 python3 -m tools.verify.test_epl_grading         # draw rules: wins double_chance, loses match_result
 python3 -m tools.verify.test_epl_coldstart       # EPL below MIN_MATCHES
-python3 -m tools.verify.test_epl_fetch           # ESPN month-window walk; sweeps all callers for date ranges
+python3 -m tools.verify.test_epl_fetch           # ESPN month-window walk (one event once); sweeps all callers for date ranges
 python3 -m tools.verify.test_season_phase        # postseason/preseason picks kept out of the regular-season record
 python3 -m tools.verify.test_nba                 # NBA data layer: counted-game rule, postponed shells, Eastern dates, grading
 python3 -m tools.verify.test_nba_live            # NBA picks: site scores what the backtest measured, config is the fit, builder
@@ -158,6 +158,12 @@ days later in an append-only file. Most have a test. Don't weaken them.
     scoreboard silently returns 25 events (HTTP 200), and with no limit a month
     stops at 300. Read events through `espn_dates.checked_events`, which raises
     on a full page. `test_cfb_grading` sweeps every caller for a limit over 500.
+    **And in bowl season the college scoreboard ignores the date**
+    (2026-12-15): every month key returns the same postseason block, and on
+    12-13/14 the one-date requests did too. A caller that names a day keeps
+    only events whose own Eastern date is that day
+    (`cfb_grading.slate_from_events`), and refuses an answer whose games all
+    fall outside it. See "Bowl dates" below.
 12. **Caller-contract arity.** `generate_insights._build_game_entities` returns a
     3-tuple because `implied_total.py` unpacks it. Add new outputs as
     out-parameters (the pattern `team_entities` / `failed_sports` use), not as a
@@ -1161,6 +1167,50 @@ Open on it:
   above.
 - **Nothing alarms on a stranded PENDING.** The deploy's grading-drop alarm
   counts rows, and a PENDING row is a row.
+
+**Bowl dates (2026-12-15; found answering the owner's "Did we lose nba
+again").** NBA was not lost (its games had all tipped, so the Bets tab had
+dropped them). The check found CFB's grader recording bowl picks under the
+wrong dates instead. ESPN's college scoreboard, asked `dates=20261212` and
+`dates=20261213` on the mornings of 12-13 and 12-14, answered with bowl games
+played 12-15 to 12-18. Four bowl picks (CIN @ ALA −550, KENN @ TLSA,
+BUFF @ UNT −440, IU @ BYU +105) were graded PENDING under 12-12 by six runs
+and under 12-13 by three. 12-12's first run, still reading the Army-Navy
+week's store, found no overlap and wrote a false `no_store` row. By 12-15 the
+one-date answers were right again (12-12: Army-Navy only; 12-13: none), but
+every month key (`202609`, `202611`, `202612`) still returns the same 47-event
+block, 12-15 to 01-25.
+
+- **`cfb_grading.fetch_slate` keeps only events whose own Eastern date is the
+  graded date**, the way `nba_grading` always has, and raises `OffDateSlate`
+  (a `RequestException`: die, no row, the step fails) when the answer has
+  games, none on the date, and the date lies outside their span. A day off
+  inside the bowl block (12-17) is still "no games".
+- **On a normal day it removes nothing.** One request a day for 151 days,
+  2025-08-23..2026-01-20: 958 events, every one listed under its own Eastern
+  date, including Hawaii's late kickoffs (03:59Z = 11:59 PM EDT, 04:00Z =
+  11 PM EST) and 9 PM ET bowls stamped the next UTC day.
+- Pinned by `test_cfb_grading` (129 checks; the bowl block and day answers in
+  `cfb_bowl_dates_fixture.json`, captured live), sabotaged 6 ways, and the
+  month walk's de-duplication by `test_epl_fetch` (44), sabotaged 2 ways.
+
+Open on it:
+- **The 36 PENDING rows stay** (append-only), and a later run cannot
+  supersede them: `latest_run_rows` prefers a run with picks, and the honest
+  answer for 12-12 and 12-13 has none. They are inert (PENDING is counted
+  nowhere, the site shows no PENDING), and each game is graded under its own
+  date when played. **They will show up in any check for stranded PENDING
+  picks**: 12-12 and 12-13 CFB are these four games, not a grading failure.
+- **NFL is not filtered.** Its scoreboard honoured dates when measured
+  (12-13: 13 events, all on 12-13; the month key spread across December), and
+  `nfl_grading` joins to nflverse by game id. Re-measure when the playoffs
+  start in January, the NFL's own postseason.
+- **Every month walk receives the block in bowl season**, once per month
+  key. `espn_dates.fetch_window` now keeps each event once by id (it listed a
+  December-January window's bowl games twice; `test_epl_fetch`, 44 checks),
+  and its callers filter by window or id. `fetch_replay_dates` (CFB's, and
+  EPL's, NFL's and MLB's) still names a replay by its UTC date (`[:10]`),
+  which only labels "→ played 12-16".
 
 **The Bets tab opens on the soonest day with bets (2026-12-06; owner: "I want
 this to give me bets every day").** One chip per Eastern day on the board
