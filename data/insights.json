@@ -164,6 +164,17 @@
     "team": "DAL",
     "template_version": "v2"
   },
+  "daniss jenkins|det": {
+    "entity": "Daniss Jenkins",
+    "generated_at": "2026-12-16T04:41:12.544120+00:00",
+    "last_game_date": "2026-12-14",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "DET",
+    "template_version": "v2"
+  },
   "davion mitchell|mia": {
     "entity": "Davion Mitchell",
     "generated_at": "2026-12-15T09:15:46.400661+00:00",
@@ -195,17 +206,6 @@
     "summary": null,
     "takeaways": [],
     "team": "ORL",
-    "template_version": "v2"
-  },
-  "devin vassell|sa": {
-    "entity": "Devin Vassell",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-13",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "SA",
     "template_version": "v2"
   },
   "george kittle|sf": {
@@ -409,7 +409,7 @@
   "victor wembanyama|sa": {
     "entity": "Victor Wembanyama",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-13",
+    "last_game_date": "2026-12-15",
     "matchup_note": null,
     "story": null,
     "summary": null,
