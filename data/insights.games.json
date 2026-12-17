@@ -23,7 +23,7 @@
       "odds": {
         "away_ml": -118,
         "away_ml_open": -142,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "IU -1.5",
         "home_ml": -102,
         "home_ml_open": 120,
@@ -91,11 +91,11 @@
         "name": "Tennessee"
       },
       "odds": {
-        "away_ml": 170,
+        "away_ml": 164,
         "away_ml_open": 205,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "TENN -4.5",
-        "home_ml": -205,
+        "home_ml": -198,
         "home_ml_open": -250,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -152,7 +152,7 @@
       "odds": {
         "away_ml": 700,
         "away_ml_open": 950,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "TEX -18.5",
         "home_ml": -1100,
         "home_ml_open": -1650,
@@ -211,7 +211,7 @@
       "odds": {
         "away_ml": 275,
         "away_ml_open": 200,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "MIA -8.5",
         "home_ml": -345,
         "home_ml_open": -245,
@@ -270,7 +270,7 @@
       "odds": {
         "away_ml": -130,
         "away_ml_open": -155,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "CONN -2.5",
         "home_ml": 110,
         "home_ml_open": 130,
@@ -329,7 +329,7 @@
       "odds": {
         "away_ml": 470,
         "away_ml_open": 310,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "ALA -16.5",
         "home_ml": -650,
         "home_ml_open": -395,
@@ -399,7 +399,7 @@
       "odds": {
         "away_ml": -225,
         "away_ml_open": -185,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "APP -6",
         "home_ml": 185,
         "home_ml_open": 160,
@@ -458,7 +458,7 @@
       "odds": {
         "away_ml": 340,
         "away_ml_open": 245,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "TXST -13.5",
         "home_ml": -440,
         "home_ml_open": -305,
@@ -517,7 +517,7 @@
       "odds": {
         "away_ml": -148,
         "away_ml_open": 105,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "DEL -3",
         "home_ml": 124,
         "home_ml_open": -125,
@@ -576,7 +576,7 @@
       "odds": {
         "away_ml": 310,
         "away_ml_open": 225,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "GASO -10.5",
         "home_ml": -395,
         "home_ml_open": -278,
@@ -633,11 +633,11 @@
         "name": "Washington"
       },
       "odds": {
-        "away_ml": 190,
+        "away_ml": 195,
         "away_ml_open": 160,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "WASH -6",
-        "home_ml": -230,
+        "home_ml": -238,
         "home_ml_open": -192,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -694,7 +694,7 @@
       "odds": {
         "away_ml": -142,
         "away_ml_open": -105,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "UL -3",
         "home_ml": 120,
         "home_ml_open": -115,
@@ -764,7 +764,7 @@
       "odds": {
         "away_ml": 260,
         "away_ml_open": 225,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "AF -8.5",
         "home_ml": -325,
         "home_ml_open": -278,
@@ -823,7 +823,7 @@
       "odds": {
         "away_ml": -155,
         "away_ml_open": -135,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "LIB -3",
         "home_ml": 130,
         "home_ml_open": 114,
@@ -882,7 +882,7 @@
       "odds": {
         "away_ml": -130,
         "away_ml_open": -148,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "WYO -2.5",
         "home_ml": 110,
         "home_ml_open": 124,
@@ -941,7 +941,7 @@
       "odds": {
         "away_ml": 110,
         "away_ml_open": 114,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "UNLV -2.5",
         "home_ml": -130,
         "home_ml_open": -135,
@@ -1000,7 +1000,7 @@
       "odds": {
         "away_ml": 114,
         "away_ml_open": 100,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:20Z",
         "details": "ORST -2.5",
         "home_ml": -135,
         "home_ml_open": -120,
@@ -1925,7 +1925,7 @@
       "odds": {
         "away_ml": -129,
         "away_ml_open": -112,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:21Z",
         "details": "POR -2.5",
         "home_ml": 109,
         "home_ml_open": -106,
@@ -1980,7 +1980,7 @@
       "odds": {
         "away_ml": 243,
         "away_ml_open": 185,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:21Z",
         "details": "PHI -7.5",
         "home_ml": -299,
         "home_ml_open": -223,
@@ -2035,7 +2035,7 @@
       "odds": {
         "away_ml": 149,
         "away_ml_open": 200,
-        "captured_at": "2026-12-17T13:43:57Z",
+        "captured_at": "2026-12-17T15:45:21Z",
         "details": "DEN -4.5",
         "home_ml": -178,
         "home_ml_open": -242,
@@ -2089,11 +2089,11 @@
         "name": "WAS"
       },
       "odds": {
-        "away_ml": 210,
+        "away_ml": 209,
         "away_ml_open": 154,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "WSH -5.5",
-        "home_ml": -254,
+        "home_ml": -253,
         "home_ml_open": -185,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -2182,7 +2182,7 @@
       "odds": {
         "away_ml": 115,
         "away_ml_open": -135,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "PIT -2.5",
         "home_ml": -136,
         "home_ml_open": 114,
@@ -2260,11 +2260,11 @@
         "name": "BUF"
       },
       "odds": {
-        "away_ml": 131,
+        "away_ml": 137,
         "away_ml_open": 154,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "BUF -3",
-        "home_ml": -154,
+        "home_ml": -163,
         "home_ml_open": -185,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -2342,9 +2342,9 @@
       "odds": {
         "away_ml": -194,
         "away_ml_open": -142,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "CIN -3.5",
-        "home_ml": 162,
+        "home_ml": 163,
         "home_ml_open": 120,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -2422,7 +2422,7 @@
       "odds": {
         "away_ml": 126,
         "away_ml_open": 185,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "NYG -3",
         "home_ml": -149,
         "home_ml_open": -225,
@@ -2502,7 +2502,7 @@
       "odds": {
         "away_ml": 158,
         "away_ml_open": 195,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "LAR -3.5",
         "home_ml": -189,
         "home_ml_open": -238,
@@ -2580,11 +2580,11 @@
         "name": "LV"
       },
       "odds": {
-        "away_ml": -309,
+        "away_ml": -310,
         "away_ml_open": -218,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "DEN -7",
-        "home_ml": 251,
+        "home_ml": 252,
         "home_ml_open": 180,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -2662,7 +2662,7 @@
       "odds": {
         "away_ml": 185,
         "away_ml_open": -125,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "MIN -4.5",
         "home_ml": -223,
         "home_ml_open": 105,
@@ -2742,7 +2742,7 @@
       "odds": {
         "away_ml": -113,
         "away_ml_open": -125,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "IND -1.5",
         "home_ml": -104,
         "home_ml_open": 105,
@@ -2820,9 +2820,9 @@
         "name": "HOU"
       },
       "odds": {
-        "away_ml": 128,
+        "away_ml": 129,
         "away_ml_open": 130,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "HOU -3",
         "home_ml": -152,
         "home_ml_open": -155,
@@ -2900,11 +2900,11 @@
         "name": "GB"
       },
       "odds": {
-        "away_ml": 593,
+        "away_ml": 600,
         "away_ml_open": 425,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "GB -13.5",
-        "home_ml": -860,
+        "home_ml": -880,
         "home_ml_open": -575,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -2991,9 +2991,9 @@
         "name": "KC"
       },
       "odds": {
-        "away_ml": 459,
+        "away_ml": 456,
         "away_ml_open": 120,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "KC -10.5",
         "home_ml": -620,
         "home_ml_open": -142,
@@ -3082,11 +3082,11 @@
         "name": "TB"
       },
       "odds": {
-        "away_ml": 262,
+        "away_ml": 268,
         "away_ml_open": 170,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "TB -6.5",
-        "home_ml": -324,
+        "home_ml": -332,
         "home_ml_open": -205,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -3162,11 +3162,11 @@
         "name": "ARI"
       },
       "odds": {
-        "away_ml": -231,
+        "away_ml": -234,
         "away_ml_open": -120,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "NYJ -5.5",
-        "home_ml": 192,
+        "home_ml": 194,
         "home_ml_open": 100,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -3244,9 +3244,9 @@
       "odds": {
         "away_ml": -650,
         "away_ml_open": -105,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "SEA -11.5",
-        "home_ml": 474,
+        "home_ml": 475,
         "home_ml_open": -115,
         "moneyline_off": false,
         "provider": "Draft Kings",
@@ -3335,9 +3335,9 @@
       "odds": {
         "away_ml": -620,
         "away_ml_open": 120,
-        "captured_at": "2026-12-17T13:43:56Z",
+        "captured_at": "2026-12-17T15:45:19Z",
         "details": "SF -10.5",
-        "home_ml": 459,
+        "home_ml": 456,
         "home_ml_open": -142,
         "moneyline_off": false,
         "provider": "Draft Kings",
