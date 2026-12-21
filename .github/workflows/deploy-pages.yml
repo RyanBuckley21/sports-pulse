@@ -414,7 +414,13 @@ jobs:
           # it replaced are gone, so there are no other HTML files to publish.
           cp web/index.html web/app.css web/app.js web/shell.css web/shell.js \
              web/sport-state.js web/freshness.js site/
-          cp output/data.json site/data.json
+          # The stats cache can predate today's one paid capture. Rejoin the
+          # committed prices offline without changing the cached stats or the
+          # capture timestamps. A missing price feed must not block the slate.
+          if ! python3 line_shop.py --publish site/data.json; then
+            echo "::warning::Price refresh failed. Using the original board."
+            cp output/data.json site/data.json
+          fi
           if python3 -m tools.roi_dashboard; then
             cp output/roi.json site/roi.json
           else

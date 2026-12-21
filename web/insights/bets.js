@@ -273,6 +273,39 @@
   // The sharp reference's name for the row's shop line, set by render from
   // the board (line_shop.attach's shop_reference).
   var shopRef = "Pinnacle";
+  var snapshotsOpen = false;
+  var snapshotLines = new Map();
+
+  // The archive has its own display fields. Never pass it to shopLine or
+  // the ticket builder, even when a board price happens to match.
+  function snapshotSection(board) {
+    snapshotLines.clear();
+    var now = Date.now();
+    var games = (board.price_snapshots || []).filter(function (g) {
+      return inView(g) && Date.parse(g.captured_at) <= now && now < Date.parse(g.until);
+    });
+    if (!games.length) return "";
+    var rows = games.map(function (g) {
+      var stamp = new Date(g.captured_at).toLocaleString("en-US", {
+        timeZone: EASTERN, month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+      }) + " ET";
+      var expiry = ' data-quote-until="' + esc(g.until) + '"';
+      var lines = [g.away, g.home].map(function (s) {
+        var price = esc(s.book) + " " + signed(s.american) + " · " + esc(shopRef) + " " +
+          (100 * s.fair).toFixed(1) + "%";
+        snapshotLines.set(legKey({ sport: g.sport, id: g.id, side: s.side }),
+          '<div class="bet-snapshot"' + expiry + '>Snapshot · ' + stamp + "<br>" + price + "</div>");
+        return "<div><b>" + esc(s.side) + "</b> · " + price + "</div>";
+      });
+      return "<li" + expiry + "><span>" + esc(g.sport.toUpperCase()) + " · As of " +
+        stamp + "</span>" + lines.join("") + "</li>";
+    });
+    return '<details class="bet-fold bet-snapshots"' + (snapshotsOpen ? " open" : "") + ">" +
+      '<summary class="bet-fold-h">Price snapshots <span class="bet-count">' + games.length + "</span></summary>" +
+      '<p class="bet-note">Historical prices only. ' + esc(shopRef) +
+      ' percentages exclude the vig. Check current odds before betting.</p>' +
+      '<ul class="bet-list">' + rows.join("") + "</ul></details>";
+  }
 
   function row(l, shared) {
     var notes = (l.notes || []).filter(function (n) { return shared.indexOf(n) < 0; });
@@ -296,7 +329,8 @@
       '<span class="bet-opp">' + (l.at_home ? "vs " : "@ ") + esc(l.opponent) + "</span>" +
       '<span class="bet-price">' + esc(l.display) + "</span>" +
       "</div>" +
-      '<div class="bet-facts">' +
+      '<div class="bet-facts"' + (sharp && typeof l.fair === "number" ?
+        ' data-market="' + Math.round(100 * l.fair) + '"' : "") + '>' +
       (l.start ? "<span>" + esc(l.start) + "</span>" : "") +
       '<span>score <b class="signal">' + esc(l.score) + "</b></span>" +
       "<span>needs <b>" + esc(l.break_even_display) + "</b></span>" +
@@ -308,6 +342,7 @@
       "</div>" +
       '<div class="bet-record">' + esc(recordText(l.record)) + "</div>" +
       shopLine(shop) +
+      (snapshotLines.get(key) || "") +
       (notes.length
         ? '<div class="bet-notes">' + notes.map(function (n) {
             return '<div class="bet-warn">' + esc(n) + "</div>";
@@ -348,7 +383,18 @@
     box.querySelectorAll("[data-quote-until]").forEach(function (el) {
       var until = Date.parse(el.dataset.quoteUntil);
       if (until > now) next = Math.min(next, until);
-      else el.remove();
+      else {
+        if (el.classList.contains("bet-shop")) {
+          var facts = el.parentNode.querySelector(".bet-facts[data-market]");
+          if (facts) {
+            var market = document.createElement("span");
+            market.textContent = "market " + facts.dataset.market + "%";
+            facts.appendChild(market);
+            delete facts.dataset.market;
+          }
+        }
+        el.remove();
+      }
     });
     var section = box.querySelector(".bet-edges");
     if (section) {
@@ -356,7 +402,13 @@
       section.querySelector(".bet-count").textContent = n;
       if (!n) section.querySelector(".bet-note").textContent = noEdges;
     }
-    if (isFinite(next)) expiryTimer = setTimeout(expireQuotes, Math.max(1, next - now));
+    var archive = box.querySelector(".bet-snapshots");
+    if (archive) {
+      var remaining = archive.querySelectorAll("li").length;
+      if (remaining) archive.querySelector(".bet-count").textContent = remaining;
+      else archive.remove();
+    }
+    if (isFinite(next)) expiryTimer = setTimeout(expireQuotes, Math.min(2147483647, Math.max(1, next - now)));
   }
   document.addEventListener("visibilitychange", expireQuotes);
   var noEdges = "No current, verified price edges in this view.";
@@ -1016,6 +1068,8 @@
     // across a re-render (each tap repaints the view).
     var games = root.querySelector(".bet-games");
     if (games) gamesOpen = games.open;
+    var snapshots = root.querySelector(".bet-snapshots");
+    if (snapshots) snapshotsOpen = snapshots.open;
     var box = root.querySelector(".bet-promo-box");
     if (box) promoOpen = box.open;
     var rec = root.querySelector(".bet-recordbox");
@@ -1050,6 +1104,7 @@
       '<details class="bet-review"><summary>Compare picks and ROI</summary><div>Loading replay…</div></details>' +
       boostSection(board) +
       edgesSection(board) +
+      snapshotSection(board) +
       picksSection(board, sub) +
       tray(board) +
       gamesSection(board) +

@@ -1,7 +1,11 @@
-"""Offline replay, paper and journal invariants. python3 -m tools.verify.test_roi_lab"""
+"""Offline replay, paper and journal invariants. python3 -m tools.verify.test_roi_lab
+
+Sabotage check: extending QUOTE_TTL to a day must fail test_capture.
+"""
 
 import json
 import sqlite3
+import sys
 import tempfile
 import unittest
 from datetime import timedelta
@@ -123,6 +127,12 @@ class Replay(unittest.TestCase):
             self.assertAlmostEqual(result["roi"], 100 / 120, places=5)
             self.assertEqual(result["clv_n"], 1)
             self.assertEqual(result["variants"]["nfl"]["current"]["wins"], 1)
+            expired = Path(tmp) / "expired"
+            lab.capture(data, CONFIG, [prior] * 45, [snap], NOW + timedelta(minutes=16), expired)
+            self.assertTrue(board["price_snapshots"])
+            skipped = json.loads(expired.read_text())
+            self.assertIsNone(skipped["quote"])
+            self.assertFalse(skipped["selected"])
         self.assertFalse(
             next(lab.paper(board, [game], [prior] * 45, CONFIG, NOW + timedelta(minutes=20)))["selected"]
         )
@@ -241,4 +251,7 @@ class Replay(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    result = unittest.main(exit=False).result
+    if result.wasSuccessful():
+        print(f"roi lab: {result.testsRun} tests pass")
+    sys.exit(0 if result.wasSuccessful() else 1)

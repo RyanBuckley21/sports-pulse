@@ -65,6 +65,11 @@ Sabotaged six ways, PYTHONDONTWRITEBYTECODE=1, source byte-identical after:
   * V4 the eleven-name cap removed: 1 fails.
   * V5 the survey not de-duplicated against the book and reference: 1 fails.
   * V6 "only another book had it" not checking DraftKings: 1 fails.
+
+SNAPSHOTS (2026-12-21). In-memory sabotage: leaking an edge, keeping a
+game past kickoff, allowing a future capture, skipping the time or venue
+match, and skipping the offline join each fail one check. Using unfiltered
+prices fails three (stale, future and undated input).
 """
 
 import copy
@@ -72,6 +77,9 @@ import datetime
 import json
 import os
 import sys
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, _ROOT)
@@ -340,9 +348,36 @@ ok("comparison includes both timestamps and the strict whole-price minimum",
 ok("exact fair prices need one further tick",
    [ls.minimum_american(f) for f in (0.6, 0.5, 0.4, 0.501)] == [-149, 101, 151, 100])
 verified = ls.attach(current_board(-150), dk_edit, OWNER, NOW)
+saved = verified["price_snapshots"][0]
 ls.attach(verified, dk_edit, OWNER, NOW + datetime.timedelta(minutes=7))
 ok("expiry clears the edges and removes stale comparisons even on a reused board",
    not verified["edges"] and "shop" not in verified["parlay"][0])
+ok("history retains both captured prices without actionable fields or survey books",
+   verified["price_snapshots"] == [saved] and saved["away"]["american"] == -150 and saved["home"]["side"] == "CHI"
+   and all(set(saved[k]) == {"side", "book", "american", "fair"} and
+           saved[k]["book"] == "DraftKings" for k in ("away", "home")))
+ls.attach(verified, dk_edit, OWNER, ls._instant(saved["until"]))
+ok("history is removed at the earlier scheduled kickoff", not verified["price_snapshots"])
+for change, value in (("start_utc", "2026-12-05T00:00:00Z"), ("at_home", True), ("side", "OTHER")):
+    changed = current_board()
+    changed["legs"][0][change] = value
+    ok("history rejects an unmatched " + change, not ls.attach(changed, dk_edit, OWNER, NOW)["price_snapshots"])
+ok("history rejects future captures",
+   not ls.attach(current_board(), dk_edit, OWNER, NOW - datetime.timedelta(seconds=1))["price_snapshots"])
+with tempfile.TemporaryDirectory() as tmp:
+    source, site = Path(tmp) / "cached.json", Path(tmp) / "site.json"
+    original = dict(generated_at="unchanged", insights=dict(bets=current_board(-170)))
+    source.write_text(json.dumps(original))
+    with patch.object(ls, "load", return_value=dk_edit), patch.object(ls, "datetime", wraps=datetime) as clock:
+        clock.datetime.now.return_value = NOW + datetime.timedelta(minutes=30)
+        clock.datetime.fromisoformat.side_effect = datetime.datetime.fromisoformat
+        ls.main(["--data", str(source), "--publish", str(site)])
+    published = json.loads(site.read_text())
+    joined = published["insights"]["bets"]
+    ok("publishing rejoins a newer capture without changing cached stats, current prices or timestamps",
+       json.loads(source.read_text()) == original and published["generated_at"] == "unchanged" and
+       joined.get("price_snapshots") == [saved] and joined["parlay"][0]["american"] == -170 and
+       not joined["edges"] and "shop" not in joined["parlay"][0])
 for cause in ("moved", "off", "feed", "provider", "stale", "future", "early", "missing"):
     subject = current_board(-150)
     snap = copy.deepcopy(next(r for r in dk_edit if r["type"] == "snapshot" and r["game"]["home"] == "CHI"))
@@ -364,6 +399,8 @@ for cause in ("moved", "off", "feed", "provider", "stale", "future", "early", "m
         snap["prices"]["draftkings"]["last_update"] = None
     ls.attach(subject, [snap], OWNER, NOW)
     ok("no verified price for " + cause, not subject["edges"] and "shop" not in subject["parlay"][0])
+    if cause in ("off", "stale", "future", "early", "missing"):
+        ok("no historical price for " + cause, not subject["price_snapshots"])
 duplicate = copy.deepcopy(next(r for r in dk_edit if r["type"] == "snapshot" and r["game"]["home"] == "CHI"))
 duplicate["captured_at"] = "2026-12-03T20:31:00Z"
 duplicate["prices"]["draftkings"]["away"] = -130

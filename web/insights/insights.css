@@ -653,6 +653,10 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-ticket-shared::before { content: "⚠ "; }
 /* Line shopping (line_shop.py): best price per row, and the price-edges list. */
 .bet-shop { margin-top: 4px; font: 600 12px/1.35 var(--font-body); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.bet-snapshot, .bet-snapshots li { margin-top: 4px; font: 500 12px/1.45 var(--font-body); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.bet-shop + .bet-snapshot { display: none; }
+.bet-snapshots li { padding: 7px 2px; border-top: 1px solid var(--glass-border); font-size: 13px; }
+.bet-snapshots li > span { font-size: 12px; color: var(--text-tertiary); }
 
 
 
