@@ -169,8 +169,6 @@
     if (state.view === "detail") {
       html += renderDetail();
     } else {
-      // The sport switcher is no longer a row of its own -- renderHeader()
-      // places it inline with the title. See renderSportPicker.
       html += renderHeader();
       // A LEAGUE WITH NO LEADERBOARDS is a real state, not a broken one. The
       // selection is shared with the Players/Games/Teams tabs, and those offer
@@ -225,15 +223,7 @@
     );
   }
 
-  // The sport switcher is sport-state.js's control, rendered here into the
-  // header row. WHICH leagues it offers and what each is CALLED now come from
-  // there too (SP.sport.options), because "the leagues in data.json's sports
-  // block" turned out to be the wrong answer: that block holds only leagues
-  // with LEADERBOARDS, and cfb has none by design. Deriving the picker here
-  // would have left this control and the Players one offering different
-  // leagues. The markup, the monograms, the collapsed/expanded behaviour and
-  // the selection all live in the shared module, so the same control appears
-  // on the Players tab without either section reaching into the other.
+  // Share the same order with Games and Teams, including leagues without boards.
   function renderSportPicker() {
     var opts = SP.sport.options(state.data);
     return SP.sport.render(opts.keys, state.sport, opts.labels);
@@ -275,7 +265,7 @@
       .map(function (c) {
         var active = c.key === activeCat.key ? " active" : "";
         return (
-          '<button class="chip' + active + '" data-cat="' + c.key + '" type="button">' +
+          '<button class="chip' + active + '" data-cat="' + esc(c.key) + '" aria-pressed="' + !!active + '" type="button">' +
           esc(c.short_label) +
           "</button>"
         );
@@ -283,7 +273,7 @@
       .join("");
     return (
       '<div class="chip-row-wrap">' +
-      '<nav class="chip-row" id="chipRow">' + chips + "</nav>" +
+      '<nav class="chip-row" aria-label="Statistic" id="chipRow">' + chips + "</nav>" +
       '<div class="chip-fade" id="chipFade"></div>' +
       "</div>"
     );
@@ -375,7 +365,7 @@
         var heatDot = isLeader ? '<span class="heat-dot"></span>' : "";
         var logo = p.logo_path ? '<img class="row-logo" src="' + esc(p.logo_path) + '" alt="">' : "";
         var teamMark = p.team_abbr
-          ? '<span class="row-team" style="color:' + teamColor + '">' + esc(p.team_abbr) + "</span>"
+          ? '<span class="row-team" style="--team:' + teamColor + '">' + esc(p.team_abbr) + "</span>"
           : "";
         var barShadow = isLeader ? "box-shadow:0 0 10px " + alpha(p.team_color, "80") + ";" : "";
         var valDisplay = cat.kind === "threshold" ? esc(thresholdDisplay(p)) : fmtValue(p.value, cat.kind);
@@ -767,24 +757,15 @@
   appEl.addEventListener("click", function (e) {
     var sportBtn = e.target.closest("[data-sport]");
     if (sportBtn) {
-      // What the tap MEANS (expand / choose / never mind) is the shared
-      // control's decision -- see sport-state.js's activate(). It has already
-      // applied the selection by the time a key comes back; what is left here
-      // is this section's own reaction to a league change.
-      var result = SP.sport.activate(sportBtn);
-      if (result !== "opened" && result !== "dismissed") {
+      if (SP.sport.activate(sportBtn)) {
         state.view = "list";
         state.selected = null;
-        // No explicit collapse needed: render() rebuilds the picker from
-        // scratch and its markup is collapsed by default.
         render();
-        setPageScroll(0); // new sport = fresh context; start at the top
+        appEl.querySelector(".sport-opt.active").focus({ preventScroll: true });
+        setPageScroll(0);
       }
       return;
     }
-    // A tap anywhere else in the app closes an open picker, then falls through
-    // so the same tap still does whatever it was going to do.
-    SP.sport.close(appEl);
     var chipBtn = e.target.closest("[data-cat]");
     if (chipBtn) {
       if (chipBtn.dataset.cat !== state.statBySport[state.sport]) {
@@ -793,7 +774,8 @@
         state.view = "list";
         state.selected = null;
         render();
-        setChipScroll(x); // keep the chip row (and page) where they were
+        setChipScroll(x);
+        appEl.querySelector(".chip.active").focus({ preventScroll: true });
         setPageScroll(y);
       }
       return;
@@ -971,23 +953,6 @@
     }
     swipe = null;
   }
-
-  // Escape closes THIS SECTION's sport picker. On document rather than appEl
-  // because the key can arrive while focus sits outside the app element (the
-  // tab bar, or nothing at all after a pointer tap), and an expanded picker
-  // should not survive that.
-  //
-  // Scoped to appEl, not the document: the Players view renders the same
-  // control and binds its own Escape the same way, and a document-wide query
-  // would have each handler closing whichever picker happened to come first in
-  // the DOM. close() returns the button that was acting as the disclosure, so
-  // focus goes back to the control the user opened rather than being dropped
-  // at the top of the document.
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
-    var refocus = SP.sport.close(appEl);
-    if (refocus) refocus.focus();
-  });
 
   appEl.addEventListener("touchstart", onTouchStart, { passive: true });
   appEl.addEventListener("touchmove", onTouchMove, { passive: false });

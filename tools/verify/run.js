@@ -917,6 +917,27 @@ async function betsChecks(browser, base) {
      /^Model picks 3$/.test(opening[0] || "") && /^Parlay pieces 2 · -200 or shorter$/.test(opening[1] || "") &&
      /^Straight bets 1 · longer than -200 · 1 at your singles line \(-150 or longer\)$/.test(opening[2] || "") &&
      opening.length === 3, opening.join(" | "));
+  // Exercise the mobile report with deterministic pending and graded replays.
+  await p.route("**/roi.json*", route => route.fulfill({ json: {
+    rows: [], paper: { observations: 0, n: 0, pending: 0, roi: null, last_quote_clv: null, clv_n: 0 },
+    reports: {
+      "Forward · NBA": { current: { n: 0, wins: 0, roi: null } },
+      "NBA · replay": { current: { n: 25, wins: 16, roi: -0.05 }, blend: { n: 20, wins: 15, roi: 0.03, paired_delta_ci: [-0.16, 0.14] } }
+    }
+  } }));
+  const viewport = p.viewportSize();
+  await p.setViewportSize({width: 320, height: 700});
+  await p.click(".bet-review > summary");
+  await p.waitForSelector(".roi-lab .pending");
+  ok("forward models awaiting results do not report a zero return", !(await p.$(".model td")));
+  await p.selectOption(".roi-lab .which", {index: 1});
+  ok("mobile comparison keeps ROI and uncertainty visible without horizontal scrolling",
+    await p.$eval(".roi-lab", el => el.querySelector(".model [data-label=ROI] .neg").textContent === "-5.00%" &&
+      el.querySelector(".model [data-label=ROI] .pos").textContent === "3.00%" && el.textContent.includes("-16.0 to 14.0") &&
+      Array.from(el.querySelectorAll(".scroll")).every(box => box.scrollWidth <= box.clientWidth) &&
+      document.body.scrollWidth <= innerWidth));
+  await p.click(".bet-review > summary");
+  await p.setViewportSize(viewport);
   const gamesBox = await p.$eval("#insightsRoot .bet-games", (x) => ({ open: x.open,
     head: x.querySelector(".bet-games-h").textContent.replace(/\s+/g, " ").trim(),
     rows: [].map.call(x.querySelectorAll(".bet-game"), (g) => g.querySelectorAll(".bet-gside").length) }))
@@ -958,16 +979,23 @@ async function betsChecks(browser, base) {
   // edited rows), so the page must NOT say "lost money" here.
   const picksBox = await p.$eval("#insightsRoot .bet-picks", (x) => ({
     head: x.querySelector(".bet-picks-h").textContent.replace(/\s+/g, " ").trim(),
-    note: x.querySelector(".bet-note").textContent })).catch(() => ({}));
+    records: Array.from(x.querySelectorAll(".graded-grid > div"), v => v.textContent).join("|"),
+    warning: !!x.querySelector(".graded-warning") })).catch(() => ({}));
   // VISIBLE, not merely present: a closed <details> or a hidden section
   // keeps its rows in the DOM, and an earlier form of this check (no closed
   // details ancestor) passed with the picks wrapped in a closed one.
   ok("the model's picks are on the page, open, under 'Model picks'",
      /^Model picks 8$/.test(picksBox.head || "") && (await p.isVisible("#insightsRoot .bet-picks .bet")) &&
      (await p.isVisible("#insightsRoot .bet-picks-h")) && !(await p.$("#insightsRoot .bet-leans")), JSON.stringify(picksBox));
-  ok("  with each sport's record at the price in one line, and no 'lost money' verdict while one sport is above zero",
-     /^Graded at the price: CFB 24–6, \+6\.7% · NFL 0–1, −100\.0%\.$/.test(picksBox.note || "") &&
-     !/lost money/i.test(picksBox.note || ""), picksBox.note);
+  ok("  positive and negative graded records shown together without a blanket warning",
+     picksBox.records === "CFB 24–6 +6.7%|NFL 0–1 −100.0%" && !picksBox.warning, JSON.stringify(picksBox));
+  await p.click('[data-pick-type="straight"]');
+  ok("straight filter leaves just the three singles visible",
+     await p.locator(".bet-picks .bet:visible").count() === 3 && await p.isVisible('[data-type="straight"]'));
+  await p.click('[data-pick-type="parlay"]');
+  ok("parlay filter leaves the five pieces visible",
+     await p.locator(".bet-picks .bet:visible").count() === 5 && await p.isVisible('[data-type="parlay"]'));
+  await p.click('[data-pick-type="all"]');
   // SIMPLER (2026-12-10): no intro paragraph; the boost is one block (its
   // heading, the terms, the tickets), the tray a child of the page (its
   // sticky position is bounded by its parent), the help closed at the foot.
@@ -1133,10 +1161,10 @@ async function betsChecks(browser, base) {
       nba: { hits: 61, n: 90, roi: -0.1068, sport_label: "NBA" },
       nfl: { hits: 39, n: 64, roi: -0.1367, sport_label: "NFL" } };
     SP.bets.render(d, root);
-    return root.querySelector(".bet-picks .bet-note").textContent;
+    return Array.from(root.querySelectorAll(".graded-grid > div,.graded-warning"), v => v.textContent).join("|");
   }));
-  ok("every sport's picks below zero: the picks section says they have lost money, in one line",
-     /^Lost money at the price in every sport: CFB 186–67, −7\.4% · NBA 61–29, −10\.7% · NFL 39–25, −13\.7%\. Alone, a pick is not worth its stake\.$/.test(lost), lost);
+  ok("negative results in every league show the records and a warning",
+     lost === "CFB 186–67 −7.4%|NBA 61–29 −10.7%|NFL 39–25 −13.7%|Standalone picks lost money in every league.", lost);
   await q.close();
   const wide = await p.evaluate(() => ({
     doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -1673,7 +1701,6 @@ async function boardsFailedChecks(browser, base) {
   const active = await p.$eval("#app .sport-opt.active", (x) => x.getAttribute("data-sport"));
   ok("  and the default is unchanged (the first league with boards)", active === home, active);
 
-  await p.click("#app .sport-opt.active");
   await p.click('#app [data-sport="nba"]');
   await p.waitForSelector("#app .empty-state");
   const msg = await p.$eval("#app .empty-state", (x) => ({ text: x.textContent, cls: x.className }));
@@ -1687,7 +1714,6 @@ async function boardsFailedChecks(browser, base) {
   ok("  under the same stamp as every other league (the build itself is on time)",
      /Updated|Not updated/.test(stamp), stamp);
 
-  await p.click("#app .sport-opt.active");
   await p.click('#app [data-sport="cfb"]');
   await p.waitForTimeout(200);
   const cfb = await p.$eval("#app .empty-state", (x) => ({ text: x.textContent, cls: x.className }));
@@ -2193,8 +2219,8 @@ async function gameOnlyLeagueChecks(browser, base) {
   const cfbAbbrs = extra.games.map((g) => g.home.abbr);
   ok("it is not selected by default", !(await beforeAbbrs()).some((a) => cfbAbbrs.includes(a)));
 
-  // Two taps: the collapsed control is a disclosure, so the first opens it.
-  await p.click('#insightsRoot .sport-opt.active');
+  ok("all leagues are visible in one tap", await p.$$eval("#insightsRoot .sport-opt",
+     buttons => buttons.every(b => b.offsetWidth > 0 && b.offsetHeight >= 38)));
   await p.click('#insightsRoot [data-sport="cfb"]');
   await p.waitForTimeout(450);
 
@@ -2261,7 +2287,6 @@ async function gameOnlyLeagueChecks(browser, base) {
 
   // ...and switching back from that empty page still works, which is the only
   // way out of it.
-  await p.click('#app .sport-opt.active');
   await p.click('#app [data-sport]:not(.active)');
   await p.waitForTimeout(450);
   ok("switching back from it restores the boards",

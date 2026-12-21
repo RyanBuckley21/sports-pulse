@@ -927,3 +927,62 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-notes { margin-top: 4px; }
 .bet-warn { font: 600 11px/1.35 var(--font-body); color: var(--gold); }
 .bet-warn::before { content: "⚠ "; }
+
+/* Mobile view headers and compact stats */
+.insights-h1 { margin-bottom: 3px; }
+.insights-note { font-size: 13px; line-height: 1.35; letter-spacing: 0; margin-bottom: 5px; }
+#insightsStamp { margin: 0 2px 14px; }
+.pi-row, .gr-row { padding: 12px; }
+.pi-row { grid-template-areas: "id pulse" "cat pulse"; gap: 5px 8px; }
+.pi-row-name { font-size: 15px; white-space: normal; overflow-wrap: anywhere; }
+.pi-row-cat, .gr-when, .gr-chip-side, .gr-chip-market { font-size: 13px; }
+.pi-row-cat strong { margin-left: 5px; color: var(--text); font-variant-numeric: tabular-nums; }
+.pi-row-pulse { font-size: 19px; text-align: right; }
+.pi-row-pulse::before { content: "Pulse"; display: block; color: var(--text-tertiary); font: 500 11px var(--font-body); }
+.pi-row-cat { overflow-wrap: anywhere; }
+.bet-filters { display: grid; gap: 6px; }
+.filter-line { display: flex; gap: 5px; flex-wrap: wrap; }
+.bet-filter { min-height: 40px; padding: 5px 10px; font-size: 13px; flex: 1; }
+.filter-line:first-child:not(:only-child) .bet-filter { padding-inline: 5px; font-size: 12px; }
+.bet-filter[aria-pressed="true"] { background: #ffc05c; border-color: transparent; color: #171411; }
+.bet-h { font-size: 19px; }
+.bet-count { color: var(--text-secondary); font-size: 14px; }
+.bet-note, .bet-record, .bet-facts, .bet-sub-note, .bet-warn { font-size: 12px; line-height: 1.4; }
+.bet-edges:not(:has(.bet-list)) { margin-bottom: 14px; }
+.bet-edges:not(:has(.bet-list)) .bet-h { font-size: 14px; }
+.graded {
+  margin: 6px 2px 12px; color: var(--text-secondary);
+  font: 500 12px/1.45 var(--font-body); font-variant-numeric: tabular-nums;
+}
+.graded-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px 0;
+  background: #171a20; border-radius: 12px; padding: 10px 0; margin: 6px 0;
+}
+.graded-grid > div { text-align: center; }
+.graded-grid > div + div { border-left: 1px solid var(--border); }
+.graded-grid b { color: var(--text); }
+.graded-grid strong { display: block; font-size: 19px; letter-spacing: -.03em; }
+.graded-grid .loss, .graded-warning { color: #ffa393; }
+.graded-grid .gain { color: #57dfb5; }
+.bet-sub { margin: 14px 2px 8px; font-size: 16px; color: var(--text); }
+.bet-warn.shared { margin: 0 2px 9px; }
+.bet-add { width: 42px; height: 42px; }
+.bet-side, .bet-main .bet-price { font-size: 18px; }
+.bet-opp { font-size: 14px; }
+.bet-facts { margin: 5px 0; color: var(--text-secondary); }
+.bet-facts b { color: var(--text); }
+@media (max-width: 365px) {
+  .bet { padding: 10px; gap: 6px; }
+  .pick-types button { font-size: 12px; padding-inline: 1px; }
+  .bet-filter { padding-inline: 7px; }
+}
+
+.gr-head { flex-wrap: wrap; }
+.gr-quote {
+  grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
+  padding-top: 9px; border-top: 1px solid var(--border); font: 500 13px var(--font-body);
+  font-variant-numeric: tabular-nums; color: var(--text-secondary);
+}
+.gr-quote b { color: var(--text); }
+.gr-quote span:last-child { margin-left: auto; }
+.gr-item, .pi-item { scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }

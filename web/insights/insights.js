@@ -28,7 +28,7 @@
     // prefers team_color, so a real profile never falls back to the grey.
     var c = t.team_color || t.color || "rgba(255,255,255,0.5)";
     // Reuses .team-chip from app.css for consistent chip styling.
-    return '<span class="team-chip" style="color:' + c + ";background:" + alpha(c, "26") + '">' + esc(t.abbr) + "</span>";
+    return '<span class="team-chip" style="color:color-mix(in srgb,' + c + ", white 45%);background:" + alpha(c, "26") + '">' + esc(t.abbr) + "</span>";
   }
 
   // The band a Pulse belongs to is decided ONCE, in Python (pulse.py), and
@@ -613,6 +613,12 @@
         (g.start ? '<div class="gr-when">' + esc(g.start) + "</div>" : "") +
         "</div>" +
         (chips ? '<div class="gr-chips">' + chips + "</div>" : "") +
+        (g.best_angle && g.best_angle.side && g.price && g.price.display && !g.no_bet &&
+          !(g.odds && g.odds.moneyline_off) && (!g.start_utc || Date.parse(g.start_utc) > Date.now())
+          ? '<div class="gr-quote"><span>' + esc(g.price.provider || "Odds") + '</span><b>' +
+            esc(g.best_angle.side) + ' ' + esc(g.price.display) + '</b>' +
+            (g.price.break_even_display ? '<span>Break-even <b>' + esc(g.price.break_even_display) + '</b></span>' : '') +
+            '</div>' : '') +
         pulse +
         "</div>"
       );
@@ -700,7 +706,7 @@
       if (!t) return "";
       return (
         '<article class="insight-card">' +
-        '<div class="ic-head ti-head">' + teamTag(t) + '<span class="ti-name">' + esc(t.name) + "</span></div>" +
+        '<div class="ic-head ti-head">' + (t.name === t.abbr ? "" : teamTag(t)) + '<span class="ti-name">' + esc(t.name) + "</span></div>" +
         (t.headline ? '<p class="insight-headline">' + esc(t.headline) + "</p>" : "") +
         Cards.pulseScore(t.pulse) +
         section("Key Signals", Cards.keySignals(t.signals)) +
@@ -722,6 +728,9 @@
     playerRow: function (p) {
       if (!p) return "";
       var team = { abbr: p.team, color: p.team_color };
+      var signal = (p.signals || []).find(function (item) {
+        return item && item.label === p.series_label && item.value != null;
+      });
       // Compact Pulse: the number alone, same convention as Cards.gameRow's
       // .gr-pulse -- reuses pulseBand() rather than Cards.pulseScore(), since
       // the gauge belongs to the expanded card.
@@ -738,7 +747,8 @@
         (p.pos ? '<span class="pi-row-pos">' + esc(p.pos) + "</span>" : "") +
         "</div>" +
         pulse +
-        (p.series_label ? '<div class="pi-row-cat">' + esc(p.series_label) + "</div>" : "") +
+        (p.series_label ? '<div class="pi-row-cat">' + esc(p.series_label) +
+          (signal ? ' <strong>' + esc(signal.value) + '</strong>' : '') + "</div>" : "") +
         "</div>"
       );
     },
@@ -880,16 +890,14 @@
     // row reveals, so nothing below should also see the click.
     var sportBtn = ev.target.closest && ev.target.closest("[data-sport]");
     if (sportBtn) {
-      // Expand / choose / never mind is the shared control's decision -- see
-      // sport-state.js's activate(). A key back means the league changed and is
-      // already selected, so all that is left is to redraw this view under it.
-      var result = SP.sport.activate(sportBtn);
-      if (result !== "opened" && result !== "dismissed") mount(currentView);
+      if (SP.sport.activate(sportBtn)) {
+        mount(currentView).then(function () {
+          var active = root.querySelector(".sport-opt.active");
+          if (active) active.focus({ preventScroll: true });
+        });
+      }
       return;
     }
-    // A tap anywhere else closes an open picker, then falls through so the same
-    // tap still does whatever it was going to do. Mirrors app.js.
-    SP.sport.close(root);
     var row = ev.target.closest && ev.target.closest(".gr-row");
     if (row) return toggleGame(row);
     var prow = ev.target.closest && ev.target.closest(".pi-row");
@@ -918,18 +926,6 @@
     if (!prow) return;
     ev.preventDefault();
     togglePlayer(prow);
-  });
-
-  // Escape closes THIS SECTION's sport picker, scoped to `root` for the same
-  // reason app.js scopes its own to appEl: both containers are permanent, so
-  // both pickers can be in the document at once and a document-wide query would
-  // have each handler closing the wrong one. Bound on document because the key
-  // can arrive while focus sits outside the section (the tab bar, or nothing at
-  // all after a pointer tap).
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Escape") return;
-    var refocus = SP.sport.close(root);
-    if (refocus) refocus.focus();
   });
 
   // ---------------- re-entry point ----------------

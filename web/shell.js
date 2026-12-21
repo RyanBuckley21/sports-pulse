@@ -62,22 +62,22 @@
     {
       hash: "#/games", id: "games", label: "Games", tab: true,
       section: "insights", view: "games",
-      title: "Today's Games", note: "Today's slate — updated each morning.",
+      title: "Games", note: "Scores measure signal strength. Tap a game for details.",
     },
     {
       hash: "#/bets", id: "bets", label: "Bets", tab: true,
       section: "insights", view: "bets",
-      title: "Bets", note: "Price edges, the model's picks and boost tickets, every sport.",
+      title: "Bets", note: "Choose a day or a league. Tap + to build a parlay.",
     },
     {
       hash: "#/players", id: "players", label: "Players", tab: true,
       section: "insights", view: "players",
-      title: "Players", note: "AI-assisted context, refreshed with each data update.",
+      title: "Players", note: "Tap a player for recent results and AI-assisted analysis.",
     },
     {
       hash: "#/teams", id: "teams", label: "Teams", tab: true,
       section: "insights", view: "teams",
-      title: "Teams", note: "Team form for today's slate.",
+      title: "Teams", note: "Recent form and key stats for upcoming games.",
     },
     // Development scaffolding, deliberately absent from the tab bar -- the same
     // "reach it by direct URL only" arrangement components.html has always had.
@@ -114,11 +114,19 @@
   // Built once. Active state is re-derived from the current route on every
   // navigation rather than tracked separately, so it cannot drift out of sync.
   function buildTabs() {
+    var icons = {
+      "whos-hot": "M2 12h5l3-9 4 18 3-9h5",
+      games: "M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 15h2m4 0h2",
+      bets: "M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6m-6 4h4",
+      players: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0",
+      teams: "M12 2l9 4v5q0 7-9 11Q3 18 3 11V6z M8 11l3 3 5-5"
+    };
     var html = "";
     for (var i = 0; i < ROUTES.length; i++) {
       var r = ROUTES[i];
       if (!r.tab) continue;
-      html += '<a class="tab" href="' + r.hash + '" data-route="' + r.id + '">' + r.label + "</a>";
+      html += '<a class="tab" href="' + r.hash + '" data-route="' + r.id + '">' +
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + icons[r.id] + '"/></svg>' + r.label + "</a>";
     }
     tabbar.innerHTML = html;
   }

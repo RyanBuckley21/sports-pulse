@@ -82,6 +82,7 @@
   // is settled at the first render that has a board, and after that the
   // reader's own tap is never overridden (unless the board no longer has it).
   var DEFAULT_SPORT = "nfl";
+  var pickType = "all";
   var sportFilter = null;     // "day:YYYY-MM-DD", "all", or a sport key
   var lastData = null;
   var lastRoot = null;
@@ -271,7 +272,8 @@
   // the board (line_shop.attach's shop_reference).
   var shopRef = "Pinnacle";
 
-  function row(l) {
+  function row(l, shared) {
+    var notes = (l.notes || []).filter(function (n) { return shared.indexOf(n) < 0; });
     var key = legKey(l);
     var on = !!picked[key];
     // ONE FAIR CHANCE PER ROW (2026-12-10). Where prices were shopped the row
@@ -293,8 +295,8 @@
       "</div>" +
       '<div class="bet-facts">' +
       (l.start ? "<span>" + esc(l.start) + "</span>" : "") +
-      "<span>score " + esc(l.score) + "</span>" +
-      "<span>needs " + esc(l.break_even_display) + "</span>" +
+      "<span>score <b>" + esc(l.score) + "</b></span>" +
+      "<span>needs <b>" + esc(l.break_even_display) + "</b></span>" +
       // The market's own chance for this side (the price with the vig taken
       // out). It sits beside "needs" because the gap between them is the vig
       // -- the cost of the bet before any opinion about the game.
@@ -303,8 +305,8 @@
       "</div>" +
       '<div class="bet-record">' + esc(recordText(l.record)) + "</div>" +
       shopLine(shop) +
-      (l.notes && l.notes.length
-        ? '<div class="bet-notes">' + l.notes.map(function (n) {
+      (notes.length
+        ? '<div class="bet-notes">' + notes.map(function (n) {
             return '<div class="bet-warn">' + esc(n) + "</div>";
           }).join("") + "</div>"
         : "") +
@@ -491,49 +493,71 @@
   // 2026-12-07: NFL -13.7%, CFB -7.4%, NBA -10.7%). A sport above zero turns
   // the sentence into the figures alone -- a positive ROI on a few dozen picks
   // is not an edge, and a blanket "lost money" would then be false.
-  function leanVerdict(board) {
+  function gradedResults(board) {
     var rec = board.lean_record || {};
     var keys = Object.keys(rec);
-    return {
-      parts: keys.map(function (k) {
+    if (!keys.length) return '<p class="bet-note">No pick has been graded at a price yet.</p>';
+    var lost = keys.every(function (k) { return rec[k].roi < 0; });
+    return '<div class="graded"><div>All graded picks at listed odds · W–L &amp; ROI</div>' +
+      '<div class="graded-grid">' + keys.map(function (k) {
         var r = rec[k];
-        return r.sport_label + " " + r.hits + "–" + (r.n - r.hits) + ", " + pct(r.roi, 1);
-      }),
-      allLost: keys.length > 0 && keys.every(function (k) { return rec[k].roi < 0; }),
-    };
+        var tone = r.roi < 0 ? "loss" : r.roi > 0 ? "gain" : "";
+        return '<div><b>' + esc(r.sport_label) + '</b> ' + esc(r.hits) + '–' + esc(r.n - r.hits) +
+          ' <strong class="' + tone + '">' + esc(pct(r.roi, 1)) + '</strong></div>';
+      }).join("") + '</div>' +
+      (lost ? '<div class="graded-warning">Standalone picks lost money in every league.</div>' : '') +
+      '</div>';
   }
 
-  // One line of record above the lists (2026-12-10), and each list's line
-  // in its own heading: what "parlay piece" means, and how many straight
-  // bets meet the owner's singles line. A list with nothing in view is left
-  // out rather than printed as "None on this board".
   function picksSection(board, sub) {
-    var v = leanVerdict(board);
-    var count = leans(board).filter(inView).length;
+    var parlay = (board.parlay || []).filter(inView);
+    var straight = (board.straight || []).filter(inView);
+    var count = straight.length + parlay.length;
+    var controls = "";
+    if (straight.length && parlay.length) {
+      controls = '<div class="pick-types" role="group" aria-label="Pick type">' +
+        [["all", "All", count], ["straight", "Straight", straight.length], ["parlay", "Parlay", parlay.length]]
+        .map(function (t) {
+          return '<button type="button" data-pick-type="' + t[0] + '" aria-pressed="' +
+            (pickType === t[0]) + '">' + t[1] + ' ' + t[2] + '</button>';
+        }).join("") + '</div>';
+    } else pickType = "all";
     return (
       '<section class="bet-picks">' +
       '<h2 class="bet-h bet-picks-h">Model picks <span class="bet-count">' + count + "</span></h2>" +
-      '<p class="bet-note">' + esc(!v.parts.length ? "No pick has been graded at a price yet."
-        : v.allLost ? "Lost money at the price in every sport: " + v.parts.join(" · ") +
-          ". Alone, a pick is not worth its stake."
-        : "Graded at the price: " + v.parts.join(" · ") + ".") + "</p>" +
+      gradedResults(board) + controls +
       (count
-        ? section("Parlay pieces", sub.parlay, board.parlay || []) +
-          section("Straight bets", sub.straight, board.straight || [])
+        ? section("parlay", "Parlay pieces", sub.parlay, parlay) +
+          section("straight", "Straight bets", sub.straight, straight)
         : '<div class="empty-state">No model picks in view.</div>') +
       "</section>"
     );
   }
 
-  function section(title, sub, legs) {
-    var shown = legs.filter(inView);
+  function section(type, title, sub, shown) {
     if (!shown.length) return "";
+    // A repeated league-wide caution belongs above the list. Keep any
+    // game-specific warning next to its own price, including on mixed slates.
+    var shared = Object.create(null);
+    var warnings = "";
+    shown.forEach(function (leg) {
+      if (shared[leg.sport]) return;
+      var league = shown.filter(function (l) { return l.sport === leg.sport; });
+      shared[leg.sport] = league.length < 2 ? [] : (leg.notes || []).filter(function (n) {
+        return league.every(function (l) { return (l.notes || []).indexOf(n) >= 0; });
+      });
+      shared[leg.sport].forEach(function (n) {
+        warnings += '<div class="bet-warn shared">' + esc(leg.sport_label) + ' · ' + esc(n) + '</div>';
+      });
+    });
     return (
-      '<section class="bet-section">' +
+      '<section class="bet-section" data-type="' + type + '"' +
+      (pickType === "all" || pickType === type ? "" : " hidden") + '>' +
       // The count first, then the list's line, which may wrap on a phone.
       '<h3 class="bet-h bet-sub">' + esc(title) + ' <span class="bet-count">' + shown.length + "</span>" +
       (sub ? ' <span class="bet-sub-note">· ' + esc(sub) + "</span>" : "") + "</h3>" +
-      '<ul class="bet-list">' + shown.map(function (l) { return row(l); }).join("") + "</ul>" +
+      warnings +
+      '<ul class="bet-list">' + shown.map(function (l) { return row(l, shared[l.sport]); }).join("") + "</ul>" +
       "</section>"
     );
   }
@@ -952,15 +976,16 @@
       .concat([["all", "All"]])
       .concat(sports.map(function (s) { return [s, labels[s]]; }));
     return (
-      '<div class="bet-filters" role="group" aria-label="Sport">' +
+      '<div class="bet-filters" role="group" aria-label="Day or league"><div class="filter-line">' +
       opts.map(function (o) {
         // data-bet-sport, NOT data-sport: insights.js's root click handler
         // treats any [data-sport] as the league picker, so the shared name
         // swallowed these taps and moved the global league selection instead.
-        return '<button type="button" class="bet-filter" data-bet-sport="' + esc(o[0]) + '" aria-pressed="' +
+        return (o[0] === "all" && days.length ? '</div><div class="filter-line">' : "") +
+          '<button type="button" class="bet-filter" data-bet-sport="' + esc(o[0]) + '" aria-pressed="' +
           (sportFilter === o[0]) + '">' + esc(o[1]) + "</button>";
       }).join("") +
-      "</div>"
+      "</div></div>"
     );
   }
 
@@ -1045,6 +1070,17 @@
   // the rows' pressed state from ever disagreeing.
   function onClick(e) {
     if (!lastRoot || !lastRoot.contains(e.target)) return;
+    var type = e.target.closest("[data-pick-type]");
+    if (type) {
+      pickType = type.dataset.pickType;
+      lastRoot.querySelectorAll("[data-pick-type]").forEach(function (button) {
+        button.setAttribute("aria-pressed", button === type);
+      });
+      lastRoot.querySelectorAll(".bet-picks [data-type]").forEach(function (section) {
+        section.hidden = pickType !== "all" && section.dataset.type !== pickType;
+      });
+      return;
+    }
     var f = e.target.closest(".bet-filter");
     var add = e.target.closest(".bet-add");
     var clear = e.target.closest(".bet-clear");
@@ -1056,7 +1092,10 @@
       if (!t) return;
       picked = {};
       t.legs.forEach(function (l) { picked[legKey(l)] = true; });
-    } else if (f) sportFilter = f.getAttribute("data-bet-sport");
+    } else if (f) {
+      sportFilter = f.getAttribute("data-bet-sport");
+      pickType = "all";
+    }
     else if (add) {
       // The nearest keyed element: a pick row, or one side of a game row
       // (which holds two sides, so the row itself carries no key).

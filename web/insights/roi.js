@@ -6,7 +6,7 @@ window.renderROI = function (root, data) {
   const opts = items => items.map(s=>'<option>'+esc(s)+'</option>').join("");
   function table(head, rows) {
     return '<div class="scroll"><table><thead><tr>'+head.map(v=>'<th>'+v+'</th>').join("")+
-      '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+      '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>'<td data-label="'+esc(head[i])+'">'+v+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
   }
   const names = {park:"Park filter",workload:"Relief workload",f5_agree:"First five agree",context:"News filter",lineup:"Lineup update",avoid_drift:"Skip adverse moves",away:"Moved against",toward:"Moved toward",archived:"Archived pick",schedule:"Schedule strength",agree:"Both agree",current:"Current model",
     personnel:"Line & defense",backup_proxy:"Backup QB proxy",skip_qb:"Skip QB flags",schedule_epa:"Adjusted EPA",
@@ -16,7 +16,7 @@ window.renderROI = function (root, data) {
     configured:"DraftKings",survey:"All surveyed",matched:"Matched leans",paper:"Paper rule"};
   const reports = data.reports, f=data.paper;
   root.classList.add("roi-lab");
-  root.innerHTML = '<h2>What changed the picks?</h2><p>Sports Pulse · Forward results update after grading. Historical experiments run through December 19, 2026. One unit per pick. All returns are simulated.</p>'+
+  root.innerHTML = '<h2>Model comparison</h2><p>Simulated returns · 1 unit per pick. Forward results update after grading. Historical tests end Dec 19, 2026.</p>'+
     '<label>Replay &nbsp;<select class="which">'+opts(Object.keys(reports))+'</select></label><div class="model"></div>'+
     '<h3>Moneyline ledger</h3><label>League &nbsp;<select class="league">'+opts(["All","CFB","NFL","NBA"])+'</select></label>'+
     '<label>Compare with &nbsp;<select class="strategy">'+opts(["Price model","−150 or better","Signal Score 90+","Skip QB flags"])+'</select></label>'+
@@ -41,7 +41,14 @@ window.renderROI = function (root, data) {
       return [names[k],n,v.wins??v.won,mark(u,u.toFixed(2)),mark(roi,pct(roi)),boosts?pct(v.unboosted_roi):
         ci?ci.map(x=>(100*x).toFixed(1)).join(" to "):"—"];
     });
-    find(".model").innerHTML=table(["Rule","Picks","Wins","Units","ROI",boosts?"Plain ROI":"95% Δ, pp"],rows)+
+    const head=["Rule","Picks","Wins","Units","ROI",boosts?"Plain ROI":"95% Δ, pp"];
+    const extra=rows.some(r=>r[5]!=="—");
+    const pending=key.startsWith("Forward") && rows.every(r=>!r[1]);
+    const result=pending
+      ? '<p class="pending">No graded picks yet. ROI will appear after settlement.</p>' +
+        '<p><strong>Tracking</strong> · '+rows.map(r=>r[0]).join(" · ")+'</p>'
+      : extra ? table(head,rows) : table(head.slice(0,5),rows.map(r=>r.slice(0,5)));
+    find(".model").innerHTML=result +
       '<p>'+note+' '+(rows.some(r=>String(r[5]).includes(" to "))?"Intervals resample matched dates or football weeks.":"")+'</p>';
   }
   function ledger() {

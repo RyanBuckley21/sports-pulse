@@ -20,3 +20,30 @@
 .bet-review {margin:1rem 0;border-block:1px solid #34404b}
 .roi-lab .picks {max-height:360px;overflow:auto}
 .roi-lab .picks th {position:sticky;top:0;background:#101419}
+.bet-review { margin: 10px 0 14px; }
+.bet-review > summary { color: #ffcb74; font-size: 16px; }
+.bet-review .roi-lab { padding: 12px; border-radius: 12px; font: 14px/1.45 var(--font-body); font-variant-numeric: tabular-nums; }
+.bet-review .roi-lab h2 { font: 700 21px var(--font-head); margin: 0; letter-spacing: -.02em; }
+.roi-lab .pending { color: #ffd693; }
+.roi-lab select { font-size: 16px; min-height: 44px; }
+.roi-lab label { max-width: 100%; }
+@media (max-width: 700px) {
+  .roi-lab label { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; gap: 4px; }
+  .roi-lab select { min-width: 0; flex: 1; }
+  .roi-lab table,.roi-lab tbody { display: block; white-space: normal; }
+  .roi-lab thead { position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; }
+  .roi-lab tr {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px;
+    padding: 10px 0; border-bottom: 1px solid #34404b;
+  }
+  .roi-lab td { padding: 0; border: none; text-align: left; overflow-wrap: anywhere; font-size: 13px; }
+  .roi-lab td:first-child { grid-column: 1/-1; font-weight: 700; font-size: 15px; }
+  .roi-lab td:not(:first-child)::before {
+    content: attr(data-label); display: block; color: #acb8c6; font-size: 11px; font-weight: 500;
+  }
+  .roi-lab td:nth-child(5) { text-align: right; font-weight: 700; }
+  .roi-lab :is(.model, .curve > .scroll) td:nth-child(6) { grid-column: 1/-1; color: #cbd5dd; }
+  .roi-lab :is(.model, .curve > .scroll) td:nth-child(6)::before { display: inline; margin-right: 6px; }
+  .roi-lab .picks td:nth-child(2),.roi-lab .picks td:nth-child(8) { grid-column: span 2; }
+  .roi-lab .picks td:nth-child(9) { grid-column: 1/-1; }
+}

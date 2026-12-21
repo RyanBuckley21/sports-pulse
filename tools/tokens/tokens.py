@@ -45,8 +45,8 @@ HEAT = "radial-gradient(circle at 35% 30%, #FFD9A0, #FF7A2E 55%, #E8480E)"
 # text
 # --------------------------------------------------------------------------
 TEXT = "#f4f5f7"
-TEXT_SECONDARY = "#8b909c"
-TEXT_TERTIARY = "#676b75"
+TEXT_SECONDARY = "#bdc6d3"
+TEXT_TERTIARY = "#a1acbc"
 
 # --------------------------------------------------------------------------
 # status
@@ -152,8 +152,8 @@ PROVENANCE = (
     ("--border", "insights", "app.css used rgba(255,255,255,0.08); solid hex renders predictably on all three surfaces."),
     ("--border-chip", "insights", "app.css used rgba(255,255,255,0.09). Same reasoning."),
     ("--text", "insights", "app.css used pure #ffffff, which glares on dark."),
-    ("--text-secondary", "insights", "app.css used rgba white 0.5."),
-    ("--text-tertiary", "changed", "Lifted from insights.css's #565a64 to clear WCAG 3:1."),
+    ("--text-secondary", "changed", "Raised contrast for phone screens."),
+    ("--text-tertiary", "changed", "Lifted to keep small captions legible on dark panels."),
     ("--accent", "both", "Pulse Score + heat gauge. Permanent; see the module comment."),
     ("--heat", "app", "The Pulse gauge fill. Tied to --accent."),
     ("--gold", "insights", "Signal Score / Best Angle. Permanent; see the module comment."),
@@ -176,13 +176,11 @@ CHANGED_NOTES = {
         "--gold and --accent at once, while holding separation from --good so "
         "it does not drift into 'healthy' territory."
     ),
+    "--text-secondary": (
+        "#8b909c", "Brighter supporting copy and inactive controls on mobile."
+    ),
     "--text-tertiary": (
-        "#565a64",
-        "Inherited from insights.css, where it measured 2.39:1 against "
-        "--surface-2 — under the WCAG 3.0 floor even for large text. Lightness "
-        "raised in CIELAB (hue and chroma preserved) until it cleared 3.0:1 on "
-        "the worst-case surface. Still 14.3 CIEDE2000 below --text-secondary, "
-        "so the three-level text hierarchy is intact."
+        "#676b75", "Ranks, timestamps and compact stat labels need to remain readable on the raised surfaces."
     ),
 }
 

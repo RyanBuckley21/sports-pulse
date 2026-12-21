@@ -21,33 +21,10 @@
 
   /* text */
   --text: #f4f5f7;
-  --text-secondary: #8b909c;
-  --text-tertiary: #676b75;
+  --text-secondary: #bdc6d3;
+  --text-tertiary: #a1acbc;
 
-  /* --text-rank IS RETIRED. It was #454851 -- a deliberately dim step below
-     --text-tertiary for ordinals "you read positionally, not prose" -- and it
-     sat outside the audited token set on that reasoning.
-
-     Measured against the surfaces it actually lands on, that reasoning does not
-     hold: 2.00:1 on a collapsed .pcat-item, 1.96:1 on the .board panel, 2.13:1
-     even on flat --bg. The audit's floor is 3.0:1 for large text and these are
-     11-13px. It was already under the floor before the glass surfaces (the
-     inherited value was rgba(255,255,255,0.32)), so this is a pre-existing
-     defect being paid off, not a Phase 3 regression -- but the rank badge
-     carries real weight on the detail page now that it labels what the bar
-     encodes, so "de-emphasised" stopped being a fair description of its job.
-
-     Everything that used it moves to --text-tertiary, the next step up in the
-     scale, which measures 3.42 / 3.36 / 3.33:1 on those same three surfaces.
-     Retired rather than redefined to #676b75: a token holding a value identical
-     to another token is a distinction with no difference, and the next reader
-     has to diff two hex codes to discover they are the same colour. */
-
-  /* accents -- BOTH PERMANENT, DO NOT MERGE.
-     --accent is Pulse Score (the deterministic heat metric); --gold is
-     Signal Score / Best Angle. Both numbers appear on the same card, so
-     collapsing these two tokens would read as removing a duplicate and
-     would in fact make the two scores indistinguishable. */
+  /* Keep the Pulse accent distinct from gold for Signal Score and Best Angle. */
   --accent: #FF7A2E;
   --gold: #f0a83a;
   --heat: radial-gradient(circle at 35% 30%, #FFD9A0, #FF7A2E 55%, #E8480E);
@@ -115,19 +92,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.wrap { max-width: 430px; margin: 0 auto; min-height: 100vh; padding: 24px 18px 60px; }
+.wrap { max-width: 680px; margin: 0 auto; min-height: 100vh; padding: 24px clamp(12px, 4vw, 22px) 40px; }
 
 [hidden] { display: none !important; }
 
 /* ---------- header ---------- */
 .app-header { display: flex; align-items: center; gap: 12px; }
-/* The title column must be allowed to SHRINK, and its status line must not
-   reflow. A flex item defaults to min-width:auto, so without this the status
-   text ("Updated 4 hours ago") wraps to a second line when the sport picker
-   expands, which grows the header and shoves the whole board down -- a visible
-   jump every time the picker opens. Observed with four leagues open, where the
-   expanded picker is 199px of a 394px row. Clipping one word is a much smaller
-   cost than the page moving under the user's thumb. */
 .app-header > div:not(.app-icon):not(.sport-picker) { min-width: 0; }
 .app-icon {
   width: 44px; height: 44px; flex: none; border-radius: 13px;
@@ -136,7 +106,7 @@ body {
 /* The 180px iOS home-screen icon (assets/icon-180.png) is an RGB square with
    its own dark art; clip it to the tile's rounded corners and let it fill. */
 .app-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.app-title { font: 700 22px/1 var(--font-body); letter-spacing: -0.6px; }
+.app-title { font: 800 27px/1 var(--font-head); letter-spacing: -0.8px; }
 /* .app-insights-link is gone with the header link it styled: Insights is a tab
    now, so a cross-section link duplicated the tab bar. */
 .app-status { display: flex; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; overflow: hidden; }
@@ -144,7 +114,7 @@ body {
 .live-dot.stale-1 { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
 .live-dot.stale-old { background: var(--critical); box-shadow: 0 0 6px var(--critical); }
 .status-text {
-  font: 500 11.5px/1 var(--font-body); color: var(--text-tertiary);
+  font: 500 12px/1.25 var(--font-body); color: var(--text-tertiary);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
 }
 .status-text.stale-1 { color: var(--warning); }
@@ -165,95 +135,20 @@ body {
 .data-stamp.stale-old { color: var(--critical); font-weight: 600; }
 .detail-stamp { margin: 0 0 8px; }
 /* ---------- sport picker ---------- */
-/* Was a two-up grid of full-width pills on its own row below the header. It
-   became an icon in the header row instead: the control has one bit of state,
-   is touched rarely, and was spending a full row of vertical rhythm plus 24px
-   of margin to say so. See renderSportPicker in app.js for the markup contract
-   this styling depends on -- in particular that the ACTIVE option is rendered
-   LAST, which is what pins it to the right edge while the row opens leftward.
-
-   margin-left:auto right-aligns it against the header's flex row, so a
-   widening container grows away from the title rather than pushing into it. */
-.sport-picker {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  flex: none;
-  padding: 3px;
-  border-radius: var(--r-pill);
-  background: var(--glass-fill-soft);
-  backdrop-filter: blur(var(--glass-blur-soft));
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
-  border: 1px solid var(--glass-border);
+.app-header { flex-wrap: wrap; }
+.app-header > .app-icon + div { flex: 1; }
+.sport-picker, .pick-types {
+  display: flex; width: 100%; background: #171a20; border-radius: 12px;
+  border: 1px solid var(--border); padding: 3px; gap: 3px;
 }
-/* 44px, matching .app-icon at the other end of this same header row.
-   Two things pick that number, and neither is a guess:
-
-   1. It is the iOS minimum touch target (44pt), which the 32px this replaces
-      was well under -- the first thing on-device testing reported was that the
-      control was hard to hit.
-   2. tools/tokens/tokens.py carries colour and radius scales but NO size
-      scale, so there is no size token to derive from. .app-icon's 44px is the
-      only established dimension in this row, and matching it makes the header
-      read as two bookends of equal weight rather than a large mark on the left
-      and a small afterthought on the right.
-
-   The monogram is TEXT, not a glyph, so the diameter also has to fit three
-   uppercase letters legibly -- which 32px could not do and 44px can. */
-.sport-opt {
-  flex: none;
-  width: 44px; height: 44px;
-  display: grid; place-items: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-tertiary);
-  cursor: pointer;
-  /* The league monogram. 11px/600 with a little tracking is the same idiom
-     .chip uses for its uppercase labels; the tracking is smaller here (0.4 vs
-     0.5) because three letters in a circle need the width back. tabular-nums
-     is deliberately absent -- these are letters, not figures. */
-  font: 600 11px/1 var(--font-body);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  /* The monogram must not spill while the button animates to zero width. */
-  overflow: hidden;
-  transition: width 0.22s ease, margin 0.22s ease, opacity 0.16s ease,
-              color 0.16s ease, background-color 0.16s ease;
+.sport-opt, .pick-types button {
+  flex: 1; min-height: 38px; border: 0; border-radius: 9px; cursor: pointer;
+  background: transparent; color: var(--text-secondary); font: 600 13px var(--font-body);
 }
-/* Spacing lives on the item, not on a container `gap`: a gap survives a
-   width:0 child and would leave the collapsed pill padded out with dead space
-   on the left. This collapses with the item. */
-.sport-opt + .sport-opt { margin-left: 5px; }
-
-/* SELECTION IS WHITE GLASS, NOT AN ACCENT FILL -- the same rule the pill row
-   followed, and the reason --glass-active exists ("Selection, not status --
-   hence white-at-alpha rather than --accent", see the token block). The accent
-   is spent on the GLYPH only, which is where the old pill spent it too (an
-   inset accent line). A tinted accent fill here would make the current sport
-   read like the active stat chip below it, and those are different kinds of
-   choice: the chip picks what you are looking at, this picks which league. */
-.sport-opt.active {
-  color: var(--accent);
-  background: var(--glass-active-soft);
-  border-color: var(--glass-border-lift);
+.sport-opt.active, .pick-types button[aria-pressed="true"] {
+  color: var(--text); background: #343b46; box-shadow: 0 1px 4px #0004;
 }
-
-/* Collapsed: every option except the active one has no width, so the container
-   is exactly one icon wide and the active icon IS the disclosure. */
-.sport-picker:not([data-open="true"]) .sport-opt:not(.active) {
-  width: 0;
-  margin-left: 0;
-  opacity: 0;
-  pointer-events: none;
-  /* box-sizing is border-box, so a 1px border keeps a "width:0" button 2px
-     wide. Collapse the border too, or the pill carries 2px of dead space per
-     hidden sport -- invisible at two sports, a visible lump at four. */
-  border-width: 0;
-}
-
+.sport-opt.active { color: color-mix(in srgb, var(--accent) 65%, white); }
 .sport-opt:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -262,7 +157,7 @@ body {
 /* ---------- stat chips ---------- */
 .chip-row-wrap { position: relative; }
 .chip-row {
-  display: flex; gap: 6px; margin: 16px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  display: flex; gap: 7px; margin: 10px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch;
   scrollbar-width: none; padding-bottom: 2px;
 }
 .chip-row::-webkit-scrollbar { display: none; }
@@ -272,9 +167,9 @@ body {
   pointer-events: none; opacity: 1; transition: opacity 0.15s ease;
 }
 .chip {
-  flex: none; padding: 8px 12px; border-radius: var(--r-pill); font: 500 11px var(--font-body);
-  letter-spacing: 0.5px; white-space: nowrap; cursor: pointer;
-  background: transparent; border: 1px solid var(--border-chip); color: rgba(255, 255, 255, 0.45);
+  flex: none; min-height: 38px; padding: 7px 12px; border-radius: var(--r-pill);
+  font: 600 13px var(--font-body); white-space: nowrap; cursor: pointer;
+  background: transparent; border: 1px solid var(--border-chip); color: var(--text-secondary);
 }
 /* Was accent-coloured TEXT alone, which left the selected category carrying
    less visual weight than the section heading below it. It now gets a tinted
@@ -290,12 +185,12 @@ body {
 }
 
 /* ---------- section title ---------- */
-.section-title-row { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 2px 8px; }
-.section-title { font: 600 12px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1.5px; }
+.section-title-row { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 2px 9px; gap: 6px; }
+.section-title { font: 600 12px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .7px; }
 /* "vs leader" -- a column caption for the bars below it, not a second heading.
    Dropped to --text-tertiary so it sits with the rank column it explains
    rather than competing with .section-title on the same line. */
-.section-sub { font: 500 11px var(--font-body); color: var(--text-tertiary); }
+.section-sub { flex: none; font: 500 11px var(--font-body); color: var(--text-tertiary); }
 
 /* ---------- leaderboard rows ---------- */
 /* ONE GLASS PANEL AROUND THE WHOLE LIST, with hairline-separated rows inside
@@ -318,7 +213,7 @@ body {
    instead of floating inset from it, and it is tied to .board's 14px padding:
    if that padding changes, these three numbers change with it. */
 .player-row {
-  padding: 12px 14px; margin: 0 -14px; width: calc(100% + 28px);
+  padding: 11px 14px; margin: 0 -14px; width: calc(100% + 28px);
   border-radius: 0; cursor: pointer; border: none; background: none;
   text-align: left; font: inherit; color: inherit; display: block;
 }
@@ -326,7 +221,7 @@ body {
 /* Hairlines between rows, none after the last -- the panel's own edge closes
    the list, so a trailing rule would draw a line to nowhere. */
 .board li:not(:last-child) .player-row { border-bottom: 1px solid var(--hairline); }
-.row-top { display: flex; align-items: center; gap: 10px; }
+.row-top { display: flex; align-items: center; gap: 7px; }
 /* Minutes and the next opponent, under the name (app.js usageText, nextGameText).
    Indented to the name's left edge: the rank column is 22px plus the 10px gap. */
 .row-sub { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0 32px; text-align: left;
@@ -336,10 +231,10 @@ body {
 .row-name { font: 600 15px var(--font-body); color: var(--text); letter-spacing: -0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .heat-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--heat); box-shadow: 0 0 6px rgba(255, 120, 40, 0.75); }
 .row-logo { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; flex: none; }
-.row-team { font: 600 10px var(--font-body); letter-spacing: 0.5px; flex: none; }
+.row-team { color: color-mix(in srgb, var(--team) 45%, white); font: 600 11px var(--font-body); letter-spacing: 0.5px; flex: none; }
 .row-value-wrap { margin-left: auto; flex: none; }
 .row-value { font: 600 20px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); letter-spacing: -0.5px; }
-.mag-track { margin-top: 9px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.mag-track { margin: 7px 0 0 29px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .mag-fill { height: 100%; border-radius: 3px; }
 .empty-state { font: 400 13px var(--font-body); color: var(--text-tertiary); padding: 20px 4px; }
 /* A league whose boards failed this build (2026-12-04): said in the warning
@@ -455,7 +350,7 @@ body {
 .pcat-detail-pad { padding: 2px 16px 16px; }
 .pcat-sub {
   font: 500 10px var(--font-body); color: var(--text-tertiary);
-  text-transform: uppercase; letter-spacing: 1.5px;
+  text-transform: uppercase; letter-spacing: .7px;
 }
 
 .key-row { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; border-radius: 14px; overflow: hidden; background: rgba(255, 255, 255, 0.16); }
@@ -464,7 +359,7 @@ body {
 .key-label { font: 500 9px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; }
 
 .bars-section { margin-top: 22px; }
-.bars-label { font: 500 10px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; }
+.bars-label { font: 500 10px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 12px; }
 .bars-row { display: flex; align-items: flex-end; gap: 6px; height: 78px; }
 .bars-row-ip { height: 92px; }
 /* Dense (20-game) sparkline: no per-bar labels, tighter gap + shorter row. */
@@ -479,7 +374,7 @@ body {
 .vs-starter-section { margin-top: 22px; }
 .vs-starter-line { font: 600 15px var(--font-body); color: var(--text); letter-spacing: 0.3px; padding: 4px 0 2px; }
 .vs-starter-caveat { font: 500 10px var(--font-body); color: var(--text-tertiary); margin-top: 5px; letter-spacing: 0.5px; }
-.breakdown-label { font: 500 10px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px; }
+.breakdown-label { font: 500 10px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 4px; }
 .breakdown-row { display: flex; justify-content: space-between; padding: 13px 2px; border-bottom: 1px solid var(--hairline); }
 .breakdown-row-label { font: 400 13px var(--font-body); color: rgba(255, 255, 255, 0.55); }
 .breakdown-row-value { font: 600 13px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); }
@@ -490,14 +385,23 @@ body {
    the rows rather than a surface under them, so it goes opaque instead. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .board { background: var(--glass-fallback); }
-  .sport-opt.active { background: rgba(255, 255, 255, 0.14); }
 }
 
 /* Both disclosures on this page honour the setting -- see the matching block
    in insights/insights.css for the row-level and AI-note ones. */
 @media (prefers-reduced-motion: reduce) {
   .pcat-detail { transition: none; }
-  /* The picker still opens and closes -- only the width/fade tween is dropped,
-     so the options appear at full size instead of sliding out. */
-  .sport-opt { transition: none; }
+}
+
+.board li:first-child .row-rank { color: var(--gold); font-weight: 700; }
+.player-row:focus-visible, .chip:focus-visible, .pick-types button:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: -2px;
+}
+@media (max-width: 365px) {
+  .row-top { gap: 5px; }
+  .row-name { font-size: 14px; }
+  .row-value { font-size: 17px; }
+  .row-logo { display: none; }
+  .row-rank { width: 18px; }
+  .mag-track { margin-left: 23px; }
 }

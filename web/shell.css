@@ -61,9 +61,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  /* 430px (.wrap) minus the 14px inset on each side, so the pill still tracks
-     the content column on wide screens instead of stretching past it. */
-  max-width: 402px;
+  max-width: 518px;
   margin: 0 auto;
   height: 62px;
   padding: 6px;
@@ -92,15 +90,15 @@
   align-items: center;
   justify-content: center;
   border-radius: 16px;
-  padding: 6px 4px;
+  padding: 3px 1px; flex-direction: column; gap: 3px;
   font: 500 11px var(--font-body);
-  letter-spacing: 0.2px;
+  letter-spacing: 0;
   text-align: center;
   text-decoration: none;
   /* Not --text-tertiary: inactive labels sit on the pill's own translucent
      fill, not on the page, so they are matched to that surface rather than to
      the page's text ramp. */
-  color: rgba(255, 255, 255, 0.4);
+  color: #bec6d2;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -126,4 +124,14 @@
    backdrop-filter is unsupported the bar goes honestly opaque instead. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .tabbar { background: var(--glass-fallback-chrome); }
+}
+
+.tabbar { background: #171b21f5; }
+.tab svg {
+  width: 21px; height: 21px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.tab[aria-current="page"] svg { color: var(--gold); }
+@media (max-width: 345px) {
+  .tab { font-size: 10px; letter-spacing: -.2px; }
 }
