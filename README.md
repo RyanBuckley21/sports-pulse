@@ -384,3 +384,7 @@ played. The CFB grader now keeps only games whose own Eastern start date is the
 date it grades, and stops with an error when ESPN's answer plainly belongs to
 other days. On a normal day this removes nothing (958 games on 151 days of
 2025-26, every one listed under its own Eastern date).
+
+## Model comparisons
+
+See [replay results, assumptions and commands](docs/roi.md) and the [private wager journal](docs/wagers.md). Run `python3 -m tools.roi_dashboard` for the standalone local report. The Bets tab also loads the comparison from roi.json.

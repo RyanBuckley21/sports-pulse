@@ -1,0 +1,80 @@
+/* The web app and the offline report read the same frozen experiments. */
+window.renderROI = function (root, data) {
+  const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const pct = n => n == null ? "—" : (100*n).toFixed(2)+"%";
+  const mark = (n, text) => '<span class="'+(n>0?"pos":n<0?"neg":"")+'">'+text+'</span>';
+  const opts = items => items.map(s=>'<option>'+esc(s)+'</option>').join("");
+  function table(head, rows) {
+    return '<div class="scroll"><table><thead><tr>'+head.map(v=>'<th>'+v+'</th>').join("")+
+      '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+  }
+  const names = {park:"Park filter",workload:"Relief workload",f5_agree:"First five agree",context:"News filter",lineup:"Lineup update",avoid_drift:"Skip adverse moves",away:"Moved against",toward:"Moved toward",archived:"Archived pick",schedule:"Schedule strength",agree:"Both agree",current:"Current model",
+    personnel:"Line & defense",backup_proxy:"Backup QB proxy",skip_qb:"Skip QB flags",schedule_epa:"Adjusted EPA",
+    blend:"Gradual blend",rest_travel:"Rest & travel",net:"Net rating",garbage:"Late leads adjusted",
+    paint:"Paint matchups",complete:"Complete inputs",no_starter:"Remove starter",no_bullpen:"Remove bullpen",
+    market:"Market value",lean:"Model leans",growth:"Growth",reference:"Pinnacle reference",
+    configured:"DraftKings",survey:"All surveyed",matched:"Matched leans",paper:"Paper rule"};
+  const reports = data.reports, f=data.paper;
+  root.classList.add("roi-lab");
+  root.innerHTML = '<h2>What changed the picks?</h2><p>Sports Pulse · Forward results update after grading. Historical experiments run through December 19, 2026. One unit per pick. All returns are simulated.</p>'+
+    '<label>Replay &nbsp;<select class="which">'+opts(Object.keys(reports))+'</select></label><div class="model"></div>'+
+    '<h3>Moneyline ledger</h3><label>League &nbsp;<select class="league">'+opts(["All","CFB","NFL","NBA"])+'</select></label>'+
+    '<label>Compare with &nbsp;<select class="strategy">'+opts(["Price model","−150 or better","Signal Score 90+","Skip QB flags"])+'</select></label>'+
+    '<div class="curve"></div><h3>Forward paper record</h3><p>'+f.observations+' observations · '+f.n+' settled · '+f.pending+
+    ' pending · ROI '+pct(f.roi)+' · Last-quote closing value '+pct(f.last_quote_clv)+' ('+f.clv_n+' pairs). Requires fresh matching prices and reference confirmation.</p>';
+  const find = s=>root.querySelector(s);
+  function model() {
+    const key=find(".which").value, group=reports[key], boosts=key.startsWith("Boost");
+    const note = key.startsWith("Forward")?"First fresh DraftKings pair on game day. Only games with known results count. Feature coverage varies by model.":
+      key.startsWith("CFB")?"580 games with game-day quotes. The agreement rule passes unless both models choose the same side.":
+      key.startsWith("NBA")?"Last same-day price change observed from 8 am Eastern up to the cutoff. Rows add features progressively. Intervals compare ROI with the current model.":
+      key.endsWith("movement")?"2026 game-day quotes at least 30 minutes before kickoff. Movement of two percentage points in fair probability since the first snapshot.":
+      key.startsWith("NFL")?"2021–25 regular seasons. Closing moneylines and the current score threshold. Historical injury reports may reflect later revisions.":
+      key==="Boosts · forward"?"Same-day matched promotions since launch. Only settled tickets count. Offers can share games.":
+      boosts?"75 hypothetical promotions across 15 dates. Tickets overlap. The last column shows the same tickets without a boost.":
+      key.startsWith("MLB")?"Only 84 games had archived quotes. Standalone moneyline research. MLB remains paused.":
+      key==="Line shopping"?"First positive reference comparison per game. The survey includes books outside the configured account. Only settled entries count.":
+      "Only fresh matched quotes. Zero picks means no money at risk and undefined ROI.";
+    const rows=Object.entries(group).filter(([k,v])=>names[k]&&typeof v==="object").map(([k,v])=>{
+      const n=v.n??v.picks??v.settled, roi=v.roi, u=v.units??(roi==null?0:roi*n);
+      const ci=v.paired_delta_ci;
+      return [names[k],n,v.wins??v.won,mark(u,u.toFixed(2)),mark(roi,pct(roi)),boosts?pct(v.unboosted_roi):
+        ci?ci.map(x=>(100*x).toFixed(1)).join(" to "):"—"];
+    });
+    find(".model").innerHTML=table(["Rule","Picks","Wins","Units","ROI",boosts?"Plain ROI":"95% Δ, pp"],rows)+
+      '<p>'+note+' '+(rows.some(r=>String(r[5]).includes(" to "))?"Intervals resample matched dates or football weeks.":"")+'</p>';
+  }
+  function ledger() {
+    const sport=find(".league").value, index=find(".strategy").selectedIndex;
+    const rows=data.rows.filter(r=>r.baseline&&(sport==="All"||r.sport===sport.toLowerCase()));
+    const keep=r=>[r.selected,r.price>=-150,r.score>=90,!r.qb][index];
+    const days=[...new Set(rows.map(r=>r.date))], totals=[];
+    function stats(set,label){
+      let u=0, peak=0, dd=0;
+      const series=[0];
+      for (const d of days) {
+        for (const r of set) if(r.date===d) u+=r.net;
+        peak=Math.max(peak,u);dd=Math.max(dd,peak-u);series.push(u);
+      }
+      totals.push(series);
+      return [label,set.length,set.filter(r=>r.won===1).length,mark(u,u.toFixed(2)),mark(u,pct(set.length?u/set.length:null)),dd.toFixed(2)];
+    }
+    const picked=rows.filter(keep);
+    const statsTable=table(["Selection","Picks","Wins","Units","ROI","Drawdown"],[
+      stats(rows,'<span class="neg">Current caps</span>'),stats(picked,'<span class="rule">Comparison</span>')]);
+    const hi=Math.max(...totals.flat(),1), lo=Math.min(...totals.flat(),-1), y=n=>16+155*(hi-n)/(hi-lo);
+    const line=(arr,color)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+arr.map((n,i)=>(50+640*i/Math.max(days.length,1))+","+y(n)).join(" ")+'"/>';
+    const chart='<svg viewBox="0 0 704 202" role="img" aria-label="Cumulative units by slate date">'+
+      [hi,0,lo].filter(n=>!n||Math.abs(y(n)-y(0))>17).map(n=>'<path d="M50 '+y(n)+'h640" stroke="#41505d"/><text x="0" y="'+(y(n)+5)+'" fill="#bdc7ce">'+n.toFixed(1)+'</text>').join("")+
+      line(totals[0],"#ff9381")+line(totals[1],"#ffc75b")+'<text x="50" y="198" fill="#bdc7ce">'+esc(days[0]||"")+'</text><text x="690" text-anchor="end" y="198" fill="#bdc7ce">'+esc(days.at(-1)||"")+'</text></svg>';
+    const details=rows.slice().reverse().map(r=>[esc(r.date),esc(r.matchup),esc(r.side),r.price,r.score,pct(r.fair),pct(r.p),
+      keep(r)?"Keep":index===0?esc(r.reason):"Pass",mark(r.net,r.net.toFixed(2))]);
+    find(".curve").innerHTML=chart+statsTable+'<p>'+esc(days[0]||"")+' to '+esc(days.at(-1)||"")+
+      ' · Cumulative units by slate. Drawdown is the largest drop from a prior high. The price model requires 40 earlier grades and 3% estimated return. This ledger replay omits the live reference check.</p>'+
+      '<details><summary>Inspect '+rows.length+' picks · '+(rows.length-picked.length)+' passed</summary><div class="picks">'+
+      table(["Date","Game","Side","Odds","Score","Market","Model","Decision","Original units"],details)+'</div></details>';
+  }
+  find(".which").onchange=model;
+  find(".league").onchange=find(".strategy").onchange=ledger;
+  model();ledger();
+};

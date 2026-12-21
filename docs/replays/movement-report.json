@@ -1,0 +1,30 @@
+{
+  "archived": {
+    "n": 61,
+    "wins": 37,
+    "units": -8.0892,
+    "roi": -0.132609,
+    "drawdown": 8.7581
+  },
+  "avoid_drift": {
+    "n": 43,
+    "wins": 29,
+    "units": -1.6284,
+    "roi": -0.03787,
+    "drawdown": 4.7142
+  },
+  "away": {
+    "n": 18,
+    "wins": 8,
+    "units": -6.4608,
+    "roi": -0.358931,
+    "drawdown": 6.64
+  },
+  "toward": {
+    "n": 8,
+    "wins": 5,
+    "units": -1.2603,
+    "roi": -0.157533,
+    "drawdown": 2.0
+  }
+}

@@ -2,8 +2,8 @@ name: Capture NBA prices
 
 # CAPTURE ONLY (approved by the owner 2026-11-08, built 2026-11-10). Appends
 # what ESPN quotes for pre-game NBA events to data/nba_prices.jsonl and commits
-# that one file. It touches no gate, no store, no ledger and nothing the site
-# reads; NBA stays unregistered. The why is in nba_price_capture.py's docstring.
+# the quote log. A daily cache of final summaries feeds the NBA shadow models.
+
 #
 # WHY IT CANNOT WAIT FOR NBA TO BE BUILT. NBA prices are live-only: ESPN strips
 # the odds block when a game completes (0 of 170 across February 2026).
@@ -13,7 +13,7 @@ name: Capture NBA prices
 #
 # Its OWN workflow, for the reasons capture-training-data.yml gives:
 #   * `contents: write` is scoped to this workflow and used for nothing but
-#     committing data/nba_prices.jsonl;
+#     committing the price log and summary archive;
 #   * deploy-pages.yml keeps `permissions: contents: read` (invariant 10) and
 #     is not modified;
 #   * if this fails, grading, regeneration and the site are unaffected.
@@ -91,7 +91,12 @@ jobs:
         run: |
           echo "::warning title=NBA price capture failed::No scoreboard request succeeded at $(date -u +%Y-%m-%dT%H:%MZ). Prices for games tipping before the next successful run are permanently lost -- see the Capture step log."
 
-      - name: Commit the price file
+      - name: Refresh NBA shadow summaries once per Eastern day
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python3 -m tools.capture_nba_replay
+
+      - name: Commit the price file and cached summaries
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -101,6 +106,9 @@ jobs:
             exit 0
           fi
           git add data/nba_prices.jsonl
+          for file in data/nba_replay_*.json; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
           if git diff --staged --quiet; then
             echo "No new price rows this run -- nothing to commit."
             exit 0

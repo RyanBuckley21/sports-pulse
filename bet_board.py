@@ -30,9 +30,8 @@ win, which the price already said. A hit rate only means something beside the
 price it was earned at. Price capture began on 2026-09-24, so these records
 start at zero and fill as priced picks are graded.
 
-A record under PROVEN_MIN_N picks is shown but marked unproven and never ranked
-on. Until a band is proven, both lists rank by Signal Score, and the page says
-that score is not a measure of value.
+Both lists sort by Signal Score. Price bands never affect rank.
+The paper decision engine evaluates prices independently in roi_lab.py.
 
 THE SPLIT is the owner's line, not a measurement: a lean priced at -200 or
 shorter (needs 66.7%+) is a PARLAY PIECE, anything longer is a STRAIGHT BET.
@@ -183,6 +182,7 @@ def _market_legs(ent):
             "break_even_display": "{:.0f}%".format(100.0 * be),
             "fair": round(fair, 6),
             "provider": odds.get("provider"),
+            "price_captured_at": odds.get("captured_at"),
         })
     return out
 
@@ -256,11 +256,12 @@ def _leg(ent, threshold, table, max_break_even):
         "model_prob": model_prob,
         "model_over_market": round(over, 4) if over is not None else None,
         "provider": (ent.get("odds") or {}).get("provider"),
+        "price_captured_at": (ent.get("odds") or {}).get("captured_at"),
+        "max_break_even": max_break_even,
+        "flags": ml.get("flags") or [],
         "record": rec,
-        # Record at this price minus what the price needs, only where the
-        # record is big enough to mean something. None otherwise -- a 2-0
-        # start is not a +33-point edge.
-        "gap": round(rec["rate"] - be, 4) if rec["proven"] else None,
+        # Kept for older clients. A price band's win rate is descriptive only.
+        "gap": None,
         "past_cap": bool(max_break_even is not None and be > max_break_even),
         # The builder's cautions (an NFL starting QB on the injury report, a
         # CFB lean on three or fewer games), shown on the row because a leg is
@@ -274,7 +275,7 @@ def build(entities, config, ledger_rows):
     "unpriced": n, "proven_min_n": n}. `legs` is every priced side of every
     game (_market_legs), ordered by start, then matchup, home side first.
 
-    Both lists rank proven gaps first (largest first), then by Signal Score,
+    Both lists rank by Signal Score,
     then -- for parlay pieces -- by the cheaper break-even. Both break ties on the
     matchup so the order is stable between runs."""
     bs_cfg = (config or {}).get("betting_signals") or {}
@@ -297,9 +298,8 @@ def build(entities, config, ledger_rows):
     def matchup(leg):
         return "{}@{}".format(leg["away"], leg["home"])
 
-    straight.sort(key=lambda l: (l["gap"] is None, -(l["gap"] or 0), -l["score"], matchup(l)))
-    parlay.sort(key=lambda l: (l["gap"] is None, -(l["gap"] or 0), -l["score"],
-                               l["break_even"], matchup(l)))
+    straight.sort(key=lambda l: (-l["score"], matchup(l)))
+    parlay.sort(key=lambda l: (-l["score"], l["break_even"], matchup(l)))
     legs.sort(key=lambda l: (l["start_utc"] or "~", l["sport"] or "", matchup(l), not l["at_home"]))
     return {"straight": straight, "parlay": parlay, "legs": legs,
             "lean_record": lean_record(table, signal_report.configured_game_sports(config)),

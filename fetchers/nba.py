@@ -400,6 +400,8 @@ def build_one_game(config, event, season, prior):
     entity = {
         "gamePk": row["id"],
         "sport": "nba",
+        "season_phase": ("postseason" if (event.get("season") or {}).get("type") == 3
+                         else "regular"),
         "status": _status_label(event),
         "away": _team_ref(away),
         "home": _team_ref(home),
@@ -494,6 +496,12 @@ def build_game_entities(config, game_date, boxscore_cache, team_entities=None,
         slate, len(entities), leans, priced))
     cap = ((config.get("betting_signals") or {}).get("nba") or {}).get("max_break_even")
     espn_odds.apply_bettability(entities, cap, sport="nba")
+    if config.get("nba_shadow"):
+        try:
+            import nba_challenger
+            nba_challenger.attach(config, slate, rows, entities)
+        except Exception as exc:  # a failed shadow run must never suppress a live pick
+            print("insights(games): nba shadow unavailable: {}".format(str(exc)[:180]))
     return entities, {}, []
 
 

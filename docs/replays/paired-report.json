@@ -1,0 +1,21 @@
+{
+  "passes_by_observation": {
+    "Below buffer": 47
+  },
+  "matched": {
+    "n": 18,
+    "wins": 12,
+    "units": 0.562,
+    "roi": 0.031225,
+    "drawdown": 2.1304,
+    "logged": 24
+  },
+  "paper": {
+    "n": 0,
+    "wins": 0,
+    "units": 0.0,
+    "roi": null,
+    "drawdown": 0.0,
+    "logged": 0
+  }
+}

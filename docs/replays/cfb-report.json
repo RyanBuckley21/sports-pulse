@@ -1,0 +1,36 @@
+{
+  "regular_2023_25_picks_wins": {
+    "archived": [
+      877,
+      679
+    ],
+    "schedule": [
+      745,
+      608
+    ]
+  },
+  "neutral_games": 4,
+  "priced_regular_2026_on_logged_games": {
+    "current": {
+      "n": 212,
+      "wins": 152,
+      "units": -13.473,
+      "roi": -0.063552,
+      "drawdown": 16.1895
+    },
+    "schedule": {
+      "n": 104,
+      "wins": 85,
+      "units": 0.7223,
+      "roi": 0.006946,
+      "drawdown": 4.0739
+    },
+    "agree": {
+      "n": 104,
+      "wins": 85,
+      "units": 0.7223,
+      "roi": 0.006946,
+      "drawdown": 4.0739
+    }
+  }
+}

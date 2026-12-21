@@ -415,6 +415,11 @@ jobs:
           cp web/index.html web/app.css web/app.js web/shell.css web/shell.js \
              web/sport-state.js web/freshness.js site/
           cp output/data.json site/data.json
+          if python3 -m tools.roi_dashboard; then
+            cp output/roi.json site/roi.json
+          else
+            echo "::warning::ROI report unavailable"
+          fi
           cp -r assets site/assets
           # insights.css, insights.js and bets.js are loaded by the shell from
           # here, and the hidden #/components gallery fetches mock-insights.json
@@ -425,7 +430,7 @@ jobs:
           # keep serving a stale cached copy indefinitely even after a hard
           # refresh or app relaunch, since nothing about the URL ever changes
           # from one deploy to the next.
-          for ref in app.css shell.css insights.css app.js shell.js insights.js bets.js sport-state.js freshness.js; do
+          for ref in roi.js roi.css app.css shell.css insights.css app.js shell.js insights.js bets.js sport-state.js freshness.js; do
             sed -i "s|${ref}\"|${ref}?v=${GITHUB_SHA}\"|" site/index.html
           done
           # Fail the build rather than publish an app that cannot be busted. The

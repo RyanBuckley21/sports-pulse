@@ -285,13 +285,13 @@ def settle(rows, resolve, today=None, now=None):
 #
 #   LEGS. Every distinct leg (sport, game, side) on a settled ticket, with the
 #   market chance it was logged at and its result. Did they win as often as
-#   their prices said? Each leg is one game, so these ARE separate draws, up
-#   to games on one day sharing news; the interval resamples whole game days.
+#   their prices said? Even opposing legs share a result. The interval
+#   resamples whole game days.
 #
 #   TICKETS, against what the prices imply. If every distinct leg won exactly
 #   as often as its no-vig price said, independently, how often would THESE
 #   tickets -- with their real overlap -- have cashed, and what would they have
-#   returned? Simulated: each distinct leg drawn once per world, every ticket
+#   returned? Simulated: each distinct game drawn once per world, every ticket
 #   settled from those draws, 4,000 worlds. The realised figure is then read
 #   against that range. Overlap widens the range, which is the point: on the
 #   log of 2026-12-06 the range for the cash rate was several times wider than
@@ -382,18 +382,29 @@ def leg_summary(rows, kind=None, rule=None):
 
 
 def ticket_null(rows, kind=None, iters=BOOTSTRAP_ITERS, seed=BOOTSTRAP_SEED, _worlds=None, rule=None):
-    """What the settled tickets would have done if every distinct leg won as
-    often as its logged chance said, independently: {"cash": [lo, hi],
+    """What the settled tickets would have done with independent games at
+    their first logged probabilities, conditional on decisions: {"cash": [lo, hi],
     "roi": [lo, hi], "cash_p", "roi_p"} -- the 95% range over `iters` worlds,
     and the two-sided share of worlds at least as far out as what happened.
     None with no settled ticket."""
     _, graded, _ = _graded(rows, kind, rule)
     if not graded:
         return None
-    chance = {k: v["fair"] for k, v in leg_record(rows, kind, rule).items()}
-    keys = sorted(chance)
-    index = {k: i for i, k in enumerate(keys)}
-    tickets = [([index[_leg_key(l)] for l in t["legs"]],
+    # leg_record is in first-capture order. Anchor the two-way moneyline to
+    # that side and probability, even if the other side appeared a day later
+    # at a different price. A later observation cannot revise the first draw.
+    first = {}
+    for (sport, game, side), record in leg_record(rows, kind, rule).items():
+        first.setdefault((sport, game), (side, record["fair"]))
+    index = {k: i for i, k in enumerate(sorted(first))}
+    probabilities = [first[key][1] for key in index]
+
+    def draw_key(leg):
+        sport, game, side = _leg_key(leg)
+        key = (sport, game)
+        return index[key], side == first[key][0]
+
+    tickets = [([draw_key(l) for l in t["legs"]],
                 (t["decimal"] - 1.0) * (1.0 + float(t["promo"]["boost_pct"]) / 100.0))
                for t, _ in graded]
     n = len(tickets)
@@ -402,8 +413,8 @@ def ticket_null(rows, kind=None, iters=BOOTSTRAP_ITERS, seed=BOOTSTRAP_SEED, _wo
     rng = random.Random(seed)
     cash, roi = [], []
     for _ in range(iters):
-        won = [rng.random() < chance[k] for k in keys]
-        hits = [all(won[i] for i in legs) for legs, _ in tickets]
+        won = [rng.random() < p for p in probabilities]
+        hits = [all(won[i] == first_side for i, first_side in legs) for legs, _ in tickets]
         cash.append(sum(hits) / n)
         roi.append(sum(pay if h else -1.0 for h, (_, pay) in zip(hits, tickets)) / n)
     if _worlds is not None:          # the test reads the worlds themselves
@@ -437,17 +448,31 @@ def summary(rows, kind=None, rule=None):
     out = {"logged": len(tickets), "settled": len(graded), "reduced": reduced,
            "cashed": sum(1 for _, r in graded if r["outcome"] == "won"),
            "cash_rate": None, "expected_rate": None, "roi": None, "expected_roi": None,
+           "unboosted_roi": None, "boost_lift": None, "games": 0,
+           "shared_games": 0, "opposed_games": 0, "max_tickets_per_game": 0,
            "null": None, "legs": leg_summary(rows, kind, rule)}
     if not graded:
         return out
     n = len(graded)
+    usage = {}
+    for ticket, _ in graded:
+        for leg in ticket["legs"]:
+            sport, game, side = _leg_key(leg)
+            usage.setdefault((sport, game), []).append(side)
+    base = sum(t["decimal"] - 1 if r["outcome"] == "won" else -1 for t, r in graded) / n
     out.update({
+        "games": len(usage),
+        "shared_games": sum(len(v) > 1 for v in usage.values()),
+        "opposed_games": sum(len(set(v)) > 1 for v in usage.values()),
+        "max_tickets_per_game": max(map(len, usage.values())),
+        "unboosted_roi": base,
         "cash_rate": out["cashed"] / n,
         "expected_rate": sum(t["win_prob"] for t, _ in graded) / n,
         "roi": sum(r["return_per_dollar"] for _, r in graded) / n,
         "expected_roi": sum(t["ev_boosted"] for t, _ in graded) / n,
         "null": ticket_null(rows, kind, rule=rule),
     })
+    out["boost_lift"] = out["roi"] - base
     return out
 
 
@@ -464,7 +489,7 @@ def report(rows):
         lines.extend(_rule_lines(rows, rule))
     lines.append("")
     lines.append("Each distinct ticket is counted once. Tickets share legs, so their range is simulated "
-                 "from the legs (each drawn once at its market chance); the legs' interval resamples "
+                 "from the legs (one two-way draw per game at the first market chance). The legs' interval resamples "
                  "game days. A boosted ticket cashes rarely: the return needs hundreds of them.")
     return "\n".join(lines)
 
@@ -484,6 +509,10 @@ def _rule_lines(rows, rule):
                 label, s["settled"], s["logged"], s["reduced"], s["cash_rate"], s["expected_rate"],
                 nl["cash"][0], nl["cash"][1], nl["cash_p"],
                 s["roi"], s["expected_roi"], nl["roi"][0], nl["roi"][1], nl["roi_p"]))
+        lines.append("             same tickets without boost {unboosted_roi:+.1%}, "
+                     "lift {lift:+.1f} pp. {shared_games}/{games} games shared, "
+                     "{opposed_games} with opposing sides, up to {max_tickets_per_game} "
+                     "tickets per game.".format(lift=s["boost_lift"] * 100, **s))
     lg = leg_summary(rows, rule=rule)
     if lg["n"]:
         ci = lg["gap_ci"]

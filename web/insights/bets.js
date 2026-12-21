@@ -274,14 +274,14 @@
   function row(l) {
     var key = legKey(l);
     var on = !!picked[key];
-    var gap = l.gap == null ? "" :
-      '<span class="bet-gap ' + (l.gap > 0 ? "is-pos" : "is-neg") + '">' +
-      (l.gap > 0 ? "+" : "") + Math.round(l.gap * 100) + " pts vs price</span>";
     // ONE FAIR CHANCE PER ROW (2026-12-10). Where prices were shopped the row
     // printed "market 68%" and, a line lower, "Sharp chance 68.1%": two
     // estimates of one number. The shop line's (the sharp book's) is the
     // better one, so "market" is shown only on a row without it.
-    var sharp = l.shop && typeof l.shop.fair === "number" && typeof l.shop.edge === "number";
+    var shop = fresh(l.shop) && l.american === l.shop.draftkings ? l.shop : null;
+    var cap = l.max_break_even;
+    var capText = cap > 0.5 && cap < 1 ? "−" + Math.floor(100 * cap / (1 - cap)) : "sport";
+    var sharp = shop && typeof l.shop.fair === "number" && typeof l.shop.edge === "number";
     return (
       '<li class="bet' + (on ? " is-picked" : "") + '" data-key="' + esc(key) + '">' +
       '<div class="bet-main">' +
@@ -299,10 +299,10 @@
       // out). It sits beside "needs" because the gap between them is the vig
       // -- the cost of the bet before any opinion about the game.
       (!sharp && typeof l.fair === "number" ? "<span>market " + Math.round(100 * l.fair) + "%</span>" : "") +
-      (l.past_cap ? '<span class="bet-cap">past −1000 cap</span>' : "") +
+      (l.past_cap ? '<span class="bet-cap">past ' + capText + ' cap</span>' : "") +
       "</div>" +
-      '<div class="bet-record">' + esc(recordText(l.record)) + gap + "</div>" +
-      shopLine(l.shop) +
+      '<div class="bet-record">' + esc(recordText(l.record)) + "</div>" +
+      shopLine(shop) +
       (l.notes && l.notes.length
         ? '<div class="bet-notes">' + l.notes.map(function (n) {
             return '<div class="bet-warn">' + esc(n) + "</div>";
@@ -315,13 +315,47 @@
     );
   }
 
-  // LINE SHOPPING (line_shop.py). The best price for this side among the
-  // reader's books, beside DraftKings' (the price the rest of the row uses).
-  // The edge is printed only where line_shop computed one: the sharp
-  // reference's price inside -250..+100, where the no-vig chance was measured.
-  // With DraftKings the only book (the owner's, 2026-12-03) the best price IS
-  // the row's price, so the line says only what the row does not: the sharp
-  // chance and the edge. A better price elsewhere is named when one exists.
+  function fresh(s) {
+    var now = Date.now();
+    return !!s && Date.parse(s.captured_at) <= now && now < Date.parse(s.expires_at);
+  }
+
+  function quoteDetails(s) {
+    var stamp = function (t) {
+      return new Date(t).toLocaleTimeString("en-US", {
+        timeZone: "America/New_York", hour: "numeric", minute: "2-digit"
+      });
+    };
+    var a = s.minimum_american;
+    var threshold = typeof a === "number" ? " · Needs " +
+      (a > 0 ? "+" + a : "−" + Math.abs(a)) + " or better" : "";
+    return threshold + " · " + stamp(s.captured_at) + " ET · expires " + stamp(s.expires_at) + " ET";
+  }
+
+  // Remove expired quotes in an open tab without repainting the promo
+  // editor, dropping keyboard focus, or switching back to a departed route.
+  var expiryTimer;
+  function expireQuotes() {
+    clearTimeout(expiryTimer);
+    var box = lastRoot && lastRoot.querySelector(".bets");
+    if (!box) return;
+    var next = Infinity, now = Date.now();
+    box.querySelectorAll("[data-quote-until]").forEach(function (el) {
+      var until = Date.parse(el.dataset.quoteUntil);
+      if (until > now) next = Math.min(next, until);
+      else el.remove();
+    });
+    var section = box.querySelector(".bet-edges");
+    if (section) {
+      var n = section.querySelectorAll(".bet-edge").length;
+      section.querySelector(".bet-count").textContent = n;
+      if (!n) section.querySelector(".bet-note").textContent = noEdges;
+    }
+    if (isFinite(next)) expiryTimer = setTimeout(expireQuotes, Math.max(1, next - now));
+  }
+  document.addEventListener("visibilitychange", expireQuotes);
+  var noEdges = "No current, verified price edges in this view.";
+
   function shopLine(s) {
     if (!s || s.best_american == null) return "";
     var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
@@ -340,7 +374,8 @@
     }
     if (!parts.length) return "";
     var line = parts.join(" · ");
-    return '<div class="bet-shop">' + line.charAt(0).toUpperCase() + line.slice(1) + "</div>";
+    return '<div class="bet-shop" data-quote-until="' + esc(s.expires_at) + '">' +
+      line.charAt(0).toUpperCase() + line.slice(1) + esc(quoteDetails(s)) + "</div>";
   }
 
   // PRICE EDGES: sides where a book the reader uses pays more than the sharp
@@ -351,31 +386,25 @@
     if (!board.shop_captured_at) return "";
     var ref = board.shop_reference || "Pinnacle";
     var a = function (v) { return v > 0 ? "+" + v : "−" + Math.abs(v); };
-    var shown = (board.edges || []).filter(inView);
-    var when = new Date(board.shop_captured_at);
-    var stamp = isNaN(when) ? "" : when.toLocaleString("en-US", { timeZone: "America/New_York",
-      weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET";
-    // One line (2026-12-10); the method and its limits (market against
-    // market, -250..+100, not yet proven) are in helpBox. With no edge the
-    // line itself says so and the list is left out.
+    var shown = (board.edges || []).filter(inView).filter(fresh);
     return (
       '<section class="bet-section bet-edges">' +
       '<h2 class="bet-h">Price edges <span class="bet-count">' + shown.length + "</span></h2>" +
       (shown.length
-        ? '<p class="bet-note">Worth more than their stake with no boost: ' + esc(board.shop_books || "your book") +
-          " pays more than " + esc(ref) + "’s price says the side is worth. Prices from " + esc(stamp) +
-          "; check the book before betting.</p>"
-        : '<p class="bet-note">No book beats ' + esc(ref) + "’s price (prices from " + esc(stamp) + ").</p>") +
+        ? '<p class="bet-note">Estimated from ' + esc(ref) +
+          ' prices without a boost. Verify the quote at the book.</p>'
+        : '<p class="bet-note">' + noEdges + '</p>') +
       (shown.length
         ? '<ul class="bet-list">' + shown.map(function (e) {
-            return '<li class="bet bet-edge"><div class="bet-main"><div class="bet-line">' +
+            return '<li class="bet bet-edge" data-quote-until="' + esc(e.expires_at) + '"><div class="bet-main"><div class="bet-line">' +
               '<span class="bet-sport">' + esc(String(e.sport).toUpperCase()) + "</span>" +
               '<span class="bet-side">' + esc(e.side) + "</span>" +
               '<span class="bet-opp">' + (e.at_home ? "vs " : "@ ") + esc(e.opponent) + "</span>" +
               '<span class="bet-price">' + esc(a(e.best_american)) + "</span></div>" +
               '<div class="bet-facts"><span>at ' + esc(e.best_book) + "</span>" +
               "<span>" + esc(ref) + " chance " + (100 * e.fair).toFixed(1) + "%</span>" +
-              '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span></div></div></li>";
+              '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span>" +
+              "<span>" + esc(quoteDetails(e)) + "</span></div></div></li>";
           }).join("") + "</ul>"
         : "") +
       "</section>"
@@ -750,17 +779,17 @@
         book + "’s price returns if that chance is right."],
       ["Score", "the model’s Signal Score. It cannot see the price, so a high score is not value."],
       ["Record at this price", "how the model’s graded picks did at similar prices (a ten-point band of " +
-        "what the price needs). Under " + board.proven_min_n + " picks it is unproven; “pts vs price” is " +
-        "a proven record minus what the price needs."],
+        "what the price needs). This history does not measure the edge on today’s price."],
       ["Price edges", "where " + book + " pays more than " + ref + "’s price says the side is worth (its two " +
         "prices with the vig removed). Market against market: the model is not consulted. Only sides " + ref +
         " prices from −250 to +100, where that chance was measured unbiased. Not yet proven here: each one " +
-        "is logged and settled. Prices move, so check the book before betting."],
+        "is logged and settled. Comparisons expire within 15 minutes. The minimum price gives positive " +
+        "estimated value if the reference probability holds."],
       ["Model picks", "the model’s side of each game it leans on, graded at the price it was offered. " +
         "Parlay pieces are priced " + board.parlay_max + " or shorter, straight bets longer." +
         (board.singles_min == null ? "" : " At your singles line (" + board.singles_min + " or longer) " +
           "there is no measured edge: the model has not beaten the price.") +
-        " A pick past −1000 is too short to bet alone."],
+        " The price cap varies by sport."],
       ["Boost tickets", "a boost multiplies the winnings, so it is worth most on the fewest legs at the " +
         "longest prices the terms allow. Legs are every priced side up to +100, never two from one game, " +
         "chosen by the price alone. Take the first ticket when the promo caps your stake; the second " +
@@ -983,6 +1012,7 @@
     root.innerHTML =
       '<div class="bets">' +
       chips +
+      '<details class="bet-review"><summary>Compare picks and ROI</summary><div>Loading replay…</div></details>' +
       edgesSection(board) +
       picksSection(board, sub) +
       boostSection(board) +
@@ -996,6 +1026,18 @@
           " no price from the book." : "") + "</p>" : "") +
       helpBox(board) +
       "</div>";
+    var review = root.querySelector(".bet-review");
+    review.addEventListener("toggle", function () {
+      if (!review.open || review.dataset.loaded) return;
+      review.dataset.loaded = "yes";
+      var target = review.querySelector("div");
+      fetch("roi.json", {cache:"no-cache"}).then(function (r) {
+        if (!r.ok) throw new Error("Replay unavailable");
+        return r.json();
+      }).then(function (data) { window.renderROI(target, data); })
+        .catch(function () { target.textContent = "Replay unavailable for this build."; });
+    });
+    expireQuotes();
   }
 
   // One delegated handler for the whole view: filter chips, the add buttons,

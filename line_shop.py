@@ -68,6 +68,7 @@ Nothing here reaches a Signal Score, a weight or the graded ledger
 import argparse
 import datetime
 import json
+import math
 import os
 import random
 import sys
@@ -285,6 +286,7 @@ def capture(data, existing, client, config, now=None):
     game still to start. `client` is an OddsClient (or a test double with the
     same two methods). Spends at most one credit per sport; buys nothing once
     the free balance check reads at or below the reserve."""
+    live = now is None
     now = now or datetime.datetime.now(datetime.timezone.utc)
     cfg = settings(config)
     today = str(slate_clock.eastern_date(now))
@@ -295,7 +297,6 @@ def capture(data, existing, client, config, now=None):
     if not todo:
         return out, ["nothing to capture (each sport done today, or no game still to start)"]
     left = client.credits_left()
-    stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     for sport in todo:
         if left is None or left <= cfg["reserve_credits"]:
             notes.append("{}: skipped, {} credits left (reserve {})".format(
@@ -303,8 +304,10 @@ def capture(data, existing, client, config, now=None):
             continue
         events, used, left_after = client.odds(SPORT_KEYS[sport],
                                                [cfg["reference"]] + cfg["books"] + cfg["survey"])
-        left = left_after if left_after is not None else left
-        games = board_games(data, sport, now)
+        left = left_after if left_after is not None else left - (used or 1)
+        received = datetime.datetime.now(datetime.timezone.utc) if live else now
+        stamp = received.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        games = board_games(data, sport, received)
         pairs, unjoined = join(sport, events, games)
         for event, game in pairs:
             out.append({
@@ -375,49 +378,133 @@ def latest_snapshots(rows):
     return out
 
 
-def _shop(snap, side_is_home, cfg):
-    v = side_view(snap["prices"], side_is_home, cfg["books"], snap.get("reference") or cfg["reference"])
-    dk = snap["prices"].get("draftkings")
+# Maximum age of the oldest input to one comparison, including the static
+# page's lifetime. This is an operational limit, not a tuned return threshold.
+QUOTE_TTL = datetime.timedelta(minutes=15)
+
+
+def _instant(stamp):
+    if not isinstance(stamp, str):
+        return None
+    try:
+        t = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else None
+
+
+def _start(snap):
+    game = _instant(snap["game"].get("start_utc"))
+    event = _instant(snap.get("event", {}).get("commence_time"))
+    return min(game, event) if game and event else None
+
+
+def fresh_prices(snap, now):
+    """Eligible paired quotes as of now. Never revive a stale feed from a
+    newer capture, nor accept a quote timestamped after its capture."""
+    start = _start(snap)
+    captured = _instant(snap.get("captured_at"))
+    if not start or not captured or not now or not captured <= now < min(start, captured + QUOTE_TTL):
+        return {}
+    valid = {}
+    for book, price in snap["prices"].items():
+        updated = _instant(price.get("last_update"))
+        if not updated or not now - QUOTE_TTL < updated <= captured:
+            continue
+        if all(isinstance(price.get(k), (int, float)) and math.isfinite(price[k])
+               and abs(price[k]) >= 100 for k in ("home", "away")):
+            valid[book] = price
+    return valid
+
+
+def minimum_american(fair):
+    """Least generous whole American price producing strictly positive EV.
+    A fair coin needs +101. A 60% chance needs -149, as -150 breaks even."""
+    if fair is None or not 0 < fair < 1:
+        return None
+    threshold = -100 * fair / (1 - fair) if fair > 0.5 else 100 * (1 - fair) / fair
+    price = math.floor(round(threshold, 9)) + 1
+    return 100 if -100 <= price < 100 else price
+
+
+def _shop(snap, home, cfg, prices, verified_at):
+    ref = snap.get("reference") or cfg["reference"]
+    view = side_view(prices, home, cfg["books"], ref)
+    best = view["best"]
+    if not best or ref not in prices:
+        return None
+    updated = prices[best["book"]]["last_update"]
+    ref_updated = prices[ref]["last_update"]
+    oldest = min(_instant(updated), _instant(ref_updated), verified_at,
+                 _instant(prices["draftkings"]["last_update"]))
+    expires = min(_start(snap), oldest + QUOTE_TTL)
     return {
-        "best_american": v["best"]["american"] if v["best"] else None,
-        "best_book": v["best"]["title"] if v["best"] else None,
-        "draftkings": (dk["home"] if side_is_home else dk["away"]) if dk else None,
-        "fair": v["fair"], "edge": v["edge"], "in_band": v["in_band"],
-        "captured_at": snap["captured_at"],
-        "books": len(snap["prices"]),
+        "best_american": best["american"], "best_book": best["title"],
+        "draftkings": prices["draftkings"]["home" if home else "away"],
+        "fair": view["fair"], "edge": view["edge"], "in_band": view["in_band"],
+        "minimum_american": minimum_american(view["fair"]) if view["in_band"] else None,
+        "reference": ref, "reference_updated_at": ref_updated, "book_updated_at": updated,
+        "captured_at": snap["captured_at"], "expires_at": expires.isoformat(),
+        "books": len(prices),
     }
 
 
+def _confirmed_at(snap, prices, legs, now):
+    """Use the current ESPN board as a free recheck, preserving the one
+    paid call per sport/day budget. Both sides must still be available.
+    A withdrawn market has no legs even if a sticky price remains."""
+    dk = prices.get("draftkings")
+    if not dk:
+        return None
+    stamps = []
+    for side in ("home", "away"):
+        leg = legs.get(snap["game"][side])
+        if (not leg or leg.get("american") != dk[side]
+                or (leg.get("provider") or "").lower().replace(" ", "") != "draftkings"
+                or _instant(leg.get("start_utc")) != _instant(snap["game"]["start_utc"])):
+            return None
+        stamp = _instant(leg.get("price_captured_at"))
+        if not stamp or not now - QUOTE_TTL < stamp <= now:
+            return None
+        stamps.append(stamp)
+    return min(stamps)
+
+
 def attach(board, rows, config, now=None):
-    """Adds `shop` to every board row with a snapshot (the leans and, since
-    2026-12-07, the market `legs`), and `edges`: every side
-    of every game still to start whose best price beats the reference's
-    chance, largest first. Display only."""
+    """Publish exact paired comparisons only for verified pre-game quotes."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     cfg = settings(config)
     snaps = latest_snapshots(rows)
+    legs = {}
+    for leg in board.get("legs") or []:
+        key = leg["sport"], str(leg["id"])
+        legs.setdefault(key, {})[leg["side"]] = leg
+    edges, shops = [], {}
+    for (sport, gid), snap in snaps.items():
+        prices = fresh_prices(snap, now)
+        stamp = _confirmed_at(snap, prices, legs.get((sport, gid), {}), now)
+        if not stamp or snap.get("reference") != cfg["reference"]:
+            continue
+        g = snap["game"]
+        for home in (True, False):
+            s = _shop(snap, home, cfg, prices, stamp)
+            if not s:
+                continue
+            side = g["home"] if home else g["away"]
+            shops[sport, gid, side] = s
+            if s["edge"] is not None and s["edge"] > 0:
+                edges.append(dict(s, sport=sport, id=gid, start_utc=g["start_utc"],
+                                  side=side, opponent=g["away"] if home else g["home"], at_home=home))
     for row in ((board.get("straight") or []) + (board.get("parlay") or [])
                 + (board.get("legs") or [])):
-        snap = snaps.get((row.get("sport"), str(row.get("id"))))
-        if snap and row.get("side") in (snap["game"]["home"], snap["game"]["away"]):
-            row["shop"] = _shop(snap, row["side"] == snap["game"]["home"], cfg)
-    edges = []
-    for (sport, gid), snap in snaps.items():
-        start = snap["game"].get("start_utc")
-        if not start or datetime.datetime.fromisoformat(start.replace("Z", "+00:00")) <= now:
-            continue
-        for home in (True, False):
-            s = _shop(snap, home, cfg)
-            if s["edge"] is not None and s["edge"] > 0:
-                g = snap["game"]
-                edges.append(dict(s, sport=sport, id=gid, start_utc=start,
-                                  side=g["home"] if home else g["away"],
-                                  opponent=g["away"] if home else g["home"], at_home=home))
+        row.pop("shop", None)
+        shop = shops.get((row.get("sport"), str(row.get("id")), row.get("side")))
+        if shop and row.get("american") == shop["draftkings"]:
+            row["shop"] = shop
     edges.sort(key=lambda e: (-e["edge"], e["sport"], e["side"]))
     board["edges"] = edges
     board["shop_captured_at"] = max((s["captured_at"] for s in snaps.values()), default=None)
     board["shop_reference"] = cfg["reference"].capitalize()
-    # The books named in the page's sentence: "DraftKings" for the owner.
     titles = {k: v.get("title") for s in snaps.values() for k, v in s["prices"].items()}
     board["shop_books"] = " or ".join(titles.get(b) or b for b in cfg["books"])
     return board
@@ -457,27 +544,72 @@ def _interval(values, iters=4000, seed=17):
     return means[int(0.025 * iters)], means[int(0.975 * iters)]
 
 
-def _edge_sides(rows, books, reference, results=None):
-    """(won or None, fair, return per $1 or None, edge) for every logged side
-    whose best price among `books` beats the reference's chance. With
-    `results`, only sides whose game settled won or lost."""
-    out = []
-    for r in rows:
-        if r.get("type") != "snapshot":
+def first_entries(rows, books, reference):
+    """Freeze the first positive, fresh, in-band observation per game.
+    Choose before looking up outcomes, even if that entry remains unsettled.
+    This replays quote availability, not later ESPN confirmation or a fill."""
+    selected = {}
+    for snap in sorted((r for r in rows if r["type"] == "snapshot"), key=lambda r: r["captured_at"]):
+        key = snap["sport"], snap["game"]["id"]
+        if key in selected or snap.get("reference") != reference:
             continue
-        res = None
+        prices = fresh_prices(snap, _instant(snap["captured_at"]))
+        views = [side_view(prices, home, books, reference) for home in (True, False)]
+        best = max(views, key=lambda v: v["edge"] or 0)
+        if (best["edge"] or 0) > 1e-12:
+            selected[key] = snap, best is views[0], best
+    return selected
+
+
+def _edge_sides(rows, books, reference, results=None, exclude_books=None):
+    """One (won, fair, return per $1, edge) tuple per game."""
+    out = []
+    for snap, home, v in first_entries(rows, books, reference).values():
+        if exclude_books:
+            prices = fresh_prices(snap, _instant(snap["captured_at"]))
+            if (side_view(prices, home, exclude_books, reference)["edge"] or 0) > 1e-12:
+                continue
+        won = None
         if results is not None:
-            res = results.get((r["sport"], r["capture_date"], r["game"]["id"]))
+            res = results.get((snap["sport"], snap["capture_date"], snap["game"]["id"]))
             if res not in ("won", "lost"):
                 continue
-        for home in (True, False):
-            v = side_view(r["prices"], home, books, r.get("reference") or reference)
-            if v["edge"] is None or v["edge"] <= 0:
-                continue
-            won = None if res is None else (res == "won") == home
-            out.append((won, v["fair"], None if won is None else (v["best"]["decimal"] - 1.0 if won else -1.0),
-                        v["edge"]))
+            won = (res == "won") == home
+        out.append((won, v["fair"], None if won is None else (v["best"]["decimal"] - 1.0 if won else -1.0),
+                    v["edge"]))
     return out
+
+
+def price_replay(rows, config):
+    """Matched, flat 1u returns at one pregame observation per game. The
+    price-shopping experiment fixes the selection before varying the book."""
+    cfg = settings(config)
+    books, ref = cfg["books"], cfg["reference"]
+    results = {tuple(r["key"]): r["home_result"] for r in rows if r["type"] == "result"}
+    records = {}
+    for name, available in (("configured", books), ("survey", books + cfg["survey"])):
+        selected = first_entries(rows, available, ref)
+        profit, paired = [], []
+        for snap, home, v in selected.values():
+            res = results.get((snap["sport"], snap["capture_date"], snap["game"]["id"]))
+            if res not in ("won", "lost"):
+                continue
+            won = (res == "won") == home
+            pnl = v["best"]["decimal"] - 1 if won else -1
+            profit.append(pnl)
+            prices = fresh_prices(snap, _instant(snap["captured_at"]))
+            alt = side_view(prices, home, books, ref)["best"]
+            if alt:
+                paired.append((alt["decimal"] - 1 if won else -1, pnl))
+        records[name] = {
+            "selections": len(selected), "settled": len(profit),
+            "wins": sum(p > 0 for p in profit), "units": sum(profit),
+            "roi": sum(profit)/len(profit) if profit else None,
+            "matched": len(paired),
+            "matched_configured_roi": sum(p[0] for p in paired)/len(paired) if paired else None,
+            "matched_best_roi": sum(p[1] for p in paired)/len(paired) if paired else None,
+        }
+    return records
 
 
 def _record(picks):
@@ -495,7 +627,7 @@ def _record(picks):
 
 
 def report(rows, config):
-    """Every side logged with a positive edge at its best price, against what
+    """Each game’s first positive edge at its best price, against what
     happened: cash rate against the stated chance, and the flat-stake return
     at that best price against zero. The question the page's edges must
     answer before they are believed.
@@ -516,8 +648,8 @@ def report(rows, config):
             snaps, "" if snaps == 1 else "s")
     else:
         n = len(picks)
-        text = ("line shop: {} settled side{} priced above the reference's chance: {}. Sides of one game "
-                "are not independent and edges are small, so this needs hundreds before it means "
+        text = ("line shop: {} settled side{} priced above the reference's chance: {}. Only the first fresh edge "
+                "per game is counted. Edges are small, so this needs hundreds before it means "
                 "anything.").format(n, "" if n == 1 else "s", _record(picks))
     if not cfg["survey"]:
         return text
@@ -528,18 +660,7 @@ def report(rows, config):
     anywhere = len(_edge_sides(surveyed, every, cfg["reference"]))
     # The settled sides only a surveyed book had: an edge at any book and none
     # at the reader's own books for that same side.
-    only = []
-    for r in surveyed:
-        res = results.get((r["sport"], r["capture_date"], r["game"]["id"]))
-        if res not in ("won", "lost"):
-            continue
-        for home in (True, False):
-            v_all = side_view(r["prices"], home, every, r.get("reference") or cfg["reference"])
-            v_mine = side_view(r["prices"], home, cfg["books"], r.get("reference") or cfg["reference"])
-            if v_all["edge"] is None or v_all["edge"] <= 0 or (v_mine["edge"] or 0) > 0:
-                continue
-            won = (res == "won") == home
-            only.append((won, v_all["fair"], v_all["best"]["decimal"] - 1.0 if won else -1.0, v_all["edge"]))
+    only = _edge_sides(surveyed, every, cfg["reference"], results, exclude_books=cfg["books"])
     survey_text = ("\nline shop survey ({} logged, not offered): {} snapshot{} with a surveyed book; "
                    "{} side{} with an edge at {} against {} at any priced book.").format(
         ", ".join(cfg["survey"]), len(surveyed), "" if len(surveyed) == 1 else "s",
@@ -572,6 +693,7 @@ def main(argv=None):
     parser.add_argument("--capture", action="store_true")
     parser.add_argument("--settle", action="store_true")
     parser.add_argument("--report", action="store_true")
+    parser.add_argument("--replay", action="store_true", help="First fresh quote per game, survey vs configured books")
     parser.add_argument("--data", default=DATA_PATH, help="the built payload (output/data.json)")
     args = parser.parse_args(argv)
     import yaml
@@ -605,7 +727,9 @@ def main(argv=None):
             for note in notes:
                 print("line shop: " + note)
             print("line shop: {} credit{} used this run".format(client.spent, "" if client.spent == 1 else "s"))
-    if args.report or not (args.capture or args.settle):
+    if args.replay:
+        print(json.dumps(price_replay(rows, config), indent=2))
+    if args.report or not (args.capture or args.settle or args.replay):
         print(report(rows, config))
     return 0
 

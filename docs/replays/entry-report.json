@@ -1,0 +1,184 @@
+{
+  "cfb_first": {
+    "games": 580,
+    "archived": {
+      "n": 202,
+      "wins": 145,
+      "units": -12.1784,
+      "roi": -0.060289,
+      "drawdown": 14.2131,
+      "paired_delta_ci": null
+    },
+    "schedule": {
+      "n": 201,
+      "wins": 155,
+      "units": -1.6193,
+      "roi": -0.008056,
+      "drawdown": 8.0432,
+      "paired_delta_ci": [
+        0.00631,
+        0.09951
+      ]
+    },
+    "agree": {
+      "n": 99,
+      "wins": 80,
+      "units": -0.6359,
+      "roi": -0.006423,
+      "drawdown": 4.086,
+      "paired_delta_ci": [
+        -0.02286,
+        0.15828
+      ]
+    }
+  },
+  "cfb_last": {
+    "games": 580,
+    "archived": {
+      "n": 204,
+      "wins": 147,
+      "units": -12.3905,
+      "roi": -0.060738,
+      "drawdown": 14.4227,
+      "paired_delta_ci": null
+    },
+    "schedule": {
+      "n": 203,
+      "wins": 157,
+      "units": -1.3462,
+      "roi": -0.006631,
+      "drawdown": 7.8262,
+      "paired_delta_ci": [
+        0.00967,
+        0.10093
+      ]
+    },
+    "agree": {
+      "n": 101,
+      "wins": 82,
+      "units": -0.3972,
+      "roi": -0.003932,
+      "drawdown": 3.9879,
+      "paired_delta_ci": [
+        -0.01777,
+        0.15832
+      ]
+    }
+  },
+  "mlb": {
+    "games": 886,
+    "f5": {
+      "picks": 332,
+      "wins": 167,
+      "pushes": 52
+    },
+    "workload_coverage": 84,
+    "picks_wins": {
+      "current": [
+        425,
+        248
+      ],
+      "park": [
+        410,
+        236
+      ],
+      "no_starter": [
+        318,
+        176
+      ],
+      "complete": [
+        352,
+        211
+      ],
+      "no_bullpen": [
+        356,
+        204
+      ],
+      "f5_agree": [
+        295,
+        175
+      ],
+      "workload": [
+        21,
+        17
+      ]
+    },
+    "quoted": 84,
+    "priced": {
+      "current": {
+        "n": 37,
+        "wins": 27,
+        "units": 7.7013,
+        "roi": 0.208144,
+        "drawdown": 1.0,
+        "paired_delta_ci": null
+      },
+      "f5_agree": {
+        "n": 27,
+        "wins": 20,
+        "units": 5.6098,
+        "roi": 0.207769,
+        "drawdown": 1.7933,
+        "paired_delta_ci": [
+          -0.18304,
+          0.20484
+        ]
+      },
+      "park": {
+        "n": 34,
+        "wins": 25,
+        "units": 7.5594,
+        "roi": 0.222335,
+        "drawdown": 1.0,
+        "paired_delta_ci": [
+          -0.04206,
+          0.08005
+        ]
+      },
+      "no_bullpen": {
+        "n": 35,
+        "wins": 23,
+        "units": 3.1474,
+        "roi": 0.089926,
+        "drawdown": 4.2455,
+        "paired_delta_ci": [
+          -0.40232,
+          0.10675
+        ]
+      },
+      "no_starter": {
+        "n": 29,
+        "wins": 20,
+        "units": 5.1951,
+        "roi": 0.17914,
+        "drawdown": 3.0196,
+        "paired_delta_ci": [
+          -0.4137,
+          0.22567
+        ]
+      },
+      "complete": {
+        "n": 25,
+        "wins": 19,
+        "units": 5.8189,
+        "roi": 0.232755,
+        "drawdown": 1.0,
+        "paired_delta_ci": [
+          -0.12734,
+          0.26673
+        ]
+      },
+      "workload": {
+        "n": 21,
+        "wins": 17,
+        "units": 7.4834,
+        "roi": 0.356351,
+        "drawdown": 1.115,
+        "paired_delta_ci": [
+          -0.07723,
+          0.39685
+        ]
+      }
+    }
+  }
+}

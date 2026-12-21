@@ -1,0 +1,22 @@
+.roi-lab {background:#101419;color:#f5f4ed;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:clamp(12px,3vw,36px);text-align:left;min-width:0}
+.roi-lab * {box-sizing:border-box}
+.roi-lab h2 {font-size:clamp(26px,5vw,44px);letter-spacing:-.045em;line-height:1.1;margin:12px 0}
+.roi-lab h3 {font-size:20px;margin:28px 0 8px}
+.roi-lab p {color:#bdc7ce;max-width:78ch;margin:8px 0 16px}
+.roi-lab select {font:inherit;color:#f5f4ed;background:#1c252d;border:1px solid #4a5660;padding:7px 10px;max-width:100%;border-radius:5px}
+.roi-lab label {display:inline-block;margin:6px 16px 4px 0}
+.roi-lab :focus-visible {outline:2px solid #ffc75b}
+.roi-lab .scroll {overflow-x:auto}
+.roi-lab table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+.roi-lab th,.roi-lab td {color:inherit;border-bottom:1px solid #34404b;padding:9px 8px;text-align:right}
+.roi-lab th {color:#bdc7ce;font-size:13px;font-weight:500}
+.roi-lab tr>:first-child {text-align:left;padding-left:0}
+.roi-lab tbody tr:hover {background:#1c252d}
+.roi-lab .neg {color:#ff9381}
+.roi-lab .pos {color:#43dbb3}
+.roi-lab .rule {color:#ffc75b}
+.roi-lab svg {display:block;width:100%;height:auto;border-bottom:1px solid #34404b}
+.roi-lab summary,.bet-review>summary {cursor:pointer;font-weight:650;padding:12px 0}
+.bet-review {margin:1rem 0;border-block:1px solid #34404b}
+.roi-lab .picks {max-height:360px;overflow:auto}
+.roi-lab .picks th {position:sticky;top:0;background:#101419}
