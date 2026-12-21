@@ -901,21 +901,18 @@ async function betsChecks(browser, base) {
   await p.waitForTimeout(500);
   await goRoute(p, "#/bets");
   // THE TAB OPENS ON NFL (owner, 2026-11-11) when the board's rows carry no
-  // start instant (the fixture's do not), so no day can be named. Since the
-  // owner's "Both, edges first" (2026-12-07) the page leads with price edges
-  // (none on this board: it predates line shopping), then the MODEL'S PICKS,
-  // open (NFL here: KC and BUF as parlay pieces, CAR straight), then the
-  // boost form and tickets, then BUILD YOUR OWN TICKET, closed, one row per
-  // game with both prices: + only on a side up to +100 (NFL: CAR -148,
-  // BAL -175, BUF -340, KC -575).
+  // start instant (the fixture's do not), so no day can be named.
+  // Boost tickets lead the board. NFL has CAR straight, then KC and BUF
+  // as parlay pieces. The separate builder offers both sides up to +100.
   // The picks' own headings (the boost block has one too since 2026-12-10).
   const picksHeads = async (pg) => pg.$$eval("#insightsRoot .bet-picks .bet-h", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
   const opening = await picksHeads(p);
   ok("bets: opens on the NFL filter", (await p.$eval('.bet-filter[aria-pressed="true"]',
      (x) => x.getAttribute("data-bet-sport"))) === "nfl");
-  ok("  showing NFL only: the model's 3 picks first (2 parlay pieces, 1 straight)",
-     /^Model picks 3$/.test(opening[0] || "") && /^Parlay pieces 2 · -200 or shorter$/.test(opening[1] || "") &&
-     /^Straight bets 1 · longer than -200 · 1 at your singles line \(-150 or longer\)$/.test(opening[2] || "") &&
+  ok("  showing NFL only: 1 straight bet, then 2 parlay pieces",
+     /^Model picks 3$/.test(opening[0] || "") &&
+     /^Straight bets 1 · longer than -200 · 1 at your singles line \(-150 or longer\)$/.test(opening[1] || "") &&
+     /^Parlay pieces 2 · -200 or shorter$/.test(opening[2] || "") &&
      opening.length === 3, opening.join(" | "));
   // Exercise the mobile report with deterministic pending and graded replays.
   await p.route("**/roi.json*", route => route.fulfill({ json: {
@@ -955,9 +952,10 @@ async function betsChecks(browser, base) {
   // reader's own choice must then stick through every later re-render.
   await p.click('.bet-filter[data-bet-sport="all"]'); await p.waitForTimeout(100);
   const heads = await picksHeads(p);
-  ok("bets: the model's picks, then their parlay pieces and straight bets, each list's line in its heading",
-     /^Model picks 8$/.test(heads[0] || "") && /^Parlay pieces 5 · -200 or shorter$/.test(heads[1] || "") &&
-     /^Straight bets 3 · longer than -200 · 3 at your singles line \(-150 or longer\)$/.test(heads[2] || ""), heads.join(" | "));
+  ok("bets: All also shows straight bets before parlay pieces, with each list's line in its heading",
+     /^Model picks 8$/.test(heads[0] || "") &&
+     /^Straight bets 3 · longer than -200 · 3 at your singles line \(-150 or longer\)$/.test(heads[1] || "") &&
+     /^Parlay pieces 5 · -200 or shorter$/.test(heads[2] || ""), heads.join(" | "));
   const legSides = await p.$$eval("#insightsRoot .bet-games .bet-gside", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
   ok("  12 games on All, 24 sides: each shows what its price needs and the market's chance, and no score or record",
      legSides.length === 24 && legSides.every((r) => /needs \d+%/.test(r) && /market \d+%/.test(r) && !/score|graded|record/.test(r)),
@@ -1001,9 +999,9 @@ async function betsChecks(browser, base) {
   // sticky position is bounded by its parent), the help closed at the foot.
   ok("  no intro paragraph above the chips", !(await p.$("#insightsRoot .bet-intro")) &&
      (await p.$eval("#insightsRoot .bets", (x) => x.firstElementChild.className)) === "bet-filters");
-  const order = await p.$eval("#insightsRoot .bets", (x) => [".bet-picks", ".bet-boost", ".bet-tray", ".bet-games", ".bet-help"]
+  const order = await p.$eval("#insightsRoot .bets", (x) => [".bet-boost", ".bet-picks", ".bet-tray", ".bet-games", ".bet-help"]
     .map((c) => [].indexOf.call(x.children, x.querySelector(c))).join(","));
-  ok("  the order: picks, then the boost block and tray, then the games, then the help",
+  ok("  the order: boost tickets, picks, tray, games and help",
      /^(\d+),(\d+),(\d+),(\d+),(\d+)$/.test(order) && order.split(",").map(Number).every((v, i, a) => v >= 0 && (!i || v > a[i - 1])), order);
   ok("  the boost block holds the terms box and the tickets, in that order",
      await p.$eval("#insightsRoot .bet-boost", (x) => { const a = x.querySelector(".bet-promo-box"), b = x.querySelector(".bet-tickets");
@@ -1012,7 +1010,9 @@ async function betsChecks(browser, base) {
   const keyed = await p.$$eval("#insightsRoot .bet-picks .bet", (n) => n.map((x) =>
     [x.getAttribute("data-key"), x.textContent.replace(/\s+/g, " ").trim()]));
   const find = (side) => (keyed.find((k) => k[0].endsWith(":" + side)) || [null, ""])[1];
-  ok("  Signal Score ranks KC above BAY despite its historical band", /KC/.test(rows[0] || ""), rows[0]);
+  const parlaySides = await p.$$eval('[data-type="parlay"] .bet', bets => bets.map(b => b.dataset.key.split(":").pop()));
+  ok("  Signal Score ranks KC above BAY within parlay pieces",
+     parlaySides[0] === "KC" && parlaySides.indexOf("BAY") > 0, parlaySides.join(","));
   ok("  and the historical band never shows a gap against today’s price",
      (await p.$$eval("#insightsRoot .bet-gap", (n) => n.length)) === 0);
   ok("  every row says what its price needs", rows.every((r) => /needs \d+%/.test(r)), rows.length + " rows");
@@ -1304,9 +1304,9 @@ async function betsChecks(browser, base) {
   const rowText = await r.$eval('.bet[data-key*=":BUF"]', (x) => x.textContent.replace(/\s+/g, " "));
   ok("a row shows the market's chance beside what the price needs (BUF: needs 77%, market 74%)",
      /needs 77%/.test(rowText) && /market 74%/.test(rowText), rowText);
-  const notes = await r.$$eval(".bet-picks .bet-sub-note", (n) => n.map((x) => x.textContent));
+  const notes = await r.$$eval('[data-type="straight"] .bet-sub-note', (n) => n.map((x) => x.textContent));
   ok("the straight list counts the rows at the owner's singles line, and the help says there is no edge there",
-     /3 at your singles line \(-150 or longer\)/.test(notes[1] || "") &&
+     /3 at your singles line \(-150 or longer\)/.test(notes[0] || "") &&
      /At your singles line \(-150 or longer\) there is no measured edge: the model has not beaten the price/
        .test(await r.$eval("#insightsRoot .bet-help", (x) => x.textContent)), notes.join(" | "));
   // REMEMBERED. Same browser, page reloaded: the terms come back as typed.
@@ -1385,7 +1385,7 @@ async function betsChecks(browser, base) {
   const gHeads = await picksHeads(g);
   ok("  the section count drops with it, and the page says a game has started",
      /^Model picks 7$/.test(gHeads[0] || "") &&      // All: eight picks less BUF
-     /^Parlay pieces 4 /.test(gHeads[1] || "") &&    // All: five pieces less BUF
+     /^Parlay pieces 4 /.test(gHeads[2] || "") &&    // All: five pieces less BUF
      /^Build your own ticket 11 games$/.test(await g.$eval(".bet-games-h", (x) => x.textContent.replace(/\s+/g, " ").trim())) &&
      /1 game has started and is off the board/.test(await g.$eval("#insightsRoot .bets", (x) => x.textContent)),
      gHeads.join(" | "));
@@ -1473,10 +1473,10 @@ async function betsChecks(browser, base) {
   ok("line shop: Price edges lists CLE −150 at BetRivers, Pinnacle chance 61.0%, worth +1.7% per $1",
      /Price edges 1/.test(edgeSec) && /CLE\s*@ CHI\s*−150/.test(edgeSec) && /at BetRivers/.test(edgeSec) &&
      /Pinnacle chance 61\.0%/.test(edgeSec) && /worth \+1\.7% per \$1/.test(edgeSec), edgeSec);
-  const edgeOrder = await sp1.$eval("#insightsRoot .bets", (x) => [".bet-edges", ".bet-picks"]
+  const edgeOrder = await sp1.$eval("#insightsRoot .bets", (x) => [".bet-boost", ".bet-edges", ".bet-picks"]
     .map((c) => [].indexOf.call(x.children, x.querySelector(c))));
-  ok("  EDGES FIRST (owner, 2026-12-07): the section sits above the model's picks, with a minimum price and expiry",
-     edgeOrder[0] >= 0 && edgeOrder[1] > edgeOrder[0] &&
+  ok("  price edges sit between boost tickets and model picks, with a minimum price and expiry",
+     edgeOrder[0] >= 0 && edgeOrder[1] > edgeOrder[0] && edgeOrder[2] > edgeOrder[1] &&
      /Needs −156 or better · .* ET · expires .* ET/.test(edgeSec),
      edgeOrder.join(",") + " " + edgeSec);
   const help1 = await sp1.$eval("#insightsRoot .bet-help", (x) => x.textContent).catch(() => "");

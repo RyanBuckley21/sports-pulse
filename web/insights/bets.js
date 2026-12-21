@@ -27,14 +27,9 @@
 // of every game, not the model's leans (the evidence is in bet_board.py's
 // docstring).
 //
-// EDGES FIRST, THEN THE PICKS (2026-12-07, later the same day). The owner
-// then asked for the picks back ("I wanted ML picks to place bets on") and
-// chose the order: PRICE EDGES at the top, as the only bets here worth more
-// than their stake with no boost; the MODEL'S PICKS next, open, with each
-// one's record at the price and the sport's record above the lists; then the
-// boost form, tickets (singles too) and tray; then BUILD YOUR OWN TICKET,
-// closed, one row per game with both prices -- the flat list of every side
-// read as two picks per game ("Both sides of the same game are picks?").
+// Lead with boost tickets, then show straight bets before parlay pieces.
+// Price edges stay above the two model lists. The separate ticket builder
+// shows both sides of each game without presenting both as picks.
 //
 // SIMPLER (2026-12-10). Owner: "The bets UI page is crazy busy. Simplify it
 // without losing important data." On the real board of 2026-12-10 the page
@@ -210,8 +205,8 @@
         boost + "% boost: pays " + toAmerican(boosted) + ", worth " + pct(ev, 1) + " per $1</div>");
     }
     // The caveat on these chances (the market's, not the model's, about
-    // +/-3.5 points a leg) is said once beside the tickets just above the
-    // tray, and in full in helpBox (2026-12-10: it was repeated here too).
+    // +/-3.5 points a leg) is said once beside the boost tickets,
+    // and in full in helpBox (2026-12-10: it was repeated here too).
     return lines.join("");
   }
 
@@ -529,8 +524,8 @@
       '<h2 class="bet-h bet-picks-h">Model picks <span class="bet-count">' + count + "</span></h2>" +
       gradedResults(board) + controls +
       (count
-        ? section("parlay", "Parlay pieces", sub.parlay, parlay) +
-          section("straight", "Straight bets", sub.straight, straight)
+        ? section("straight", "Straight bets", sub.straight, straight) +
+          section("parlay", "Parlay pieces", sub.parlay, parlay)
         : '<div class="empty-state">No model picks in view.</div>') +
       "</section>"
     );
@@ -1034,16 +1029,13 @@
       straight: "longer than " + line + (singles == null ? "" :
         " · " + singleCount + " at your singles line (" + singles + " or longer)")
     };
-    // THE ORDER (2026-12-10): no intro paragraph; the chips, then price
-    // edges, the model's picks, the boost (terms and tickets), the tray, the
-    // games to build from, the ticket record and the help, both closed.
     root.innerHTML =
       '<div class="bets">' +
       chips +
       '<details class="bet-review"><summary>Compare picks and ROI</summary><div>Loading replay…</div></details>' +
+      boostSection(board) +
       edgesSection(board) +
       picksSection(board, sub) +
-      boostSection(board) +
       tray(board) +
       gamesSection(board) +
       recordBox(board) +
