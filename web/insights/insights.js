@@ -28,9 +28,11 @@
     // is the game TeamRef's and the deferred mock's. Both shapes reach this one
     // helper, so it reads either rather than making callers normalise -- and
     // prefers team_color, so a real profile never falls back to the grey.
-    var c = t.team_color || t.color || "rgba(255,255,255,0.5)";
-    // Reuses .team-chip from app.css for consistent chip styling.
-    return '<span class="team-chip" style="color:color-mix(in srgb,' + c + ", white 45%);background:" + alpha(c, "26") + '">' + esc(t.abbr) + "</span>";
+    return '<span class="team-chip team-ink"' + teamStyle(t.team_color || t.color) + '>' + esc(t.abbr) + '</span>';
+  }
+
+  function teamStyle(color) {
+    return /^#[a-f0-9]{6}$/i.test(color) ? ' style="--team:' + color + '"' : "";
   }
 
   // The band a Pulse belongs to is decided ONCE, in Python (pulse.py), and
@@ -709,7 +711,7 @@
       if (!t) return "";
       return (
         '<article class="insight-card">' +
-        '<div class="ic-head ti-head">' + (teamMark(t.sport, t.abbr) || (t.name === t.abbr ? "" : teamTag(t))) + '<span class="ti-name">' + esc(t.name) + "</span></div>" +
+        '<div class="ic-head ti-head">' + (teamMark(t.sport, t.abbr) || (t.name === t.abbr ? "" : teamTag(t))) + '<span class="ti-name team-ink"' + teamStyle(t.team_color) + '>' + esc(t.name) + "</span></div>" +
         (t.headline ? '<p class="insight-headline">' + esc(t.headline) + "</p>" : "") +
         Cards.pulseScore(t.pulse) +
         section("Key Signals", Cards.keySignals(t.signals)) +
@@ -748,7 +750,7 @@
         '<div class="pi-row-id">' +
         (mark || teamTag(team)) +
         '<span class="pi-row-name">' + esc(p.name) + "</span>" +
-        (mark ? '<span class="pi-row-team">' + esc(p.team) + '</span>' : '') +
+        (mark ? '<span class="pi-row-team team-ink"' + teamStyle(p.team_color) + '>' + esc(p.team) + '</span>' : '') +
         (p.pos ? '<span class="pi-row-pos">' + esc(p.pos) + "</span>" : "") +
         "</div>" +
         pulse +

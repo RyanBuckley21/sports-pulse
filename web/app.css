@@ -34,13 +34,11 @@
   --warning: #e7da5e;
   --critical: #F87171;
 
-  /* glass -- the Phase 3 "Liquid Glass" surfaces. The fills are --surface-2
-     and --surface AT ALPHA, not new greys: that is what makes a glass panel
-     read as the same material as the opaque surface beside it. Three ladders
-     (fill / border / blur) because prominence ranks the surfaces -- a
-     collapsed row is lighter and less blurred than the card it opens into,
-     and the tab bar, the only surface floating over scrolling content, is
-     the most blurred thing on screen. */
+  /* Clear controls float over the single dark page. */
+  --glass-selection: linear-gradient(150deg, #ffce76, var(--accent) 72%);
+  --glass-sheen: linear-gradient(145deg, #ffffff14, #ffffff04 48%, #ffffff0c);
+  --glass-rim: inset 0 1px 0 #ffffff38, inset 0 -1px 0 #ffffff0e, inset 1px 0 1px #ffffff12;
+  --glass-lens: linear-gradient(155deg, #ffffff42, #ffffff15 60%, #ffffff2e);
   --glass-fill-soft: rgba(28, 31, 38, 0.45);
   --glass-fill: rgba(28, 31, 38, 0.55);
   --glass-fill-strong: rgba(28, 31, 38, 0.6);
@@ -104,7 +102,8 @@ body {
 }
 .app-icon {
   width: 44px; height: 44px; flex: none; border-radius: 13px;
-  border: 1px solid var(--border); overflow: hidden;
+  border: 1px solid var(--glass-border-chrome); overflow: hidden;
+  box-shadow: 0 0 24px #bb4fa026;
 }
 /* The 180px iOS home-screen icon (assets/icon-180.png) is an RGB square with
    its own dark art; clip it to the tile's rounded corners and let it fill. */
@@ -137,21 +136,28 @@ body {
 .data-stamp.stale-1 { color: var(--warning); font-weight: 600; }
 .data-stamp.stale-old { color: var(--critical); font-weight: 600; }
 .detail-stamp { margin: 0 0 8px; }
-/* Round league buttons keep a consistent position as the selection changes. */
-.sport-picker { display: flex; gap: 4px; flex-wrap: wrap; }
+/* A single glass switcher holds the active leagues. */
+.sport-picker {
+  display: flex; flex-wrap: wrap; gap: 2px; padding: 3px;
+  border-radius: var(--r-pill); border: 1px solid var(--glass-border-chrome);
+  background: var(--glass-sheen), var(--glass-chrome);
+  box-shadow: var(--glass-rim), 0 3px 14px #0004;
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+}
 .sport-opt {
   width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
   color: var(--text-secondary); font: 600 12px var(--font-body);
-  padding: 0; background: transparent; border: 1px solid var(--border-chip);
+  padding: 0; background: transparent; border: 0;
 }
 .sport-opt.active {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  box-shadow: inset 0 1px 1px #ffffff12;
+  color: #180e05; font-weight: 700;
+  background: var(--glass-selection);
+  box-shadow: var(--glass-rim), 0 2px 8px #0006;
 }
 .app-header:has(.sport-opt:nth-child(4)) { flex-wrap: wrap; }
-.app-header:has(.sport-opt:nth-child(4)) .sport-picker { width: 100%; }
+.app-header:has(.sport-opt:nth-child(4)) .sport-picker { flex-basis: 100%; }
+.sport-picker:has(.sport-opt:nth-child(4)) .sport-opt { flex: 1; border-radius: var(--r-pill); }
 @media (max-width: 355px) {
   .app-icon { width: 36px; height: 36px; }
   .app-header, .view-header { gap: 7px; }
@@ -177,22 +183,12 @@ body {
   pointer-events: none; opacity: 1; transition: opacity 0.15s ease;
 }
 .chip {
-  flex: none; min-height: 36px; padding: 7px 12px; border-radius: var(--r-pill);
-  font: 500 12px var(--font-body); white-space: nowrap; cursor: pointer;
-  background: transparent; border: 1px solid var(--border-chip); color: var(--text-secondary);
+  flex: none; min-height: 40px; padding: 6px 8px; white-space: nowrap;
+  font: 600 13px var(--font-body); cursor: pointer;
+  background: transparent; border: 0; color: var(--text-secondary);
 }
-/* Was accent-coloured TEXT alone, which left the selected category carrying
-   less visual weight than the section heading below it. It now gets a tinted
-   fill and border as well, so the chip row reads as a control with a current
-   value rather than as four labels one of which happens to be orange.
-   color-mix off --accent rather than a literal rgba(255,122,46,...): the tint
-   is derived from the token, so it cannot drift out of step with it. */
-.chip.active {
-  color: var(--accent);
-  font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-}
+.chip:first-child { padding-left: 1px; }
+.chip.active { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
 
 /* ---------- section title ---------- */
 .section-title-row { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 2px 9px; gap: 6px; }
@@ -203,33 +199,13 @@ body {
 .section-sub { flex: none; font: 500 11px var(--font-body); color: var(--text-tertiary); }
 
 /* ---------- leaderboard rows ---------- */
-/* ONE GLASS PANEL AROUND THE WHOLE LIST, with hairline-separated rows inside
-   it -- not one card per row. A per-row card makes ten players read as ten
-   objects to be considered separately; a single panel makes them read as one
-   ranked list, which is what a leaderboard is. It also means the magnitude
-   bars line up down a shared edge instead of each sitting in its own box.
-   .board is the <ol> renderList() already emits, so nothing in app.js moves. */
-.board {
-  list-style: none; margin: 0; padding: 4px 14px;
-  background: var(--glass-fill);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-xl);
-  /* Clips the row hover wash to the panel's rounded corners -- see below. */
-  overflow: hidden;
-}
-/* The negative margin is what lets the hover wash span the panel's full width
-   instead of floating inset from it, and it is tied to .board's 14px padding:
-   if that padding changes, these three numbers change with it. */
+.board { list-style: none; margin: 0; padding: 0; }
 .player-row {
-  padding: 12px 14px; margin: 0 -14px; width: calc(100% + 28px);
+  padding: 12px 1px; width: 100%;
   border-radius: 0; cursor: pointer; border: none; background: none;
   text-align: left; font: inherit; color: inherit; display: block;
 }
 .player-row:hover, .player-row:active { background: rgba(255, 255, 255, 0.04); }
-/* Hairlines between rows, none after the last -- the panel's own edge closes
-   the list, so a trailing rule would draw a line to nowhere. */
 .board li:not(:last-child) .player-row { border-bottom: 1px solid var(--hairline); }
 .row-top { display: flex; align-items: center; gap: 7px; }
 /* Minutes and the next opponent, under the name (app.js usageText, nextGameText).
@@ -241,11 +217,17 @@ body {
 .row-name { font: 600 15px var(--font-body); color: var(--text); letter-spacing: -0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .heat-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--heat); box-shadow: 0 0 6px rgba(255, 120, 40, 0.75); }
 .row-logo { width: 22px; height: 22px; border-radius: 3px; object-fit: contain; flex: none; }
-.row-team { color: color-mix(in srgb, var(--team) 70%, white); font: 600 11px var(--font-body); letter-spacing: 0.5px; flex: none; }
+.row-team { font: 600 11px var(--font-body); letter-spacing: 0.5px; flex: none; }
 .row-value-wrap { margin-left: auto; flex: none; }
 .row-value { font: 600 20px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); letter-spacing: -0.5px; }
-.mag-track { margin-top: 9px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
-.mag-fill { height: 100%; border-radius: 3px; }
+.mag-track { margin-top: 9px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.mag-fill { height: 100%; border-radius: 3px; filter: saturate(1.36) brightness(1.12); }
+
+/* Retain the team's hue while keeping navy and deep red legible on black. */
+.row-team, .team-ink { color: color-mix(in srgb, var(--team) 76%, white); }
+@supports (color: oklch(from red l c h)) {
+  .row-team, .team-ink { color: oklch(from var(--team) clamp(.75, l, .91) min(.19, c * 1.38) h); }
+}
 .empty-state { font: 400 13px var(--font-body); color: var(--text-tertiary); padding: 20px 4px; }
 /* A league whose boards failed this build (2026-12-04): said in the warning
    colour the freshness stamp uses for "not updated today", because it is the
@@ -301,37 +283,18 @@ body {
    page. That is the exact cascade leak insights-scope-leak-check exists to
    catch, and the cheapest fix is to not collide in the first place.
 
-   Surface treatment matches .gr-item in the games list -- soft glass collapsed,
-   strong glass open -- because it is the same interaction on the same kind of
-   list, and a second visual language for it would read as a different control. */
+   The expanded stats share their row's horizontal alignment. */
 .pcat-list { margin-top: 22px; }
-.pcat-item {
-  margin-bottom: 10px;
-  border-radius: var(--r-lg);
-  background: var(--glass-fill-soft);
-  backdrop-filter: blur(var(--glass-blur-soft));
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
-  border: 1px solid var(--glass-border);
-  overflow: hidden;                 /* clips the row's hover wash to the corners */
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.pcat-item.is-open {
-  border-radius: var(--r-xl);
-  background: var(--glass-fill-strong);
-  backdrop-filter: blur(var(--glass-blur-strong));
-  -webkit-backdrop-filter: blur(var(--glass-blur-strong));
-  border-color: var(--glass-border-lift);
-}
+.pcat-item { border-top: 1px solid var(--border); }
+.pcat-item.is-open .pcat-label { color: var(--accent); }
 .pcat-head {
-  display: block; width: 100%; padding: 13px 16px;
+  display: block; width: 100%; padding: 14px 1px;
   border: 0; background: none; font: inherit; color: inherit;
   text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .pcat-head:hover, .pcat-head:active {
   background-image: linear-gradient(var(--hairline), var(--hairline));
 }
-/* Inset ring: .pcat-item clips to its radius, so a positive offset would draw
-   the focus ring outside the clip where it cannot be seen. */
 .pcat-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pcat-top { display: flex; align-items: center; gap: 10px; }
 .pcat-label {
@@ -357,14 +320,15 @@ body {
 .pcat-detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease; }
 .pcat-item.is-open .pcat-detail { grid-template-rows: 1fr; }
 .pcat-detail-inner { overflow: hidden; min-height: 0; }
-.pcat-detail-pad { padding: 2px 16px 16px; }
+.pcat-detail-pad { padding: 2px 1px 16px; }
 .pcat-sub {
   font: 500 10px var(--font-body); color: var(--text-tertiary);
   text-transform: uppercase; letter-spacing: .7px;
 }
 
-.key-row { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; border-radius: 14px; overflow: hidden; background: rgba(255, 255, 255, 0.16); }
-.key-cell { background: var(--surface); padding: 15px 8px; text-align: center; }
+.key-row { margin-top: 20px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.key-cell { padding: 4px; text-align: center; }
+.key-cell + .key-cell { border-left: 1px solid var(--border); }
 .key-value { font: 600 22px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); letter-spacing: -0.5px; }
 .key-label { font: 500 9px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; }
 
@@ -388,14 +352,6 @@ body {
 .breakdown-row { display: flex; justify-content: space-between; padding: 13px 2px; border-bottom: 1px solid var(--hairline); }
 .breakdown-row-label { font: 400 13px var(--font-body); color: rgba(255, 255, 255, 0.55); }
 .breakdown-row-value { font: 600 13px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); }
-
-/* ---- glass fallback ----
-   See the matching block at the end of insights/insights.css for the
-   reasoning. Without blur the leaderboard panel is a muddy rectangle behind
-   the rows rather than a surface under them, so it goes opaque instead. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .board { background: var(--glass-fallback); }
-}
 
 /* Both disclosures on this page honour the setting -- see the matching block
    in insights/insights.css for the row-level and AI-note ones. */

@@ -64,8 +64,9 @@
   max-width: 518px;
   margin: 0 auto;
   height: 62px;
-  padding: 6px;
-  border-radius: 22px;
+  --inset: 5px;
+  padding: var(--inset);
+  border-radius: var(--r-pill);
 
   /* The safe-area inset moved from padding-bottom into the bottom OFFSET, and
      that is not a refactor -- it is the only thing that works now. An
@@ -75,21 +76,18 @@
      under the indicator, with a 34px band of dead glass below the labels. */
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 
-  background: var(--glass-chrome);
-  backdrop-filter: blur(var(--glass-blur-chrome)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-chrome)) saturate(160%);
+  background: var(--glass-sheen), var(--glass-chrome);
+  backdrop-filter: blur(var(--glass-blur-chrome)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-chrome)) saturate(195%);
   border: 1px solid var(--glass-border-chrome);
-  /* Drop shadow to lift it off the content; inset top highlight to catch a
-     light source, which is what stops the pill reading as a flat grey slab. */
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4),
-              inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: var(--glass-rim), 0 10px 32px #0008;
 }
 
 .tab {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
+  border-radius: var(--r-pill);
   padding: 6px 1px;
   font: 500 clamp(11px, 3.1vw, 14px) var(--font-body);
   letter-spacing: 0;
@@ -104,28 +102,36 @@
 
 .tab:hover { color: var(--text); }
 
-/* Active state is derived from the current route on every navigation -- the
-   router sets aria-current, and the styling hangs off that rather than a
-   separate class, so there is only ever one source of truth for which tab is
-   selected (and screen readers get it for free).
+.tab[aria-current="page"] { color: #fff; font-weight: 700; }
 
-   The indicator changes shape, not just colour: a soft glass pill fills in
-   behind the label, replacing the `inset 0 2px 0 var(--accent)` top line. The
-   top line depended on the bar having a straight top edge to draw on, which a
-   22px-radius floating pill no longer has. It also frees --accent from the
-   navigation chrome, so the only orange on screen is a Pulse Score. */
-.tab[aria-current="page"] {
-  color: var(--text);
-  font-weight: 600;
-  background: var(--glass-active);
+/* Keep the moving highlight under the text and clear of all hit targets. */
+.tabbar:has([aria-current="page"])::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: var(--inset) auto var(--inset) var(--inset);
+  width: calc((100% - 2 * var(--inset)) / var(--tab-count));
+  border-radius: var(--r-pill);
+  transform: translateX(calc(100% * var(--tab-index)));
+  background: var(--glass-lens);
+  box-shadow: var(--glass-rim), 0 2px 8px #0005;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tabbar::before { transition: transform .32s cubic-bezier(.22,.95,.38,1.08); }
+  .tab, .sport-opt, .bet-add { transition: transform .16s ease-out; }
+  .tab:active, .sport-opt:active, .bet-add:active { transform: scale(.94); }
 }
 
 /* Blur is what sells the material; alpha alone reads as a muddy panel. Where
    backdrop-filter is unsupported the bar goes honestly opaque instead. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .tabbar { background: var(--glass-fallback-chrome); }
+  .tabbar, .sport-picker, .filter-line:last-child, .bet-tray:not(.is-empty) { background: var(--glass-fallback-chrome); }
 }
 
 @media (max-width: 345px) {
   .tab { font-size: 10px; letter-spacing: -.2px; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar, .sport-picker, .filter-line:last-child, .bet-tray:not(.is-empty) {
+    background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
 }

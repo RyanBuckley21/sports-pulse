@@ -60,6 +60,12 @@
   // slate turns over daily, so a remembered parlay would be yesterday's games.
   var picked = {};
   var teamMark;
+  var teamColors = new Map();
+
+  function teamName(leg) {
+    var color = teamColors.get(leg.sport + ":" + leg.side);
+    return color ? '<span class="team-ink" style="--team:' + color + '">' + esc(leg.side) + '</span>' : esc(leg.side);
+  }
   //
   // THE FILTER OPENS ON THE SOONEST DAY WITH BETS (2026-12-06). Owner: "I want
   // this to give me bets every day." Each Eastern day on the board has a chip
@@ -286,13 +292,13 @@
       '<div class="bet-line">' +
       '<span class="bet-sport">' + esc(l.sport_label) + "</span>" +
       teamMark(l.sport, l.side) +
-      '<span class="bet-side">' + esc(l.side) + "</span>" +
+      '<span class="bet-side">' + teamName(l) + "</span>" +
       '<span class="bet-opp">' + (l.at_home ? "vs " : "@ ") + esc(l.opponent) + "</span>" +
       '<span class="bet-price">' + esc(l.display) + "</span>" +
       "</div>" +
       '<div class="bet-facts">' +
       (l.start ? "<span>" + esc(l.start) + "</span>" : "") +
-      "<span>score <b>" + esc(l.score) + "</b></span>" +
+      '<span>score <b class="signal">' + esc(l.score) + "</b></span>" +
       "<span>needs <b>" + esc(l.break_even_display) + "</b></span>" +
       // The market's own chance for this side (the price with the vig taken
       // out). It sits beside "needs" because the gap between them is the vig
@@ -425,7 +431,7 @@
     var add = typeof l.decimal === "number" && l.decimal <= LEG_MAX_DEC + 1e-9;
     return (
       '<div class="bet-gside' + (on ? " is-picked" : "") + '" data-key="' + esc(key) + '">' +
-      '<span class="bet-side">' + esc(l.side) + "</span>" +
+      '<span class="bet-side">' + teamName(l) + "</span>" +
       '<span class="bet-price">' + esc(l.display) + "</span>" +
       '<span class="bet-gfacts">needs ' + esc(l.break_even_display) +
       (typeof l.fair === "number" ? " · market " + Math.round(100 * l.fair) + "%" : "") + "</span>" +
@@ -840,7 +846,7 @@
       '<div class="bet-ticket-head"><span class="bet-ticket-title">' + esc(title) + "</span>" +
       '<span class="bet-ticket-pays">pays ' + esc(t.pays) + "</span></div>" +
       '<div class="bet-ticket-legs">' + t.legs.map(function (l) {
-        return '<span class="bet-ticket-leg">' + esc(l.side) + " " + esc(l.display) + "</span>";
+        return '<span class="bet-ticket-leg">' + teamMark(l.sport, l.side) + teamName(l) + " " + esc(l.display) + "</span>";
       }).join("") + "</div>" +
       '<div class="bet-ticket-facts"><span>cashes ' + (100 * t.p).toFixed(1) + "%</span>" +
       '<span class="' + (t.ev > 0 ? "is-pos" : "is-neg") + '">worth ' + pct(t.ev, 1) + " per $1</span>" +
@@ -987,7 +993,16 @@
   }
 
   function render(data, root) {
-    if (!teamMark || data !== lastData) teamMark = SP.sport.teamMarks(data || {});
+    if (!teamMark || data !== lastData) {
+      teamMark = SP.sport.teamMarks(data || {});
+      teamColors.clear();
+      var games = data && data.insights && data.insights.games;
+      (games || []).forEach(function (game) {
+        [game.away, game.home].forEach(function (team) {
+          if (team && /^#[a-f0-9]{6}$/i.test(team.color)) teamColors.set(game.sport + ":" + team.abbr, team.color);
+        });
+      });
+    }
     lastData = data;
     lastRoot = root;
     var board = data && data.insights && data.insights.bets;

@@ -61,13 +61,8 @@
 }
 
 /* ---------------- reusable insight cards ---------------- */
-.insight-card {
-  background: var(--glass-fill-strong);
-  backdrop-filter: blur(var(--glass-blur-strong));
-  -webkit-backdrop-filter: blur(var(--glass-blur-strong));
-  border: 1px solid var(--glass-border-lift);
-  border-radius: var(--r-xl); padding: 18px; margin-bottom: 14px;
-}
+.insight-card { padding: 16px 1px; }
+.insight-card + .insight-card { border-top: 1px solid var(--border); }
 .ic-head { display: flex; align-items: center; gap: 10px; }
 
 /* Game card header: AWAY @ HOME on the left, first pitch on the right. */
@@ -163,27 +158,9 @@ body.insights-scope .breakdown-label {
 .cat-icon svg { width: 22px; height: 22px; }
 .cat-label { font: 600 10px var(--font-body); letter-spacing: 0.3px; color: var(--text-secondary); text-align: center; }
 
-/* ---- Best Angle: promoted, tinted, larger than the ranked rows ----
-   The Phase 3 glass pass skipped this component because the handoff never named
-   it, which left an OPAQUE tinted block -- the heaviest surface in the card --
-   sitting inside an otherwise all-glass expanded row. On a real device it read
-   heavier than the game-score header above it.
-
-   It now takes the same inset-wash tier as .ai-summary and .gr-chip, and like
-   them carries NO backdrop-filter of its own: a nested blur inside the
-   already-blurred card has nothing new behind it to blur and would cost another
-   compositing layer per open row. No blur IS the tier here, not an omission.
-
-   What still marks it as the featured pick, rather than a plain .ss-row: the
-   accent tints the fill and the border and runs full-strength down the left
-   edge, and the type is a scale up (19px/34px vs the rows' 14px/22px). All
-   three are identity slots -- the accent is the market/side colour, never a
-   status colour, so the Phase 3 placement rule is unchanged. */
+/* Team colour marks the recommendation in the expanded breakdown. */
 .best-angle {
-  position: relative; overflow: hidden; margin: 4px 0 14px;
-  padding: 16px 16px 16px 20px; border-radius: var(--r-xl);
-  border: 1px solid color-mix(in srgb, var(--ba-color, var(--gold)) 40%, transparent);
-  background: color-mix(in srgb, var(--ba-color, var(--gold)) 8%, var(--glass-inset));
+  position: relative; margin: 4px 0 14px; padding: 2px 0 2px 16px;
 }
 .best-angle::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ba-color, var(--gold)); }
 /* Was a black pill (rgba(0,0,0,0.28)), which only worked against the opaque
@@ -204,22 +181,13 @@ body.insights-scope .breakdown-label {
 .ba-score { font: 800 34px/1 var(--font-head); letter-spacing: -0.03em; color: var(--text); }
 .ba-scorelabel { font: 600 9px var(--font-body); text-transform: uppercase; letter-spacing: 1px; color: var(--text-tertiary); margin-top: 3px; }
 
-/* ---- Signal Scores: vertical list of rounded rows ---- */
-.signal-scores { margin-top: 4px; display: flex; flex-direction: column; gap: 9px; }
-/* Same wash tier as Best Angle above, and it HAD to move with it. These rows
-   were opaque --surface-2; converting only Best Angle would have left the
-   featured pick lighter than the plain rows beneath it, inverting the very
-   hierarchy the conversion exists to fix. Untinted and on the lighter border
-   rung, so the difference between "the pick" and "the rest" is carried by
-   Best Angle's tint and type scale rather than by one of them being the only
-   solid object in the card. */
+.signal-scores { margin-top: 4px; }
 .ss-row {
   position: relative; overflow: hidden; display: grid;
   grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
-  padding: 12px 14px 12px 16px; border-radius: var(--r-lg);
-  background: var(--glass-inset); border: 1px solid var(--glass-border);
+  padding: 9px 0 9px 14px;
 }
-.ss-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--row-color, var(--gold)); }
+.ss-row::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 4px; background: var(--row-color, var(--gold)); }
 .ss-rank { font: 600 12px var(--font-body); color: var(--text-tertiary); width: 14px; text-align: center; }
 .ss-main { min-width: 0; }
 .ss-market { font: 600 14px var(--font-body); letter-spacing: -0.01em; color: var(--text); }
@@ -243,21 +211,17 @@ body.insights-scope .breakdown-label {
    on the identity line and the chips get the whole width beneath it. Both the
    chips and the pulse are optional in the markup -- their tracks simply
    collapse when Cards.gameRow omits them. */
-/* THE SURFACE LIVES ON .gr-item, NOT HERE -- see the expand/collapse block
-   below for why. This row is now pure layout over its parent's glass. */
 .gr-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "head pulse" "chips chips";
   align-items: center; gap: 10px 12px;
-  padding: 14px 16px; cursor: pointer;
+  padding: 14px 1px; cursor: pointer;
 }
-/* Reads as tappable before the click handler exists. The lift is a --hairline
-   wash layered over the glass rather than a swap to another fill: the fills
-   differ by opacity, so swapping would read as the row opening, not as a
-   hover. :active included so touch gets the same feedback. */
-.gr-row:hover, .gr-row:active {
-  background-image: linear-gradient(var(--hairline), var(--hairline));
+/* Avoid lingering hover highlights after a touch. */
+.gr-row:active, .pi-row:active { background: var(--hairline); }
+@media (hover: hover) {
+  .gr-row:hover, .pi-row:hover { background: var(--hairline); }
 }
 
 .gr-head {
@@ -277,17 +241,8 @@ body.insights-scope .breakdown-label {
 .gr-chip {
   position: relative; overflow: hidden; flex: 0 1 auto; min-width: 0;
   display: inline-flex; align-items: baseline; gap: 6px;
-  padding: 6px 10px 6px 13px; border-radius: 9px;
-  /* A wash, not an opaque fill. --surface here was correct while .gr-row was
-     itself opaque; on glass it reads as a solid tile floating on a translucent
-     panel -- the one element in the row that is not made of the same material.
-     Reuses --glass-inset (the AI-note wash) rather than introducing a second
-     near-identical alpha: both are "an inset panel on top of glass". */
-  background: var(--glass-inset); border: 1px solid var(--glass-border-lift);
+  padding: 1px 8px 1px 10px;
 }
-/* Same left-accent convention as .ss-row::before, at 3px for the smaller chip.
-   NOTE: the custom property is --chip-color (what Cards.gameRow sets on each
-   chip), not .ss-row's --row-color; the gold is the no-single-team fallback. */
 .gr-chip::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   background: var(--chip-color, var(--gold));
@@ -320,40 +275,9 @@ body.insights-scope .breakdown-label {
    beneath it, so you never lose your place in the list. Spacing moves from the
    row to the wrapper; otherwise the row's own margin would sit between it and
    its panel. */
-/* THE GLASS SURFACE MOVED UP FROM .gr-row TO .gr-item, and that is the whole
-   trick for making an open row read as ONE object.
-
-   Previously the row owned a background and border, and the open state squared
-   off the row's bottom corners so the detail panel below could butt against
-   it. Two stacked surfaces pretending to be one. With a translucent material
-   that pretence stops working: two overlapping glass fills double up their
-   alpha along the seam and draw a visible band exactly where the join is
-   supposed to disappear.
-
-   So the item owns one continuous surface and the row is layout only. Open and
-   closed then differ by fill/blur/radius on a single element -- no seam to
-   hide, and no JS change: .is-open is the same class insights.js already
-   toggles. */
-.gr-item {
-  margin-bottom: 10px;
-  border-radius: var(--r-lg);
-  background: var(--glass-fill-soft);
-  backdrop-filter: blur(var(--glass-blur-soft));
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
-  border: 1px solid var(--glass-border);
-  /* Clips the row's hover wash to the rounded corners. */
-  overflow: hidden;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-/* Open is the primary surface on the screen, so it takes the heavier rung of
-   every ladder: more fill, more blur, a brighter edge, a wider radius. */
-.gr-item.is-open {
-  border-radius: var(--r-xl);
-  background: var(--glass-fill-strong);
-  backdrop-filter: blur(var(--glass-blur-strong));
-  -webkit-backdrop-filter: blur(var(--glass-blur-strong));
-  border-color: var(--glass-border-lift);
-}
+/* Rows expand in place. The outer divider stays put as details open. */
+.gr-item + .gr-item, .pi-item + .pi-item { border-top: 1px solid var(--border); }
+.gr-item.is-open .gr-when, .pi-item.is-open .pi-row-name { color: var(--accent); }
 /* 0fr -> 1fr animates to the content's natural height: no JS measuring and no
    max-height guess that would clip a long card (these carry AI text of varying
    length). The inner element does the clipping while collapsed. */
@@ -363,33 +287,8 @@ body.insights-scope .breakdown-label {
 }
 .gr-item.is-open .gr-detail { grid-template-rows: 1fr; }
 .gr-detail-inner { overflow: hidden; min-height: 0; }
-/* Inside the panel the game card is content, not a card: it drops its own
-   surface/border so it doesn't nest a panel inside a panel. Its matchup header
-   is suppressed because the row directly above it already says the same thing. */
-/* Inside the panel the game card is content, not a card: it drops its own
-   surface, border AND BLUR so it doesn't nest a glass panel inside a glass
-   panel -- stacking two backdrop-filters would darken the card against the
-   row that owns it, which is the opposite of reading as one object. */
-.gr-detail .insight-card {
-  background: none; border: 0; border-radius: 0; margin: 0;
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  /* Horizontal was 2px -- a pre-Phase-3 leftover from d6240fc, the original
-     "wire the games list to expand rows in place" commit, and never revisited
-     by any of the glass-surface work since. It put the Pulse score and every
-     signal row 2px from the card edge, against 16px everywhere else in this
-     same card: .gr-row above it, .ai-summary inside it, and .pcat-detail-pad
-     (the equivalent seam on the player-detail page). 16px matches that
-     convention rather than inventing a new number. Vertical stays as it was --
-     top is tight against the row it's suppressing (.gi-head, hidden), bottom
-     is tight against .ai-caveat, which already carries its own margin. */
-  padding: 4px 16px 2px;
-}
-.gr-detail .gi-head { display: none; }
-/* The row is keyboard-reachable (role=button, tabindex=0 from the wiring).
-   outline-offset is NEGATIVE, drawing the ring just inside the row: .gr-item
-   now clips to its rounded corners, and a +2px offset would put the ring
-   outside that clip where it is invisible. Losing a focus ring is a real
-   accessibility regression, not a cosmetic one, so it is drawn inward. */
+.gr-detail .insight-card, .pi-detail .insight-card { padding: 0 1px 14px; }
+.gr-detail .gi-head, .pi-detail .pi-head { display: none; }
 .gr-row:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   /* Both disclosures, the row-level one and the AI note nested inside it --
@@ -410,24 +309,13 @@ body.insights-scope .breakdown-label {
 .league-bar { margin: 0 0 16px; }
 .league-bar:has(.sport-opt:nth-child(4)) { width: 100%; }
 
-/* ---- Player Row: the compact COLLAPSED row for the players list ----
-   A lighter sibling of .insight-card, exactly like .gr-row/.gr-item above --
-   same glass-fill/blur/radius ladder, same 0fr -> 1fr expand idiom. A
-   distinct "pi-row-" namespace rather than reusing gr-*: this is a different
-   list (one entity, not a matchup) with a different row shape -- an identity
-   line with a Pulse number, and the player's recommended category full-width
-   beneath it, in place of the games row's up-to-three market chips. */
+/* The team mark, name and stat share one row with the Pulse score. */
 .pi-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "id pulse" "cat cat";
-  align-items: center; gap: 6px 12px;
-  padding: 14px 16px; cursor: pointer;
-}
-/* Same hover/active wash as .gr-row -- a --hairline layer over the glass
-   rather than a fill swap, so it reads as a hover, not as the row opening. */
-.pi-row:hover, .pi-row:active {
-  background-image: linear-gradient(var(--hairline), var(--hairline));
+  grid-template-areas: "id pulse" "cat pulse";
+  align-items: center; gap: 5px 8px;
+  padding: 14px 1px; cursor: pointer;
 }
 .pi-row-id { grid-area: id; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pi-row-name {
@@ -449,44 +337,12 @@ body.insights-scope .breakdown-label {
 .pi-row-pulse-cool { color: var(--text-secondary); }
 .pi-row-pulse-cold { color: var(--critical); }
 
-/* ---- Player Row: expand/collapse ----
-   Identical mechanism to .gr-item/.gr-detail above -- see the comment there
-   for why the glass surface lives on the item, not the row, and why the
-   detail panel's own identity header is suppressed below. */
-.pi-item {
-  margin-bottom: 10px;
-  border-radius: var(--r-lg);
-  background: var(--glass-fill-soft);
-  backdrop-filter: blur(var(--glass-blur-soft));
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
-  border: 1px solid var(--glass-border);
-  overflow: hidden;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.pi-item.is-open {
-  border-radius: var(--r-xl);
-  background: var(--glass-fill-strong);
-  backdrop-filter: blur(var(--glass-blur-strong));
-  -webkit-backdrop-filter: blur(var(--glass-blur-strong));
-  border-color: var(--glass-border-lift);
-}
 .pi-detail {
   display: grid; grid-template-rows: 0fr;
   transition: grid-template-rows 0.28s ease;
 }
 .pi-item.is-open .pi-detail { grid-template-rows: 1fr; }
 .pi-detail-inner { overflow: hidden; min-height: 0; }
-/* Inside the panel the player card is content, not a card -- same reasoning
-   as .gr-detail .insight-card above, right down to the 16px horizontal gutter
-   matching every other seam in this card (.pi-row above it, .ai-summary
-   inside it). Its own identity header is suppressed because the row directly
-   above it already says the same thing. */
-.pi-detail .insight-card {
-  background: none; border: 0; border-radius: 0; margin: 0;
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  padding: 4px 16px 2px;
-}
-.pi-detail .pi-head { display: none; }
 .pi-row:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   .pi-detail { transition: none; }
@@ -528,14 +384,7 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .est-band { font: 600 12px var(--font-body); color: var(--text-secondary); }
 .est-note { flex-basis: 100%; font: 400 11px/1.45 var(--font-body); color: var(--text-tertiary); margin-top: 4px; }
 
-/* ---- AI Note: its own inset card, distinct from computed sections ---- */
-/* An inset panel INSIDE an already-glass card, so it is a flat white wash and
-   carries no blur of its own: a second backdrop-filter nested in the first has
-   nothing new to blur (only its parent sits behind it) and would cost a second
-   compositing layer per card for no visible difference. Dropping the border
-   too -- the wash alone separates it, and a bordered panel inside a bordered
-   card reads as clutter at this size. */
-.ai-summary { background: var(--glass-inset); border: 0; border-radius: var(--r-md); padding: 14px 16px; }
+.ai-summary { border-top: 1px solid var(--border); padding: 12px 0; }
 
 /* The whole header row is the control, not just the badge -- a 9px pill is
    below any reasonable touch target, and the chevron has to be inside the same
@@ -609,26 +458,6 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .gallery-tag {
   font: 700 10px var(--font-body); text-transform: uppercase; letter-spacing: 1.5px;
   color: var(--gold); margin: 0 2px 8px;
-}
-
-/* ---- glass fallback ----
-   Blur is what sells the material, not the alpha. With backdrop-filter
-   unsupported a 0.45-0.6 fill does not read as translucent -- it reads as a
-   washed-out panel over whatever happens to be behind it, and on the games
-   list the collapsed rows lose their edges entirely. So these go honestly
-   opaque instead of pretending. Same surfaces, near-full opacity.
-
-   Grouped at the end rather than beside each rule: this is one decision about
-   one capability, and splitting it across the file would mean four @supports
-   blocks that have to be kept in agreement. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .insight-card { background: var(--glass-fallback); }
-  .gr-item { background: var(--glass-fallback); }
-  .gr-item.is-open { background: var(--glass-fallback); }
-  .pi-item { background: var(--glass-fallback); }
-  .pi-item.is-open { background: var(--glass-fallback); }
-  /* .ai-summary is a wash inside a now-opaque card, so it needs no fallback --
-     it never carried a blur in the first place. */
 }
 
 /* ---- Three-way outcome split ----
@@ -737,26 +566,18 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
    enough graded picks to mean something. */
 /* No intro paragraph since 2026-12-10: its definitions are in .bet-help. The
    chips are a touch narrower so a typical board's eight fit one row at 430px. */
-.bet-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
-.bet-filter {
-  font: 600 12px var(--font-body); color: var(--text-secondary);
-  padding: 6px 9px; border-radius: 999px; cursor: pointer;
-  background: var(--glass-inset); border: 1px solid var(--glass-border);
-}
-.bet-filter[aria-pressed="true"] { color: var(--text); border-color: var(--gold); }
-
-/* The tray sticks to the top of the view while scrolling, so the running
-   parlay stays in sight next to the rows it is built from. */
+/* Only an active ticket floats above the scrolling rows. */
 .bet-tray {
   position: sticky; top: 0; z-index: 2; margin: 0 0 14px;
-  padding: 10px 14px; border-radius: var(--r-lg);
-  background: var(--glass-fill-soft);
-  backdrop-filter: blur(var(--glass-blur-soft));
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
-  border: 1px solid var(--gold);
+  padding: 10px 14px; border-radius: 18px;
+  background: var(--glass-sheen), rgb(20 21 25 / 82%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--glass-rim), 0 6px 20px #0006;
 }
 .bet-tray.is-empty {
-  position: static; border-color: var(--glass-border);
+  position: static; padding: 0; background: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
   font: 500 12px var(--font-body); color: var(--text-tertiary);
 }
 .bet-tray-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -771,8 +592,7 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 
 /* The model's pick line on a game card (insights.js Cards.modelPick). The fine
    print is part of the line, not a tooltip: phones have no hover. */
-.ba-model { margin: 8px 0; padding: 8px 10px; border-radius: var(--r-md, 10px);
-  background: var(--glass-inset); border: 1px solid var(--glass-border);
+.ba-model { margin: 8px 0; padding: 8px 0; border-top: 1px solid var(--border);
   font: 600 13px/1.4 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
 .ba-model-label { color: var(--text-secondary); font-weight: 600; margin-right: 4px; }
 .ba-model-side { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -796,51 +616,45 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-promo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
 .bet-promo-field { display: flex; flex-direction: column; gap: 3px; font: 600 11px var(--font-body); color: var(--text-secondary); }
 .bet-promo-input {
-  width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: var(--r-md, 10px);
+  width: 100%; box-sizing: border-box; min-height: 40px; padding: 4px 0; border-radius: 0;
   font: 600 16px var(--font-body); color: var(--text); font-variant-numeric: tabular-nums;
-  background: var(--glass-inset); border: 1px solid var(--glass-border);
+  background: transparent; border: none; border-bottom: 1px solid #515663;
+  caret-color: var(--accent);
 }
-.bet-promo-input:focus { outline: none; border-color: var(--gold); }
+.bet-promo-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 1px var(--accent); }
+.bet-promo-input::placeholder { color: var(--text-tertiary); }
 .bet-tray-promo, .bet-tray-ev { margin-top: 6px; font: 600 12px/1.4 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
 .bet-tray-promo.is-out { color: var(--text-secondary); }
 .bet-tray-boosted { font-size: 14px; }
-.bet-tray-boosted.is-pos { color: color-mix(in srgb, var(--pos, #2e7d5b) 88%, currentColor); }
-.bet-tray-boosted.is-neg { color: color-mix(in srgb, var(--neg, #b4663a) 88%, currentColor); }
 .bet-tray-fine { margin-top: 4px; font: 400 11px/1.4 var(--font-body); color: var(--text-tertiary); }
 
-/* Today's boost tickets (bets.js tickets): the tickets the page names for the
-   promo typed above. Two at most -- best value, and best bankroll growth --
-   each with its legs, what it pays boosted, the market's chance and its worth.
-   The button is a full 44px tall: it is the one control here meant for a thumb. */
-/* One card for the boost since 2026-12-10: heading, folded terms, tickets. */
-.bet-boost { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-lg);
-  background: var(--glass-fill-soft); border: 1px solid var(--glass-border); }
-.bet-boost-h { margin: 0 0 6px; }
+.bet-boost { margin: 18px 0; }
+.bet-boost .bet-boost-h { margin: 0 0 6px; }
 .bet-tickets.is-empty { font: 500 12px/1.4 var(--font-body); color: var(--text-tertiary); }
 .bet-tickets-none { font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); overflow-wrap: anywhere; }
-.bet-ticket { padding: 10px 12px; margin-bottom: 8px; border-radius: var(--r-md, 10px);
-  background: var(--glass-inset); border: 1px solid var(--glass-border); }
+.bet-ticket { padding: 12px 0; border-top: 1px solid var(--border); }
 .bet-ticket-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.bet-ticket-title { font: 600 12px var(--font-body); color: var(--text-secondary); }
-.bet-ticket-pays { font: 800 18px var(--font-head); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bet-ticket-legs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.bet-ticket-leg { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--glass-border);
-  font: 700 13px var(--font-body); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bet-ticket-title { font: 600 14px var(--font-body); color: var(--text); }
+.bet-ticket-pays { font: 800 18px var(--font-head); color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bet-ticket-legs { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0; }
+.bet-ticket-leg .club-mark { width: 20px; height: 20px; }
+.bet-ticket-leg { display: inline-flex; align-items: center; gap: 5px;
+  font: 600 14px var(--font-body); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bet-ticket-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
   font: 600 13px var(--font-body); color: var(--text); font-variant-numeric: tabular-nums; }
-.bet-ticket-facts .is-pos { color: color-mix(in srgb, var(--pos, #2e7d5b) 88%, currentColor); }
-.bet-ticket-facts .is-neg { color: color-mix(in srgb, var(--neg, #b4663a) 88%, currentColor); }
-.bet-ticket-kelly { flex-basis: 100%; font-weight: 500; font-size: 12px; color: var(--text-secondary); }
+
+
+.bet-ticket-kelly { flex: 1 1 155px; font-weight: 500; font-size: 12px; color: var(--text-secondary); }
 .bet-ticket-use { margin-left: auto; min-height: 44px; padding: 0 14px; border-radius: 999px;
-  font: 700 13px var(--font-body); color: #111; background: var(--gold); border: 1px solid var(--gold); cursor: pointer; }
+  font: 700 13px var(--font-body); color: #121212; background: var(--glass-sheen), var(--gold); box-shadow: var(--glass-rim); border: 0; cursor: pointer; }
 .bet-ticket-use:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 /* Two tickets with a leg in common: one loss sinks both (parlay_boost.suggest `shared`). */
 .bet-ticket-shared { margin-top: 8px; font: 600 12px/1.35 var(--font-body); color: var(--gold); }
 .bet-ticket-shared::before { content: "⚠ "; }
 /* Line shopping (line_shop.py): best price per row, and the price-edges list. */
 .bet-shop { margin-top: 4px; font: 600 12px/1.35 var(--font-body); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.bet-shop .is-pos, .bet-edge .is-pos { color: color-mix(in srgb, var(--pos, #2e7d5b) 88%, currentColor); }
-.bet-shop .is-neg { color: color-mix(in srgb, var(--neg, #b4663a) 88%, currentColor); }
+
+
 
 .bet-section { margin: 0 0 18px; }
 .bet-h { font: 700 15px var(--font-head); color: var(--text); margin: 0 2px 2px; }
@@ -863,31 +677,24 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-help-list dt { font-weight: 700; color: var(--text); margin-top: 8px; }
 .bet-help-list dd { margin: 1px 0 0; }
 .bet-foot { margin-top: 6px; }
-.bet.bet-game { display: block; padding: 8px 10px; }
+.bet.bet-game { display: block; padding: 12px 0; }
 .bet-gstart { font: 500 11px var(--font-body); color: var(--text-tertiary); }
 .bet-gsides { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .bet-gat { flex: none; font: 500 11px var(--font-body); color: var(--text-tertiary); }
 .bet-gside {
   flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
-  padding: 6px 8px; border-radius: var(--r-md, 10px);
-  background: var(--glass-inset); border: 1px solid var(--glass-border);
+  padding: 4px 0;
 }
-.bet-gside.is-picked { border-color: var(--gold); }
+.bet-gside.is-picked .bet-price, .bet.is-picked .bet-price { color: var(--gold); }
 .bet-gside .bet-price { margin-left: 0; }
-.bet-gside .bet-add { width: 30px; height: 30px; font-size: 16px; margin-left: auto; }
+.bet-gside .bet-add { width: 38px; height: 38px; font-size: 18px; margin-left: auto; }
 .bet-gfacts { flex-basis: 100%; order: 3; font: 500 10px var(--font-body); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .bet-add-none { margin-left: auto; width: 30px; text-align: center; color: var(--text-tertiary); }
 .bet-count { font: 600 12px var(--font-body); color: var(--text-tertiary); margin-left: 4px; }
 .bet-note { font: 400 11px var(--font-body); color: var(--text-tertiary); margin: 0 2px 8px; }
 .bet-list { list-style: none; margin: 0; padding: 0; }
-.bet {
-  display: flex; align-items: center; gap: 10px;
-  margin-bottom: 8px; padding: 10px 12px 10px 14px;
-  border-radius: var(--r-lg);
-  background: var(--glass-fill-soft);
-  border: 1px solid var(--glass-border);
-}
-.bet.is-picked { border-color: var(--gold); }
+.bet { display: flex; align-items: center; gap: 8px; padding: 13px 1px; }
+.bet + .bet { border-top: 1px solid var(--border); }
 .bet-main { flex: 1; min-width: 0; }
 .bet-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .bet-sport {
@@ -904,11 +711,12 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-gap.is-pos { color: color-mix(in srgb, var(--pos, #2e7d5b) 88%, currentColor); }
 .bet-gap.is-neg { color: color-mix(in srgb, var(--neg, #b4663a) 88%, currentColor); }
 .bet-add {
-  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
-  font: 700 18px var(--font-body); color: var(--text);
-  background: var(--glass-inset); border: 1px solid var(--glass-border);
+  flex: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+  font: 600 22px var(--font-body); color: var(--accent);
+  background: var(--glass-sheen), var(--glass-fill); border: 0;
+  box-shadow: var(--glass-rim);
 }
-.bet-add[aria-pressed="true"] { background: var(--gold); color: #111; border-color: var(--gold); }
+.bet-add[aria-pressed="true"] { background: var(--glass-lens), var(--accent); color: #111; }
 .bet-filter:focus-visible, .bet-add:focus-visible, .bet-clear:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* Caution notes (caution_notes): an NFL starter on the injury report short
@@ -928,20 +736,29 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 
 /* Mobile view headers and compact stats */
 #insightsStamp { margin: 5px 0 0; }
-.pi-row, .gr-row { padding: 12px; }
-.pi-row { grid-template-areas: "id pulse" "cat pulse"; gap: 5px 8px; }
 .pi-row-name { font-size: 15px; white-space: normal; overflow-wrap: anywhere; }
 .pi-row-cat, .gr-when, .gr-chip-side, .gr-chip-market { font-size: 13px; }
 .pi-row-cat strong { margin-left: 5px; color: var(--text); font-variant-numeric: tabular-nums; }
 .pi-row-pulse { font-size: 19px; text-align: right; }
 .pi-row-pulse::before { content: "Pulse"; display: block; color: var(--text-tertiary); font: 500 11px var(--font-body); }
 .pi-row-cat { overflow-wrap: anywhere; }
-.bet-filters { display: grid; gap: 4px; }
+.bet-filters { display: grid; gap: 3px; }
 .filter-line { display: flex; gap: 5px; flex-wrap: wrap; }
-.bet-filter { min-height: 38px; min-width: 46px; padding: 5px 12px; font-size: 13px; }
-.bet-filter[aria-pressed="true"] { color: var(--gold); background: #f0a83a14; border-color: #f0a83a70; }
+.bet-filter { padding: 0 10px; min-width: 44px; min-height: 40px; border: 0; cursor: pointer;
+  font: 600 13px var(--font-body); background: transparent; color: var(--text-secondary); }
+.bet-filter[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
+.filter-line:last-child {
+  justify-self: start; border-radius: var(--r-pill);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  padding: 3px; background: var(--glass-sheen), var(--glass-chrome);
+  box-shadow: var(--glass-rim); border: 1px solid var(--glass-border-chrome);
+}
+.filter-line:last-child .bet-filter { min-height: 38px; min-width: 50px; border-radius: var(--r-pill); }
+.filter-line:last-child .bet-filter[aria-pressed="true"] {
+  color: #1e1102; background: var(--glass-selection); box-shadow: var(--glass-rim);
+}
 .filter-line:first-child:not(:only-child) {
-  justify-content: space-between; border-bottom: 1px solid var(--border); margin: 0 0 5px;
+  justify-content: space-between; margin: 0 0 6px;
 }
 .filter-line:first-child:not(:only-child) .bet-filter, .pick-types button {
   padding: 0 3px; min-width: 36px; min-height: 40px; cursor: pointer;
@@ -950,7 +767,7 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 }
 .filter-line:first-child:not(:only-child) .bet-filter[aria-pressed="true"],
 .pick-types button[aria-pressed="true"] {
-  border-bottom-color: var(--gold); color: var(--text); font-weight: 700;
+  border-bottom-color: var(--accent); color: var(--accent); font-weight: 700;
 }
 .pick-types { display: flex; gap: 20px; margin: 0 0 10px; border-bottom: 1px solid var(--border); }
 .bet-h { font-size: 19px; }
@@ -970,18 +787,18 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .graded-grid > div + div { border-left: 1px solid var(--border); }
 .graded-grid b { color: var(--text); }
 .graded-grid strong { display: block; font-size: 17px; letter-spacing: -.03em; }
-.graded-grid .loss { color: #ff9484; }
+.graded-grid .loss, .bet-shop .is-neg, .bet-ticket-facts .is-neg, .bet-tray-boosted.is-neg { color: #ff776d; }
 .graded-warning { color: var(--text-secondary); }
-.graded-grid .gain { color: #57dfb5; }
+.graded-grid .gain, .bet-edge .is-pos, .bet-shop .is-pos, .bet-ticket-facts .is-pos, .bet-tray-boosted.is-pos { color: #39e99b; }
 .bet-sub { margin: 14px 2px 8px; font-size: 16px; color: var(--text); }
 .bet-warn.shared { margin: 0 2px 9px; }
-.bet-add { width: 42px; height: 42px; }
 .bet-side, .bet-main .bet-price { font-size: 18px; }
 .bet-opp { font-size: 14px; }
 .bet-facts { margin: 5px 0; color: var(--text-secondary); }
 .bet-facts b { color: var(--text); }
+.bet-facts .signal { color: var(--gold); }
 @media (max-width: 365px) {
-  .bet { padding: 10px; gap: 6px; }
+  .bet { gap: 6px; }
   .pick-types button { font-size: 12px; padding-inline: 1px; }
   .bet-filter { padding-inline: 7px; }
 }
@@ -989,7 +806,7 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .gr-head { flex-wrap: wrap; }
 .gr-quote {
   grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
-  padding-top: 9px; border-top: 1px solid var(--border); font: 500 13px var(--font-body);
+  font: 500 13px var(--font-body);
   font-variant-numeric: tabular-nums; color: var(--text-secondary);
 }
 .gr-quote b { color: var(--text); }
@@ -998,11 +815,11 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 
 .club-mark { width: 24px; height: 24px; object-fit: contain; flex: none; }
 .pi-row-id .club-mark, .ti-head .club-mark { width: 30px; height: 30px; }
-.pi-row-team { font: 700 11px var(--font-body); color: var(--text-secondary); }
+.pi-row-team { font: 700 11px var(--font-body); }
 .pi-row-id:has(.club-mark) + .pi-row-pulse + .pi-row-cat,
 .pi-row-id:has(.club-mark) + .pi-row-cat { padding-left: 38px; }
 .gr-teams:has(.club-mark) { gap: 5px; }
-.gr-teams .club-mark + .team-chip { padding: 0; background: transparent !important; }
+.gr-teams .team-chip { padding: 0; background: transparent; }
 .bet-line:has(.club-mark) { align-items: center; gap: 6px; }
 .bet-line .club-mark { order: -1; width: 22px; height: 22px; }
 .bet-line:has(.club-mark) .bet-sport { order: 1; }
