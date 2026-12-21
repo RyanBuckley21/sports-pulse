@@ -116,10 +116,13 @@
 
   function markActiveTab(route) {
     var tabs = tabbar.querySelectorAll(".tab");
+    tabbar.style.setProperty("--tab-count", tabs.length);
     for (var i = 0; i < tabs.length; i++) {
       var isCurrent = tabs[i].getAttribute("data-route") === route.id;
-      if (isCurrent) tabs[i].setAttribute("aria-current", "page");
-      else tabs[i].removeAttribute("aria-current");
+      if (isCurrent) {
+        tabs[i].setAttribute("aria-current", "page");
+        tabbar.style.setProperty("--tab-index", i);
+      } else tabs[i].removeAttribute("aria-current");
     }
   }
 

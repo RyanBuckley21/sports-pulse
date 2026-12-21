@@ -23,7 +23,7 @@
 .bet-review { margin: 10px 0 14px; }
 .bet-review > summary { color: var(--text); font: 600 15px var(--font-body); }
 .bet-review > summary::marker { color: var(--gold); }
-.bet-review .roi-lab { padding: 12px; border-radius: 12px; font: 14px/1.45 var(--font-body); font-variant-numeric: tabular-nums; }
+.bet-review .roi-lab { padding: 8px 0; background: transparent; font: 14px/1.45 var(--font-body); font-variant-numeric: tabular-nums; }
 .bet-review .roi-lab h2 { font: 700 21px var(--font-head); margin: 0; letter-spacing: -.02em; }
 .roi-lab .pending { color: #ffd693; }
 .roi-lab select { font-size: 16px; min-height: 44px; }
