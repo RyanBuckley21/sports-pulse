@@ -40,11 +40,14 @@
 
   <div id="insightsView" hidden>
     <div class="wrap">
-      <h1 class="insights-h1" id="insightsTitle"></h1>
-      <p class="insights-note" id="insightsNote"></p>
-      <!-- When the data on this tab was built, painted by insights.js through
-           freshness.js. Hidden until a view with live data has rendered. -->
-      <p class="data-stamp" id="insightsStamp" data-stamp-base="data-stamp" hidden></p>
+      <header class="view-header">
+        <div class="app-icon"><img src="assets/icon-180.png" alt=""></div>
+        <div class="heading-copy">
+          <h1 class="insights-h1" id="insightsTitle"></h1>
+          <p class="insights-note" id="insightsNote" hidden></p>
+          <p class="data-stamp" id="insightsStamp" data-stamp-base="data-stamp" hidden></p>
+        </div>
+      </header>
       <div id="insightsRoot"><p class="empty-state">Loading&hellip;</p></div>
     </div>
   </div>

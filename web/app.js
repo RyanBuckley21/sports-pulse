@@ -207,7 +207,7 @@
     return (
       '<header class="app-header">' +
       '<div class="app-icon"><img src="assets/icon-180.png" alt="Who\'s Hot app icon"></div>' +
-      "<div>" +
+      '<div class="heading-copy">' +
       '<div class="app-title">Who\'s Hot</div>' +
       '<div class="app-status">' +
       // Filled by paintStamps() after render: see freshness.js for the rule.
@@ -377,9 +377,9 @@
           '<li><button class="player-row" data-rank="' + Number(p.rank) + '" type="button">' +
           '<div class="row-top">' +
           '<span class="row-rank">' + String(Number(p.rank)).padStart(2, "0") + "</span>" +
+          logo +
           '<span class="row-name">' + esc(p.entity) + "</span>" +
           heatDot +
-          logo +
           teamMark +
           '<span class="row-value-wrap"><span class="row-value">' + valDisplay + "</span></span>" +
           "</div>" +

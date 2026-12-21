@@ -226,6 +226,23 @@ def load_logo_manifest():
     return _logo_manifest
 
 
+def matchup_logos(games):
+    """Index locally available team artwork for the games, picks and team lists."""
+    marks = {}
+    for game in games:
+        sport = game.get("sport")
+        for side in ("away", "home"):
+            team = game.get(side) or {}
+            abbr = team.get("abbr")
+            if not sport or not abbr:
+                continue
+            # College artwork is indexed by school name, pro teams by code.
+            path = team_logo_path(sport, team.get("name")) or team_logo_path(sport, abbr)
+            if path:
+                marks[f"{sport}:{abbr}"] = path
+    return marks
+
+
 def team_logo_path(sport_key, team_name):
     """Site-relative path to a team's cached logo, served as a plain static
     file alongside index.html. None if we don't have one cached (e.g. a
@@ -601,6 +618,7 @@ def main():
     # deterministic game build still runs either way.
     data["aiInsightsEnabled"] = generate_insights.ai_insights_enabled(config)
     generate_insights.run(data, generated_at, config=config)
+    data["matchup_logos"] = matchup_logos(data.get("insights", {}).get("games", []))
 
     output_dir = config.get("output_dir", "output")
     os.makedirs(output_dir, exist_ok=True)

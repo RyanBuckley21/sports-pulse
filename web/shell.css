@@ -90,15 +90,15 @@
   align-items: center;
   justify-content: center;
   border-radius: 16px;
-  padding: 3px 1px; flex-direction: column; gap: 3px;
-  font: 500 11px var(--font-body);
+  padding: 6px 1px;
+  font: 500 clamp(11px, 3.1vw, 14px) var(--font-body);
   letter-spacing: 0;
   text-align: center;
   text-decoration: none;
   /* Not --text-tertiary: inactive labels sit on the pill's own translucent
      fill, not on the page, so they are matched to that surface rather than to
      the page's text ramp. */
-  color: #bec6d2;
+  color: rgba(255,255,255,.7);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -126,12 +126,6 @@
   .tabbar { background: var(--glass-fallback-chrome); }
 }
 
-.tabbar { background: #171b21f5; }
-.tab svg {
-  width: 21px; height: 21px; fill: none; stroke: currentColor;
-  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
-}
-.tab[aria-current="page"] svg { color: var(--gold); }
 @media (max-width: 345px) {
   .tab { font-size: 10px; letter-spacing: -.2px; }
 }

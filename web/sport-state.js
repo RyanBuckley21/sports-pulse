@@ -113,7 +113,28 @@
     return { keys: keys, labels: labels };
   }
 
+  // Reuse local artwork from the slate and leaderboards. Clubs without
+  // a published logo keep their abbreviation without a broken image request.
+  function teamMarks(data) {
+    var marks = new Map(Object.entries(data.matchup_logos || {}));
+    var sports = data.sports || {};
+    Object.keys(sports).forEach(function (sport) {
+      (sports[sport].categories || []).forEach(function (cat) {
+        (cat.players || []).forEach(function (p) {
+          if (p.team_abbr && p.logo_path) {
+            marks.set(sport + ":" + p.team_abbr, p.logo_path);
+          }
+        });
+      });
+    });
+    return function (sport, abbr) {
+      var path = marks.get(sport + ":" + abbr);
+      return /^assets\/logos\/[a-z0-9_-]+\/[\w.-]+\.png$/i.test(path) ? '<img class="club-mark" alt="" loading="lazy" src="' + path + '">' : "";
+    };
+  }
+
   SP.sport = {
+    teamMarks: teamMarks,
     get: function () { return selected; },
     set: function (key) { selected = key; },
     // Settle on a valid selection given the leagues actually available, and

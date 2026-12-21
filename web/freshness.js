@@ -109,7 +109,15 @@
     var s = info(generatedAt, now);
     el.setAttribute("data-generated", generatedAt || "");
     el.className = (el.getAttribute("data-stamp-base") || "data-stamp") + (s.cls ? " " + s.cls : "");
-    el.textContent = s.text;
+    // The header can show just the age when several leagues share the line.
+    // Keep stale dates and the full timestamp on player details.
+    var separator = s.text.indexOf(" · ");
+    if (!s.stale && separator > 0 && el.closest(".heading-copy")) {
+      var time = document.createElement("span");
+      time.className = "stamp-time";
+      time.textContent = s.text.slice("Updated ".length, separator + 3);
+      el.replaceChildren("Updated ", time, s.text.slice(separator + 3));
+    } else el.textContent = s.text;
     el.title = s.title;
     el.hidden = false;
   }

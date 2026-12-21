@@ -47,37 +47,28 @@
   // the standalone insights pages each carried their own <h1> and note, and the
   // shell owns that now so insights.js stays purely a content renderer.
   //
-  // THE NOTES NAME NO LEAGUE. Every insights view is scoped to the selected one
-  // now, and these strings are fixed per route -- the shell has no idea which
-  // league is selected and reaching for it here would make the router a
-  // consumer of view state it otherwise knows nothing about. "Today's MLB
-  // slate" sitting above an empty Premier League Games tab is the same bug the
-  // scoping fixed, one line higher up the page. What the note dropped, the
-  // cards still say for themselves: the Teams cards label their own metrics
-  // ("OPS (14d)", "Bullpen ERA (7d)"), and a league with nothing to show gets
-  // an empty state that names it.
   var DEFAULT_HASH = "#/";
   var ROUTES = [
     { hash: "#/", id: "whos-hot", label: "Who's Hot", section: "app", tab: true },
     {
       hash: "#/games", id: "games", label: "Games", tab: true,
       section: "insights", view: "games",
-      title: "Games", note: "Scores measure signal strength. Tap a game for details.",
+      title: "Games",
     },
     {
       hash: "#/bets", id: "bets", label: "Bets", tab: true,
       section: "insights", view: "bets",
-      title: "Bets", note: "Choose a day or a league. Tap + to build a parlay.",
+      title: "Bets",
     },
     {
       hash: "#/players", id: "players", label: "Players", tab: true,
       section: "insights", view: "players",
-      title: "Players", note: "Tap a player for recent results and AI-assisted analysis.",
+      title: "Players",
     },
     {
       hash: "#/teams", id: "teams", label: "Teams", tab: true,
       section: "insights", view: "teams",
-      title: "Teams", note: "Recent form and key stats for upcoming games.",
+      title: "Teams",
     },
     // Development scaffolding, deliberately absent from the tab bar -- the same
     // "reach it by direct URL only" arrangement components.html has always had.
@@ -114,19 +105,11 @@
   // Built once. Active state is re-derived from the current route on every
   // navigation rather than tracked separately, so it cannot drift out of sync.
   function buildTabs() {
-    var icons = {
-      "whos-hot": "M2 12h5l3-9 4 18 3-9h5",
-      games: "M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 15h2m4 0h2",
-      bets: "M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6m-6 4h4",
-      players: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0",
-      teams: "M12 2l9 4v5q0 7-9 11Q3 18 3 11V6z M8 11l3 3 5-5"
-    };
     var html = "";
     for (var i = 0; i < ROUTES.length; i++) {
       var r = ROUTES[i];
       if (!r.tab) continue;
-      html += '<a class="tab" href="' + r.hash + '" data-route="' + r.id + '">' +
-        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + icons[r.id] + '"/></svg>' + r.label + "</a>";
+      html += '<a class="tab" href="' + r.hash + '" data-route="' + r.id + '">' + r.label + "</a>";
     }
     tabbar.innerHTML = html;
   }
@@ -160,7 +143,8 @@
 
     if (route.section === "insights") {
       titleEl.textContent = route.title;
-      noteEl.textContent = route.note;
+      noteEl.textContent = route.note || "";
+      noteEl.hidden = !route.note;
     }
 
     document.title = route.section === "app" ? "Who's Hot" : route.title + " — Who's Hot";

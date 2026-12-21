@@ -20,6 +20,8 @@
     return hex && hex.charAt(0) === "#" ? hex + suffix : "rgba(255,255,255,0.12)";
   }
 
+  var teamMark = function () { return ""; };
+
   function teamTag(t) {
     if (!t || !t.abbr) return "";
     // `team_color` is the pipeline's key (team profiles, player rows); `color`
@@ -609,7 +611,8 @@
       return (
         '<div class="gr-row">' +
         '<div class="gr-head">' +
-        '<div class="gr-teams">' + teamTag(away) + '<span class="gr-at">@</span>' + teamTag(home) + "</div>" +
+        '<div class="gr-teams">' + teamMark(g.sport, away.abbr) + teamTag(away) +
+          '<span class="gr-at">@</span>' + teamMark(g.sport, home.abbr) + teamTag(home) + "</div>" +
         (g.start ? '<div class="gr-when">' + esc(g.start) + "</div>" : "") +
         "</div>" +
         (chips ? '<div class="gr-chips">' + chips + "</div>" : "") +
@@ -706,7 +709,7 @@
       if (!t) return "";
       return (
         '<article class="insight-card">' +
-        '<div class="ic-head ti-head">' + (t.name === t.abbr ? "" : teamTag(t)) + '<span class="ti-name">' + esc(t.name) + "</span></div>" +
+        '<div class="ic-head ti-head">' + (teamMark(t.sport, t.abbr) || (t.name === t.abbr ? "" : teamTag(t))) + '<span class="ti-name">' + esc(t.name) + "</span></div>" +
         (t.headline ? '<p class="insight-headline">' + esc(t.headline) + "</p>" : "") +
         Cards.pulseScore(t.pulse) +
         section("Key Signals", Cards.keySignals(t.signals)) +
@@ -728,6 +731,7 @@
     playerRow: function (p) {
       if (!p) return "";
       var team = { abbr: p.team, color: p.team_color };
+      var mark = teamMark(p.sport, p.team);
       var signal = (p.signals || []).find(function (item) {
         return item && item.label === p.series_label && item.value != null;
       });
@@ -742,8 +746,9 @@
       return (
         '<div class="pi-row">' +
         '<div class="pi-row-id">' +
-        teamTag(team) +
+        (mark || teamTag(team)) +
         '<span class="pi-row-name">' + esc(p.name) + "</span>" +
+        (mark ? '<span class="pi-row-team">' + esc(p.team) + '</span>' : '') +
         (p.pos ? '<span class="pi-row-pos">' + esc(p.pos) + "</span>" : "") +
         "</div>" +
         pulse +
@@ -1037,6 +1042,7 @@
     // Remembered so the sport picker can re-render the view it is sitting in
     // without the click handler having to know which one that is.
     currentView = view;
+    teamMark = SP.sport.teamMarks(data);
     // Load sport-level presentation config once, before rendering any card.
     UI = (data.insights && data.insights.ui) || {};
     AI_ENABLED = data.aiInsightsEnabled !== false;

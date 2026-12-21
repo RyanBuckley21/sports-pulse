@@ -64,6 +64,7 @@
   // Selected legs and the sport filter live for the page session only. The
   // slate turns over daily, so a remembered parlay would be yesterday's games.
   var picked = {};
+  var teamMark;
   //
   // THE FILTER OPENS ON THE SOONEST DAY WITH BETS (2026-12-06). Owner: "I want
   // this to give me bets every day." Each Eastern day on the board has a chip
@@ -289,6 +290,7 @@
       '<div class="bet-main">' +
       '<div class="bet-line">' +
       '<span class="bet-sport">' + esc(l.sport_label) + "</span>" +
+      teamMark(l.sport, l.side) +
       '<span class="bet-side">' + esc(l.side) + "</span>" +
       '<span class="bet-opp">' + (l.at_home ? "vs " : "@ ") + esc(l.opponent) + "</span>" +
       '<span class="bet-price">' + esc(l.display) + "</span>" +
@@ -498,7 +500,7 @@
     var keys = Object.keys(rec);
     if (!keys.length) return '<p class="bet-note">No pick has been graded at a price yet.</p>';
     var lost = keys.every(function (k) { return rec[k].roi < 0; });
-    return '<div class="graded"><div>All graded picks at listed odds · W–L &amp; ROI</div>' +
+    return '<div class="graded"><div>Record at listed odds · W–L &amp; ROI</div>' +
       '<div class="graded-grid">' + keys.map(function (k) {
         var r = rec[k];
         var tone = r.roi < 0 ? "loss" : r.roi > 0 ? "gain" : "";
@@ -990,6 +992,7 @@
   }
 
   function render(data, root) {
+    if (!teamMark || data !== lastData) teamMark = SP.sport.teamMarks(data || {});
     lastData = data;
     lastRoot = root;
     var board = data && data.insights && data.insights.bets;
