@@ -470,6 +470,36 @@ def _confirmed_at(snap, prices, legs, now):
     return min(stamps)
 
 
+def _snapshot(snap, cfg, sides, now):
+    """Display-only history. Validate each book as of capture, never as of a
+    later board price. A changed line is fine here, a changed game is not."""
+    captured = _instant(snap.get("captured_at"))
+    start = _start(snap)
+    game = snap["game"]
+    if not captured or not start or not captured <= now < start:
+        return None
+    for key in ("away", "home"):
+        leg = sides.get(game[key])
+        if (not leg or _instant(leg.get("start_utc")) != _instant(game["start_utc"])
+                or leg.get("at_home", key == "home") != (key == "home")):
+            return None
+    prices = fresh_prices(snap, captured)
+    if cfg["reference"] not in prices or "draftkings" not in prices:
+        return None
+    history = dict(sport=snap["sport"], id=game["id"], start_utc=game["start_utc"],
+                   until=start.isoformat(), captured_at=snap["captured_at"])
+    for key in ("away", "home"):
+        view = side_view(prices, key == "home", cfg["books"], cfg["reference"])
+        best = view["best"]
+        if not best or view["fair"] is None:
+            return None
+        # No EV, minimum, selection or stake fields. Nothing in this object
+        # can qualify a price for a ticket, a live edge or a paper decision.
+        history[key] = dict(side=game[key], book=best["title"], american=best["american"],
+                            fair=view["fair"])
+    return history
+
+
 def attach(board, rows, config, now=None):
     """Publish exact paired comparisons only for verified pre-game quotes."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
@@ -479,11 +509,17 @@ def attach(board, rows, config, now=None):
     for leg in board.get("legs") or []:
         key = leg["sport"], str(leg["id"])
         legs.setdefault(key, {})[leg["side"]] = leg
-    edges, shops = [], {}
+    edges, shops, history = [], {}, []
     for (sport, gid), snap in snaps.items():
+        sides = legs.get((sport, gid))
+        if not sides or snap.get("reference") != cfg["reference"]:
+            continue
+        saved = _snapshot(snap, cfg, sides, now)
+        if saved:
+            history.append(saved)
         prices = fresh_prices(snap, now)
-        stamp = _confirmed_at(snap, prices, legs.get((sport, gid), {}), now)
-        if not stamp or snap.get("reference") != cfg["reference"]:
+        stamp = _confirmed_at(snap, prices, sides, now)
+        if not stamp:
             continue
         g = snap["game"]
         for home in (True, False):
@@ -502,6 +538,7 @@ def attach(board, rows, config, now=None):
         if shop and row.get("american") == shop["draftkings"]:
             row["shop"] = shop
     edges.sort(key=lambda e: (-e["edge"], e["sport"], e["side"]))
+    board["price_snapshots"] = sorted(history, key=lambda s: _instant(s["start_utc"]))
     board["edges"] = edges
     board["shop_captured_at"] = max((s["captured_at"] for s in snaps.values()), default=None)
     board["shop_reference"] = cfg["reference"].capitalize()
@@ -694,12 +731,25 @@ def main(argv=None):
     parser.add_argument("--settle", action="store_true")
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--replay", action="store_true", help="First fresh quote per game, survey vs configured books")
+    parser.add_argument("--publish", metavar="PATH",
+                        help="Write a site copy of --data with the latest committed quotes (offline)")
     parser.add_argument("--data", default=DATA_PATH, help="the built payload (output/data.json)")
     args = parser.parse_args(argv)
     import yaml
     with open(os.path.join(ROOT, "config.yaml")) as fh:
         config = yaml.safe_load(fh)
     rows = load()
+    if args.publish:
+        if args.capture or args.settle or args.replay or args.report:
+            parser.error("--publish is an offline operation and must run alone")
+        with open(args.data) as fh:
+            data = json.load(fh)
+        board = data.get("insights", {}).get("bets")
+        if board is not None:
+            attach(board, rows, config)
+        with open(args.publish, "w") as fh:
+            json.dump(data, fh, indent=2)
+        return 0
     if args.settle:
         import requests
         import boost_log

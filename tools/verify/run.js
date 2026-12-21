@@ -1421,6 +1421,9 @@ async function betsChecks(browser, base) {
   // Pinnacle's 61.0%, +1.7%), and a second time with no edge at all.
   ok("line shop: a board without snapshots shows no best-price line and no price-edges section",
      !(await p.$("#insightsRoot .bet-shop")) && !(await p.$("#insightsRoot .bet-edges")));
+  // In an isolated fixture, duplicating live prices, skipping the market
+  // fallback and sport filter, claiming EV and retaining started games
+  // failed exactly the five snapshot checks (2026-12-21).
   const shopPage = async (edges, expired = false) => {
     const s = await newPage(browser);
     await s.route("**/data.json*", async (route) => {
@@ -1443,6 +1446,10 @@ async function betsChecks(browser, base) {
       });
       b.edges = edges.map(e => ({ ...e, captured_at: captured, expires_at: expires, minimum_american: -156 }));
       b.shop_captured_at = captured;
+      const buf = b.parlay.find(l => l.side === "BUF");
+      b.price_snapshots = [{ sport: buf.sport, id: buf.id, start_utc: future, until: future, captured_at: captured,
+        away: { side: "BUF", american: -320, book: "FanDuel", fair: 0.7412 },
+        home: { side: buf.opponent, american: 285, book: "DraftKings", fair: 0.2588 } }];
       b.shop_reference = "Pinnacle";
       b.shop_books = "DraftKings";
       await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
@@ -1486,12 +1493,34 @@ async function betsChecks(browser, base) {
   await sp1.click('.bet-filter[data-bet-sport="nfl"]'); await sp1.waitForTimeout(80);
   ok("line shop: the edges follow the sport filter (none on NFL)",
      /Price edges 0/.test(await sp1.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " "))));
+  const archived = '.bet-picks .bet[data-key*=":BUF"] .bet-snapshot';
+  ok("a live row does not repeat the historical price", await sp1.isHidden(archived) && !!(await sp1.$(archived)));
+  const advance = (page, minutes) => page.evaluate(m => {
+    const now = Date.now();
+    Date.now = () => now + m * 60e3;
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, minutes);
+  await advance(sp1, 11);
+  const historical = await sp1.$eval(archived, x => x.innerText).catch(() => "");
+  ok("quote expiry restores market odds and reveals only a dated, non-actionable snapshot",
+    !(await sp1.$(".bet-shop")) && /market \d+%/.test(await facts("KC")) && await sp1.isVisible(archived) &&
+    /Snapshot · \w+ \d+, .* ET\s+FanDuel −320 · Pinnacle 74.1%/.test(historical) &&
+    !/worth|Needs|expires/.test(historical), historical);
+  await sp1.click('.bet-filter[data-bet-sport="cfb"]');
+  ok("price snapshots respect the sport filter", !(await sp1.$(".bet-snapshots, .bet-snapshot")));
   await sp1.close();
   const sp2 = await shopPage([{ sport: "nba", id: "expired", side: "CLE", start_utc: future }], true);
   const none = await sp2.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " ")).catch(() => "");
   ok("line shop: stale feeds remove all expired edges and comparisons, even on static pages",
      /^Price edges 0\s*No current, verified price edges in this view\.$/.test(none.trim()) && !(await sp2.$(".bet-shop")) &&
      !(await sp2.$("#insightsRoot .bet-edges .bet-list")) && !/NaN|undefined|null/.test(none), none);
+  await sp2.click(".bet-snapshots summary");
+  const archive = await sp2.$eval(".bet-snapshots", x => x.innerText);
+  ok("expired on page load keeps the paired prices with an Eastern timestamp and no EV",
+     /Historical prices only/.test(archive) && /As of .* ET/.test(archive) && /DraftKings \+285/.test(archive) &&
+     !/worth|Needs|expires/.test(archive), archive);
+  await advance(sp2, 361);
+  ok("kickoff clears the last saved game and its row labels", !(await sp2.$(".bet-snapshots, .bet-snapshot")));
   await sp2.close();
 
   ok("bets: no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");

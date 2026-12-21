@@ -549,8 +549,9 @@ python3 -m tools.verify.test_bet_board        # from the repo root
 - **The record is matched on price, not score.** Matching on score set App
   State (+440, needs 19%) beside CFB's 44-14 record for 40+ picks, which
   favourites had earned, and read it as a 65-point edge.
-- **An unproven record doesn't rank.** Under 30 graded picks the gap is `None`
-  and the list falls back to score order.
+- **Signal Score ranks both lists.** At 30 graded picks the price band's
+  sample label changes. The rank stays independent of the band and
+  `gap` stays `None`.
 - **The split.** −200 exactly is a parlay piece; −199 is a straight bet.
 - **The build survives the board.** An exception in it costs the tab, not the
   run.
@@ -1302,6 +1303,22 @@ dispatched); a failed dispatch is retried. The chain: a full run dispatches its
 successor; a crash before 30 minutes does not, so a crash cannot loop. A clock
 started on a branch does nothing. Sabotaged eleven ways (5, 4, 1, 1, 1, 1, 1,
 1, 1, 1, 1 fail; table in the docstring).
+
+## Price snapshots and paper decisions (2026-12-21)
+
+`python3 -m tools.verify.test_line_shop` tests the offline publish step,
+the 15-minute comparison limit and the separate archive through kickoff.
+In-memory mutations that added an edge to history, kept a started game,
+accepted a future capture, ignored a changed start or venue, or skipped
+the publish join each failed one check. Bypassing book freshness at
+capture failed three checks.
+
+`python3 -m tools.verify.test_roi_lab` covers replay, paper selections,
+promo tracking and settlement. Extending the quote lifetime to a day
+failed `test_capture` because a 16-minute-old pair entered a paper record.
+In a temporary copy of the browser fixture, showing a duplicate price,
+dropping the market fallback, ignoring the sport filter, claiming EV on
+history and keeping started games failed all five new browser checks.
 
 ## What it cannot cover
 

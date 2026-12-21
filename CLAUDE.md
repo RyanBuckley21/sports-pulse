@@ -31,7 +31,11 @@ python3 -m tools.verify.test_slate_dates         # Eastern slate boundary, fall-
 python3 -m tools.verify.test_odds                # sticky price, OFF lines, bettability, CLV
 python3 -m tools.verify.test_clv_first_seen      # write-once CLV anchor; report names every baseline, never pools them
 python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig market chance per score band; latest run only; past-cap split
-python3 -m tools.verify.test_line_shop           # line shopping: credit budget, the join, best price, sharp-price edge band, the 8-book survey (logged, never offered; 10 names max)
+python3 -m tools.verify.test_line_shop           # credit budget, join, live expiry, offline snapshots, survey exclusions
+python3 -m tools.verify.test_roi_lab             # replay, shadow models, paper decisions and settlement, expired quotes
+python3 roi_lab.py                               # offline replay of model decisions
+python3 -m tools.roi_dashboard                   # rebuild the Bets comparison data and report offline
+python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
@@ -49,7 +53,7 @@ python3 -m tools.verify.test_stand_down          # stood-down sport: grades what
 python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when it skipped every date
 python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
-python3 -m tools.verify.test_bet_board           # Bets tab: -200 split, record matched on PRICE, 30-pick proven gate, singles line, start instant, market legs, leans' ROI
+python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -695,15 +699,25 @@ silently grading nothing since 2026-08-27, which the same change fixed; if it
 ever reports "0 dates graded" with every date skipped, treat that as a bug, not
 a quiet week.
 
-**Prices and the Bets tab (#63, #64).** Moneyline prices are captured for MLB,
-NFL and CFB (not EPL: its match price is three-way). The Bets tab
-(`bet_board.py`, `web/insights/bets.js`) judges each lean by the model's graded
-record **at similar prices, never at similar scores**; a score-matched record
-was measured to mislead (a +440 underdog read as a 65-point edge). Price
-capture began 2026-09-24, so every price band starts unproven (under 30 graded
-picks) and the lists sort by score until one fills. NFL cards and Bets rows
+**Prices and the Bets tab** (`bet_board.py`, `web/insights/bets.js`). Both lists
+sort by descending Signal Score. Ties use matchup, with lower break-even
+first for tied parlay pieces. The ten-point price band describes graded
+picks in that sport. At 30 results the record gets `proven=True`, a sample
+size label only. It never changes rank and `gap` stays `None`. NFL cards and Bets rows
 warn when a starting QB is on the injury report short of Out
 (`fetchers.nfl.qb_availability_note`); that warning is **display only**.
+
+**Shadow models and forward results.** NBA, NFL and CFB challengers run
+alongside the price-blind live models. Each has its own failure handling.
+A missing challenger must leave the live pick intact. The daily job runs
+`python3 roi_lab.py --capture` after line shopping. It rechecks the quotes
+and records decisions including passes. Keep `data/paper_decisions.jsonl`,
+`data/paper_promos.jsonl` and `data/paper_results.jsonl` append-only.
+`tools/paper_tracking.py` freezes promos and records outcomes.
+`tools/roi_dashboard.py` builds the comparison for Bets. Keep simulated
+replays separate from forward results. Testing many variants can produce
+a lucky winner. Require independent forward evidence before promotion.
+See `SPORTS_PULSE_REVIEW.md` for the comparisons and uncertainty.
 
 **The owner's betting constraints, measured (2026-11-10).** Singles: nothing
 shorter than −150. Parlays: only with a DraftKings profit boost, whose terms
@@ -1008,12 +1022,22 @@ returns that need no model are the best price and a price that beats the
 sharp market, so:
 
 - **Once a day per sport**, the daily workflow buys one call (1 credit) from
-  The Odds API: Pinnacle plus the nine books in `line_shop.books`, every
-  book's moneyline kept raw, joined to our games (same Eastern date, both
-  clubs). `--settle` settles each game through the graders' adapters.
-- **Each Bets row** shows its best price and book, with DraftKings' beside
-  it. **"Price edges"** lists every side, model lean or not, where a
-  listed book pays more than Pinnacle's no-vig chance is worth.
+  The Odds API. The reference is Pinnacle, the configured book is
+  DraftKings, and eight survey books are logged for research only.
+  Match both clubs on the Eastern game date. `--settle` uses the graders'
+  adapters.
+- **Live comparisons** require both current DraftKings sides to match.
+  `QUOTE_TTL` is 15 minutes from the oldest required input, capped at
+  kickoff. The browser also expires comparisons in an open tab. Price
+  edges require positive estimated value at a configured book.
+- **Price snapshots** are display-only. The daily job builds stats before
+  capture, and Pages can reuse cached stats. During packaging, `--publish`
+  rejoins the committed log offline without touching the stats cache or
+  changing the timestamps. A pair valid at capture for the same matchup
+  and start appears in `price_snapshots` until the earlier feed or board
+  start. Show its capture date and Eastern time even if the line has since
+  moved. Never use this field for live edges, minimums, tickets, paper
+  decisions or ROI. The browser hides the duplicate row while live.
 - **Edges only for sides Pinnacle prices −250…+100.** Outside that range,
   proportional de-vig is measured to be off (long underdogs over-rated by
   1.4pp), which is larger than the edges. The first capture's only raw edge,
@@ -1243,28 +1267,12 @@ clears zero, but nothing anywhere says the lean adds to the price. So:
   the leans, 24 of 24 days against 20, and +24.4% against +18.8% stated on
   the 49 promo-days both had. **Stated, not realised**: the arithmetic of the
   boost on the book's prices.
-- ~~**The page's order**: tickets, Price edges, Boost legs, the ticket
-  record, and at the foot a closed "Model leans: not bets"~~ **Replaced the
-  same day** (owner: "I wanted ML picks to place bets on", "I told you to make
-  it better right?", and the layout he chose, "Both, edges first"). It was
-  live for a few hours. The order now:
-  1. **Price edges**, marked as the only bets on the page worth more than
-     their stake with no boost.
-  2. **Model picks**, open: the Parlay pieces / Straight bets lists. Each row
-     carries its record at the price, and the heading's note prints
-     `lean_record` (each active sport's leans at the price: a hit returns
-     1/break-even − 1, a miss −1; MLB is out through the picks gate). The
-     words "lost money" appear only when every sport's ROI is below zero; the
-     fixture's CFB is +6.7% on its edited rows, so the suite checks both
-     texts.
-  3. The **boost form** (now with Max legs), **tickets** and **tray**.
-  4. **Build your own ticket**, closed: one row per game, away @ home, both
-     prices, a + only on a side up to +100, no score and no shop line. This
-     answers the owner's screenshot of the flat Boost legs list: "Both sides
-     of the same game are picks?". The section stays open across the
-     re-render each + causes (a browser check found it closing under the
-     finger).
-  5. The ticket record.
+- **Current mobile layout.** Keep the Liquid Glass navigation, vivid team
+  colors, flat rows and thin dividers. Bets opens on the Eastern day.
+  After filters and Compare picks and ROI, show boosted parlays, then
+  live price comparisons and collapsed snapshots, then straight bets
+  followed by parlay pieces. Keep the custom ticket builder, record and
+  help below the picks. Preserve the reader's open sections on re-render.
 - `line_shop.attach` shops the legs as well as the leans.
 - Pinned by `test_bet_board` (43), `test_parlay_boost` section 8 (94),
   `test_boost_log` (59), `test_line_shop` (38), and the browser `bets` and
