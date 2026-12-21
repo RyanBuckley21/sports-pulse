@@ -368,11 +368,12 @@ except Exception as exc:  # noqa: BLE001 -- the failure under test (N11 first cr
     part = {"raised": repr(exc)}
 ok("one unreadable game costs only itself", set(part) == want - {"401909896"}, sorted(part))
 
-NO_SEASON_KEYS = {"away", "best_angle", "betting_signals", "caution_notes", "compare", "context",
+CARD_KEYS = {"season_phase", "away", "best_angle", "betting_signals", "caution_notes", "compare", "context",
                   "est_total", "f5_total", "gamePk", "home", "probables", "pulse", "signal_scores",
                   "signals", "sport", "standout", "start", "start_utc", "status", "venue"}
 ok("an entity carries every field the store and the cards read (NFL's set, less win_prob)",
-   set(bare) == NO_SEASON_KEYS and set(cha) == NO_SEASON_KEYS | {"odds"}, sorted(set(cha) ^ NO_SEASON_KEYS))
+   set(bare) == CARD_KEYS and set(cha) == CARD_KEYS | {"odds"}
+   and cha["season_phase"] == "regular", sorted(set(cha) ^ CARD_KEYS))
 
 # ------------------------------------------------------------ 6. registered
 import generate_insights  # noqa: E402

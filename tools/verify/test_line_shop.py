@@ -218,8 +218,17 @@ edited = copy.deepcopy(rows)
 for s in edited:
     if s["type"] == "snapshot" and s["game"]["home"] == "CHI":
         s["prices"]["betrivers"]["away"] = -150
-board = {"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"},
-                                    {"sport": "nba", "id": "999", "side": "XXX"}]}
+# Price verification uses both live legs, not only the model's pick.
+def current_board(cle_price=-179):
+    legs = [{"sport": "nba", "id": "401910087", "side": side, "american": price,
+             "provider": "Draft Kings", "price_captured_at": "2026-12-03T20:29:10Z",
+             "start_utc": cle["game"]["start_utc"]}
+            for side, price in (("CLE", cle_price), ("CHI", 150))]
+    return {"straight": [], "parlay": [dict(legs[0])], "legs": legs}
+
+
+board = current_board()
+board["parlay"].append({"sport": "nba", "id": "999", "side": "XXX"})
 ls.attach(board, edited, CONFIG, NOW)
 ok("a row gets its best price, book and DraftKings' beside it (CLE -150 BetRivers, DK -179)",
    board["parlay"][0]["shop"]["best_american"] == -150 and board["parlay"][0]["shop"]["best_book"] == "BetRivers"
@@ -228,9 +237,9 @@ ok("a row with no snapshot gets nothing", "shop" not in board["parlay"][1])
 ok("edges: exactly CLE -150 at BetRivers, +1.7%", [(e["side"], e["best_american"], e["best_book"]) for e in board["edges"]]
    == [("CLE", -150, "BetRivers")] and abs(board["edges"][0]["edge"] - (0.61004 * (1 + 100 / 150) - 1)) < 1e-4,
    board["edges"])
-ok("on the real capture there is no edge at all", ls.attach({"straight": [], "parlay": []}, rows, CONFIG, NOW)["edges"] == [])
+ok("on the real capture there is no edge at all", ls.attach(current_board(), rows, CONFIG, NOW)["edges"] == [])
 ok("a game that has started leaves the edges",
-   ls.attach({"straight": [], "parlay": []}, edited, CONFIG,
+   ls.attach(current_board(), edited, CONFIG,
              datetime.datetime(2026, 12, 4, 2, 0, tzinfo=datetime.timezone.utc))["edges"] == [])
 
 # 5. Settle and report.
@@ -254,16 +263,14 @@ dk_rows, _ = ls.capture(DATA, [], dk, OWNER, NOW)
 ok("  and surveys eight more on the same call: Pinnacle, DraftKings, then the eight, ten names, one credit",
    dk.books[:2] == ["pinnacle", "draftkings"] and len(dk.books) == 10 and len(set(dk.books)) == 10
    and dk.books[2:] == ls.settings(OWNER)["survey"], dk.books)
-dk_board = ls.attach({"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"}]},
+dk_board = ls.attach(current_board(),
                      dk_rows, OWNER, NOW)
 s6 = dk_board["parlay"][0]["shop"]
 ok("  a row's best price is DraftKings' own (-179), with the sharp chance 61.0% and edge -4.4%",
    s6["best_american"] == -179 and s6["best_book"] == "DraftKings" and abs(s6["fair"] - 0.61004) < 1e-4
    and abs(s6["edge"] - (0.61004 * (1 + 100 / 179) - 1)) < 1e-4, s6)
 ok("  the page's sentence names DraftKings", dk_board["shop_books"] == "DraftKings", dk_board.get("shop_books"))
-leg_board = ls.attach({"straight": [], "parlay": [], "legs": [{"sport": "nba", "id": "401910087", "side": "CLE"},
-                                                             {"sport": "nba", "id": "401910087", "side": "CHI"}]},
-                      dk_rows, OWNER, NOW)
+leg_board = ls.attach(current_board(), dk_rows, OWNER, NOW)
 ok("  the market legs (2026-12-07) get the same line as the leans: CLE -179 at DraftKings, and CHI its own side",
    all("shop" in l for l in leg_board["legs"])
    and leg_board["legs"][0]["shop"]["draftkings"] == -179 and leg_board["legs"][0]["shop"] == s6
@@ -273,7 +280,7 @@ dk_edit = copy.deepcopy(dk_rows)
 for s in dk_edit:
     if s["type"] == "snapshot" and s["game"]["home"] == "CHI":
         s["prices"]["draftkings"]["away"] = -150
-e6 = ls.attach({"straight": [], "parlay": []}, dk_edit, OWNER, NOW)["edges"]
+e6 = ls.attach(current_board(-150), dk_edit, OWNER, NOW)["edges"]
 ok("  DraftKings CLE -150 against Pinnacle's 61.0% is the one edge, +1.7%",
    [(e["side"], e["best_american"], e["best_book"]) for e in e6] == [("CLE", -150, "DraftKings")], e6)
 
@@ -284,7 +291,7 @@ ok("  DraftKings CLE -150 against Pinnacle's 61.0% is the one edge, +1.7%",
 snap7 = next(s for s in dk_rows if s["type"] == "snapshot" and s["game"]["home"] == "CHI")
 ok("the snapshot logs the surveyed books the feed priced (FanDuel, BetMGM, BetRivers) beside DraftKings and Pinnacle",
    set(snap7["prices"]) == {"pinnacle", "draftkings", "fanduel", "betmgm", "betrivers"}, sorted(snap7["prices"]))
-cle_dk = ls.attach({"straight": [], "parlay": [{"sport": "nba", "id": "401910087", "side": "CLE"}]},
+cle_dk = ls.attach(current_board(),
                    dk_rows, OWNER, NOW)["parlay"][0]["shop"]
 ok("  but a row's best price is still DraftKings' -179, not BetMGM's -175: a surveyed book is not offered",
    cle_dk["best_american"] == -179 and cle_dk["best_book"] == "DraftKings", cle_dk)
@@ -293,7 +300,7 @@ for s in sv_edit:
     if s["type"] == "snapshot" and s["game"]["home"] == "CHI" and "betrivers" in s["prices"]:
         s["prices"]["betrivers"]["away"] = -150
 ok("  and a surveyed book's edge (BetRivers CLE -150) is not on the page's edges",
-   ls.attach({"straight": [], "parlay": []}, sv_edit, OWNER, NOW)["edges"] == [])
+   ls.attach(current_board(), sv_edit, OWNER, NOW)["edges"] == [])
 sv_res = ls.settle(sv_edit, lambda leg: "lost" if leg["id"] == "401910087" else None, today="2026-12-04")
 rep7 = ls.report(sv_edit + sv_res, OWNER)
 ok("the report's survey line counts it: 0 sides with an edge at draftkings against 1 at any priced book",
@@ -323,6 +330,50 @@ dup["line_shop"]["survey"] = ["draftkings", "pinnacle"] + dup["line_shop"]["surv
 ok("  a survey naming the reader's book or the reference again is de-duplicated, not counted twice",
    ls.settings(dup)["survey"] == ls.settings(OWNER)["survey"])
 
+
+# 8. A changed or stale price never inherits an old edge.
+ok("comparison includes both timestamps and the strict whole-price minimum",
+   e6[0]["book_updated_at"] == "2026-12-03T20:21:15Z" and
+   e6[0]["reference_updated_at"] == "2026-12-03T20:21:48Z" and
+   e6[0]["minimum_american"] == -156 and
+   e6[0]["expires_at"] == "2026-12-03T20:36:15+00:00")
+ok("exact fair prices need one further tick",
+   [ls.minimum_american(f) for f in (0.6, 0.5, 0.4, 0.501)] == [-149, 101, 151, 100])
+verified = ls.attach(current_board(-150), dk_edit, OWNER, NOW)
+ls.attach(verified, dk_edit, OWNER, NOW + datetime.timedelta(minutes=7))
+ok("expiry clears the edges and removes stale comparisons even on a reused board",
+   not verified["edges"] and "shop" not in verified["parlay"][0])
+for cause in ("moved", "off", "feed", "provider", "stale", "future", "early", "missing"):
+    subject = current_board(-150)
+    snap = copy.deepcopy(next(r for r in dk_edit if r["type"] == "snapshot" and r["game"]["home"] == "CHI"))
+    if cause == "moved":
+        subject["legs"][0]["american"] = -170
+    if cause == "off":
+        subject["legs"].clear()
+    if cause == "feed":
+        subject["legs"][1]["price_captured_at"] = "2026-12-03T18:00:00Z"
+    if cause == "provider":
+        subject["legs"][0]["provider"] = "OtherBook"
+    if cause == "stale":
+        snap["prices"]["pinnacle"]["last_update"] = "2026-12-03T20:14:59Z"
+    if cause == "future":
+        snap["prices"]["pinnacle"]["last_update"] = "2026-12-03T20:31:00Z"
+    if cause == "early":
+        snap["event"]["commence_time"] = "2026-12-03T20:29:58Z"
+    if cause == "missing":
+        snap["prices"]["draftkings"]["last_update"] = None
+    ls.attach(subject, [snap], OWNER, NOW)
+    ok("no verified price for " + cause, not subject["edges"] and "shop" not in subject["parlay"][0])
+duplicate = copy.deepcopy(next(r for r in dk_edit if r["type"] == "snapshot" and r["game"]["home"] == "CHI"))
+duplicate["captured_at"] = "2026-12-03T20:31:00Z"
+duplicate["prices"]["draftkings"]["away"] = -130
+replay = ls.price_replay([duplicate] + dk_edit + res, OWNER)
+ok("repeated game settled only once at the first positive price, even out of order",
+   replay["configured"]["settled"] == 1 and abs(replay["configured"]["roi"] - 2/3) < 1e-9)
+paired = ls.price_replay(sv_edit + sv_res, OWNER)["survey"]
+ok("shopping comparison evaluates the identical side at both books",
+   paired["matched"] == 1 and abs(paired["matched_configured_roi"] - 100/179) < 1e-9
+   and abs(paired["matched_best_roi"] - 2/3) < 1e-9)
 
 print("line shop: {} checks pass".format(checks["pass"]) if not checks["fail"]
       else "line shop: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))

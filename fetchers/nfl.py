@@ -803,7 +803,16 @@ def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None
             "home": {"name": home_qb_name} if home_qb_name else None,
         }
 
+    challengers = {}
+    if config.get("nfl_shadow"):
+        try:
+            import nfl_challenger
+            challengers = nfl_challenger.forecast(config, inputs, availability, form, schedule, injuries, week)
+        except Exception as exc:
+            print("nfl: shadow unavailable", exc, file=sys.stderr)
     return {
+        "challengers": challengers,
+        "season_phase": "regular" if g.get("game_type") == "REG" else "postseason",
         "win_prob": win_prob,
         "gamePk": g["game_id"],  # generic "id" field name, reused across sports -- see generate_insights._build_games_section
         "sport": "nfl",

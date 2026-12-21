@@ -1825,12 +1825,26 @@ def build_game_entities(config, game_date, boxscore_cache, team_entities=None):
                   .format(type(exc).__name__, str(exc)[:120]))
 
     entities = {}
+    shadow_cache = {}
     for g in games:
         try:
             cutoff = form_cutoff(g, max_reg_week)
             form, margins = form_by_cutoff[cutoff], margins_by_cutoff[cutoff]
             entities[str(g["game_id"])] = _build_one_game(
                 config, g, form, margins, prior_margin, season_margin_by_cutoff[cutoff])
+            ent = entities[str(g["game_id"])]
+            ent["season_phase"] = g.get("season_type")
+            if config.get("cfb_shadow"):
+                try:
+                    import cfb_challenger
+                    key = cutoff, g["start_date"][:10]
+                    if key not in shadow_cache:
+                        shadow_cache[key] = cfb_challenger.ratings(schedule, cutoff, key[1])
+                    ent["challengers"] = {"schedule": cfb_challenger.pick(
+                        config, g, shadow_cache[key], ent["away"]["abbr"], ent["home"]["abbr"])}
+                except Exception as exc:
+                    print("cfb: shadow unavailable", exc)
+
         except Exception as e:  # noqa: BLE001 -- one bad game must not cost the slate
             print("insights(games): cfb game {} ({} @ {}) failed to build ({}: {}); skipped"
                   .format(g.get("game_id"), g.get("away_team"), g.get("home_team"),

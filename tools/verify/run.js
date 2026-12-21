@@ -984,9 +984,9 @@ async function betsChecks(browser, base) {
   const keyed = await p.$$eval("#insightsRoot .bet-picks .bet", (n) => n.map((x) =>
     [x.getAttribute("data-key"), x.textContent.replace(/\s+/g, " ").trim()]));
   const find = (side) => (keyed.find((k) => k[0].endsWith(":" + side)) || [null, ""])[1];
-  ok("  a proven price band ranks first among parlay pieces (BAY)", /BAY/.test(rows[0] || ""), rows[0]);
-  ok("  and only a proven band shows a gap against its price",
-     (await p.$$eval("#insightsRoot .bet-gap", (n) => n.length)) === 1);
+  ok("  Signal Score ranks KC above BAY despite its historical band", /KC/.test(rows[0] || ""), rows[0]);
+  ok("  and the historical band never shows a gap against today’s price",
+     (await p.$$eval("#insightsRoot .bet-gap", (n) => n.length)) === 0);
   ok("  every row says what its price needs", rows.every((r) => /needs \d+%/.test(r)), rows.length + " rows");
   ok("  an underdog with no priced history says so, rather than borrowing a favourite's record",
      /no graded picks at this price yet/.test(find("APP")), find("APP"));
@@ -1393,21 +1393,28 @@ async function betsChecks(browser, base) {
   // Pinnacle's 61.0%, +1.7%), and a second time with no edge at all.
   ok("line shop: a board without snapshots shows no best-price line and no price-edges section",
      !(await p.$("#insightsRoot .bet-shop")) && !(await p.$("#insightsRoot .bet-edges")));
-  const shopPage = async (edges) => {
+  const shopPage = async (edges, expired = false) => {
     const s = await newPage(browser);
     await s.route("**/data.json*", async (route) => {
       const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
       const b = data.insights.bets;
+      const captured = new Date(Date.now() - 120e3).toISOString();
+      const expires = new Date(Date.now() + (expired ? -60e3 : 600e3)).toISOString();
       // The leans and the market legs both carry line_shop.attach's line.
       b.parlay.concat(b.legs).forEach((l) => {
         if (l.side === "BUF") l.shop = { best_american: -320, best_book: "FanDuel", draftkings: -340,
           fair: 0.7412, edge: -0.0274, in_band: true, captured_at: "2026-12-03T20:30:00Z", books: 5 };
         // The owner's case (DraftKings only): the best price is the row's own.
-        if (l.side === "KC") l.shop = { best_american: -179, best_book: "DraftKings", draftkings: -179,
+        if (l.side === "KC") {
+          l.american = -179;
+          l.display = "-179";
+          l.shop = { best_american: -179, best_book: "DraftKings", draftkings: -179,
           fair: 0.61004, edge: -0.04391, in_band: true, captured_at: "2026-12-03T20:30:00Z", books: 2 };
+        }
+        if (l.shop) Object.assign(l.shop, { captured_at: captured, expires_at: expires });
       });
-      b.edges = edges;
-      b.shop_captured_at = "2026-12-03T20:30:00Z";
+      b.edges = edges.map(e => ({ ...e, captured_at: captured, expires_at: expires, minimum_american: -156 }));
+      b.shop_captured_at = captured;
       b.shop_reference = "Pinnacle";
       b.shop_books = "DraftKings";
       await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
@@ -1424,10 +1431,10 @@ async function betsChecks(browser, base) {
     in_band: true, start_utc: future, captured_at: "2026-12-03T20:30:00Z", books: 5 }]);
   const shopRow = await sp1.$eval('.bet-picks .bet[data-key*=":BUF"] .bet-shop', (x) => x.textContent).catch(() => "");
   ok("line shop: a row names its best price and book, DraftKings' beside it, and what it is worth at Pinnacle's chance",
-     /^Best −320 at FanDuel \(DraftKings −340\) · Pinnacle 74\.1% · worth −2\.7% per \$1$/.test(shopRow), shopRow);
+     /^Best −320 at FanDuel \(DraftKings −340\) · Pinnacle 74\.1% · worth −2\.7% per \$1 · .* ET · expires .* ET$/.test(shopRow), shopRow);
   const dkRow = await sp1.$eval('.bet[data-key*=":KC"] .bet-shop', (x) => x.textContent).catch(() => "");
   ok("line shop: a DraftKings-only row repeats no price, and shows Pinnacle's chance and the worth",
-     !/Best/.test(dkRow) && /^Pinnacle 61\.0% · worth −4\.4% per \$1$/.test(dkRow), dkRow);
+     !/Best/.test(dkRow) && /^Pinnacle 61\.0% · worth −4\.4% per \$1 · .* ET · expires .* ET$/.test(dkRow), dkRow);
   // ONE FAIR CHANCE PER ROW (2026-12-10): a shopped row drops "market" (its
   // shop line has the sharper chance); a row with no shop line keeps it.
   const facts = async (side) => sp1.$eval('.bet-picks .bet[data-key*=":' + side + '"] .bet-facts', (x) => x.textContent).catch(() => "");
@@ -1440,9 +1447,9 @@ async function betsChecks(browser, base) {
      /Pinnacle chance 61\.0%/.test(edgeSec) && /worth \+1\.7% per \$1/.test(edgeSec), edgeSec);
   const edgeOrder = await sp1.$eval("#insightsRoot .bets", (x) => [".bet-edges", ".bet-picks"]
     .map((c) => [].indexOf.call(x.children, x.querySelector(c))));
-  ok("  EDGES FIRST (owner, 2026-12-07): the section sits above the model's picks, and says it is worth its stake unboosted",
+  ok("  EDGES FIRST (owner, 2026-12-07): the section sits above the model's picks, with a minimum price and expiry",
      edgeOrder[0] >= 0 && edgeOrder[1] > edgeOrder[0] &&
-     /Worth more than their stake with no boost: DraftKings pays more than Pinnacle’s price says the side is worth\. Prices from Thu 3:30 PM ET; check the book before betting\./.test(edgeSec),
+     /Needs −156 or better · .* ET · expires .* ET/.test(edgeSec),
      edgeOrder.join(",") + " " + edgeSec);
   const help1 = await sp1.$eval("#insightsRoot .bet-help", (x) => x.textContent).catch(() => "");
   ok("  and the help says it is market against market, not yet proven, inside -250..+100",
@@ -1452,10 +1459,10 @@ async function betsChecks(browser, base) {
   ok("line shop: the edges follow the sport filter (none on NFL)",
      /Price edges 0/.test(await sp1.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " "))));
   await sp1.close();
-  const sp2 = await shopPage([]);
+  const sp2 = await shopPage([{ sport: "nba", id: "expired", side: "CLE", start_utc: future }], true);
   const none = await sp2.$eval("#insightsRoot .bet-edges", (x) => x.textContent.replace(/\s+/g, " ")).catch(() => "");
-  ok("line shop: a capture with no edge says no book beats Pinnacle's price, and prints nothing unreadable",
-     /^Price edges 0\s*No book beats Pinnacle’s price \(prices from Thu 3:30 PM ET\)\.$/.test(none.trim()) &&
+  ok("line shop: stale feeds remove all expired edges and comparisons, even on static pages",
+     /^Price edges 0\s*No current, verified price edges in this view\.$/.test(none.trim()) && !(await sp2.$(".bet-shop")) &&
      !(await sp2.$("#insightsRoot .bet-edges .bet-list")) && !/NaN|undefined|null/.test(none), none);
   await sp2.close();
 

@@ -416,6 +416,11 @@ jobs:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python3 line_shop.py --settle --capture --report
 
+      - name: Freeze paper decisions after the price capture
+        if: ${{ !cancelled() && steps.generate_stats.outcome == 'success' }}
+        continue-on-error: true
+        run: python3 roi_lab.py --capture
+
       # Independent of the grading step: commits only if regeneration itself
       # succeeded.
       - name: Commit stats and signals
@@ -437,6 +442,9 @@ jobs:
           # Append-only, written by the step above (it exists in the repo, so
           # this never fails on a missing path).
           git add data/boost_tickets.jsonl data/line_prices.jsonl
+          for log in data/paper_{decisions,results,promos}.jsonl; do
+            if [ -f "$log" ]; then git add "$log"; fi
+          done
           if git diff --staged --quiet; then
             echo "No changes this run -- nothing to commit."
             exit 0

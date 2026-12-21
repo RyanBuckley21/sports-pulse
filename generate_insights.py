@@ -1102,6 +1102,9 @@ def _build_games_section(entities, text_map):
         t = text_map.get(pk) or {}
         games.append({
             "id": ent.get("gamePk"),
+            "season_phase": ent.get("season_phase"),
+            "odds": ent.get("odds"),
+            "challengers": ent.get("challengers"),
             "sport": ent.get("sport"),
             "away": ent.get("away"),
             "home": ent.get("home"),

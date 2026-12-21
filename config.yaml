@@ -1927,3 +1927,8 @@ line_shop:
   # owner a third of the plan for his own use.
   reserve_credits: 150
   sports: [nba, nfl, cfb]
+
+# Shadow comparisons only. No effect on published Signal Scores.
+nba_shadow: true
+nfl_shadow: true
+cfb_shadow: true

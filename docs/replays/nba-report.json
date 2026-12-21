@@ -1,0 +1,418 @@
+{
+  "through": "2026-12-19",
+  "held_out_2025_26": {
+    "current": {
+      "games": 1230,
+      "picks": 535,
+      "wins": 417,
+      "hit": 0.77944,
+      "added": 0,
+      "dropped": 0,
+      "flipped": 0
+    },
+    "blend": {
+      "games": 1230,
+      "picks": 482,
+      "wins": 386,
+      "hit": 0.80083,
+      "added": 28,
+      "dropped": 81,
+      "flipped": 0
+    },
+    "schedule": {
+      "games": 1230,
+      "picks": 456,
+      "wins": 367,
+      "hit": 0.80482,
+      "added": 25,
+      "dropped": 104,
+      "flipped": 0
+    },
+    "rest_travel": {
+      "games": 1230,
+      "picks": 473,
+      "wins": 385,
+      "hit": 0.81395,
+      "added": 39,
+      "dropped": 101,
+      "flipped": 0
+    }
+  },
+  "season_accuracy": {
+    "current": {
+      "games": 414,
+      "picks": 215,
+      "wins": 153,
+      "hit": 0.71163,
+      "added": 0,
+      "dropped": 0,
+      "flipped": 0
+    },
+    "blend": {
+      "games": 414,
+      "picks": 186,
+      "wins": 136,
+      "hit": 0.73118,
+      "added": 21,
+      "dropped": 50,
+      "flipped": 0
+    },
+    "schedule": {
+      "games": 414,
+      "picks": 186,
+      "wins": 135,
+      "hit": 0.72581,
+      "added": 23,
+      "dropped": 52,
+      "flipped": 1
+    },
+    "rest_travel": {
+      "games": 414,
+      "picks": 191,
+      "wins": 137,
+      "hit": 0.71728,
+      "added": 27,
+      "dropped": 51,
+      "flipped": 1
+    },
+    "net": {
+      "games": 411,
+      "picks": 187,
+      "wins": 135,
+      "hit": 0.72193,
+      "added": 26,
+      "dropped": 53,
+      "flipped": 1
+    },
+    "garbage": {
+      "games": 411,
+      "picks": 186,
+      "wins": 133,
+      "hit": 0.71505,
+      "added": 26,
+      "dropped": 54,
+      "flipped": 2
+    },
+    "paint": {
+      "games": 411,
+      "picks": 190,
+      "wins": 135,
+      "hit": 0.71053,
+      "added": 29,
+      "dropped": 53,
+      "flipped": 1
+    }
+  },
+  "within_cap": {
+    "current": {
+      "games": 230,
+      "picks": 90,
+      "wins": 58,
+      "hit": 0.64444,
+      "added": 0,
+      "dropped": 0,
+      "flipped": 0,
+      "units": -8.3036,
+      "roi": -0.09226,
+      "paired_delta_ci": null
+    },
+    "blend": {
+      "games": 230,
+      "picks": 75,
+      "wins": 49,
+      "hit": 0.65333,
+      "added": 8,
+      "dropped": 23,
+      "flipped": 0,
+      "units": -8.8192,
+      "roi": -0.11759,
+      "paired_delta_ci": [
+        -0.11759,
+        0.07512
+      ]
+    },
+    "schedule": {
+      "games": 230,
+      "picks": 73,
+      "wins": 47,
+      "hit": 0.64384,
+      "added": 8,
+      "dropped": 25,
+      "flipped": 0,
+      "units": -9.477,
+      "roi": -0.12982,
+      "paired_delta_ci": [
+        -0.13263,
+        0.07001
+      ]
+    },
+    "rest_travel": {
+      "games": 230,
+      "picks": 77,
+      "wins": 50,
+      "hit": 0.64935,
+      "added": 11,
+      "dropped": 24,
+      "flipped": 0,
+      "units": -8.8671,
+      "roi": -0.11516,
+      "paired_delta_ci": [
+        -0.12096,
+        0.08366
+      ]
+    },
+    "net": {
+      "games": 230,
+      "picks": 76,
+      "wins": 49,
+      "hit": 0.64474,
+      "added": 10,
+      "dropped": 24,
+      "flipped": 0,
+      "units": -9.4921,
+      "roi": -0.1249,
+      "paired_delta_ci": [
+        -0.12723,
+        0.07085
+      ]
+    },
+    "garbage": {
+      "games": 230,
+      "picks": 73,
+      "wins": 46,
+      "hit": 0.63014,
+      "added": 11,
+      "dropped": 28,
+      "flipped": 0,
+      "units": -10.5442,
+      "roi": -0.14444,
+      "paired_delta_ci": [
+        -0.16579,
+        0.06954
+      ]
+    },
+    "paint": {
+      "games": 230,
+      "picks": 76,
+      "wins": 47,
+      "hit": 0.61842,
+      "added": 13,
+      "dropped": 27,
+      "flipped": 0,
+      "units": -11.927,
+      "roi": -0.15693,
+      "paired_delta_ci": [
+        -0.17837,
+        0.05606
+      ]
+    }
+  },
+  "uncapped": {
+    "current": {
+      "games": 230,
+      "picks": 118,
+      "wins": 80,
+      "hit": 0.67797,
+      "added": 0,
+      "dropped": 0,
+      "flipped": 0,
+      "units": -11.4896,
+      "roi": -0.09737,
+      "paired_delta_ci": null
+    },
+    "blend": {
+      "games": 230,
+      "picks": 104,
+      "wins": 72,
+      "hit": 0.69231,
+      "added": 9,
+      "dropped": 23,
+      "flipped": 0,
+      "units": -11.8513,
+      "roi": -0.11396,
+      "paired_delta_ci": [
+        -0.08551,
+        0.05819
+      ]
+    },
+    "schedule": {
+      "games": 230,
+      "picks": 101,
+      "wins": 69,
+      "hit": 0.68317,
+      "added": 8,
+      "dropped": 25,
+      "flipped": 0,
+      "units": -12.6629,
+      "roi": -0.12538,
+      "paired_delta_ci": [
+        -0.10045,
+        0.04849
+      ]
+    },
+    "rest_travel": {
+      "games": 230,
+      "picks": 105,
+      "wins": 72,
+      "hit": 0.68571,
+      "added": 11,
+      "dropped": 24,
+      "flipped": 0,
+      "units": -12.0531,
+      "roi": -0.11479,
+      "paired_delta_ci": [
+        -0.09164,
+        0.06056
+      ]
+    },
+    "net": {
+      "games": 230,
+      "picks": 104,
+      "wins": 71,
+      "hit": 0.68269,
+      "added": 10,
+      "dropped": 24,
+      "flipped": 0,
+      "units": -12.6781,
+      "roi": -0.1219,
+      "paired_delta_ci": [
+        -0.0969,
+        0.05123
+      ]
+    },
+    "garbage": {
+      "games": 230,
+      "picks": 102,
+      "wins": 69,
+      "hit": 0.67647,
+      "added": 12,
+      "dropped": 28,
+      "flipped": 0,
+      "units": -13.5764,
+      "roi": -0.1331,
+      "paired_delta_ci": [
+        -0.12048,
+        0.05368
+      ]
+    },
+    "paint": {
+      "games": 230,
+      "picks": 105,
+      "wins": 70,
+      "hit": 0.66667,
+      "added": 14,
+      "dropped": 27,
+      "flipped": 0,
+      "units": -14.9591,
+      "roi": -0.14247,
+      "paired_delta_ci": [
+        -0.12863,
+        0.04429
+      ]
+    }
+  },
+  "within_cap_60m": {
+    "current": {
+      "games": 224,
+      "picks": 90,
+      "wins": 58,
+      "hit": 0.64444,
+      "added": 0,
+      "dropped": 0,
+      "flipped": 0,
+      "units": -8.4069,
+      "roi": -0.09341,
+      "paired_delta_ci": null
+    },
+    "blend": {
+      "games": 224,
+      "picks": 75,
+      "wins": 49,
+      "hit": 0.65333,
+      "added": 8,
+      "dropped": 23,
+      "flipped": 0,
+      "units": -8.7597,
+      "roi": -0.1168,
+      "paired_delta_ci": [
+        -0.11488,
+        0.07708
+      ]
+    },
+    "schedule": {
+      "games": 224,
+      "picks": 73,
+      "wins": 47,
+      "hit": 0.64384,
+      "added": 8,
+      "dropped": 25,
+      "flipped": 0,
+      "units": -9.4657,
+      "roi": -0.12967,
+      "paired_delta_ci": [
+        -0.13093,
+        0.07056
+      ]
+    },
+    "rest_travel": {
+      "games": 224,
+      "picks": 77,
+      "wins": 50,
+      "hit": 0.64935,
+      "added": 11,
+      "dropped": 24,
+      "flipped": 0,
+      "units": -8.9525,
+      "roi": -0.11627,
+      "paired_delta_ci": [
+        -0.12029,
+        0.08325
+      ]
+    },
+    "net": {
+      "games": 224,
+      "picks": 76,
+      "wins": 49,
+      "hit": 0.64474,
+      "added": 10,
+      "dropped": 24,
+      "flipped": 0,
+      "units": -9.5339,
+      "roi": -0.12545,
+      "paired_delta_ci": [
+        -0.12672,
+        0.0703
+      ]
+    },
+    "garbage": {
+      "games": 224,
+      "picks": 73,
+      "wins": 46,
+      "hit": 0.63014,
+      "added": 11,
+      "dropped": 28,
+      "flipped": 0,
+      "units": -10.6249,
+      "roi": -0.14555,
+      "paired_delta_ci": [
+        -0.16597,
+        0.06828
+      ]
+    },
+    "paint": {
+      "games": 224,
+      "picks": 76,
+      "wins": 47,
+      "hit": 0.61842,
+      "added": 13,
+      "dropped": 27,
+      "flipped": 0,
+      "units": -12.0076,
+      "roi": -0.15799,
+      "paired_delta_ci": [
+        -0.17854,
+        0.05548
+      ]
+    }
+  }
+}

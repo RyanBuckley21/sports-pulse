@@ -157,7 +157,7 @@ def test_the_record_is_matched_on_price_not_score():
     check("  and not for another sport's leg", _legs(board)["TULN"]["record"]["n"] == 0)
 
 
-def test_a_proven_band_ranks_and_an_unproven_one_does_not():
+def test_price_history_never_ranks():
     fx = _fx()
     rows = _priced_cfb_rows(fx)
     hits = sum(r["verdict"] == "HIT" for r in rows)
@@ -166,10 +166,9 @@ def test_a_proven_band_ranks_and_an_unproven_one_does_not():
     check("30 priced picks in BAY's band make its record proven",
           bay["record"]["proven"] and bay["record"]["n"] == 30 and bay["record"]["hits"] == hits,
           bay["record"])
-    check("  and give it a gap: record minus what the price needs",
-          bay["gap"] is not None and abs(bay["gap"] - (hits / 30.0 - bay["break_even"])) < 1e-3, bay["gap"])
-    check("a proven leg ranks ahead of higher-scored unproven ones",
-          board["parlay"][0]["side"] == "BAY", [l["side"] for l in board["parlay"]])
+    check("no synthetic edge from a price band", bay["gap"] is None)
+    check("higher-scored leans stay ahead regardless of band size",
+          board["parlay"][0]["side"] == "KC", [l["side"] for l in board["parlay"]])
     board = bet_board.build(fx["entities"], _config(), rows[:29])
     bay = _legs(board)["BAY"]
     check("29 picks are unproven: no gap", bay["record"]["proven"] is False and bay["gap"] is None, bay)
@@ -281,7 +280,7 @@ def main():
                test_the_leans_record_at_the_price,
                test_minus_200_is_a_parlay_piece,
                test_the_record_is_matched_on_price_not_score,
-               test_a_proven_band_ranks_and_an_unproven_one_does_not,
+               test_price_history_never_ranks,
                test_only_the_standing_record_counts,
                test_the_pipeline_carries_the_board_and_survives_it_failing):
         fn()
