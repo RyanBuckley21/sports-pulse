@@ -1875,10 +1875,17 @@ async function picksChecks(browser, base) {
   const stated = +(b.text.match(/Worth \+([\d.]+)%/) || [])[1];
   await goRoute(p, "#/bets");
   const plain = +(text(await p.$eval(".bet-boost", (x) => x.textContent)).match(/\+([\d.]+)% per \$1|worth \+([\d.]+)%/) || []).slice(1).find(Boolean);
-  ok("  worth less here than Bets states, by the allowance", stated > 0 && plain > stated + 5, stated + " vs " + plain);
+  ok("  worth +10.5% here against +24.1% on Bets: the lowest reference, less the allowance, on every leg", stated === 10.5 && plain === 24.1, stated + " vs " + plain);
   await goRoute(p, "#/picks"); await p.clock.runFor(16 * 60e3); await p.waitForTimeout(60); await view(p, "value"); b = await boost();
   ok("  sixteen minutes on, the prices are old: UNAVAILABLE, with the ticket still named",
      b.pill === "UNAVAILABLE" && /Prices last read 5:0\d AM ET/.test(b.text) && /only if the slip still shows these/.test(b.text), b.text);
+  await close(p);
+  // EDIT: the Giants' card has only DraftKings behind it, as BAL at PIT did that
+  // morning, where the first cut put PIT on a ticket its own card would not back.
+  const legs = b.text.match(/[A-Z]+ −\d+/g).slice(0, 3).join();
+  p = await open("morning", { promo, day: "2026-12-20", edit: (i) => { i.picks.cards.find((x) => x.home.abbr === "NYG").market.source = "book"; } });
+  await view(p, "value"); b = await boost();
+  ok("  A LEG NO OTHER BOOK BACKS IS NOT ON THE TICKET", /NYG/.test(legs) && !/NYG|CLE/.test(b.text) && b.pill === "BET", legs + " -> " + b.text);
   await close(p);
   p = await open("morning", { promo, day: "2026-12-19" });
   await view(p, "value"); b = await boost();

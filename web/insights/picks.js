@@ -190,7 +190,18 @@
   function boost(data, allowance) {
     var board = data.insights && data.insights.bets;
     if (!board || !SP.bets || !SP.bets.boost) return "";
-    var b = SP.bets.boost(board, allowance, filter && filter.indexOf("day:") === 0 ? filter.slice(4) : null);
+    // A LEG IS HELD TO A SINGLE'S STANDARD: another book has to back its price,
+    // and it takes the lowest of the references, less the allowance.
+    var sides = {};
+    data.insights.picks.cards.forEach(function (c) {
+      if (c.unverified || !c.market || c.market.source !== "books") return;
+      ["home", "away"].forEach(function (k) { sides[c.sport + ":" + c.id + ":" + c.sides[k].abbr] = c.sides[k]; });
+    });
+    var b = SP.bets.boost(board, function (l) {
+      var s = sides[l.sport + ":" + l.id + ":" + l.side], pinnacle = l.shop && l.shop.fair;
+      if (!s || s.american !== l.american || typeof pinnacle !== "number" || typeof l.fair !== "number") return null;
+      return Math.min(s.market, pinnacle, l.fair) - allowance;
+    }, filter && filter.indexOf("day:") === 0 ? filter.slice(4) : null);
     var pts = Math.round(100 * allowance), body, state = "UNAVAILABLE";
     if (!b.entered) body = "<p>No boost entered. A boost’s value depends on its exact terms, so type today’s on <a href=\"#/bets\">Bets</a>.</p>";
     else if (b.day !== day(Date.now())) body = "<p>" + esc(b.terms) + ". These terms were not entered today. Confirm today’s on <a href=\"#/bets\">Bets</a>.</p>";
@@ -203,7 +214,7 @@
         ".</p><p>Pays " + esc(b.ticket.pays) + " and wins about " + pct(b.ticket.p) + " of the time. Worth " + signedPct(b.ticket.ev) + " per $1 after " + pts +
         " points come off each leg’s chance.</p><p>" + (fresh ? "Skip it if the slip pays less than " + esc(b.least) + "."
           : "Prices last read " + esc(isNaN(b.seen) ? "at an unknown time" : clock(new Date(b.seen).toISOString())) + ". It is a bet only if the slip still shows these.") + "</p>";
-    } else { state = "NO BET"; body = "<p>" + esc(b.terms) + ". No ticket that fits is worth its stake once " + pts + " points come off each leg’s chance.</p>"; }
+    } else { state = "NO BET"; body = "<p>" + esc(b.terms) + ". No ticket that fits is worth its stake. Each leg needs a second book behind its price, and " + pts + " points come off its chance.</p>"; }
     return '<section class="pick-boost"><header><h3>With your boost</h3>' + pill({ status: state }) + "</header>" + body + "</section>";
   }
 

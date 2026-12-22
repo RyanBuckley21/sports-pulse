@@ -32,7 +32,8 @@ chance. The 2 points are the measured error in the market's own number. Our
 model disagreeing with the market is never a reason: where the NFL model stood
 5 or more points above it, it said 64% and won 48% (930 games). UNAVAILABLE
 means the question has no answer yet (no price, a price nobody has confirmed, or
-a starter nobody can vouch for). A boost counts only with terms typed today.
+a starter nobody can vouch for). A boost counts only with terms typed today, and each
+leg has to meet the same price test as a single bet.
 
 **Reading prices on Bets.** The daily capture uses at most one paid call
 per sport. A live edge requires matching DraftKings prices and a positive

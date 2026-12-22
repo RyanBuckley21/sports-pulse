@@ -1223,9 +1223,10 @@
   }
   document.addEventListener("change", onChange);
 
-  // FOR THE PICKS TAB: the best ticket under the saved terms once `allowance`
-  // has come off every leg's chance, and the least the slip may pay.
-  function boostAfter(board, allowance, day) {
+  // FOR THE PICKS TAB: the best ticket under the saved terms from the legs
+  // `chance(leg)` will vouch for, at the chance it gives (null leaves a leg
+  // out), and the least the slip may pay.
+  function boostAfter(board, chance, day) {
     var saved = null;
     try { saved = window.localStorage.getItem(PROMO_DAY_KEY); } catch (err) { /* unknown day */ }
     var pct = num(promo.boost), out = { entered: pct != null && pct > 0, terms: promoSummary(), day: saved, ticket: null, least: null };
@@ -1233,8 +1234,8 @@
     out.ticket = suggest(sourceLegs(board).filter(function (l) {
       return live(l) && (!day || legDay(l) === day);
     }).map(function (l) {
-      return typeof l.fair === "number" ? Object.assign({}, l, { fair: l.fair - allowance }) : l;
-    })).value;
+      return Object.assign({}, l, { fair: chance(l) });
+    }).filter(function (l) { return l.fair != null; })).value;
     if (out.ticket) {
       out.least = toAmerican(1 / out.ticket.p);
       // When the oldest leg's price was last read. NaN when any leg has none.

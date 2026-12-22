@@ -64,7 +64,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "458 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "459 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -983,8 +983,12 @@ gains `insights.picks`. Rules that must hold:
   price from after it, prints a large value that is not there.
 - **UNAVAILABLE is not NO BET.** No price, an unconfirmed price, or an
   unverified starter means the question has no answer yet.
-- **A boost needs terms typed today and prices under 15 minutes old**, with the
-  allowance taken off every leg. On the fixture that is +11.1%, not +24.1%.
+- **A boost needs terms typed today and prices under 15 minutes old, and each
+  leg meets a single's standard**: another book behind its price, the lowest of
+  its references as its chance, and the allowance off that. On the fixture the
+  ticket is worth +10.5% here against the +24.1% Bets states. The first cut put
+  PIT −142 on a BET ticket while PIT's own card said no other book could vouch
+  for the price.
 - **No guess stated as a fact.** The first cut listed "JAX's starting
   quarterback is out" as a reason on the card that called him unverified, though
   every field was right. Read the drawn card.

@@ -1369,8 +1369,8 @@ history and keeping started games failed all five new browser checks.
 ## The Picks tab (2026-12-22)
 
 `test_prediction_cards` (68 checks) pins what the cards say; the browser group
-`picks` (39) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
-real games. **Sabotaged 40 ways in Python and 26 in the page**, each on a copy
+`picks` (40) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
+real games. **Sabotaged 40 ways in Python and 28 in the page**, each on a copy
 with one line broken:
 
 | Broken in `prediction_cards.py` | Checks that fail |
@@ -1399,7 +1399,7 @@ been taken down.
 | a range across 50% still naming a winner | 1 |
 | an unverified quarterback printed as "TBD" | 1 |
 | a boost with no terms, yesterday's terms, or old prices accepted | 1 each |
-| the allowance left out of the boost | 1 |
+| the allowance left out of a boost leg / the kindest reference used instead of the lowest / a leg no other book backs | 1 to 3 |
 | typing a boost not dated | 1 |
 | the market's chance not labelled | 4 |
 | the Signal Score printed with a percent sign | 1 |
