@@ -1131,7 +1131,8 @@ the site**, spends no credit, and does not change a production weight.
   code by fingerprint. `python3 -m experiment.refresh <sport> --write FILE` makes
   the next one from the finished season: ratings only, never a weight or a
   cut-off. `python3 -m experiment.seasons --check FILE` refuses anything else.
-  The owner approves it by adding it to the list. Due first for NBA, October 2027.
+  The owner approves it by adding it to the list. Due before each first game:
+  college in late August 2027, the NFL in early September, the NBA in October.
 - **An unapproved change suspends the verdict**; it is not a fail. Any edit to a
   file in `seasons.METHOD` or `seasons.JUDGE` changes a fingerprint, and
   `test_forward_seasons` fails until `versions.json` has it with a reason.

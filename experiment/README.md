@@ -70,7 +70,8 @@ reviews. `python3 -m experiment.seasons` prints the list and whether what is her
 is that. The loader takes the season, checks the bytes it parsed, and puts their
 fingerprint on the row, so a row cannot name a version that did not make it.
 
-**A new season** (NBA first, before October 2027):
+**A new season** (due before the first game: college in late August 2027, the NFL
+in early September, the NBA in October):
 
 1. `python3 -m experiment.refresh nba --write experiment/frozen/nba_v2.json`, once
    the season is over. It refuses before that.
