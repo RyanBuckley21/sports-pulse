@@ -271,7 +271,7 @@ def _leg(ent, threshold, table, max_break_even):
 
 
 def build(entities, config, ledger_rows):
-    """{"straight": [...], "parlay": [...], "legs": [...], "lean_record": {...},
+    """{"straight": [...], "parlay": [...], "legs": [...], "held": [...], "lean_record": {...},
     "unpriced": n, "proven_min_n": n}. `legs` is every priced side of every
     game (_market_legs), ordered by start, then matchup, home side first.
 
@@ -280,8 +280,19 @@ def build(entities, config, ledger_rows):
     matchup so the order is stable between runs."""
     bs_cfg = (config or {}).get("betting_signals") or {}
     table = record_table(ledger_rows)
-    straight, parlay, legs, unpriced = [], [], [], 0
+    straight, parlay, legs, held, unpriced = [], [], [], [], 0
     for ent in (entities or {}).values():
+        # HELD BACK, both sides, until the doubt is settled: a boosted ticket
+        # prices its legs from the market, but it would still be this page
+        # recommending a game whose quarterback nobody can vouch for. Named on
+        # the page, so a missing game is not a mystery.
+        if (ent.get("reliability") or {}).get("level") == "reduced":
+            held.append({"sport": ent.get("sport"), "id": ent.get("gamePk"),
+                         "away": (ent.get("away") or {}).get("abbr"),
+                         "home": (ent.get("home") or {}).get("abbr"),
+                         "start": ent.get("start"), "start_utc": ent.get("start_utc"),
+                         "why": ent["reliability"]["why"]})
+            continue
         legs.extend(_market_legs(ent))
         sport = ent.get("sport")
         cfg = bs_cfg.get(sport) or {}
@@ -301,7 +312,8 @@ def build(entities, config, ledger_rows):
     straight.sort(key=lambda l: (-l["score"], matchup(l)))
     parlay.sort(key=lambda l: (-l["score"], l["break_even"], matchup(l)))
     legs.sort(key=lambda l: (l["start_utc"] or "~", l["sport"] or "", matchup(l), not l["at_home"]))
-    return {"straight": straight, "parlay": parlay, "legs": legs,
+    held.sort(key=lambda h: (h["start_utc"] or "~", matchup(h)))
+    return {"straight": straight, "parlay": parlay, "legs": legs, "held": held,
             "lean_record": lean_record(table, signal_report.configured_game_sports(config)),
             "unpriced": unpriced,
             "parlay_max": PARLAY_MAX_AMERICAN, "singles_min": SINGLES_MIN_AMERICAN,

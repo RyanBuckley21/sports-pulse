@@ -990,6 +990,62 @@ and are recorded there. The browser suite (now 240 checks) pins the card's
 model line and was sabotaged three ways (1 / 1 / 4 failures).
 
 ```bash
+python3 -m tools.verify.test_nfl_live_inputs  # from the repo root
+```
+
+**`test_nfl_live_inputs`** (added 2026-12-22, 200 checks) pins what the live NFL
+builder hands its models. It exists because the site served something other than
+what the backtests graded, twice, with every run green:
+
+- **Served equals graded.** For two real week-14 games, `build_game_entities`
+  and `nfl_winprob.collect` must give the win model identical features. Last
+  season's margin had reached the live model in week 1 only.
+- **A quarterback's absence lasts as long as it lasts**, on the report or on
+  injured reserve, until the backup has more than half the season's starts.
+- **A returning starter** is not an absence, even when his fill-in is listed;
+  **a benched one** hurt later is not either; **a rested one** is still the
+  starter in the playoffs.
+- **Conflicts:** this week's reserve list beats a Questionable; this week's
+  report beats last week's roster; before statuses are published last week's
+  Out stands unless he has practised fully.
+- **The schedule's starter is checked against who threw.** It names Lawrence for
+  a game Ewers played and Lock for four of Darnold's; `correct_starters` puts
+  them right, leaves games where both men threw alone, and the weekly refit
+  reads the same rows. No player file, no correction, no lost slate.
+- **Missing statistics are not evidence that he played.** The reviewer's case,
+  five ways (week not published, rows short of the club's attempts, no team row,
+  no file, outage): Lawrence is unverified, Dallas stays at 66.84%, the note gives
+  both claims and each source's age, and there is no bet. This week's report
+  settles it either way. Questionable, an unplayed game and a man with no
+  absence on record are not conflicts.
+- **A lost roster file costs the reserve list, not the slate**, and a starter who
+  missed the last game is then unverified, not benched.
+- **An unverified game is on no bet list**: not the card, the leans, the market
+  legs behind tickets and price edges, or the paper trader; its graded lean is
+  flagged.
+- **The card never starts a man it rules out.** A first missed game, or a backup
+  who is out too, reads "Starter TBD". Swept over every game in the fixture, and
+  checked again on the rendered page by the browser group `nfl starters`, on fifteen
+  cards the live builder made (`make_fixture._nfl_cards`). Two of them are the
+  cards the owner found.
+- **Official, practice and carried-forward words are told apart.**
+
+Every case is a real club season run through the real builder, so the suite
+does not care how the rule is written: it ran unchanged against the old code
+(28 of its first 54 checks failed). Fixture: `nfl_live_inputs_fixture.json`,
+unedited nflverse rows, plus one healthy quarterback and one lineman a week for
+each opponent (the capture is trimmed to one club, and a club nobody lists is how
+a broken file looks). Sabotage-checked 94 ways, tables in the docstring.
+
+- **A file that is not there is not good news.** The injury report, the roster
+  and the team statistics are each lost five ways (404, 200 with nothing in it, a
+  page of HTML, a file that stops short, an outage), alone and together. All five
+  must give one answer: the game held back wherever the loss hides something,
+  the card and the log naming the file, and never a changed prediction without a
+  warning. A club with nobody hurt, week 1, and a report not yet due must not
+  trip it, and no complete-file game of the fifteen captured seasons may.
+
+```bash
 python3 -m tools.verify.test_nba_live         # from the repo root
 ```
 

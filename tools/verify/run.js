@@ -24,6 +24,9 @@
  *   boards failed              A league whose boards failed this build stays in
  *                              the picker and Who's Hot says so, with the error,
  *                              instead of the line for a league with no boards.
+ *   nfl starters               The NFL card's starters line against its own
+ *                              injury notes, on real games the live builder
+ *                              built: projected, confirmed or "Starter TBD".
  *   bets                       The Bets tab: the -200 split, the record shown
  *                              beside every price, and the parlay tray's sums,
  *                              on a board bet_board.py built from real games.
@@ -1549,6 +1552,10 @@ async function betsDayChecks(browser, base) {
   await p.route("**/data.json*", async (route) => {
     const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
     const b = data.insights.bets;
+    // EDIT: two games held back over an unverified quarterback, one a day away
+    // and one already started (bet_board.build writes them).
+    b.held = [["JAX", "DAL", 26], ["MIA", "BUF", -1]].map((h) => ({ sport: "nfl", id: h[0], away: h[0], home: h[1],
+      start_utc: new Date(now + h[2] * 3600e3).toISOString(), why: [h[0] + " starting quarterback unverified"] }));
     // A start belongs to a GAME: the lean's game id carries it to both of
     // that game's sides among the legs (TOR's opponent CIN, CAR's CLE...).
     const when = {};
@@ -1576,6 +1583,7 @@ async function betsDayChecks(browser, base) {
      chips[0][1] === (A === day(now) ? "Today" : "Tomorrow"), chips[0][1]);
   ok("the tab opens on the soonest day", (await pressed()) === "day:" + A, await pressed());
   ok("  showing only that day's games: CAR, CWS, TOR", (await sides()) === "CAR,CWS,TOR", await sides());
+  ok("  with no word of a game held back on another day", !(await p.$("#insightsRoot .bet-held")));
   const pSet = async (field, value) => {
     await p.fill('.bet-promo-input[data-promo="' + field + '"]', value);
     await p.press('.bet-promo-input[data-promo="' + field + '"]', "Enter");
@@ -1588,6 +1596,9 @@ async function betsDayChecks(browser, base) {
      /pays \+468/.test(k) && /worth \+20\.9% per \$1/.test(k), k);
   await p.click('.bet-filter[data-bet-sport="day:' + B + '"]'); await p.waitForTimeout(80);
   ok("the next day's chip shows BUF and BAY", (await sides()) === "BAY,BUF", await sides());
+  const held = async () => (await p.$$eval("#insightsRoot .bet-held", (n) => n.map((x) => x.textContent))).join("|");
+  ok("  and names the game held back that day, with the reason, not the one that has started",
+     (await held()) === "Held back: JAX @ DAL (JAX starting quarterback unverified). No bet until it is settled.", await held());
   // A list with nothing in view is left out (2026-12-10), not printed as
   // "None on this board": day B's picks are both parlay pieces.
   const subs = await p.$$eval("#insightsRoot .bet-picks .bet-sub", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
@@ -1750,6 +1761,142 @@ async function boardsFailedChecks(browser, base) {
      /No player leaderboards for College Football/.test(cfb.text) && !/boards-failed/.test(cfb.cls),
      cfb.text);
   ok("boards failed: no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");
+  await p.close();
+}
+
+// ------------------------------------------------------------- nfl starters
+// THE RENDERED CARD, NOT THE FIELD. On 2026-12-22 the owner read "Starters: Josh
+// Allen vs Drake Maye" above "NE QB Drake Maye: Out", on a branch whose 230 NFL
+// checks all passed: they read `probables` and `caution_notes` one at a time and
+// nobody read the card. Each card here is the live builder's own entity for a
+// real game (make_fixture._nfl_cards), drawn by the page and read as text.
+async function nflStarterChecks(browser, base) {
+  const cards = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8")).verify_nfl_cards;
+  if (!cards) { ok("nfl starters: the fixture carries the quarterback cards", !IS_SOURCE_TREE); return; }
+  const p = await newPage(browser, { viewport: { width: 390, height: 900 } });
+  const problems = collectProblems(p, base);
+  let extra = null;
+  await p.route("**/data.json*", async (route) => {
+    const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+    data.insights.games = Object.values(cards).concat(extra || []);
+    data.insights.ui = Object.assign({}, data.insights.ui, { sport_labels: { nfl: "NFL" } });
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  });
+  const load = async () => {
+    await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+    await p.waitForTimeout(400);
+    await goRoute(p, "#/games");
+    await p.click('#insightsRoot [data-sport="nfl"]');
+    await p.waitForSelector("#insightsRoot .gr-row");
+    await p.$$eval("#insightsRoot .gr-row", (rows) => rows.forEach((r) => r.click()));
+    await p.waitForTimeout(200);
+    return p.$$eval("#insightsRoot .insight-card", (n) => n.map((c) => {
+      const t = (q) => { const x = c.querySelector(q); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
+      return { teams: t(".gi-teams"), when: t(".gi-when"), line: t(".gi-probables"),
+               warn: t(".gi-reliability"), bet: t(".no-bet"), angle: t(".best-angle"), model: t(".ba-model"),
+               notes: [...c.querySelectorAll(".avail-note")].map((x) => x.textContent) };
+    }));
+  };
+  const drawn = await load();
+  const card = (name) => {
+    const g = cards[name];
+    // Four cards are one game with a different file missing: matched in order.
+    const same = (d) => d.when === g.start && d.teams.startsWith(g.away.abbr);
+    const twins = Object.keys(cards).filter((k) => same({ when: cards[k].start, teams: cards[k].away.abbr }));
+    return drawn.filter(same)[twins.indexOf(name)] || { line: "NOT DRAWN", notes: [] };
+  };
+  const says = (name, line, why) => {
+    const c = card(name);
+    ok(name + ": " + line, c.line === line, c.line);
+    if (why) ok("  and the note says why", why.every((w) => c.notes.some((n) => n.includes(w))), c.notes.join(" | "));
+  };
+  // The fixture holds the named club's own season only, so an opponent it had
+  // not met before that week has no starts on file and reads "Starter TBD" too.
+  ok("nfl starters: every card is drawn", drawn.length === Object.keys(cards).length, drawn.length);
+  says("first missed game, home", "Projected starters: ARI Jacoby Brissett vs SEA Starter TBD",
+       ["SEA QB Sam Darnold: Out", "official week 9 injury report"]);
+  says("first missed game, away", "Projected starters: JAX Starter TBD vs HOU C.J. Stroud",
+       ["JAX QB Trevor Lawrence: Out", "official week 15 injury report"]);
+  // The card the owner read as "Josh Allen vs Drake Maye".
+  says("second missed game", "Projected starters: BUF Josh Allen vs NE Tommy DeVito",
+       ["NE QB Drake Maye: Out", "official week 13 injury report"]);
+  says("fourth missed game", "Projected starters: NE Tommy DeVito vs KC Starter TBD",
+       ["NE QB Drake Maye: Out", "NE QB Tommy DeVito: Questionable"]);
+  says("carried forward", "Projected starters: NE Tommy DeVito vs NYJ Geno Smith",
+       ["NE QB Drake Maye: Out in week 15, carried forward (no official week 16 status yet)"]);
+  says("reserve list", "Projected starters: DAL Andy Dalton vs WAS Starter TBD",
+       ["DAL QB Dak Prescott: on the reserve list (week 7 roster)"]);
+  says("backup out too", "Starters: DAL Starter TBD vs PHI Starter TBD",
+       ["DAL QB Dak Prescott: on the reserve list", "DAL QB Andy Dalton: Out"]);
+  says("backup on reserve too", "Starters: DET Starter TBD vs NE Starter TBD",
+       ["NE QB Mac Jones: Doubtful", "NE QB Brian Hoyer: on the reserve list"]);
+  // nflverse's schedule says Lawrence started week 15. Ewers took every snap.
+  says("schedule named a man who sat", "Projected starters: JAX Quinn Ewers vs DAL Starter TBD",
+       ["JAX QB Trevor Lawrence: Out in week 15, carried forward (no official week 16 status yet)"]);
+  says("back from injury", "Projected starters: CHI Justin Fields vs GB Aaron Rodgers");
+  ok("nobody has started: no starters line at all", card("nobody has started").line === "",
+     card("nobody has started").line);
+
+  // A FILE IS MISSING AND THE SOURCES DISAGREE. The reviewer read "Projected
+  // starters: JAX Trevor Lawrence" and Dallas 56%, with no warning at all.
+  for (const [name, stats] of [["statistics delayed", "updated Dec 21, 5:02 AM ET"],
+    ["statistics partial", "updated Dec 21, 5:02 AM ET"], ["statistics unavailable", "unavailable"]]) {
+    says(name, "Starters: JAX Starter unverified vs DAL Starter TBD",
+         ["the schedule says Trevor Lawrence started week 15", "he was Out on that week's injury report",
+          "injury report updated Dec 21, 12:01 PM ET", "player statistics " + stats]);
+    const c = card(name);
+    ok("  the prediction is marked down in words, with the model's answer each way",
+       c.warn === "Reduced reliability. JAX starting quarterback unverified. Model: DAL 67% if he is out, DAL 56% if he plays.", c.warn);
+    ok("  the model line still reads Dallas 67%, not 56%", c.model.includes("DAL 67%"), c.model);
+    ok("  and it says no bet, with no Best Angle", c.angle === "" &&
+       c.bet === "No betHeld back until the starting quarterback is knownJAX starting quarterback unverified", c.bet);
+  }
+  says("roster unavailable", "Starters: MIA Starter unverified vs BUF Starter TBD",
+       ["Malik Willis missed the last game", "roster unavailable"]);
+  ok("  no bet there either", card("roster unavailable").bet.startsWith("No bet"), card("roster unavailable").bet);
+  // A FILE THAT ANSWERS WITH NOTHING. It used to read as "nobody is hurt": no
+  // warning, and a prediction moved by up to twelve points.
+  says("injury report 404", "Starters: JAX Starter unverified vs DAL Starter TBD",
+       ["Trevor Lawrence missed the last game", "no current injury report", "injury report unavailable",
+        "inactive in week 15, carried forward (no injury report to read)"]);
+  ok("  still Dallas 67%, marked down, no bet", card("injury report 404").model.includes("DAL 67%")
+     && card("injury report 404").warn.startsWith("Reduced reliability.") && card("injury report 404").bet.startsWith("No bet"),
+     card("injury report 404").model + card("injury report 404").bet);
+  says("injury report empty", "Starters: GB Starter TBD vs NE Starter unverified",
+       ["to say whether Drake Maye is fit to play", "injury report empty"]);
+  says("roster empty", "Projected starters: MIN Starter TBD vs NE Tommy DeVito",
+       ["No roster could be read (empty): a quarterback moved to injured reserve this week would not show."]);
+  ok("  the report in hand rules Maye out, so the game stays eligible", card("roster empty").warn === ""
+     && !card("roster empty").bet.includes("Held back"), card("roster empty").bet);
+  ok("team statistics empty: its own reason, and no bet",
+     card("team statistics empty").warn === "Reduced reliability. Team statistics unavailable."
+     && card("team statistics empty").bet === "No betHeld back until the team statistics are backTeam statistics unavailable"
+     && card("team statistics empty").angle === "", card("team statistics empty").warn + card("team statistics empty").bet);
+  ok("cards with every file read carry no such warning",
+     Object.keys(cards).filter((k) => card(k).warn !== "").length === 7, Object.keys(cards).filter((k) => card(k).warn !== "").join());
+
+  // THE RULE ITSELF, over every card drawn above.
+  const clash = drawn.filter((c) => c.notes.some((n) => {
+    const m = /QB (.+?): (Out|Doubtful|on the reserve list)/.exec(n);
+    return m && c.line.includes(m[1]);
+  }));
+  ok("NO CARD NAMES A STARTER IT ALSO RULES OUT", clash.length === 0, clash.map((c) => c.line).join(" | ") || "none");
+  const wide = await p.$$eval("#insightsRoot .gi-probables", (n) => n.filter((x) => x.scrollWidth > x.clientWidth + 1).length);
+  ok("  and no starters line overflows at 390px", wide === 0, wide);
+
+  // No NFL feed confirms a starter, so these two states are the first card with
+  // its statuses edited: what a source that does confirm would draw.
+  const edit = (away, home) => Object.assign({}, cards["first missed game, home"], { caution_notes: null, probables: {
+    away: { name: "Jacoby Brissett", status: away }, home: { name: "Sam Darnold", status: home } } });
+  for (const [a, h, want] of [
+    ["confirmed", "confirmed", "Confirmed starters: ARI Jacoby Brissett vs SEA Sam Darnold"],
+    ["confirmed", "projected", "Starters: ARI Jacoby Brissett (confirmed) vs SEA Sam Darnold (projected)"],
+    ["unknown", "unknown", "Starters: ARI Starter TBD vs SEA Starter TBD"]]) {
+    extra = [edit(a, h)];
+    const lines = (await load()).map((c) => c.line);
+    ok("states " + a + " and " + h + " read: " + want, lines.includes(want), lines[lines.length - 1]);
+  }
+  ok("nfl starters: no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");
   await p.close();
 }
 
@@ -2337,6 +2484,7 @@ const GROUPS = [
   ["bets by day", betsDayChecks],
   ["hot context", hotContextChecks],
   ["boards failed", boardsFailedChecks],
+  ["nfl starters", nflStarterChecks],
   ["freshness", freshnessChecks],
   ["safe-area", safeAreaChecks],
   ["standalone", standaloneChecks],
@@ -2368,7 +2516,11 @@ const LEAK_PAGE = `<!doctype html><meta charset="utf-8">
   const { server, base } = await serve(WEB);
   const browser = await chromium.launch();
   try {
-    for (const [name, run] of GROUPS) {
+    // VERIFY_GROUPS="nfl starters,bets" runs those groups alone while working on
+    // one; the full suite is still the check, and says so when it was not run.
+    const only = (process.env.VERIFY_GROUPS || "").split(",").map((g) => g.trim()).filter(Boolean);
+    if (only.length) console.log("PARTIAL RUN: " + only.join(", "));
+    for (const [name, run] of GROUPS.filter((g) => !only.length || only.includes(g[0]))) {
       heading(name);
       try {
         await run(browser, base);
