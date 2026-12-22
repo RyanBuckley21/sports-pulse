@@ -72,23 +72,14 @@ jobs:
         with:
           ref: claude/forward-test-data
           path: forward-data
-      # Weekly on Tuesdays, once Monday night's game is graded (from 5 AM
-      # Eastern). Monthly on the 2nd, so the month's last day is in. Each is
-      # written once: a second run that day leaves the first one's file alone.
+      # Weekly from Tuesday 5 AM Eastern, once Monday night's game is graded, and
+      # monthly from the 2nd. learning_report.due decides, so it can be tested:
+      # it writes what is due and not there. A second run finds the file and
+      # writes nothing. If every run on a Tuesday fails, Wednesday's writes the
+      # same week. The first version was shell here, and a missed day was lost.
       - name: Write the learning reports
         if: ${{ !cancelled() }}
-        run: |
-          export TZ=America/New_York
-          if [ "$(date +%-H)" -lt 5 ]; then
-            echo "Before 5 AM Eastern: last night is not graded yet."
-            exit 0
-          fi
-          if [ "$(date +%u)" = 2 ] && [ ! -e "reports/learning/weekly-$(date +%Y-%m-%d).md" ]; then
-            python3 learning_report.py --forward forward-data --write reports/learning
-          fi
-          if [ "$(date +%d)" = 02 ] && [ ! -e "reports/learning/monthly-$(date -d '10 days ago' +%Y-%m).md" ]; then
-            python3 learning_report.py --monthly --forward forward-data --write reports/learning
-          fi
+        run: python3 learning_report.py --forward forward-data --due reports/learning
 
       - name: Commit the record
         if: ${{ !cancelled() }}

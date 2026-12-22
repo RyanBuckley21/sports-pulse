@@ -1406,7 +1406,7 @@ been taken down.
 | --- | --- |
 | a BET that never lapses / the page's one-minute refresh off | 1 each |
 | started games kept | 2 |
-| a range across 50% still naming a winner | 1 |
+| a range across 50% still naming a winner | 2 |
 | an unverified quarterback printed as "TBD" | 1 |
 | a boost with no terms, yesterday's terms, or old prices accepted | 1 each |
 | the allowance left out of a boost leg / the kindest reference used instead of the lowest / a leg no other book backs | 1 to 3 |
@@ -1428,8 +1428,8 @@ record had counted 80 to 90% only (223 games, not 238).
 
 ## The Picks tab's record (2026-12-22)
 
-`test_decision_log` (61 checks) runs the real cards of 2026-12-20 through
-`decision_log.py` and grades them with that day's real final scores. Broken 43
+`test_decision_log` (84 checks) runs the real cards of 2026-12-20 through
+`decision_log.py` and grades them with that day's real final scores. Broken 64
 ways, one line at a time, on a copy:
 
 | Broken | What fails |
@@ -1437,29 +1437,50 @@ ways, one line at a time, on a copy:
 | a started game written down / a page without picks taken for an empty day | 1 each |
 | every look written / the primary marked twice / a night page made primary | 1 to 3 |
 | an older cached page accepted | 1 |
-| a bet that ran out before the page went up counted as offered | 1 |
+| a bet counted with no publish time, no expiry, or under a minute left | 1 to 2 |
 | only the primary page's bets counted, or only the last page's | 1 each |
-| a game called off graded as a loss / a college tie graded | 1 each |
-| a changed score ignored, or a correction written every day | 1 to 2 |
-| passes counted with the bets | 1 |
+| "Winner unclear" graded as a pick | 2 |
+| a game that could not be answered given an outcome | 1 to 2 |
+| a moved game graded on its new day's score / its new day lost | 1 to 3 |
+| a game called off graded as a loss / a college tie or a final with no winner graded | 1 each |
+| a changed score ignored, looked for on one day only, or written every day | 1 to 2 |
+| passes counted with the bets / a push left out of the units | 1 |
+| a boost ticket on old prices / one ticket counted under each promo / the boost paid twice | 1 to 2 |
 | the allowance left off a boost leg / an unverified starter's leg allowed | 1 each |
 | the file rewritten instead of appended to | 1 |
-| each audit line switched off | 1 each |
+| each audit line switched off, the rule not run again on its own rows among them | 1 each |
 
 **One break found a real defect**, not a missing check: a bet that had run out on
 one page and was live on the next looked like the same decision, so it was never
-logged.
+logged. In the review of 2026-12-22 three breaks first passed (a bet shown only on
+a middle page, a second good boost page, a game moved before its day came) and
+have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (30 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (87 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
-every way the report cuts them, must almost never be called worth testing.
-Broken 17 ways: the bar not raised for the number of groups, one half of the
-history ignored, the 100-pick or 20-day floor dropped, a day's games counted as
-separate draws, passes mixed with bets, trial rows counted. Each fails 1 to 3
-checks. Two first passed (bets listed among the passes, and a small loss called
-"prevents losses") and now have checks. It also pins the betting rule to its date.
+every way the report cuts them, must almost never be called worth testing. The
+range is held to the printed t tables, and to missing one time in twenty over
+five days. A proposed rule worth nothing must almost never reach the owner.
+
+Broken 50 ways: the bar not raised for the number of groups or of rules, one half
+of the history ignored, a floor dropped, a day's games counted as separate draws,
+1.96 whatever the days, passes mixed with bets, a wrong winner without a price
+left out, the closing price joined to the wrong side, a proposal read before its
+planned number or on more than it, trial rows counted, a late report counting
+later games, a report written twice. Each fails 1 to 3 checks. Six first passed
+and now have checks. It also pins the betting rule to its date.
+
+## From the drawn card to the report (2026-12-22)
+
+In the browser suite's `picks` group. `decision_log.py` reads `data.json`, not the
+screen, so the page and the record could part without either being wrong alone.
+They had: the page printed "Winner unclear" and the record graded a pick. All 55
+cards drawn in the three views, over three boards, are read as text and held to
+the row the record writes for them: the winner or none, the status, the price.
+Then the one BET (EDIT: WAS at −185) is followed on through the real final (ATL
+22, WAS 21) to its line in the report.
 
 ## What it cannot cover
 

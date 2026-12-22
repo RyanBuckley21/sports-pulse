@@ -85,19 +85,20 @@
   }
 
   // AN UNVERIFIED STARTER GIVES TWO ANSWERS, not one: the model's with him out
-  // and with him playing. When they name different winners there is no pick.
+  // and with him playing. When they name different winners there is no pick
+  // (`unclear`, decided in Python so the record abstains where the page does).
   function range(c, s) {
     var u = c.unverified;
     if (!u || !u.if_out) return null;
     var lo = Math.min(u.if_out[s.abbr], u.if_playing[s.abbr]), hi = Math.max(u.if_out[s.abbr], u.if_playing[s.abbr]);
-    return { text: pct(lo).replace("%", "") + "–" + pct(hi), unclear: lo < 0.5 && hi > 0.5 };
+    return { text: pct(lo).replace("%", "") + "–" + pct(hi) };
   }
   // The one large number, and whose it is.
   function headline(c, s) {
     var own = s.model != null, word = c.sport_label;
     var r = range(c, s);
     if (r && (view === "model" || s.market == null)) {
-      return { big: r.text, unclear: r.unclear, who: "Our win model for " + s.abbr + ", with the quarterback out or playing" };
+      return { big: r.text, unclear: c.unclear.indexOf(view) >= 0, who: "Our win model for " + s.abbr + ", with the quarterback out or playing" };
     }
     if (view === "model" && own) return { big: pct(s.model), who: "Our win model" };
     if (s.market != null) {

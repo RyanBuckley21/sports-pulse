@@ -1930,6 +1930,36 @@ async function picksChecks(browser, base) {
   ok("  in our model's picks a range across 50% names no winner", j.title === "Winner unclear" && j.big === "41–53%", j.title + " " + j.big);
   await close(p);
 
+  // ---- FROM THE DRAWN CARD TO THE REPORT. The record is written from data.json,
+  // not from the screen, so every card is read here and held to its own row. The
+  // first record graded a card that said "Winner unclear" as a pick.
+  let read = 0, unclear = 0;
+  const off = [];
+  for (const name of ["morning", "late", "bet"]) {
+    p = await open(name);
+    await p.click('[data-pick-filter="all"]');
+    for (const v of ["likely", "model", "value"]) {
+      await view(p, v);
+      for (const x of await cards(p)) {
+        const r = sets[name].record[x.id], s = r && r.sides[x.side];
+        const said = x.title === "Winner unclear", price = s && s.american == null ? "—" : s && (s.american < 0 ? "−" : "+") + Math.abs(s.american);
+        read += 1; unclear += said;
+        if (!s || x.side !== r.views[v] || said !== (r.unclear.indexOf(v) >= 0) || x.pill !== s.status || !x.stats.includes(price)) {
+          off.push([name, v, x.id, x.side, x.title, x.pill, JSON.stringify(r)].join(" "));
+        }
+      }
+    }
+    await close(p);
+  }
+  ok("EVERY DRAWN CARD IS WHAT THE RECORD KEEPS: the winner or none, the status, the price", off.length === 0 && read === 55 && unclear === 1,
+     off.length ? off.slice(0, 3).join(" | ") : read + " cards, " + unclear + " unclear");
+  p = await open("bet"); await view(p, "value"); c = await cards(p);
+  const won = sets.bet.graded, line = (sets.bet.report.match(/\| Recommended bets \| All time .*/) || [""])[0];
+  ok("  and the one BET is followed to the end: drawn at −185, graded at −185, lost, one unit in the report",
+     c[0].pill === "BET" && c[0].side === won.side && /Price ?−185/.test(c[0].stats) && won.american === -185 && won.outcome === "lost" && won.profit === -1 &&
+     /\| 1 \| 0–1–0 \| 0 \/ 0 \| −1\.0 \| −100\.0% \| — \| Too few to judge \|/.test(line), c[0].stats + " -> " + JSON.stringify(won) + " -> " + line);
+  await close(p);
+
   // ---- narrow, empty and hostile
   p = await open("morning", { width: 320 });
   const wide = [];

@@ -262,9 +262,18 @@ def _worth(chance, decimal):
     return chance * decimal - 1
 
 
-def bet(card, key, shop):
-    """BET, NO BET or UNAVAILABLE for one side, and the reason in one line."""
-    side, market = card["sides"][key], card["market"]
+# The rule in use. The learning report runs the same function with one of these
+# changed, on the same rows, to see what another rule would have done. Nothing
+# that builds the page passes a rule, and a test holds it to that.
+PRODUCTION = {"allowance": ALLOWANCE, "band": tuple(line_shop.EDGE_BAND), "pinnacle": True}
+
+
+def bet(card, key, shop, rule=None):
+    """BET, NO BET or UNAVAILABLE for one side, and the reason in one line.
+    Everything it reads is kept on the decision row, so the same call on the row
+    gives the same answer later."""
+    rule = dict(PRODUCTION, **(rule or {}))
+    side, market, allowance = card["sides"][key], card["market"], rule["allowance"]
     if card["unverified"]:
         return verdict("UNAVAILABLE", card["unverified"]["reason"], card["unverified"]["why"][0])
     if side["american"] is None or market is None:
@@ -273,18 +282,18 @@ def bet(card, key, shop):
     need, chance = side["break_even"], side["market"]
     if market["source"] == "book":
         return verdict("NO BET", "no_second_book", "No current price from another book to test this one against.")
-    raw, worth = _worth(chance, side["decimal"]), _worth(chance - ALLOWANCE, side["decimal"])
+    raw, worth = _worth(chance, side["decimal"]), _worth(chance - allowance, side["decimal"])
     if raw <= 0:
         return verdict("NO BET", "price_too_short", "The price needs {:.1f}% and the market says {:.1f}%.".format(100 * need, 100 * chance))
     if worth <= 0:
-        return verdict("NO BET", "inside_allowance", "Worth {:+.1f}%, which is inside the {:.0f}-point error in the market’s number.".format(100 * raw, 100 * ALLOWANCE))
-    if not line_shop.EDGE_BAND[0] <= side["american"] <= line_shop.EDGE_BAND[1]:
+        return verdict("NO BET", "inside_allowance", "Worth {:+.1f}%, which is inside the {:.0f}-point error in the market’s number.".format(100 * raw, 100 * allowance))
+    if not rule["band"][0] <= side["american"] <= rule["band"][1]:
         return verdict("NO BET", "outside_range", "Outside −250 to +100, where the market’s number has been checked.")
     if not shop or shop.get("draftkings") != side["american"]:
         return verdict("UNAVAILABLE", "price_not_confirmed", "It looked worth a bet when last checked. The price is not confirmed now.")
-    if shop.get("fair") is None or _worth(shop["fair"] - ALLOWANCE, side["decimal"]) <= 0:
+    if rule["pinnacle"] and (shop.get("fair") is None or _worth(shop["fair"] - allowance, side["decimal"]) <= 0):
         return verdict("NO BET", "pinnacle_disagrees", "The average of the books says yes and Pinnacle does not.")
-    return dict(verdict("BET", "bet", "Worth {:+.1f}% after a {:.0f}-point allowance.".format(100 * worth, 100 * ALLOWANCE)),
+    return dict(verdict("BET", "bet", "Worth {:+.1f}% after a {:.0f}-point allowance.".format(100 * worth, 100 * allowance)),
                 expires_at=shop.get("expires_at"), after_allowance=round(worth, 4))
 
 
@@ -389,6 +398,13 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
     own, value = model["side"] if model else None, [card["sides"][k]["value"] for k in ("home", "away")]
     card["views"] = {"likely": own if home_fair is None else "home" if home_fair >= .5 else "away", "model": own,
                      "value": None if None in value else "home" if value[0] >= value[1] else "away"}
+    # A VIEW THAT NAMES NO WINNER. With the quarterback unverified the win model
+    # gives two answers, and when they fall either side of 50% the page prints
+    # "Winner unclear". Decided here with the views, for the same reason: the
+    # first record graded that card as a pick.
+    both = [u.get(home.get("abbr")) for u in (unverified["if_out"], unverified["if_playing"]) if u] if unverified else []
+    split = len(both) == 2 and min(both) < .5 < max(both)
+    card["unclear"] = [v for v in ("likely", "model") if split and card["views"][v] and (v == "model" or home_fair is None)]
     # Every voice beside the others. Shown because they differ, and never as
     # extra confidence when they do not: agreement was measured to add none.
     votes = []

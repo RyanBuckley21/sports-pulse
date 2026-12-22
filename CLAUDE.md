@@ -56,8 +56,8 @@ python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
-python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet counted at the price shown, passes apart, corrections as rows
-python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, nothing reads them, a betting rule cannot change under an old date
+python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
+python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, four questions in four places, a proposed rule beside the one in use, written once, nothing reads them
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -66,7 +66,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "471 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "473 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -209,7 +209,9 @@ days later in an append-only file. Most have a test. Don't weaken them.
   hand-written. **Never read the live `data/` stores in a test**: the bot
   rewrites them daily, so a test seeded from them passes only while a league is
   in season (`test_game_isolation` and `test_bet_board` broke on MLB's first
-  off day, 2026-09-28). Capture a fixture from a named commit instead. Where an edge case was never observed (postponed games), edit
+  off day, 2026-09-28). **`data/nfl_winprob.json` is one of them**: the first
+  weekly refit after the NFL repair (2026-12-22) failed 39 checks on `main` with
+  nothing wrong. Pin `nfl_winprob.current_model` to a fixture's `model`. Capture a fixture from a named commit instead. Where an edge case was never observed (postponed games), edit
   only the one field that branch reads, and document the edit.
 - **No new dependencies casually.** Runtime deps are `requests` and `PyYAML`
   only. The feeds are fetched as plain CSV/JSON over `requests` on purpose
@@ -1019,11 +1021,19 @@ page back (a rebuild a minute later can say something else) and appends to
 - **One game, one count.** The primary decision is the first page built from 5 AM
   Eastern on game day. Later pages are kept as history. A BET is the exception:
   it counts from the first page that offered it, at that page's price.
-- **A bet that ran out before the page went up was never offered**
-  (`published_at` against `expires_at`). The first cut then took the next page,
-  where it was live, for a repeat, and never logged the bet. Found by a sabotage.
+- **No proof, no bet** (`offered`). A BET, or a boost ticket, needs the time the
+  page went up and a price with at least a minute left (`PUBLISH_LAG`): GitHub
+  stamps Last-Modified before readers have the page, by 7 seconds at the median
+  and once by 41 over 120 deploys. Otherwise it is UNAVAILABLE.
 - **Passes are graded as hypothetical, by the rule that passed (`code`)**, and
-  never join the bets' return. Never reuse a `code` for a new rule.
+  never join the bets' return. Never reuse a `code` for a new rule. UNAVAILABLE
+  has no outcome at all.
+- **"Winner unclear" is decided in Python** (`card["unclear"]`) and the page and
+  the record both read it. It is an abstention, never a wrong pick.
+- **A game moved to another day is two entries**: the old day given back, the new
+  day with its own decision and result. The first cut graded the old bet on the
+  new day's score when it met the new date before the postponement.
+- **Five reference promos often name one ticket. It is one result** (`tickets`).
 - **`prediction_cards.RULE` is the betting rule's version.** Change the rule or
   `ALLOWANCE` and `test_learning_report` fails until RULE has a new date.
 - **The reports change nothing**, and a test checks that nothing reads them. A
@@ -1032,6 +1042,33 @@ page back (a rebuild a minute later can say something else) and appends to
   `learning/README.md`.
 - **Real wagers never go here** (public repository). `tools/wager_log.py` keeps
   them on the owner's own machine.
+- **A result is not a decision.** The reports keep four answers apart: who won,
+  whether the chance was right, whether the price was good (against DraftKings'
+  closing price, from `claude/forward-test-data`), and what it paid.
+- **Another rule is tested by running it beside this one**, never by a search
+  over old games: `proposals` in `learning/register.json`, ten fields each,
+  replayed by `prediction_cards.bet(..., rule)` on the same rows from the day
+  after it is registered, read once at its planned number. The owner decides.
+- **`learning_report.due` decides what to write**, not the workflow. The file is
+  the record that a report was written; a missed Tuesday is made up on Wednesday.
+
+**The grading review of 2026-12-22** (owner: "an independent review ... identified
+five potential grading defects"; the attached script never reached the session).
+Sixteen checks written against 9d0e70d failed before a line was changed. The
+fixes are above. The betting rule did not change: old and new `bet()` gave the
+same answer to 45,000 made-up prices.
+
+**What it found about the tab itself.** Two limits a grading fix cannot remove:
+
+- **A BET can only be seen for 5 to 9 minutes a day, about 5:10 AM Eastern.** The
+  one paid price capture is good for 15 minutes and takes 6 to publish (measured
+  on every ordinary morning, 12-07 to 12-22). Later pages have no fresh second
+  book, so they can say NO BET or UNAVAILABLE and nothing else. A later capture
+  costs about 3 credits a day.
+- **The rule has never had a price to accept.** On 13 game days to 12-22, 0 of
+  101 sides between −250 and +100 were worth more than DraftKings' price by the
+  average of the other books, even with no allowance. The best was 1.7% short.
+  Loosening the rule would not change that.
 
 Open on it: `docs/backlog.md` has the gap assessment and the backlog. The job has
 never run in Actions; it starts when the Picks tab is merged. **Check its first

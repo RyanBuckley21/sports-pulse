@@ -222,6 +222,20 @@ ok("an unverified starter: UNAVAILABLE on both sides, though both have a price",
    all(s["bet"]["status"] == "UNAVAILABLE" and s["american"] is not None for s in J["sides"].values()))
 ok("...with the model's answer both ways, and they name different winners",
    J["unverified"]["if_out"]["DAL"] > .5 > J["unverified"]["if_playing"]["DAL"], J["unverified"])
+ok("...so our model's view names no winner, and the market's still does", J["unclear"] == ["model"] and all(c["unclear"] == [] for k, c in list(L.items()) + list(M.items()) if k != "JAX@DAL"),
+   {k: c["unclear"] for k, c in L.items()})
+
+
+def no_line(data, snaps):        # EDIT: and the book takes the line down
+    next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "DAL")["odds"] = {}
+
+
+def one_way(data, snaps):        # EDIT: both answers name DAL
+    next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "DAL")["reliability"]["if_playing"] = {"DAL": .51, "JAX": .49}
+
+
+ok("...nor does the likely winner when there is no market either", built("late", no_line)[0]["JAX@DAL"]["unclear"] == ["likely", "model"], built("late", no_line)[0]["JAX@DAL"]["unclear"])
+ok("...and two answers that agree are a pick", built("late", one_way)[0]["JAX@DAL"]["unclear"] == [])
 ok("...the warning leads the argument against, on either side",
    all("unverified" in s["against"] for s in J["sides"].values()))
 ok("...and no reason states that he is out", not any("starting quarterback is out" in f["text"] for f in J["factors"]), J["factors"])

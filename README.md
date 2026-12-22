@@ -286,9 +286,9 @@ slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward wi
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
 prediction_cards.py      the Picks tab: one card per game, whose chance is whose, and the test a bet has to pass (display only)
-decision_log.py          writes down what the published Picks tab said before each game, then grades it (data/decisions/)
-learning_report.py       weekly and monthly learning reports from every graded record (reports/learning/); changes nothing
-learning/                the register of ideas and approved changes, and the steps a change goes through
+decision_log.py          writes down what the published Picks tab said before each game, then grades it: bets a reader could take, passes apart (data/decisions/)
+learning_report.py       weekly and monthly learning reports (reports/learning/): winners, chances, prices, bets, passes and proposed rules, each apart; changes nothing
+learning/                the register of ideas, rules under test and approved changes, and the steps a change goes through
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
 team_meta.py             abbreviations + brand colours (legibility-lifted)

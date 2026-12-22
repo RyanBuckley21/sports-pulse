@@ -22,12 +22,42 @@ nothing.** No file in the pipeline reads this folder, and
 1. **Name the problem**, with how often it happens and what it costs.
 2. **Check there is enough to judge.** One loss, one bad week or one odd game is never enough.
 3. **Say why the fix should work** before looking at whether it does.
-4. **Compare it with what runs now**, on the same games at the same prices.
-5. **Count the alternatives tried.** The report raises its bar for this. A person has to as well.
-6. **Freeze it and test it on games not yet played**, as its own version. Never edit a running test.
-7. **Judge it on accuracy, calibration, return, closing-line movement, how many games it covers and how far it swings.**
+4. **Count the alternatives tried.** The report raises its bar for this. A person has to as well.
+5. **Write the proposal** (below) and register it. That changes nothing on the site.
+6. **Let it run beside the rule in use**, on games not yet played, at the same prices. Never edit a running test.
+7. **Judge it once**, at its planned number, by the conditions written before it began.
 8. **Ask the owner.** Betting rules, price limits, eligibility and model design change only with approval.
 9. **Ship it dated and reversible**: a new `RULE` in `prediction_cards.py` or a dated entry under `changes`, with how to undo it. The report then compares before and after.
+
+A losing streak, a winning streak or an interesting pattern in old games is a
+reason for step 1, never for step 9.
+
+## A proposal for the betting rule
+
+An entry under `proposals`. The report will not test one that leaves anything out.
+
+| Field | Says |
+| --- | --- |
+| `problem` | What is wrong now |
+| `evidence` | What supports it, and on how many games |
+| `uncertainty` | How far that could be off |
+| `change`, `rule` | The new rule, in words and as the settings to run |
+| `expected` | What it should do to `accuracy`, `calibration` and `profitability` |
+| `risks` | What could go wrong |
+| `test`, `plan` | How it is compared, how many different bets, over how many days, and the last date |
+| `adopt_if`, `reject_if` | What would settle it either way, written before it starts |
+| `undo` | How to put it back |
+
+**How it is tested.** Each day's one decision on each game is run through both
+rules: same games, same prices, same proof that a reader could have acted. Only
+games from the day after `registered` count. The games where they differ are
+judged by the value at the closing price, which settles a question with far fewer
+bets than results do; the units have to agree, and so do both halves. A day's
+games count as one draw. The bar rises with every rule ever put forward, dropped
+ones included, so do not delete one: that would lower it for the rest.
+
+**What it can end as.** *Under test*, *Your decision* (it met every condition, and
+waits for the owner) or *Rejected*. There is no state that adopts it.
 
 The weekly refit of the NFL win model is already approved and is not a change of
 this kind: it refuses a worse fit, and every record carries the date of the fit

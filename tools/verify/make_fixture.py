@@ -345,9 +345,14 @@ def _picks():
       bet      EDIT: morning with WAS at -185 in the game, the snapshot and the
                confirmed quote, the one case where a single is a BET
     and morning's board, for the boost. The model is the fixture's own: the
-    weekly refit rewrites the live file."""
+    weekly refit rewrites the live file.
+
+    `record` is what decision_log.py writes down for the same cards, so run.js
+    can hold every drawn card to it. `report` follows the one BET on: settled with
+    the real final (ATL 22, WAS 21) and printed by learning_report.py."""
     import yaml
     import decision_log
+    import learning_report
     import nfl_winprob
     import prediction_cards
     here = os.path.dirname(os.path.abspath(__file__))
@@ -370,10 +375,20 @@ def _picks():
             data = {"generated_at": part["now"], "insights": {"games": part["games"], "bets": {"legs": part["legs"]}}}
             now = datetime.datetime.fromisoformat(part["now"])
             data["insights"]["picks"] = prediction_cards.build(data, part["snapshots"], fx["ledger"], config, now)
-            # What the record would say of a boost on these cards, so run.js can
-            # hold the page's answer to it.
+            rows, _ = decision_log.capture(data, [], now, decision_log._iso(now + datetime.timedelta(minutes=1)))
             out[name] = {"now": part["now"], "legs": part["legs"], "picks": data["insights"]["picks"],
-                         "boosts": [r for r in decision_log.capture(data, [], now)[0] if r["type"] == "boost"]}
+                         "boosts": [r for r in rows if r["type"] == "boost"],
+                         "record": {r["key"].replace("|", ":", 1): {
+                             "views": {v: r["sides"][k]["abbr"] if k else None for v, k in r["views"].items()}, "unclear": r["unclear"],
+                             "sides": {s["abbr"]: {"status": decision_log.shown(r, k), "american": s["american"]} for k, s in r["sides"].items()}}
+                             for r in rows if r["type"] == "decision"}}
+            if name == "bet":
+                with open(os.path.join(here, "decision_log_fixture.json"), encoding="utf-8") as fh:
+                    final = json.load(fh)["results"]
+                rows += decision_log.settle(rows, lambda sport, slate, gid: final.get(sport + "|" + gid), now + datetime.timedelta(days=1))
+                bet = next(g for g in decision_log.games(rows) if g["status"] == "BET")
+                out[name]["graded"] = {k: bet["side"][k] for k in ("side", "american", "outcome", "profit")}
+                out[name]["report"] = learning_report.build([], rows, [], [], learning_report.load_register(), config, now + datetime.timedelta(days=2))[0]
     finally:
         nfl_winprob.current_model = live
     return out

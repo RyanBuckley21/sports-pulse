@@ -1,5 +1,5 @@
 {
-"_about": "REAL. LEDGER: data/signal_report_history.jsonl at 1797300, every NFL, NBA and college row dated 2026-12-08 or later. The rest: the forward test's trial runs of 2026-12-22 (claude/forward-test-data, pilot/). All cut to the fields learning_report reads. The tests turn `pilot` and `slot` on copies.",
+"_about": "REAL. LEDGER: data/signal_report_history.jsonl at 1797300, every NFL, NBA and college row dated 2026-12-08 or later. The rest: the forward test's trial runs of 2026-12-22 (claude/forward-test-data, pilot/). CLOSING: DraftKings' last price for three games, same branch (live/ and history/). All cut to the fields learning_report reads. The tests turn `pilot` and `slot` on copies.",
 "predictions": [
 {
 "key": "nba|401910167|late",
@@ -2800,5 +2800,10 @@
 "break_even": 0.7436,
 "schema_version": 4
 }
+],
+"closing": [
+{"fact": {"away": "ATL", "away_score": 22, "books": [{"away_close": 249, "away_open": 154, "basis": "close", "home_close": -307, "home_open": -185, "provider": "DraftKings"}], "home": "WSH", "home_score": 21, "id": "401873127", "sport": "nfl", "start": "2026-12-20T18:00Z"}, "key": "nfl|401873127"},
+{"fact": {"away": "IND", "away_score": 108, "books": [{"away_close": 319, "away_open": 317, "basis": "close", "home_close": -406, "home_open": -402, "provider": "Draft Kings"}], "home": "LAL", "home_score": 109, "id": "401910167", "sport": "nba", "start": "2026-12-22T03:00Z"}, "key": "nba|401910167"},
+{"fact": {"away": "DEN", "away_score": 126, "books": [{"away_close": -424, "away_open": -353, "basis": "close", "home_close": 331, "home_open": 282, "provider": "Draft Kings"}], "home": "LAC", "home_score": 88, "id": "401910168", "sport": "nba", "start": "2026-12-22T03:30Z"}, "key": "nba|401910168"}
 ]
 }

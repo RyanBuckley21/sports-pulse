@@ -173,6 +173,15 @@ with open(os.path.join(_ROOT, "config.yaml")) as fh:
 with open(os.path.join(_ROOT, "tools", "verify", "nfl_live_inputs_fixture.json")) as fh:
     FIXTURE = json.load(fh)
 
+# A STORED FIT, NEVER data/nfl_winprob.json. The first cut read the live file, and
+# the first weekly refit after the merge (2026-12-22, 11:41 UTC) moved Dallas from
+# 66.8% to 67.8% and failed 39 checks here and 7 in the browser with nothing wrong.
+# This is the fit of 2026-12-15 those numbers came from. make_fixture's quarterback
+# cards import this module, so they are pinned with it.
+with open(os.path.join(_ROOT, "tools", "verify", "prediction_cards_fixture.json"), encoding="utf-8") as fh:
+    MODEL = json.load(fh)["model"]
+nfl_winprob.current_model = lambda path=None: MODEL
+
 failures = []
 checks = 0
 
