@@ -1935,6 +1935,7 @@ line_shop:
   # The hours are Eastern; check-prices.yml carries both UTC forms of each, for
   # winter and summer. A free balance check comes before every purchase, and a
   # later check never touches the reserve above or the mornings still to come.
+  # The month's credits come back on the 1st (the provider's FAQ, read 2026-12-22).
   extra_checks:
     active: false
     windows: {noon: 12, evening: 18}

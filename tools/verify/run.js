@@ -2064,6 +2064,18 @@ async function picksChecks(browser, base) {
   ok("  switched off there is no button, and none on a page from before it", (await button({ block: { active: false, url: null } })).all === null && (await button({ block: { active: undefined } })).all === null);
   btn = await button({ block: { spare: 2 } });
   ok("  with too few credits to spare there is a sentence and no link", btn.href === null && /^No credits to spare/.test(btn.all), JSON.stringify(btn));
+  // A scheduled check goes first (price_checks.BEFORE): a tap just before one buys nothing.
+  btn = await button({ at: "2026-12-20T16:39:00Z", block: { hold: 20 } });       // open() adds two minutes: 11:41
+  ok("  IN THE 20 MINUTES BEFORE A SCHEDULED CHECK there is nothing to press, and it says why", btn.href === null && btn.all === "Prices are about to be checked. Next scheduled check: 12:00 PM ET.", JSON.stringify(btn));
+  btn = await button({ at: "2026-12-20T16:37:00Z", block: { hold: 20 } });
+  ok("  ...and two minutes earlier there is", btn.href === PRICES.url, JSON.stringify(btn));
+  const REVIEW = "https://github.com/ryanbuckley21/sports-pulse/blob/main/reports/price-checks/review.md";
+  btn = await button({ width: 320, block: { review: REVIEW } });
+  ok("THE THIRD ADDED BET PUTS A LINK TO THE OWNER'S REVIEW ON THE PAGE, first, and says three show no profit",
+     btn.href === REVIEW && /^Owner: your review is due\. The later checks have found three bets that 5 AM missed\. Three cannot show a profit\./.test(btn.all) && /Check prices now/.test(btn.all) && !btn.wide, JSON.stringify(btn));
+  ok("  also while an answer is current, when there is nothing else to press", /^Owner: your review is due\./.test((await button({ at: sets.morning.now, block: { review: REVIEW } })).all || ""));
+  ok("  not with the checks off, and never to anywhere but GitHub", (await button({ block: { review: REVIEW, active: false } })).all === null &&
+     !/review/.test((await button({ block: { review: "javascript:window.pwned=1//https://github.com/" } })).all));
   ok("  it is beside the betting answer, not on the likely winners", (await button({ view: "" })).all === null);
   ok("  an address that is not GitHub's is not a link", (await button({ block: { url: "javascript:window.pwned=1//https://github.com/" } })).all === null);
   p = await open("morning", { at: AFTER, edit: (i) => { i.price_checks = PRICES; } });

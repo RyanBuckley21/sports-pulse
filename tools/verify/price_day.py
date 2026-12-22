@@ -30,10 +30,13 @@ with open(os.path.join(HERE, "prediction_cards_fixture.json"), encoding="utf-8")
     FX = json.load(fh)
 with open(os.path.join(HERE, "decision_log_fixture.json"), encoding="utf-8") as fh:
     FINAL = json.load(fh)["results"]
+# WHAT WOULD BE DEPLOYED, and beside it both positions of the switch, each SET HERE. The
+# first version took the file as it was for OFF, so both suites failed the day the owner
+# switched the checks on, and nothing had ever been tested with the file that way round.
 with open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "config.yaml"), encoding="utf-8") as fh:
-    OFF = yaml.safe_load(fh)
-ON = copy.deepcopy(OFF)
-ON["line_shop"]["extra_checks"]["active"] = True
+    SHIPPED = yaml.safe_load(fh)
+OFF, ON = copy.deepcopy(SHIPPED), copy.deepcopy(SHIPPED)
+OFF["line_shop"]["extra_checks"]["active"], ON["line_shop"]["extra_checks"]["active"] = False, True
 nfl_winprob.current_model = lambda path=None: FX["model"]
 # OKC at ATL, 7 PM: DraftKings had OKC -112 and ATL -106 that morning, and nobody a bet.
 GAME, OKC = "nba|401910154", "401910154"
@@ -107,7 +110,7 @@ def board(when, moves=None):
         if new:
             leg["american"] = new[0 if leg["at_home"] else 1]
             leg["decimal"] = parlay_boost.american_to_decimal(leg["american"])
-    return {"generated_at": stamp(when), "insights": {"games": src["games"], "bets": {"legs": legs}}}
+    return {"generated_at": stamp(when), "insights": {"games": src["games"], "games_failed": [], "bets": {"legs": legs}}}
 
 
 def page(when, morning, extra, study, config=ON, moves=None):
@@ -135,7 +138,7 @@ class Day:
             new, notes = line_shop.capture(data, self.morning, client, self.config, when)
             self.morning += new
         else:
-            window, why = price_checks.due(trigger, when, self.config, self.extra, self.study)
+            window, why = price_checks.due(trigger, when, self.config, self.extra, self.study, self.morning)
             if not window:
                 self.notes = [why]
                 return client

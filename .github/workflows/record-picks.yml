@@ -38,7 +38,8 @@ on:
 
 permissions:
   contents: write             # data/decisions/ and reports/, nothing else
-  actions: write              # one dispatch: the last step, for a new BET
+  actions: write              # two dispatches: the page again when a review falls due,
+                              # and a new BET's price, both only with the later checks on
 
 concurrency:
   group: record-picks
@@ -84,9 +85,12 @@ jobs:
       - name: Write the learning reports
         if: ${{ !cancelled() }}
         run: python3 learning_report.py --forward forward-data --due reports/learning
-      # The 30-day price study: every seventh day and once after it ends. Nothing
-      # until the owner switches it on.
+      # The 30-day price study: every seventh day, once after it ends, and THE DAY A
+      # THIRD ADDED BET COMES. This runs after every price check, so that list is written
+      # minutes after the bet and not at the end of its week. Nothing until the owner
+      # switches it on.
       - name: Write the price study's report
+        id: study
         if: ${{ !cancelled() }}
         run: python3 price_study.py --forward forward-data --due reports/price-checks
 
@@ -96,8 +100,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for path in data/decisions reports/learning reports/price-checks; do
-            if [ -d "$path" ]; then git add "$path"; fi
+          for path in data/decisions reports/learning reports/price-checks data/closing_prices.jsonl data/price_study.jsonl; do
+            if [ -e "$path" ]; then git add "$path"; fi
           done
           if git diff --staged --quiet; then
             echo "Nothing new this run."
@@ -105,7 +109,7 @@ jobs:
           fi
           # Append-only: a run that would change or remove a line stops here.
           # The second path is the finished tests of betting rules, each read once.
-          removed=$(git diff --staged --numstat -- 'data/decisions/*.jsonl' 'reports/learning/*.jsonl' | awk '{n += $2} END {print n + 0}')
+          removed=$(git diff --staged --numstat -- 'data/decisions/*.jsonl' 'data/*.jsonl' 'reports/learning/*.jsonl' | awk '{n += $2} END {print n + 0}')
           if [ "$removed" != 0 ]; then
             echo "::error title=Picks record::$removed line(s) of the record would be changed or removed. Nothing committed."
             exit 1
@@ -122,7 +126,16 @@ jobs:
           echo "push failed after 3 attempts"
           exit 1
 
-      # A new BET: watch its price for an hour, in a job of its own.
+      # The owner's review: put its link on the page. A push made here starts nothing.
+      - name: Show the owner's review on the page
+        if: ${{ !cancelled() && steps.study.outputs.review == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-pages.yml/dispatches" -f ref=main
+
+      # A new BET: watch its price for an hour, in a job of its own. ONLY WHILE THE PRICE
+      # STUDY RUNS (price_checks.following): with the later checks off this says 0.
       - name: Is there a bet to follow?
         id: follow
         if: ${{ !cancelled() }}

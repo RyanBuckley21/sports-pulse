@@ -29,7 +29,9 @@ commits its own state back to the repo.
 books once a day, at 5 AM ET. `line_shop.extra_checks.active: true` in `config.yaml` adds
 noon and 6 PM ET for 30 days, and a **Check prices now** link on Picks. The link opens
 GitHub, where only the repository's owner can start the check: tap **Run workflow**, then
-reload Picks in about 3 minutes. No key is on the page. The study's plan, fixed before the
+reload Picks in about 3 minutes. The button stops 20 minutes before a scheduled check, which
+comes first. The third bet that 5 AM missed puts a link to the owner's review on Picks the
+same hour. No key is on the page. The study's plan, fixed before the
 first check, is `learning/price_checks.json`; its reports go to `reports/price-checks/`.
 
 **What earns BET on Picks.** A DraftKings price between −250 and +100,
@@ -257,10 +259,10 @@ change touches locally first anyway.
 | `daily-stats-and-grade.yml` | 10:00, 12:00, 13:40, 15:40 | **Grades first** (MLB strict; EPL, CFB and NFL `continue-on-error`), **then** regenerates | ledger, `insights*.json`, `boxscores.json` |
 | `capture-nba-prices.yml` | hourly at :20, 13:20–04:20 (a starting cadence, not yet measured) | **Capture only.** Appends pre-game NBA prices to an append-only file. NBA prices vanish when a game ends, so this runs before NBA is built. Touches no gate, store or page | `data/nba_prices.jsonl` |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35 and 00:10 | **Forward test.** Runs three frozen models and a rule-based reviewer from one pinned commit and writes their predictions and objections down before each game, beside what the live page said. Nothing on the site reads it. Tick `pilot` for a trial run that is never counted | only the branch `claude/forward-test-data` |
-| `check-prices.yml` | noon and 6 PM Eastern (16:00, 17:00, 22:00, 23:00) | **Off until `extra_checks.active`.** Buys prices for sports with a game left today, publishes them, and fails unless the recorder read the page | `data/price_checks.jsonl`, `data/price_study.jsonl` |
+| `check-prices.yml` | noon and 6 PM Eastern (16:00, 17:00, 22:00, 23:00) | **Off until `extra_checks.active`.** Buys prices for sports with a game left today, publishes them, and fails unless the recorder read back every game it paid for, both sides | `data/price_checks.jsonl`, `data/price_study.jsonl` |
 | `check-prices-now.yml` | the owner's button | The same job (`price-check.yml`), only for the repository's owner and only with credits no scheduled check needs | `data/price_checks.jsonl` |
-| `follow-bets.yml` | when a new BET is recorded | Reads ESPN's copy of DraftKings' price every 2 minutes for an hour, free, to see how long the bet lasted | `data/price_follow.jsonl` |
-| `record-picks.yml` | after each deploy and price check, and 10:25, 12:25, 14:10, 16:05 | **Records the Picks tab.** Reads the published page back, writes down each card's decision before the game, settles finished games, and writes the learning reports (weekly on Tuesdays, monthly on the 2nd) | `data/decisions/`, `reports/learning/` (with `verdicts.jsonl`, each finished rule test once), `reports/price-checks/` |
+| `follow-bets.yml` | when a new BET is recorded, only while the study runs | Reads ESPN's copy of DraftKings' price every 2 minutes for an hour, free, to see how long the bet lasted | `data/price_follow.jsonl` |
+| `record-picks.yml` | after each deploy and price check, and 10:25, 12:25, 14:10, 16:05 | **Records the Picks tab.** Reads the published page back, writes down each card's decision before the game, settles finished games, and writes the learning reports (weekly on Tuesdays, monthly on the 2nd) | `data/decisions/`, `data/closing_prices.jsonl`, `reports/learning/` (with `verdicts.jsonl`, each finished rule test once), `reports/price-checks/` |
 | `check-nba-builder.yml` | **manual only** | Read only. Builds one NBA slate against the live feed and prints it; commits nothing. For checking the builder before activation, or why a slate came out empty | none |
 | `refit-nfl-winprob.yml` | Tue + Wed 11:37 | **The learning step.** Refits the NFL win-probability model on every completed game since 2010, re-grades it walk-forward, and commits the weights with their scorecard. Refuses a fit that is no better than always-home; rewrites nothing in a week with no new games | `data/nfl_winprob.json` |
 | `capture-training-data.yml` | **manual only** while MLB is stood down (its six crons are commented out, to be restored with MLB) | MLB pre-game features and post-game outcomes | `data/training/` |
@@ -307,10 +309,12 @@ slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward wi
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
 price_checks.py          the noon, 6 PM and asked-for price checks: when, for which sports, with which credits (off by default)
-price_study.py           the 30-day study of those checks: morning only against all three on the same games, the owner's own apart
+price_study.py           the 30-day study of those checks: morning only against all three on the same games, the owner's own apart; for, against, not enough evidence, or evidence not collected
+closing_prices.py        DraftKings' closing prices the forward test's log lacks, read again free before a report (data/closing_prices.jsonl)
+learning_patterns.py     what the learning report looks for beyond groups of picks: clubs, opponents, back-to-backs, and a correction to our chances
 prediction_cards.py      the Picks tab: one card per game, whose chance is whose, and the test a bet has to pass (display only)
 decision_log.py          writes down what the published Picks tab said before each game, then grades it: bets a reader could take, passes apart (data/decisions/)
-learning_report.py       weekly and monthly learning reports (reports/learning/): ten questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
+learning_report.py       weekly and monthly learning reports (reports/learning/): twelve questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
 learning/                the register of ideas, rules under test and approved changes, and the steps a change goes through
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say

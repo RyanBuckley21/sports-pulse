@@ -1,0 +1,1101 @@
+{
+ "_note": "ESPN, read 2026-12-22, after the games. The scoreboard of 2026-12-20 for two leagues, and the core feed's odds of four finished games. Trimmed to the fields closing_prices.py reads; nothing is edited.",
+ "boards": {
+  "nba": [
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "BKN",
+         "displayName": "Brooklyn Nets"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "WSH",
+         "displayName": "Washington Wizards"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T20:00Z",
+    "id": "401910149",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "TOR",
+         "displayName": "Toronto Raptors"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "HOU",
+         "displayName": "Houston Rockets"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T20:30Z",
+    "id": "401910150",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "MEM",
+         "displayName": "Memphis Grizzlies"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "PHX",
+         "displayName": "Phoenix Suns"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T21:00Z",
+    "id": "401910151",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "CLE",
+         "displayName": "Cleveland Cavaliers"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "UTAH",
+         "displayName": "Utah Jazz"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T23:00Z",
+    "id": "401910152",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "MIA",
+         "displayName": "Miami Heat"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "SAC",
+         "displayName": "Sacramento Kings"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T23:00Z",
+    "id": "401910153",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "ATL",
+         "displayName": "Atlanta Hawks"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "OKC",
+         "displayName": "Oklahoma City Thunder"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-21T00:00Z",
+    "id": "401910154",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "NO",
+         "displayName": "New Orleans Pelicans"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "SA",
+         "displayName": "San Antonio Spurs"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-21T00:00Z",
+    "id": "401910155",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "BOS",
+         "displayName": "Boston Celtics"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "DET",
+         "displayName": "Detroit Pistons"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-21T01:00Z",
+    "id": "401910156",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "MIL",
+         "displayName": "Milwaukee Bucks"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "GS",
+         "displayName": "Golden State Warriors"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-21T01:00Z",
+    "id": "401910157",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "LAC",
+         "displayName": "LA Clippers"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "IND",
+         "displayName": "Indiana Pacers"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-21T03:00Z",
+    "id": "401910158",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   }
+  ],
+  "nfl": [
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "GB",
+         "displayName": "Green Bay Packers"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "MIA",
+         "displayName": "Miami Dolphins"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873133",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "TEN",
+         "displayName": "Tennessee Titans"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "IND",
+         "displayName": "Indianapolis Colts"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873131",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "NYG",
+         "displayName": "New York Giants"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "CLE",
+         "displayName": "Cleveland Browns"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873130",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "PIT",
+         "displayName": "Pittsburgh Steelers"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "BAL",
+         "displayName": "Baltimore Ravens"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873128",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "TB",
+         "displayName": "Tampa Bay Buccaneers"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "NO",
+         "displayName": "New Orleans Saints"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873134",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "WSH",
+         "displayName": "Washington Commanders"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "ATL",
+         "displayName": "Atlanta Falcons"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873127",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "CAR",
+         "displayName": "Carolina Panthers"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "CIN",
+         "displayName": "Cincinnati Bengals"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873129",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "HOU",
+         "displayName": "Houston Texans"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "JAX",
+         "displayName": "Jacksonville Jaguars"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T18:00Z",
+    "id": "401873132",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "ARI",
+         "displayName": "Arizona Cardinals"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "NYJ",
+         "displayName": "New York Jets"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T21:05Z",
+    "id": "401873135",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "LV",
+         "displayName": "Las Vegas Raiders"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "DEN",
+         "displayName": "Denver Broncos"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T21:25Z",
+    "id": "401873137",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "LAR",
+         "displayName": "Los Angeles Rams"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "DAL",
+         "displayName": "Dallas Cowboys"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-20T21:25Z",
+    "id": "401873136",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   },
+   {
+    "competitions": [
+     {
+      "competitors": [
+       {
+        "homeAway": "home",
+        "team": {
+         "abbreviation": "MIN",
+         "displayName": "Minnesota Vikings"
+        }
+       },
+       {
+        "homeAway": "away",
+        "team": {
+         "abbreviation": "DET",
+         "displayName": "Detroit Lions"
+        }
+       }
+      ]
+     }
+    ],
+    "date": "2026-12-21T01:20Z",
+    "id": "401873138",
+    "status": {
+     "type": {
+      "completed": true,
+      "name": "STATUS_FINAL",
+      "state": "post"
+     }
+    }
+   }
+  ]
+ },
+ "odds": {
+  "401873127": {
+   "items": [
+    {
+     "awayTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "+249",
+        "american": "+249",
+        "decimal": 3.49,
+        "displayValue": "249/100",
+        "fraction": "249/100",
+        "value": 3.49
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "+249",
+        "american": "+249",
+        "decimal": 3.49,
+        "displayValue": "249/100",
+        "fraction": "249/100",
+        "value": 3.49
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "+154",
+        "american": "+154",
+        "decimal": 2.54,
+        "displayValue": "77/50",
+        "fraction": "77/50",
+        "value": 2.54
+       }
+      }
+     },
+     "homeTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "-307",
+        "american": "-307",
+        "decimal": 1.32,
+        "displayValue": "100/307",
+        "fraction": "100/307",
+        "value": 1.32
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "-307",
+        "american": "-307",
+        "decimal": 1.32,
+        "displayValue": "100/307",
+        "fraction": "100/307",
+        "value": 1.32
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "-185",
+        "american": "-185",
+        "decimal": 1.54,
+        "displayValue": "20/37",
+        "fraction": "20/37",
+        "value": 1.54
+       }
+      }
+     },
+     "provider": {
+      "id": "100",
+      "name": "DraftKings"
+     }
+    },
+    {
+     "awayTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "-7200",
+        "american": "-7200",
+        "decimal": 1.01,
+        "displayValue": "1/72",
+        "fraction": "1/72",
+        "value": 1.01
+       }
+      },
+      "current": {
+       "moneyLine": null
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "+231",
+        "american": "+231",
+        "decimal": 3.31,
+        "displayValue": "231/100",
+        "fraction": "231/100",
+        "value": 3.31
+       }
+      }
+     },
+     "homeTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "+1440",
+        "american": "+1440",
+        "decimal": 15.4,
+        "displayValue": "72/5",
+        "fraction": "72/5",
+        "value": 15.4
+       }
+      },
+      "current": {
+       "moneyLine": null
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "-322",
+        "american": "-322",
+        "decimal": 1.31,
+        "displayValue": "50/161",
+        "fraction": "50/161",
+        "value": 1.31
+       }
+      }
+     },
+     "provider": {
+      "id": "200",
+      "name": "DraftKings - Live Odds"
+     }
+    }
+   ]
+  },
+  "401873129": {
+   "items": [
+    {
+     "awayTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "-189",
+        "american": "-189",
+        "decimal": 1.52,
+        "displayValue": "100/189",
+        "fraction": "100/189",
+        "value": 1.52
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "-189",
+        "american": "-189",
+        "decimal": 1.52,
+        "displayValue": "100/189",
+        "fraction": "100/189",
+        "value": 1.52
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "-142",
+        "american": "-142",
+        "decimal": 1.7,
+        "displayValue": "50/71",
+        "fraction": "50/71",
+        "value": 1.7
+       }
+      }
+     },
+     "homeTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "+158",
+        "american": "+158",
+        "decimal": 2.58,
+        "displayValue": "79/50",
+        "fraction": "79/50",
+        "value": 2.58
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "+158",
+        "american": "+158",
+        "decimal": 2.58,
+        "displayValue": "79/50",
+        "fraction": "79/50",
+        "value": 2.58
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "+120",
+        "american": "+120",
+        "decimal": 2.2,
+        "displayValue": "6/5",
+        "fraction": "6/5",
+        "value": 2.2
+       }
+      }
+     },
+     "provider": {
+      "id": "100",
+      "name": "DraftKings"
+     }
+    },
+    {
+     "awayTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "+4800",
+        "american": "+4800",
+        "decimal": 49.0,
+        "displayValue": "48/1",
+        "fraction": "48/1",
+        "value": 49.0
+       }
+      },
+      "current": {
+       "moneyLine": null
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "-242",
+        "american": "-242",
+        "decimal": 1.41,
+        "displayValue": "50/121",
+        "fraction": "50/121",
+        "value": 1.41
+       }
+      }
+     },
+     "homeTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "-6000",
+        "american": "-6000",
+        "decimal": 1.01,
+        "displayValue": "1/60",
+        "fraction": "1/60",
+        "value": 1.01
+       }
+      },
+      "current": {
+       "moneyLine": null
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "+178",
+        "american": "+178",
+        "decimal": 2.78,
+        "displayValue": "89/50",
+        "fraction": "89/50",
+        "value": 2.78
+       }
+      }
+     },
+     "provider": {
+      "id": "200",
+      "name": "DraftKings - Live Odds"
+     }
+    }
+   ]
+  },
+  "401874408": {
+   "items": [
+    {
+     "awayTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "+490",
+        "american": "+490",
+        "decimal": 5.9,
+        "displayValue": "49/10",
+        "fraction": "49/10",
+        "value": 5.9
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "+490",
+        "american": "+490",
+        "decimal": 5.9,
+        "displayValue": "49/10",
+        "fraction": "49/10",
+        "value": 5.9
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "+245",
+        "american": "+245",
+        "decimal": 3.45,
+        "displayValue": "49/20",
+        "fraction": "49/20",
+        "value": 3.45
+       }
+      }
+     },
+     "homeTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "-675",
+        "american": "-675",
+        "decimal": 1.14,
+        "displayValue": "4/27",
+        "fraction": "4/27",
+        "value": 1.14
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "-675",
+        "american": "-675",
+        "decimal": 1.14,
+        "displayValue": "4/27",
+        "fraction": "4/27",
+        "value": 1.14
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "-305",
+        "american": "-305",
+        "decimal": 1.32,
+        "displayValue": "20/61",
+        "fraction": "20/61",
+        "value": 1.32
+       }
+      }
+     },
+     "provider": {
+      "id": "100",
+      "name": "DraftKings"
+     }
+    }
+   ]
+  },
+  "401910154": {
+   "items": [
+    {
+     "awayTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "-107",
+        "american": "-107",
+        "decimal": 1.93,
+        "displayValue": "100/107",
+        "fraction": "100/107",
+        "value": 1.93
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "-107",
+        "american": "-107",
+        "decimal": 1.93,
+        "displayValue": "100/107",
+        "fraction": "100/107",
+        "value": 1.93
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "-122",
+        "american": "-122",
+        "decimal": 1.81,
+        "displayValue": "50/61",
+        "fraction": "50/61",
+        "value": 1.81
+       }
+      }
+     },
+     "homeTeamOdds": {
+      "close": {
+       "moneyLine": {
+        "alternateDisplayValue": "-111",
+        "american": "-111",
+        "decimal": 1.9,
+        "displayValue": "100/111",
+        "fraction": "100/111",
+        "value": 1.9
+       }
+      },
+      "current": {
+       "moneyLine": {
+        "alternateDisplayValue": "-111",
+        "american": "-111",
+        "decimal": 1.9,
+        "displayValue": "100/111",
+        "fraction": "100/111",
+        "value": 1.9
+       }
+      },
+      "open": {
+       "moneyLine": {
+        "alternateDisplayValue": "+103",
+        "american": "+103",
+        "decimal": 2.03,
+        "displayValue": "103/100",
+        "fraction": "103/100",
+        "value": 2.03
+       }
+      }
+     },
+     "provider": {
+      "id": "100",
+      "name": "DraftKings"
+     }
+    }
+   ]
+  }
+ }
+}

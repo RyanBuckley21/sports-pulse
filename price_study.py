@@ -9,17 +9,25 @@ the question that was asked. The study counts from the day after it is switched 
 its scheduled checks stop after the last day.
 
 WHAT IT READS. decision_log's record of what the page said, so a bet here is a bet a
-reader could have placed; both price files; the forward test's log of closing prices. It
+reader could have placed; both price files; the closing prices (closing_prices.py). It
 writes nothing but its own reports, and nothing in the pipeline reads them.
 
-THREE THINGS IT KEEPS APART
+WHAT IT KEEPS APART
   * the checks on a schedule, and the ones the owner asked for. Nobody taps at random.
-  * bets, passes and "no answer". A pass's result is what would have happened.
+  * verified bets; passes, whose results are what would have happened; and prices nobody
+    confirmed, which are market research and in no verdict.
   * one recommendation shown at three checks is one bet.
+  * FOUR ANSWERS (`finding`): evidence for, evidence against, not enough evidence, and
+    evidence that was not collected. The first version had two. With every later check
+    refused for want of credits it said "no meaningful improvement", and with no closing
+    price for any bet it said they were not better decisions (owner's reviewer,
+    2026-12-22). What was not looked at is not evidence of anything.
 
   python3 price_study.py --register                  before the first check, and never after
   python3 price_study.py --report --forward DIR      where it stands
-  python3 price_study.py --due DIR --forward DIR     the weekly file, if one is due
+  python3 price_study.py --due DIR --forward DIR     each file that is due: weekly, the
+                                                     last, and the owner's list on the day
+                                                     of the third added bet
 """
 
 import argparse
@@ -29,6 +37,7 @@ import datetime
 import hashlib
 import inspect
 import json
+import math
 import os
 import sys
 import textwrap
@@ -43,7 +52,17 @@ UTC = datetime.timezone.utc
 NAMES = {"nba": "NBA", "nfl": "NFL", "cfb": "College"}
 MORNING, MANUAL, SCHEDULE = "morning", "manual", "schedule"
 WORDS = {MORNING: "5 AM", "noon": "Noon", "evening": "6 PM", MANUAL: "Asked for"}
+REVIEW = "review.md"     # the list for the owner, written the day the third added bet comes
 SETTLE_DAYS = 3         # the last games' results and closing prices are in by then
+WAIT_DAYS = 10          # and when they are not, the last report waits for them until here
+# WHAT BECAME OF EACH SCHEDULED CHECK. The first group cost the study nothing: there was no
+# game, or no price the betting rule could ever have taken. The rest is evidence lost.
+NOTHING_THERE = ("no_game", "out_of_range")
+WHY = collections.OrderedDict((
+    ("kept", "on record whole"), ("partial", "the feed left games out"), ("incomplete", "page or record incomplete"), ("unread", "page never recorded"), ("no_credits", "no credits to spare"),
+    ("provider", "the provider failed"), ("not_loaded", "our own list of its games did not load"), ("no_price", "no current DraftKings price to compare"), ("not_run", "did not run"), ("unknown", "refused, no reason on record"),
+    ("no_game", "no game to check"), ("out_of_range", "no price in range")))
+FOR, AGAINST, THIN, LOST = "Evidence for", "Evidence against", "Not enough evidence", "Evidence not collected"
 
 
 # ------------------------------------------------------------- the registration
@@ -89,14 +108,16 @@ def method():
     what a bet is, how it is graded and what a price was worth at the close."""
     import decision_log
     import learning_report
+    import closing_prices
     import prediction_cards
     import price_checks
-    code = [offers, first, standing, rated, quality, compared, window_rows, asked_for, verdict, _in, _money, _lasted, _table,
-            price_checks.checks, price_checks.window_now, price_checks.eligible, price_checks.to_follow, price_checks.follow,
+    code = [offers, first, standing, rated, side_said, research, quality, passed_on, compared, became, window_rows, asked_for, added_bets, collected, looked_at, finding, at_most, verdict,
+            _in, _money, _lasted, _known, _table, closing_prices.known, closing_prices.closing, closing_prices.key,
+            price_checks.checks, price_checks.unpriced, price_checks.window_now, price_checks.eligible, price_checks.to_follow, price_checks.worse, price_checks.follow,
             decision_log.reading, decision_log.offered, decision_log.profit, decision_log._graded, decision_log.results, decision_log.tally, decision_log.looks, decision_log.news,
             prediction_cards.bet, prediction_cards.judged, prediction_cards._worth, line_shop.latest_snapshots, line_shop.fresh_prices,
             learning_report.closes, learning_report._worth_at_close, learning_report.spread, learning_report.reach.__wrapped__, learning_report.tail]
-    numbers = [sorted(prediction_cards.PRODUCTION.items()), str(decision_log.PUBLISH_LAG), str(line_shop.QUOTE_TTL), learning_report.RANGE_DAYS]
+    numbers = [NOTHING_THERE, str(price_checks.FOLLOW_GAP), str(price_checks.LEAD), sorted(prediction_cards.PRODUCTION.items()), str(decision_log.PUBLISH_LAG), str(line_shop.QUOTE_TTL), learning_report.RANGE_DAYS]
     return _digest("\n".join([_source(f) for f in code] + [repr(numbers)]))
 
 
@@ -220,11 +241,22 @@ def rated(snapshot):
     return max(out)[1:] if out else None
 
 
-def quality(known, snapshots, shut, span, until):
-    """[{day, sport, window, morning, later}]: on the day of the game, what the best-rated
-    side's price was worth at the close, at the 5 AM check and at each later scheduled
-    one. The same games both times. NEEDS NO BET, so it is the one measure here with
-    enough in it to say something in 30 days."""
+def side_said(game_id, key, check, looks):
+    """What the page said of ONE SIDE after this check: its status, or None when it is
+    not on record. Not another side's: a game can have one side confirmed."""
+    look = looks.get(check["id"]) or {"missed": True}
+    said = None if look["missed"] else look["answers"].get(str(game_id))
+    return said[key][0] if said and key in said else None
+
+
+def research(known, snapshots, shut, span, until, looks=None):
+    """[{day, sport, window, morning, later, verified}]: on the day of the game, what the
+    best-rated side's price was worth at the close, at the 5 AM check and at each later
+    scheduled one. The same games both times. None where no closing price is known.
+
+    THESE ARE RAW PRICES FROM THE PAID FEED. `verified` is True only when the page said
+    BET or NO BET of that side at both checks, which is what shows somebody could have had
+    the price. The rest is market research and is in no verdict."""
     import learning_report
     worth = collections.defaultdict(dict)
     for s in snapshots:
@@ -233,11 +265,32 @@ def quality(known, snapshots, shut, span, until):
         if not check or check["trigger"] != SCHEDULE or check["day"] != game["game_date"] or not _in(check["day"], span, until):
             continue
         side = rated(s)
-        value = side and learning_report._worth_at_close(shut, s["sport"], game["id"], game["game_date"], game["home"], side[0] == "away", side[1])
-        if value is not None:
-            worth[s["sport"], str(game["id"]), check["day"]][check["window"]] = value
-    return [{"day": day, "sport": sport, "window": window, "morning": got[MORNING], "later": value}
-            for (sport, _, day), got in sorted(worth.items()) if MORNING in got for window, value in got.items() if window != MORNING]
+        if side:
+            worth[s["sport"], str(game["id"]), check["day"]][check["window"]] = (
+                learning_report._worth_at_close(shut, s["sport"], game["id"], game["game_date"], game["home"], side[0] == "away", side[1]),
+                side_said(game["id"], side[0], check, looks or {}) in ("BET", "NO BET"))
+    return [{"day": day, "sport": sport, "id": gid, "window": window, "morning": got[MORNING][0], "later": value, "verified": sure and got[MORNING][1]}
+            for (sport, gid, day), got in sorted(worth.items()) if MORNING in got for window, (value, sure) in got.items() if window != MORNING]
+
+
+def quality(known, snapshots, shut, span, until, looks=None):
+    """The verified comparisons of `research`, and no others: the later price against the
+    morning's on the same game, both of them prices somebody could have had. NEEDS NO BET,
+    so it is the one measure here with enough in it to say something in 30 days."""
+    return [i for i in research(known, snapshots, shut, span, until, looks) if i["verified"]]
+
+
+def passed_on(known, snapshots, looks, shut, span, until):
+    """{window: [value at the close or None]} of the best-rated side of each game a
+    scheduled check's page PASSED on, verified. HYPOTHETICAL: nobody was told to bet
+    these, and none of it is a return."""
+    import learning_report
+    out = {MORNING: [], "noon": [], "evening": []}
+    for s in snapshots:
+        check, game, side = known.get((s["sport"], s["captured_at"])), s["game"], rated(s)
+        if check and side and check["trigger"] == SCHEDULE and check["day"] == game["game_date"] and _in(check["day"], span, until) and side_said(game["id"], side[0], check, looks) == "NO BET":
+            out[check["window"]].append(learning_report._worth_at_close(shut, s["sport"], game["id"], game["game_date"], game["home"], side[0] == "away", side[1]))
+    return out
 
 
 def _money(game, offer, shut):
@@ -278,42 +331,129 @@ def compared(tab, known, looks, shut, span, until):
     return out
 
 
+def _known(bets):
+    """([{day, x}] for each bet with a known value at the close, how many could have one).
+    A game called off has none to have."""
+    could = [b for b in bets if b.get("outcome") != "void"]
+    return [{"day": b["day"], "x": b["close"]} for b in could if b["close"] is not None], len(could)
+
+
+def worth(known, total):
+    """An average value at the close, NEVER WITHOUT HOW MANY IT RESTS ON. The first version
+    printed +9.8% over three bets of which one had a closing price."""
+    import learning_report as lr
+    if not total:
+        return "—"
+    return "{}{} of {} known{}".format(lr.pct(lr.mean(i["x"] for i in known), True) + ", " if known else "", len(known), total, " ({:.0%})".format(len(known) / total) if total else "")
+
+
+def finding(known, total, plan):
+    """Which of the four answers these values give. `known`: [{day, x}], more than zero in
+    favor. FOR and AGAINST need the whole 95% range on one side; too few known out of
+    `total` is LOST whatever the rest say."""
+    import learning_report as lr
+    if total and len(known) < plan["close_coverage"] * total:
+        return LOST
+    got = lr.spread(known, lambda i: i["x"])
+    return FOR if got and got[1] > 0 else AGAINST if got and got[2] < 0 else THIN
+
+
+def at_most(n):
+    """The most a true average could be when `n` were seen, 19 times in 20 (Poisson)."""
+    low, high = float(n), n + 20.0
+    for _ in range(60):
+        mid = (low + high) / 2
+        term = total = math.exp(-mid)
+        for k in range(1, n + 1):
+            term *= mid / k
+            total += term
+        low, high = (mid, high) if total > .05 else (low, mid)
+    return high
+
+
 def _table(bets):
     """How a list of bets came out, for a row of a table."""
     import decision_log
     import learning_report as lr
     t = decision_log.tally(bets)
     settled = [b for b in bets if b["outcome"] in ("won", "lost")]
-    closes = [b["close"] for b in bets if b["close"] is not None]
-    return [lr.pct(lr.mean(closes), True) + (" ({})".format(len(closes)) if closes else ""),
-            "{} of {} ({}), needs {}".format(t["won"], len(settled), lr.pct(t["won"] / len(settled)), lr.pct(lr.mean(b["need"] for b in settled))) if settled else "—",
+    waiting = sum(b["outcome"] is None for b in bets)
+    return [worth(*_known(bets)),
+            ("{} of {} ({}), needs {}".format(t["won"], len(settled), lr.pct(t["won"] / len(settled)), lr.pct(lr.mean(b["need"] for b in settled))) if settled else "—") + (", {} to play".format(waiting) if waiting else ""),
             "{} on {}".format(lr.pct(t["roi"], True), t["staked"]) if t["staked"] else "—"]
 
 
 def _lasted(bets, followed):
-    """(median minutes, how many were followed, how many outlasted the hour or the wait)."""
+    """How long the prices lasted, in words. A price is good for as long as it was SEEN to
+    be. One nobody could read at the end is neither gone nor good, and is counted so."""
     ends = {r["bet"]: r for r in followed if r["ended"]}
     got = [ends[b["bet"]] for b in bets if b["bet"] in ends]
-    held = sorted(r["held"] for r in got)
-    return "{:.0f} min or more, {} followed, {} still good at the end".format(held[len(held) // 2], len(got), sum(r["ended"] != "worse" for r in got)) if got else "—"
+    if not got:
+        return "not followed" if bets else "—"
+    held, kinds = sorted(r["held"] for r in got if r["held"] is not None), collections.Counter(r["ended"] for r in got)
+    never = sum(r["held"] is None and r["ended"] == "unread" for r in got)
+    parts = [(kinds["worse"], "got worse"), (kinds["hour_up"] + kinds["started"], "still good at the end"), (kinds["unread"] - never, "lost sight of"), (never, "never read")]
+    return "{}{} of {} followed: {}".format("at least {:.0f} min, ".format(held[len(held) // 2]) if held else "", len(got), len(bets), ", ".join("{} {}".format(n, what) for n, what in parts if n))
 
 
-def window_rows(tab, known, looks, games, runs, followed, shut, plan, span, until):
-    """{(sport, window): figures} for each scheduled window."""
-    out = {}
+def became(tab, known, looks, runs, plan, span, until, now=None):
+    """{(sport, window, day): one of WHY} for every scheduled check of the study so far.
+    `now` leaves out those whose time has not passed. "Nothing there" HAS TO BE SHOWN: the
+    check's own row says so, or another check of that day does and no game of that league
+    is on any record. A row with no reason, and no row at all, are evidence lost."""
+    import price_checks
     last = min(datetime.date.fromisoformat(until), span[1])
-    held = max(0, (last - span[0]).days + 1)
+    mine, rows, out = {}, collections.defaultdict(list), {}
+    for c in known.values():
+        if c["trigger"] == SCHEDULE:
+            mine[c["sport"], c["window"], c["day"]] = c
+    for r in runs:
+        if r["type"] == "run" and r.get("trigger") == SCHEDULE and r.get("window"):
+            rows[r["sport"], r["window"], r["capture_date"]].append(r)
+    played = {(g["sport"], g["slate"]) for g in tab} | {(c["sport"], slate_clock.eastern_date(line_shop._instant(start))) for c in known.values() for start in (c.get("expect") or {}).values()}
+    idle = {(sport, day) for (sport, _, day), group in rows.items() if any(r.get("code") == "no_game" for r in group)} - played
+    for n in range(max(0, (last - span[0]).days + 1)):
+        date = span[0] + datetime.timedelta(days=n)
+        day = str(date)
+        for sport in plan["sports"]:
+            for window in (MORNING, "noon", "evening"):
+                at = (sport, window, day)
+                if now is not None and at not in mine and at not in rows and price_checks._opens(date, window, {"line_shop": {"extra_checks": {"windows": plan["windows"]}}}) + price_checks.OPEN_FOR > now:
+                    continue
+                if at in mine:
+                    look = looks.get(mine[at]["id"]) or {"missed": True}
+                    asked, short = mine[at].get("asked") or 0, mine[at].get("short") or ()
+                    full = asked - len(short) >= plan["coverage"] * asked
+                    out[at] = "unread" if look["missed"] else "incomplete" if not look.get("complete", True) else "kept" if full else "partial"
+                elif any(r.get("skipped") for r in rows.get(at, ())):
+                    code = next(r for r in rows[at] if r.get("skipped")).get("code")
+                    out[at] = code if code in WHY else "unknown"
+                elif rows.get(at):
+                    code = rows[at][-1].get("code")
+                    out[at] = code if code in WHY else "provider"
+                else:
+                    out[at] = "no_game" if (sport, day) in idle else "not_run"
+    return out
+
+
+def window_rows(tab, known, looks, games, runs, followed, shut, plan, span, until, now=None):
+    """{(sport, window): figures} for each scheduled window. `answered` is the checks that
+    bought prices or had nothing to buy, and `usable` the day's games it has a verified
+    answer for, BET or NO BET."""
+    out, fate = {}, became(tab, known, looks, runs, plan, span, until, now)
     for sport in plan["sports"]:
         for window in (MORNING, "noon", "evening"):
+            why = collections.Counter(code for (s, w, _), code in fate.items() if (s, w) == (sport, window))
             mine = [c for c in known.values() if c["sport"] == sport and c["window"] == window and c["trigger"] == SCHEDULE and _in(c["day"], span, until)]
-            answered = {c["day"] for c in mine} | {r["capture_date"] for r in runs if r["type"] == "run" and r.get("window") == window and r["sport"] == sport
-                                                   and r["trigger"] == SCHEDULE and _in(r["capture_date"], span, until)}
-            said = collections.Counter(standing(g, c, looks) for c in mine for g in tab if g["sport"] == sport and g["key"].split("|", 1)[1] in c["games"])
+            lost = [r for r in runs if r["type"] == "run" and r.get("failed") and r.get("window") == window and r["sport"] == sport and _in(r["capture_date"], span, until)]
+            seen = [(c, g, standing(g, c, looks)) for c in mine for g in tab if g["sport"] == sport and g["key"].split("|", 1)[1] in c["games"]]
             found = [g for g in games if g["sport"] == sport and g["new"] and g["new"]["window"] == window]
             bets = [g["new"] for g in found]
-            out[sport, window] = {"days": held, "answered": len(answered), "bought": len(mine), "credits": sum(c["credits"] for c in mine),
-                                  "recorded": sum((looks.get(c["id"]) or {"missed": True})["missed"] is False for c in mine),
-                                  "said": said, "bets": bets, "missed": [g["new"] for g in found if window != MORNING and not g["old"]], "lasted": _lasted(bets, followed)}
+            out[sport, window] = {"days": sum(why.values()), "answered": len(mine) + sum(why[w] for w in NOTHING_THERE), "bought": len(mine),
+                                  "credits": sum(c["credits"] for c in mine) + sum(r["credits_used"] or 0 for r in lost), "recorded": why["kept"], "why": why,
+                                  "short": sum(len(c.get("short") or ()) for c in mine), "said": collections.Counter(word for _, _, word in seen),
+                                  "usable": {(c["day"], g["key"]) for c, g, word in seen if word in ("BET", "NO BET") and g["slate"] == c["day"]},
+                                  "bets": bets, "missed": [g["new"] for g in found if window != MORNING and not g["old"]], "lasted": _lasted(bets, followed)}
     return out
 
 
@@ -337,103 +477,232 @@ def asked_for(tab, known, followed, shut, games, span, until):
     return out
 
 
+def added_bets(games):
+    """The bets a later scheduled check made that the morning never did."""
+    return [g["new"] for g in games if g["new"] and g["new"]["window"] != MORNING and not g["old"]]
+
+
+def collected(windows, later):
+    """(checks on record whole, checks there was something to look at), of the later ones or
+    of the mornings. A day without a game is in neither: it was never going to say
+    anything. THE TWO ARE HELD TO THE SAME SHARE APART: ninety mornings that ran would
+    have carried a study with four in ten of its later checks lost."""
+    mine = [w for (_, name), w in windows.items() if (name != MORNING) is later]
+    return sum(w["recorded"] for w in mine), sum(w["days"] - (w["answered"] - w["bought"]) for w in mine)
+
+
+def looked_at(windows):
+    """The games with a verified answer at noon or 6 PM, each once: {(day, game)}."""
+    return set().union(*(w.get("usable") or () for (_, name), w in windows.items() if name != MORNING))
+
+
 def verdict(windows, games, better, plan, span, until):
     """(state, what it means). The rules of the plan, in its order. BEFORE THE LAST DAY
-    THERE IS NO VERDICT, only a request to look once the third bet has come."""
+    THERE IS NO VERDICT, only a request to look once the third bet has come. AND NONE
+    AFTER IT ON EVIDENCE THAT IS NOT THERE: what was lost is asked about first."""
     import learning_report as lr
-    added = [g["new"] for g in games if g["new"] and g["new"]["window"] != MORNING and not g["old"]]
-    planned = sum(w["days"] for w in windows.values())
-    kept = sum(w["answered"] - (w["bought"] - w["recorded"]) for w in windows.values())
+    added = added_bets(games)
+    (kept, needed), (early, mornings) = collected(windows, True), collected(windows, False)
+    looked = looked_at(windows)
+    values, total = _known(added)
+    bets = "{} bet{} added".format(len(added) or "No", "" if len(added) == 1 else "s") + (", value at the closing price: {}".format(worth(values, total)) if added else "") + "."
+    ran = "Of the checks with something to look at, {} of {} later ones and {} of {} mornings are on record whole.".format(kept, needed, early, mornings)
     last = datetime.date.fromisoformat(until)
     if last < span[1]:
         day = max(0, (last - span[0]).days + 1)
         if len(added) >= plan["review_at"]:
-            return "REVIEW REQUESTED", "Day {} of {}. {} bets added. The list below is for the owner to look at. It does not show a profit and does not justify a subscription.".format(day, plan["days"], len(added))
-        return "UNDER WAY", "Day {} of {}. {} bet{} added so far. No verdict before the last day.".format(day, plan["days"], len(added), "" if len(added) == 1 else "s")
-    if kept < plan["coverage"] * planned:
-        return "NOT A FAIR TEST: STOP", "Only {} of {} scheduled checks ran and are on record. Nothing here supports going on.".format(kept, planned)
+            return "REVIEW REQUESTED", "Day {} of {}. {} The list in reports/price-checks/review.md is for the owner to look at. {} bets cannot show a profit, and this does not justify a subscription. {}".format(day, plan["days"], bets, len(added), ran)
+        return "UNDER WAY", "Day {} of {}. {} {} No verdict before the last day.".format(day, plan["days"], bets, ran)
+    theirs = " The list in reports/price-checks/review.md is for the owner to look at." if len(added) >= plan["review_at"] else ""
+    nothing = theirs + " This is no evidence for the later checks and none against them. They have stopped, and going on would need a new study."
+    if kept < plan["coverage"] * needed or early < plan["coverage"] * mornings:
+        why = collections.Counter()
+        for w in windows.values():
+            why.update({k: n for k, n in (w.get("why") or {}).items() if k != "kept" and k not in NOTHING_THERE})
+        return "INCONCLUSIVE: THE EVIDENCE WAS NOT COLLECTED", "{}{} {}{}".format(ran, " Lost: {}.".format(", ".join("{} {}".format(n, WHY[k]) for k, n in why.most_common())) if why else "", bets, nothing)
+    if len(looked) < plan["min_games"] or len({day for day, _ in looked}) < plan["min_days"]:
+        return "INCONCLUSIVE: TOO FEW GAMES", "{} games on {} days had a verified answer at noon or 6 PM, and {} on {} were needed. {}{}".format(
+            len(looked), len({day for day, _ in looked}), plan["min_games"], plan["min_days"], bets, nothing)
     if len(added) < plan["review_at"]:
-        return "NO MEANINGFUL IMPROVEMENT: STOP", "{} bet{} added in {} days, for {} credits. Good prices may exist and are rare. I recommend against continuing.".format(
-            len(added) or "No", "" if len(added) == 1 else "s", plan["days"], sum(w["credits"] for (_, name), w in windows.items() if name != MORNING))
-    worth = [b["close"] for b in added if b["close"] is not None]
-    if not worth or lr.mean(worth) <= 0:
-        return "MORE ACTIVITY, NOT BETTER DECISIONS: STOP", "{} bets added, worth {} a unit at the closing price ({} known). I recommend against continuing.".format(
-            len(added), lr.pct(lr.mean(worth), True), len(worth))
-    whole = lr.spread(better, lambda i: i["later"] - i["morning"])
-    return "OWNER'S REVIEW", "{} bets added, worth {} a unit at the closing price. {} This shows that such bets exist. It does not show a profit and does not justify a subscription.".format(
-        len(added), lr.pct(lr.mean(worth), True), "On every game, the later price was {} the morning's.".format(
-            "better than" if whole and whole[1] > 0 else "worse than" if whole and whole[2] < 0 else "no better or worse, as far as this can tell, than"))
+        spent = sum(w["credits"] for (_, name), w in windows.items() if name != MORNING)
+        return "NO MEANINGFUL IMPROVEMENT: STOP", "{} {} games looked at, for {} credits. As many as {:.0f} in {} days cannot be ruled out, so this means rare and not never. I recommend against continuing.".format(
+            bets, len(looked), spent, math.ceil(at_most(len(added)) * needed / kept), plan["days"])
+    word, wide = finding(values, total, plan), lr.span(lr.spread(values, lambda i: i["x"]))
+    small = " {} bets cannot show a profit, and this does not justify a subscription.".format(len(added))
+    if word == LOST:
+        return "INCONCLUSIVE: CLOSING PRICES ARE MISSING", "{} Whether these were good prices is not known.{}{}".format(bets, small, nothing)
+    if word == AGAINST:
+        return "MORE ACTIVITY, NOT BETTER DECISIONS: STOP", "{} The whole range is below zero ({}). I recommend against continuing.".format(bets, wide)
+    if word == FOR:
+        return "OWNER'S REVIEW: THE ADDED BETS BEAT THE CLOSE", "{} The whole range is above zero ({}).{}{}".format(bets, wide, small, theirs)
+    return "OWNER'S REVIEW: NOT SETTLED", "{} {} {}{}{}".format(bets, "The range includes zero ({}).".format(wide) if wide != "—" else "Too few days for a range.",
+                                                             "The later checks had to show something and have not, so I recommend against continuing." if lr.mean(i["x"] for i in values) <= 0 else
+                                                             "It points their way and does not show it. Going on would need a new study.", small, theirs)
 
 
 # -------------------------------------------------------------------- the report
 
-def build(decisions, morning, runs, followed, shut, filed, until):
-    """The report, as text. `until` is the last day that is over."""
+def figures(decisions, morning, runs, followed, shut, filed, until, now=None):
+    """Everything the report says, before it is said."""
     import decision_log
-    import learning_report as lr
     import price_checks
     plan, span = load_plan(), days(filed)
-    if span is None or until < str(span[0]):
-        return "# Price checks\n\nThe study has not begun. Its plan is `learning/price_checks.json`.\n"
     known = {(c["sport"], c["captured_at"]): c for c in price_checks.checks(morning, runs)}
     looks = {r["check"]: r for r in decisions if r["type"] == "look"}
-    tab = decision_log.games(decisions)
+    tab, snaps = decision_log.games(decisions), [r for r in morning + runs if r["type"] == "snapshot"]
     games = compared(tab, known, looks, shut, span, until)
-    windows = window_rows(tab, known, looks, games, runs, followed, shut, plan, span, until)
-    better = quality(known, [r for r in morning + runs if r["type"] == "snapshot"], shut, span, until)
-    asked = asked_for(tab, known, followed, shut, games, span, until)
+    windows = window_rows(tab, known, looks, games, runs, followed, shut, plan, span, until, now)
+    raw = research(known, snaps, shut, span, until, looks)
+    better = [i for i in raw if i["verified"]]
     state, words = verdict(windows, games, better, plan, span, until)
     why = broken(filed)
     if why:
         state, words = "SUSPENDED", why[0].upper() + why[1:] + ". Nothing below may be read as a result."
-    out = ["# Price checks, to " + until, "", "**{}.** {}".format(state, words), "",
-           "Study days: {} to {}. The rules were fixed before the first check (`learning/price_checks.json`).".format(*span), "", "## Each window", ""]
+    return {"plan": plan, "span": span, "known": known, "looks": looks, "tab": tab, "games": games, "windows": windows, "raw": raw, "better": better,
+            "passes": passed_on(known, snaps, looks, shut, span, until), "asked": asked_for(tab, known, followed, shut, games, span, until),
+            "state": state, "words": words}
+
+
+def answers(f):
+    """The four questions, each with one of the four findings and what it rests on."""
+    import learning_report as lr
+    plan, added = f["plan"], added_bets(f["games"])
+    (kept, needed), (early, mornings), looked = collected(f["windows"], True), collected(f["windows"], False), looked_at(f["windows"])
+    short = kept < plan["coverage"] * needed or early < plan["coverage"] * mornings
+    values, total = _known(added)
+    both = [i for i in f["better"] if None not in (i["morning"], i["later"])]
+    gain = [{"day": i["day"], "x": i["later"] - i["morning"]} for i in both]
+    few = len(looked) < plan["min_games"] or len({day for day, _ in looked}) < plan["min_days"]
+    return [["Did the checks run, and are they on record?", LOST if short else "Collected so far", "{} of {} later checks, {} of {} mornings".format(kept, needed, early, mornings)],
+            ["Do later checks find bets that 5 AM missed?", LOST if short else THIN if few else FOR if len(added) >= plan["review_at"] else AGAINST,
+             "{} added in {} games looked at".format(len(added), len(looked)) + (". {} are too few to settle it".format(len(looked)) if few else "")],
+            ["Were the bets they added good prices?", finding(values, total, plan) if added else THIN, "Worth at the close: {}. Range {}".format(worth(values, total), lr.span(lr.spread(values, lambda i: i["x"]))) if added else "None added"],
+            ["Was the same game's price better later?", finding(gain, len(f["better"]), plan) if f["better"] else THIN,
+             "Change by the closing price: {}. Range {}".format(worth(gain, len(f["better"])), lr.span(lr.spread(gain, lambda i: i["x"]))) if f["better"] else "No game verified at both"]]
+
+
+def build(decisions, morning, runs, followed, shut, filed, until, now=None):
+    """The report, as text. `until` is the last day it counts, and `now` is given when that
+    day is not over yet."""
+    import learning_report as lr
+    plan, span = load_plan(), days(filed)
+    if span is None or until < str(span[0]):
+        return "# Price checks\n\nThe study has not begun. Its plan is `learning/price_checks.json`.\n"
+    f = figures(decisions, morning, runs, followed, shut, filed, until, now)
+    games, windows, added = f["games"], f["windows"], added_bets(f["games"])
+    out = ["# Price checks, to " + until, "", "**{}.** {}".format(f["state"], f["words"]), "",
+           "Study days: {} to {}. The rules were fixed before the first check (`learning/price_checks.json`).".format(*span), "",
+           "## What the evidence says", ""]
+    out += lr.table(["Question", "Finding", "It rests on"], answers(f))
+    out += ["“{}” is not an answer either way. “{}” means it should have been there and is not.".format(THIN, LOST), "", "## Each check", ""]
     rows = []
     for (sport, window), w in windows.items():
         n = len(w["missed"])
-        rows.append([NAMES[sport] + ", " + WORDS[window], "{} of {}".format(w["answered"], w["days"]), "{} of {}".format(w["recorded"], w["bought"]), w["credits"],
-                     w["said"]["BET"], w["said"]["NO BET"], w["said"]["UNAVAILABLE"] + w["said"]["unrecorded"], len(w["bets"]),
-                     "—" if window == MORNING else "{:.0f}".format(w["credits"] / n) if n else "none added for {}".format(w["credits"])])
-    out += lr.table(["Check", "Ran", "On record", "Credits", "Said bet", "Passed", "No answer", "New bets", "Credits a new bet"], rows)
-    out += ["\"Said\" counts every game at every check. \"New bets\" counts a game once, at the check that called it first.", ""]
+        lost = {k: c for k, c in w["why"].items() if k != "kept" and k not in NOTHING_THERE}
+        rows.append([NAMES[sport] + ", " + WORDS[window], w["days"], sum(w["why"][k] for k in NOTHING_THERE), w["recorded"], ", ".join("{} {}".format(c, WHY[k]) for k, c in lost.items()) or "none",
+                     w["credits"], "—" if window == MORNING or not w["credits"] else "{:.3g}".format(w["credits"] / n) if n else "none added for {}".format(w["credits"])])
+    out += lr.table(["Check", "Days", "Nothing to look at", "On record whole", "Lost", "Credits", "Credits an added bet"], rows)
+    out += ["**What the page said of each game**", ""]
+    out += lr.table(["Check", "Bet", "Passed, verified", "Unavailable", "Not on record", "Not priced by the feed", "New bets"],
+                    [[NAMES[s] + ", " + WORDS[w], got["said"]["BET"], got["said"]["NO BET"], got["said"]["UNAVAILABLE"], got["said"]["unrecorded"], "—" if w == MORNING else got["short"], len(got["bets"])]
+                     for (s, w), got in windows.items() if got["bought"]])
+    out += ["Every game at every check. “New bets” counts a game once, at the check that called it first.", "", "# Verified bets", "",
+            "The page said BET, at a price it could prove somebody could still have had.", ""]
     rows = [[NAMES[s] + ", " + WORDS[w], len(got["bets"])] + _table(got["bets"]) + [got["lasted"]] for (s, w), got in windows.items() if got["bets"]]
-    out += ["## The bets", ""] + (lr.table(["Check", "Bets", "Worth at the close", "Won", "Return at the price shown", "How long the price lasted"], rows) if rows else ["None yet.", ""])
-    added = [g for g in games if g["new"] and g["new"]["window"] != MORNING and not g["old"]]
+    out += lr.table(["Check", "Bets", "Worth at the close", "Won", "Return at the price shown", "How long the price lasted"], rows) if rows else ["None yet.", ""]
     if added:
-        out += ["### What the morning missed", ""] + lr.table(
+        out += ["## What the morning missed", ""] + lr.table(
             ["Day", "Game", "Bet", "Found at", "The morning said", "Worth at the close", "Result"],
             [[g["new"]["day"], g["new"]["versus"], "{} {:+d}".format(g["new"]["side"], g["new"]["american"]), WORDS[g["new"]["window"]],
               {"NO BET": "No bet", "UNAVAILABLE": "No answer", "unrecorded": "Not on record", "not priced": "Not priced yet"}.get(g["said"], g["said"]),
-              lr.pct(g["new"]["close"], True), g["new"]["outcome"] or "waiting"] for g in added])
+              "not known" if g["new"]["close"] is None else lr.pct(g["new"]["close"], True), {"void": "called off", None: "waiting"}.get(g["new"]["outcome"], g["new"]["outcome"])]
+             for g in games if g["new"] in added])
     same = [g for g in games if g["same"]]
     out += ["## The same games, two ways", "", "{} games both could see. {} more were first priced after 5 AM.".format(len(same), len(games) - len(same)), ""]
     out += lr.table(["", "Bets", "Worth at the close", "Won", "Return at the price shown"],
                     [[name, sum(bool(g[k]) for g in same)] + _table([g[k] for g in same if g[k]]) for name, k in (("5 AM only", "old"), ("All three checks", "new"))])
-    out += ["## Better decisions, or more of them", "", "What the best-rated side of every game was worth at the closing price, bet or not.", ""]
+    out += ["# Not bets", "", "## Passes (hypothetical)", "", "The best-rated side of each game the page passed on, with every price verified. Nobody was told to bet these, and none is in a return above.", ""]
     rows = []
-    for window in ("noon", "evening"):
-        for sport in list(plan["sports"]) + [None]:
-            mine = [i for i in better if i["window"] == window and sport in (None, i["sport"])]
-            if mine:
-                rows.append(["{}, {}".format(NAMES.get(sport, "All"), WORDS[window]), len(mine), lr.pct(lr.mean(i["morning"] for i in mine), True),
-                             lr.pct(lr.mean(i["later"] for i in mine), True), lr.pct(lr.mean(i["later"] - i["morning"] for i in mine), True),
-                             lr.span(lr.spread(mine, lambda i: i["later"] - i["morning"]))])
-    out += lr.table(["Check", "Games", "At 5 AM", "At this check", "Change", "Range"], rows) if rows else ["No game has both checks and a closing price yet.", ""]
-    out += ["## Checks the owner asked for", "", "In no figure above: a button is pressed when something looks good.", ""]
+    for window, got in f["passes"].items():
+        shut_ = [x for x in got if x is not None]
+        if got:
+            rows.append([WORDS[window], len(got), worth([{"x": x} for x in shut_], len(got)), "{} of {}".format(sum(x <= 0 for x in shut_), len(shut_)) if shut_ else "—"])
+    out += lr.table(["Check", "Verified passes", "Would have been worth at the close", "Right to pass, where known"], rows) if rows else ["None yet.", ""]
+
+    def by_check(items, sports):
+        rows = []
+        for window in ("noon", "evening"):
+            for sport in sports:
+                mine = [i for i in items if i["window"] == window and sport in (None, i["sport"])]
+                both = [i for i in mine if None not in (i["morning"], i["later"])]
+                gain = [{"day": i["day"], "x": i["later"] - i["morning"]} for i in both]
+                if mine:
+                    rows.append(["{}, {}".format(NAMES.get(sport, "All"), WORDS[window]), lr.pct(lr.mean(i["morning"] for i in both), True), lr.pct(lr.mean(i["later"] for i in both), True),
+                                 worth(gain, len(mine)), lr.span(lr.spread(gain, lambda i: i["x"])), finding(gain, len(mine), plan)])
+        return rows
+    head = ["Check", "At 5 AM", "At this check", "Change", "Range", "Finding"]
+    every = list(plan["sports"]) + [None]
+    out += ["## Better prices, or only later ones", "", "What the best-rated side was worth at the closing price, bet or not, on the games verified at both checks.", ""]
+    out += lr.table(head, by_check(f["better"], every)) if f["better"] else ["No game has been verified at both yet.", ""]
+    loose = [i for i in f["raw"] if not i["verified"]]
+    out += ["## Market research: prices nobody confirmed", "", "The paid feed’s own prices on the other games. The page did not call them confirmed, so nobody is shown to have been able to have them. In no finding and no verdict.", ""]
+    out += lr.table(head[:-1], [row[:-1] for row in by_check(loose, [None])]) if loose else ["None.", ""]
+    asked = f["asked"]
+    out += ["# Checks the owner asked for", "", "In no figure above: a button is pressed when something looks good.", ""]
     out += lr.table(["League", "Checks", "Credits", "Bets they showed first", "Also found on schedule", "Worth at the close", "Won", "Return", "How long the price lasted"],
                     [[NAMES[s], a["checks"], a["credits"], len(a["bets"]), a["also"]] + _table(a["bets"]) + [a["lasted"]] for s, a in sorted(asked.items())]) if asked else ["None.", ""]
     return "\n".join(out + [plan["not_shown"], ""])
 
 
-def due(filed, today, folder):
+def due(filed, today, folder, added=0, ready=True):
     """[(file name, last day)] for each report that is due and not there: every seventh
-    day, and the last one once its games are settled."""
+    day; the last one, once its games are settled and `ready` says their closing prices
+    are in, or WAIT_DAYS after the end whatever is missing; and THE OWNER'S LIST THE DAY
+    THE THIRD ADDED BET COMES, not at the end of its week. `added` is how many there are
+    now. The recorder runs this after every check, so that is minutes later."""
     span = days(filed)
     if span is None:
         return []
     ends = [span[0] + datetime.timedelta(days=n - 1) for n in range(7, load_plan()["days"], 7)]
-    out = [(str(end) + ".md", str(end)) for end in ends if today > end] + ([("final.md", str(span[1]))] if today >= span[1] + datetime.timedelta(days=SETTLE_DAYS) else [])
+    out = [(str(end) + ".md", str(end)) for end in ends if today > end]
+    if added >= load_plan()["review_at"]:
+        out.append((REVIEW, str(min(today, span[1]))))
+    if today >= span[1] + datetime.timedelta(days=SETTLE_DAYS if ready else WAIT_DAYS):
+        out.append(("final.md", str(span[1])))
     return [(name, until) for name, until in out if not os.path.exists(os.path.join(folder, name))]
+
+
+def waiting_for(f):
+    """Whether the last report still has something to wait for: a bet with no result or no
+    closing price, or too few closing prices among the games it compares."""
+    bets = [b for g in f["games"] for b in (g["old"], g["new"]) if b]
+    known = sum(None not in (i["morning"], i["later"]) for i in f["better"])
+    return any(b["outcome"] is None or b["close"] is None and b["outcome"] != "void" for b in bets) or known < f["plan"]["close_coverage"] * len(f["better"])
+
+
+def closed_with(f, now):
+    """The row the study ends with, beside its registration: what was found, whatever it
+    was. Unsuccessful ones are kept as carefully as the other kind."""
+    values, total = _known(added_bets(f["games"]))
+    return {"type": "verdict", "schema": 1, "id": f["plan"]["id"], "written_at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "to": str(f["span"][1]), "state": f["state"], "words": f["words"],
+            "findings": {q: a for q, a, _ in answers(f)}, "added": len(added_bets(f["games"])), "closing_prices_known": len(values), "closing_prices_wanted": total,
+            "credits": sum(w["credits"] for w in f["windows"].values())}
+
+
+def summary(forward, now, filed=None):
+    """(state, words) for the learning report, or None before the study has begun."""
+    import closing_prices
+    import decision_log
+    import price_checks
+    filed = load() if filed is None else filed
+    over = next((r for r in filed if r["type"] == "verdict"), None)
+    if over:
+        return over["state"], over["words"]
+    until = datetime.date.fromisoformat(slate_clock.eastern_date(now)) - datetime.timedelta(days=1)
+    if days(filed) is None or until < days(filed)[0]:
+        return None
+    f = figures(decision_log.load(), line_shop.load(), price_checks.load(), price_checks.load(price_checks.FOLLOW_PATH), closing_prices.known(forward), filed, str(until))
+    return f["state"], f["words"]
 
 
 def main(argv=None):
@@ -448,20 +717,40 @@ def main(argv=None):
         append([register(filed, now)])
         print("price study: registered")
         return 0
+    import closing_prices
     import decision_log
-    import learning_report
     import price_checks
     today = datetime.date.fromisoformat(slate_clock.eastern_date(now))
-    want = due(filed, today, args.due) if args.due else [(None, str(today - datetime.timedelta(days=1)))]
-    for name, until in want:
-        text = build(decision_log.load(), line_shop.load(), price_checks.load(), price_checks.load(price_checks.FOLLOW_PATH), learning_report.closes(args.forward), filed, until)
-        if name:
-            os.makedirs(args.due, exist_ok=True)
-            with open(os.path.join(args.due, name), "w", encoding="utf-8") as fh:
-                fh.write(text)
-            print("price study: wrote " + name)
-        else:
-            print(text)
+    if args.due and (days(filed) is None or any(r["type"] == "verdict" for r in filed)):
+        return 0
+    record = decision_log.load(), line_shop.load(), price_checks.load(), price_checks.load(price_checks.FOLLOW_PATH)
+
+    def look(shut, until, moment=None):
+        return figures(*record, shut, filed, until, moment)
+    shut = closing_prices.known(args.forward)
+    if not args.due:
+        print(build(*record, shut, filed, str(today - datetime.timedelta(days=1))))
+        return 0
+    if today < days(filed)[0]:
+        return 0
+    at = str(min(today, days(filed)[1]))
+    f = look(shut, at, now)
+    # Anything that could be due is asked about with every closing price that can be had.
+    if due(filed, today, args.due, len(added_bets(f["games"]))):
+        shut = closing_prices.fill([g for g in f["tab"] if g["slate"] >= str(days(filed)[0]) and (g["sport"], g["key"].split("|", 1)[1]) in {(c["sport"], gid) for c in f["known"].values() for gid in c["games"]}],
+                                   args.forward, now)
+        f = look(shut, at, now)
+    for name, until in due(filed, today, args.due, len(added_bets(f["games"])), not waiting_for(f)):
+        text = build(*record, shut, filed, until, now if name == REVIEW else None)
+        os.makedirs(args.due, exist_ok=True)
+        with open(os.path.join(args.due, name), "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print("price study: wrote " + name)
+        if name == REVIEW:
+            print("::warning title=Price checks: your review::{} bets that the 5 AM check missed are listed in reports/price-checks/{}. They cannot show a profit.".format(len(added_bets(f["games"])), REVIEW))
+            price_checks._output("review", "true")
+        if name == "final.md":
+            append([closed_with(look(shut, until), now)])
     return 0
 
 

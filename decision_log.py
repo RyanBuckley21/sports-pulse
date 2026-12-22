@@ -247,30 +247,59 @@ def looks(data, rows, existing, now, published_at):
     its own, so without this nobody could tell "checked at noon, still no bet" from
     "nobody looked at noon". `rows` are this page's cards as decision rows.
 
+      answers   {game id: {side: [status, code, the check its price rests on, the price]}}
+      absent    {game id: why} for each game the check priced that this page did not carry
+                whole, or that began before anybody read it
+      complete  nothing is absent, and it is known when the page went up
+
+    THE PAGE'S OWN LIST OF WHAT THE CHECK PRICED (`expect`) IS SET BESIDE ITS CARDS. The
+    first version wrote down the cards it found and called that the check: with a whole
+    league missing it still said "on record" (found by the owner's reviewer, 2026-12-22).
+    An incomplete one is asked for again by every later run, and gets another row when
+    less is missing. The last row is the best there is.
+
     A CHECK WHOSE PAGE WAS NEVER READ IS `missed`: a later one for the same sport has
     replaced its prices, and what it said is gone. It is written down as that, listed by
     `audit`, and never filled in."""
     checks = (data["insights"].get("price_checks") or {}).get("checks") or []
-    done, newest = {r["check"] for r in existing if r["type"] == "look"}, {}
+    before, newest = {r["check"]: r for r in existing if r["type"] == "look"}, {}
     for c in checks:
         newest[c["sport"]] = max(newest.get(c["sport"], ""), c["captured_at"])
     out = []
     for c in checks:
-        if c["id"] in done:
+        had = before.get(c["id"])
+        if had and (had["missed"] or had.get("complete", True)):
             continue
-        missed = c["captured_at"] != newest[c["sport"]]
-        if missed and not done:
-            continue            # from before this was kept: not a page anybody failed to read
+        replaced = c["captured_at"] != newest[c["sport"]]
+        if replaced and (had or not before):
+            continue            # nothing better can come; or from before this was kept: not a page anybody failed to read
+        got = {} if replaced else {r["id"]: r for r in rows if r["sport"] == c["sport"]}
+        absent = {} if replaced else {gid: "began before its page was read" if instant(start) <= now else "no card, or one side of it missing"
+                                      for gid, start in sorted((c.get("expect") or {}).items()) if gid not in got}
+        whole = not replaced and not absent and bool(published_at) and published_at >= c["captured_at"]
+        if had and not whole and len(absent) >= len(had["absent"]):
+            continue
         out.append({"type": "look", "schema": SCHEMA, "check": c["id"], "sport": c["sport"], "window": c["window"], "trigger": c["trigger"],
                     "captured_at": c["captured_at"], "seen_at": _iso(now), "built_at": data["insights"]["picks"].get("built_at"), "published_at": published_at,
-                    "missed": missed,
-                    "answers": {} if missed else {r["id"]: {k: list(reading(r, k)) for k in KEYS} for r in rows if r["sport"] == c["sport"]}})
+                    "missed": replaced, "expected": sorted(c.get("expect") or {}), "absent": absent, "complete": whole,
+                    "answers": {gid: {k: list(reading(r, k)) + [(r["sides"][k].get("shop") or {}).get("captured_at"), r["sides"][k]["american"]] for k in KEYS} for gid, r in got.items()}})
     return out
 
 
-def capture(data, existing, now, published_at=None):
-    """(new rows, notes). Only games still to start, and only what changed."""
-    block = (data.get("insights") or {}).get("picks")
+def _on_look(row):
+    """One look, in words for the log."""
+    if row["missed"]:
+        return "WAS NEVER ON A PAGE THAT WAS READ"
+    if row["complete"]:
+        return "on record, {} game{}".format(len(row["expected"]), "" if len(row["expected"]) == 1 else "s")
+    return "INCOMPLETE: " + ("; ".join("{}, {}".format(gid, why) for gid, why in row["absent"].items()) or "nothing shows when its page went up")
+
+
+def capture(data, existing, now, published_at=None, faults=None):
+    """(new rows, notes). Only games still to start, and only what changed. `faults`, a
+    list, is given everything that should have been written down and could not be: one bad
+    card costs that game and no other, and is never passed over in silence."""
+    block, faults = (data.get("insights") or {}).get("picks"), [] if faults is None else faults
     if not block or "cards" not in block:
         raise ValueError("the page carries no picks block")
     games = {(g["sport"], str(g["id"])): g for g in data["insights"].get("games") or []}
@@ -282,31 +311,45 @@ def capture(data, existing, now, published_at=None):
             last[row["key"]] = row
             if row["primary"]:
                 primaries.add((row["key"], row["slate"]))
-    new, undated, page = [], [], []
+    new, page, broken, old_copy = [], [], set(), False
     for card in block["cards"]:
+        name = "{}|{}".format(card.get("sport"), card.get("id"))
         start, built = instant(card.get("start_utc")), instant(card.get("built_at"))
         if start is None or built is None:
-            undated.append("{}|{}".format(card["sport"], card["id"]))
+            faults.append(name + ": no start time")
             continue
         if start <= now:
             continue
-        row = decision(card, games.get((card["sport"], str(card["id"])), {}), block["versions"], now, published_at, shops)
+        try:
+            row = decision(card, games.get((card["sport"], str(card["id"])), {}), block["versions"], now, published_at, shops)
+        except (KeyError, TypeError) as exc:
+            broken.add((card["sport"], str(card["id"])))
+            faults.append("{}: its card is not whole ({}: {})".format(name, type(exc).__name__, exc))
+            continue
         before = last.get(row["key"])
         if before and built < instant(before["built_at"]):
-            continue            # an older copy of the page, out of a cache
+            old_copy = True     # of the page, out of a cache
+            continue
         page.append(row)
         row["primary"] = (row["key"], row["slate"]) not in primaries and _is_primary_page(built, row["slate"])
         if row["primary"] or before is None or news(before, row):
             new.append(row)
-    new += boosts(data, existing, now, published_at)
-    read = looks(data, page, existing, now, published_at) if page or not block["cards"] else []
+    # A league whose games did not load has no cards and no list to miss them from.
+    faults += ["{}: its games did not load when this page was built".format(sport.upper()) for sport in data["insights"].get("games_failed") or [] if sport in prediction_cards.MARKET_HISTORY]
+    # Every game on the page's own list has a card. One without is a page put together wrong.
+    carded = {(c.get("sport"), str(c.get("id"))) for c in block["cards"]}
+    faults += ["{}|{}: a game on the page with no card".format(*k) for k, g in games.items()
+               if k[0] in prediction_cards.MARKET_HISTORY and k not in carded and g.get("start_utc") and instant(g["start_utc"]) > now]
+    new += boosts(data, existing, now, published_at, broken)
+    read = [] if old_copy else looks(data, page, existing, now, published_at)
     notes = ["{} card{}, {} row{} added, {} primary".format(
         len(block["cards"]), "" if len(block["cards"]) == 1 else "s", len(new), "" if len(new) == 1 else "s",
         sum(bool(r.get("primary")) for r in new))]
     new += read
-    notes += ["price check {} {}".format(r["check"], "WAS NEVER ON A PAGE THAT WAS READ" if r["missed"] else "on record") for r in read]
-    if undated:
-        notes.append("NOT RECORDED, no start time: " + ", ".join(undated))
+    notes += ["price check {} {}".format(r["check"], _on_look(r)) for r in read]
+    faults += ["price check {} {}".format(r["check"], _on_look(r)) for r in read if not r["complete"] and not r["missed"]]
+    if faults:
+        notes.append("NOT RECORDED: " + "; ".join(faults))
     return new, notes
 
 
@@ -347,13 +390,14 @@ def boost_answer(promo, legs, dark, games_on, published_at):
     return "UNAVAILABLE", "legs_unverified", None, None
 
 
-def boosts(data, existing, now, published_at=None):
+def boosts(data, existing, now, published_at=None, broken=()):
     """The Picks tab's boost answer for each REFERENCE promo. Nobody was offered
     these: a reader's own terms never leave the browser. Once a day, and again
     only when a page that could say less is followed by one that can say more.
 
     THE SAME LEGS THE PAGE ALLOWS (picks.js, `boost`): no unverified starter, a
-    second book behind the price, and every price still inside its 15 minutes."""
+    second book behind the price, and every price still inside its 15 minutes. A game in
+    `broken`, whose card could not be read, is one whose legs are not verified."""
     block, board = data["insights"]["picks"], data["insights"].get("bets") or {}
     built, day = instant(block.get("built_at")), _day(now)
     if built is None or not _is_primary_page(built, day):
@@ -363,7 +407,7 @@ def boosts(data, existing, now, published_at=None):
         if r["type"] == "boost":
             done[r["slate"], r["promo_id"]].add(r["status"] if (r.get("versions") or {}).get("labels", 1) >= 2 or r["status"] != "NO BET" else "UNAVAILABLE")
     ahead = [c for c in block["cards"] if c.get("start_utc") and instant(c["start_utc"]) > now and _day(instant(c["start_utc"])) == day]
-    sides = {(c["sport"], str(c["id"]), c["sides"][k]["abbr"]): c["sides"][k] for c in ahead for k in KEYS
+    sides = {(c["sport"], str(c["id"]), c["sides"][k]["abbr"]): c["sides"][k] for c in ahead if (c["sport"], str(c["id"])) not in broken for k in KEYS
              if not c["unverified"] and (c["market"] or {}).get("source") == "books"}
     raw, legs = {(l["sport"], str(l["id"]), l["side"]): l for l in board.get("legs") or []}, []
     for leg in boost_log.day_legs(board, now, day):
@@ -632,7 +676,7 @@ def _score(r):
 def audit(rows, ledger, now):
     """[(code, text)], everything wrong with the record. Nothing here is fixed or
     hidden: a missing result is listed until it arrives."""
-    today, out, seen = _day(now), [], collections.Counter()
+    today, out, seen, checked_ = _day(now), [], collections.Counter(), {}
     for row in rows:
         if row["type"] == "decision":
             if row["primary"]:
@@ -653,11 +697,14 @@ def audit(rows, ledger, now):
         elif row["type"] == "boost":
             seen["boost " + row["status"], row["promo_id"], row["slate"]] += 1
         elif row["type"] == "look":
-            seen["look", row["check"], _day(instant(row["captured_at"]))] += 1
-            if row["missed"]:
-                out.append(("check_lost", "{}: the {} price check was replaced before its page was read. What it said is not on record".format(row["check"], row["window"])))
+            checked_[row["check"]] = row
         elif row["type"] == "correction":
             out.append(("corrected", "{}: {} is now {}".format(row["key"], _score(row["was"]), _score(row))))
+    for row in checked_.values():
+        if row["missed"]:
+            out.append(("check_lost", "{}: the {} price check was replaced before its page was read. What it said is not on record".format(row["check"], row["window"])))
+        elif not row.get("complete", True):
+            out.append(("check_incomplete", "{}: the {} price check is {}".format(row["check"], row["window"], _on_look(row).replace("INCOMPLETE", "not on record whole"))))
     out += [("duplicate", "{} has {} {} rows for {}".format(key, n, kind, slate)) for (kind, key, slate), n in seen.items() if n > 1]
     for row in waiting(rows, today):
         days = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(row["slate"])).days
@@ -755,7 +802,8 @@ def main(argv=None):
                     data, published = json.load(fh), None
             else:
                 data, published = fetch(session, now, args.url)
-            new, notes = capture(data, rows, now, published)
+            faults = []
+            new, notes = capture(data, rows, now, published, faults)
         except Exception as exc:  # noqa: BLE001 -- said loudly; the results above are kept
             print("::error title=Picks not recorded::{}: {}".format(type(exc).__name__, str(exc)[:200]))
             bad = 1
@@ -763,6 +811,10 @@ def main(argv=None):
             append(new, now, args.folder)
             rows += new
             print("decisions: " + "; ".join(notes))
+            # What could be read is kept, and the run is red: the next one tries again.
+            for fault in faults:
+                print("::error title=Not recorded::" + fault)
+                bad = 1
     if args.report:
         print(report(rows))
     return bad

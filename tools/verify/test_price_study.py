@@ -11,6 +11,10 @@ WHY THIS IS PINNED. A study goes wrong quietly, by answering a question nobody a
   4. MORNING-ONLY AGAINST ALL THREE, ON THE SAME GAMES.
   5. WHAT THE OWNER ASKED FOR IS IN NO COMPARISON.
   6. NO VERDICT EARLY, THREE BETS ARE A REVIEW, AND NO RESULT SAYS "PROFIT".
+  7. WHAT WAS NOT COLLECTED IS NOT EVIDENCE. For, against, not enough, not collected.
+  8. NO AVERAGE WITHOUT HOW MANY IT RESTS ON, and a missing closing price is asked for
+     again before a report is written.
+  9. A PRICE NOBODY CONFIRMED IS IN NO FINDING.
 
 The day is the real Sunday of 2026-12-20 (tools/verify/price_day.py). Its closing prices
 are set here by hand, and so are the 30-day totals the verdict is asked about: both are
@@ -23,15 +27,21 @@ SABOTAGE: see tools/verify/README.md, "The price availability study".
 import contextlib
 import datetime
 import io
+import json
 import os
 import tempfile
 
+import requests
+
+import closing_prices
 import decision_log as dl
+import espn_odds
 import learning_report as lr
+import line_shop
 import prediction_cards
 import price_checks as pc
 import price_study as ps
-from tools.verify.price_day import CAUGHT, GAME, LAG, OFF, OKC, ON, Day, at, begun, stamp
+from tools.verify.price_day import CAUGHT, GAME, LAG, OKC, ON, Day, at, begun, stamp
 
 _passed, _failed = 0, []
 
@@ -46,6 +56,8 @@ def ok(name, cond, detail=""):
         print("FAIL " + name + (" -- {}".format(detail) if detail != "" else ""))
 
 
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "closing_prices_fixture.json"), encoding="utf-8") as fh:
+    CLOSE = json.load(fh)
 PLAN = ps.load_plan()
 STUDY = begun()
 SPAN = ps.days(STUDY)
@@ -56,7 +68,10 @@ OVER = os.path.exists(os.path.join(ps.ROOT, "reports", "price-checks", "final.md
 ok("the study is registered, and what is registered is what is here, until its last report is written",
    [r["type"] for r in filed][:1] == ["registration"] and (OVER or ps.broken(filed) is None),
    "{}. If it has not begun, file it again: python3 price_study.py --register".format(ps.broken(filed)))
-ok("  before any later check: switched off as shipped, so none can have been bought", OFF["line_shop"]["extra_checks"]["active"] is False)
+ok("  the first one filed is still the first, word for word", filed[0]["written_at"] == "2026-12-22T20:14:04Z" and (filed[0]["fingerprint"], filed[0]["method"]) == ("b3840507fb5a8011", "31786b2586c18aeb")
+   and ps.fingerprint(filed[0]["plan"]) == filed[0]["fingerprint"])
+begun_at = next((r["written_at"] for r in filed if r["type"] == "begin"), "9999")
+ok("  and every correction was filed before the study began, whatever the switch says now", all(r["written_at"] < begun_at for r in filed if r["type"] == "registration") and [r["written_at"] for r in filed] == sorted(r["written_at"] for r in filed))
 now = at(9, day=22)
 reg = ps.register([], now)
 ok("the row holds the plan, both digests and the time", (reg["id"], reg["plan"], reg["written_at"]) == ("price-checks", PLAN, stamp(now)) and reg["fingerprint"] != reg["method"])
@@ -73,7 +88,7 @@ late = [dict(reg, method="as it was"), ps.begin([reg], now)]
 ok("  it is filed once; before the first day a correction is another row, and the study runs under that one",
    refused([reg]) and ps.register([dict(reg, method="as it was")], now) == reg and ps.broken([dict(reg, method="as it was"), reg]) is None and "code that measures" in ps.broken([reg, dict(reg, method="x")]))
 ok("  and from the first day there is no other", refused(late) and refused([reg, late[1]]))
-ok("the plan says what each result leads to, and what it cannot show", PLAN["days"] == 30 and PLAN["review_at"] == 3 and PLAN["coverage"] == 0.8 and len(PLAN["decide"]) == 4
+ok("the plan says what each result leads to, and what it cannot show", PLAN["days"] == 30 and PLAN["review_at"] == 3 and PLAN["coverage"] == 0.8 and len(PLAN["decide"]) == 6 and (PLAN["min_games"], PLAN["min_days"], PLAN["close_coverage"]) == (100, 20, 0.8)
    and "Nothing here can establish a profit or justify a subscription" in PLAN["not_shown"])
 ok("  and its windows are the ones that are checked", PLAN["windows"] == pc.settings(ON)["windows"] and PLAN["sports"] == ["nba", "nfl", "cfb"])
 other = dict(reg, plan=dict(PLAN, review_at=1))
@@ -141,13 +156,13 @@ def figures(day, until="2026-12-20", shut=SHUT, followed=(), span=SPAN):
     tab = dl.games(day.decisions)
     games = ps.compared(tab, known, looks, shut, span, until)
     return (games, ps.window_rows(tab, known, looks, games, day.extra, list(followed), shut, PLAN, span, until),
-            ps.quality(known, [r for r in day.morning + day.extra if r["type"] == "snapshot"], shut, span, until), ps.asked_for(tab, known, list(followed), shut, games, span, until))
+            ps.quality(known, [r for r in day.morning + day.extra if r["type"] == "snapshot"], shut, span, until, looks), ps.asked_for(tab, known, list(followed), shut, games, span, until))
 
 
-def text(day, until="2026-12-20", followed=(), study=STUDY):
+def text(day, until="2026-12-20", followed=(), study=STUDY, shut=SHUT):
     keep = ps.broken
     ps.broken = lambda filed: None
-    out = ps.build(day.decisions, day.morning, day.extra, list(followed), SHUT, study, until)
+    out = ps.build(day.decisions, day.morning, day.extra, list(followed), shut, study, until)
     ps.broken = keep
     return out
 
@@ -213,7 +228,16 @@ ok("  and one no scheduled check saw is in neither strategy", next(g for g in ga
 # --------------------------------------------------------------- how long it lasted
 name = bet["new"]["bet"]
 ends = [{"bet": name, "ended": None, "held": 2.0, "minutes": 2}, {"bet": name, "ended": "worse", "held": 14.0, "minutes": 16}]
-ok("how long the price lasted comes from the row that ended it", ps._lasted([bet["new"]], ends) == "14 min or more, 1 followed, 0 still good at the end" and ps._lasted([bet["new"]], []) == "—")
+ok("how long the price lasted comes from the row that ended it", ps._lasted([bet["new"]], ends) == "at least 14 min, 1 of 1 followed: 1 got worse" and ps._lasted([bet["new"]], []) == "not followed" and ps._lasted([], []) == "—", ps._lasted([bet["new"]], ends))
+
+
+def lasted(**end):
+    return ps._lasted([bet["new"]], [dict({"bet": name, "minutes": 60}, **end)])
+
+
+ok("  A PRICE NOBODY COULD READ IS NEVER 'STILL GOOD'", (lasted(ended="unread", held=None), lasted(ended="unread", held=10.0), lasted(ended="hour_up", held=60.0), lasted(ended="worse", held=None)) == (
+    "1 of 1 followed: 1 never read", "at least 10 min, 1 of 1 followed: 1 lost sight of", "at least 60 min, 1 of 1 followed: 1 still good at the end", "1 of 1 followed: 1 got worse"),
+   (lasted(ended="unread", held=None), lasted(ended="unread", held=10.0), lasted(ended="hour_up", held=60.0), lasted(ended="worse", held=None)))
 ok("  and the follower and the study name a bet alike", pc.to_follow(full.decisions, [], at(12, 7))[0]["bet"] == name)
 
 # --------------------------------------------------------------------- 6. the verdict
@@ -222,57 +246,259 @@ g3, w3, b3, _ = figures(three)
 added = [g for g in g3 if g["new"] and not g["old"]]
 ok("three bets on the first day", sorted((g["new"]["side"], g["new"]["american"]) for g in added) == [("CAR", 144), ("NYG", -147), ("OKC", -112)] or len(added) == 3, [(g["new"]["side"], g["new"]["american"]) for g in added])
 state, words = ps.verdict(w3, g3, b3, PLAN, SPAN, "2026-12-20")
-ok("THE THIRD ADDED BET ASKS FOR A REVIEW ON THE DAY IT COMES, and says it shows no profit", state == "REVIEW REQUESTED" and "does not show a profit and does not justify a subscription" in words, state)
+ok("THE THIRD ADDED BET ASKS FOR A REVIEW ON THE DAY IT COMES, and says it cannot show a profit", state == "REVIEW REQUESTED" and "3 bets cannot show a profit, and this does not justify a subscription" in words, words)
 ok("  with one there is no verdict before the last day", ps.verdict(windows, games, better, PLAN, SPAN, "2026-12-20")[0] == "UNDER WAY" and ps.verdict(windows, games, better, PLAN, SPAN, "2027-01-17")[0] == "UNDER WAY")
+known_one = {("nba", OKC): (.42, .58)}
+words = ps.verdict(*[figures(three, shut=known_one)[n] for n in (1, 0, 2)], PLAN, SPAN, "2026-12-20")[1]
+ok("AN AVERAGE SAYS HOW MANY IT RESTS ON: three bets and one closing price is one of three", "value at the closing price: +9.8%, 1 of 3 known (33%)" in words, words)
 
 
-# Thirty days of totals, by hand: the verdict reads only these.
-def month(answered=30, recorded=None, bought=20):
-    return {(s, w): {"days": 30, "answered": answered, "bought": bought, "recorded": bought if recorded is None else recorded, "credits": 20}
-            for s in PLAN["sports"] for w in ("morning", "noon", "evening")}
+# Thirty days of totals, by hand: the verdict reads only these. `kept` is of the 20 later
+# checks that had something to look at in each league and window; `games` had a verified answer.
+def month(kept=20, morning=30, games=5, why="unread"):
+    usable = {("2027-01-{:02d}".format(1 + n % 25), "g{}".format(n)) for n in range(games * 25)}
+    return {(s, w): {"days": 30, "answered": 30, "bought": 30 if w == "morning" else 20, "recorded": morning if w == "morning" else kept, "credits": 20,
+                     "why": {"kept": morning if w == "morning" else kept, why: (30 - morning) if w == "morning" else 20 - kept, "no_game": 0 if w == "morning" else 10},
+                     "usable": usable if w == "noon" else set()} for s in PLAN["sports"] for w in ("morning", "noon", "evening")}
 
 
-def found(n, close=.03, old=None, window="noon"):
-    return [{"new": {"window": window, "close": close, "day": "2027-01-02"}, "old": old, "same": True} for _ in range(n)]
+def found(n, close=.03, old=None, window="noon", spread=.01):
+    """`close` for each, a little either side of it by day; None is a closing price nobody has."""
+    return [{"new": {"window": window, "close": None if close is None else close + spread * (k % 3 - 1), "day": "2027-01-{:02d}".format(2 + k % 24), "outcome": "won"}, "old": old, "same": True} for k in range(n)]
 
 
 def said(windows, games, better=()):
     return ps.verdict(windows, games, list(better), PLAN, SPAN, "2027-01-18")
 
 
-ok("on the last day: too few checks made or kept is not a fair test, whatever was found",
-   said(month(answered=23), found(9))[0] == said(month(recorded=13), found(9))[0] == "NOT A FAIR TEST: STOP" and said(month(answered=24), found(9))[0] == "OWNER'S REVIEW")
+LOST, FEW, DARK = "INCONCLUSIVE: THE EVIDENCE WAS NOT COLLECTED", "INCONCLUSIVE: TOO FEW GAMES", "INCONCLUSIVE: CLOSING PRICES ARE MISSING"
+ok("WHAT WAS NOT COLLECTED IS NO ANSWER, whatever was found: under 8 in 10 of the later checks, or of the mornings",
+   [said(month(**kw), found(n))[0] for kw in ({"kept": 15}, {"morning": 23}) for n in (0, 2, 9)] == [LOST] * 6 and said(month(kept=16, morning=24), found(30))[0] != LOST)
+dark = said(month(kept=5), [])
+ok("  it says what was lost, that this is no evidence either way, and that they have stopped", "30 of 120 later ones" in dark[1] and "Lost: 90 page never recorded." in dark[1] and "no evidence for the later checks and none against them" in dark[1], dark)
+ok("  90 mornings that ran do not carry later checks that did not", said(month(kept=10), [])[0] == LOST)
+none = {k: dict(w, recorded=0, bought=0, answered=30 if k[1] == "morning" else 0, days=30, usable=set(), why={"no_credits": 30}) for k, w in month().items()}
+none.update({k: w for k, w in month().items() if k[1] == "morning"})
+ok("  EVERY LATER CHECK REFUSED FOR WANT OF CREDITS is not a month without improvement", said(none, [])[0] == LOST and "no credits to spare" in said(none, [])[1], said(none, []))
+idle = {k: dict(w, days=30, answered=30, bought=0, recorded=0, usable=set(), why={"no_game": 30}) if k[1] != "morning" else w for k, w in month().items()}
+ok("  and a month with no games at all is one with too few of them", said(idle, [])[0] == FEW, said(idle, []))
+ok("UNDER 100 GAMES WITH A VERIFIED ANSWER, or under 20 days of them, is too few to say", said(month(games=3), found(2))[0] == FEW and said({k: dict(w, usable={(d, g) for d, g in w["usable"] if d < "2027-01-20"} | {("2027-01-01", "x{}".format(n)) for n in range(99)}) for k, w in month().items()}, found(2))[0] == FEW
+   and said(month(games=4), found(2))[0] != FEW, said(month(games=3), found(2)))
+ok("  a pair of games is a pair, however many windows looked at it", len(ps.looked_at({("nba", "noon"): {"usable": {("d", "g")}}, ("nba", "evening"): {"usable": {("d", "g")}}, ("nba", "morning"): {"usable": {("d", "h")}}})) == 1)
 few = said(month(), found(2))
-ok("  fewer than three added: stop, and it says so in so many words", few[0] == "NO MEANINGFUL IMPROVEMENT: STOP" and "I recommend against continuing" in few[1] and "120 credits" in few[1], few)
+ok("fewer than three added, in games enough: stop, it says so in so many words, AND HOW MANY COULD STILL HAVE BEEN THERE", few[0] == "NO MEANINGFUL IMPROVEMENT: STOP" and "I recommend against continuing" in few[1] and "125 games looked at, for 120 credits" in few[1]
+   and "As many as 7 in 30 days cannot be ruled out, so this means rare and not never" in few[1], few)
+ok("  three times in the dark is still up to three (the rule of three), and the bound grows with what was lost", [round(ps.at_most(n), 2) for n in (0, 1, 2)] == [3.0, 4.74, 6.3] and "As many as 8 in" in said(month(kept=16), found(2))[1], said(month(kept=16), found(2)))
 ok("  a bet the morning made as well, or made alone, was not added", said(month(), found(5, old={"close": .03}) + found(5, window="morning"))[0] == "NO MEANINGFUL IMPROVEMENT: STOP")
-busy = said(month(), found(12, close=-.01))
-ok("  many added and worth nothing at the close: more activity, not better decisions", busy[0] == "MORE ACTIVITY, NOT BETTER DECISIONS: STOP" and "recommend against continuing" in busy[1], busy)
-ok("  exactly nothing, or never known, is not better either", said(month(), found(12, close=0.0))[0] == said(month(), found(12, close=None))[0] == busy[0])
-good = said(month(), found(12), [{"day": "2027-01-{:02d}".format(d), "morning": -.03, "later": -.03 - .001 * (d % 5) - .01} for d in range(1, 21)])
-ok("  many, worth something: the owner's to judge, with no profit claimed, and what later checking did to every game's price",
-   good[0] == "OWNER'S REVIEW" and "does not show a profit and does not justify a subscription" in good[1] and "worse than the morning's" in good[1], good)
-ok("  no state is a success", not any(w in s for s in ("REVIEW REQUESTED", "OWNER'S REVIEW", busy[0], few[0]) for w in ("PROFIT", "PASS", "PROVEN", "ADOPT")))
+busy = said(month(), found(40, close=-.03))
+ok("many added and the whole range below zero: more activity, not better decisions", busy[0] == "MORE ACTIVITY, NOT BETTER DECISIONS: STOP" and "recommend against continuing" in busy[1] and "40 of 40 known (100%)" in busy[1], busy)
+out = said(month(), found(12, close=None))
+ok("NO CLOSING PRICE FOR ANY OF THEM IS NOT A BAD PRICE: the owner gets the list, and the question stays open", out[0] == DARK and "0 of 12 known (0%)" in out[1] and "is for the owner to look at" in out[1] and "STOP" not in out[0], out)
+ok("  nor is one known in five a good one", said(month(), found(9, close=.09) + found(3, close=None))[0] == DARK and said(month(), found(12, close=.09) + found(3, close=None))[0] == "OWNER'S REVIEW: THE ADDED BETS BEAT THE CLOSE",
+   said(month(), found(9, close=.09) + found(3, close=None)))
+flat, down = said(month(), found(12, close=.005, spread=.05)), said(month(), found(12, close=-.005, spread=.05))
+ok("a range with zero inside settles nothing, whichever way it leans, and leaning the wrong way is told to stop", flat[0] == down[0] == "OWNER'S REVIEW: NOT SETTLED" and "It points their way and does not show it" in flat[1] and "recommend against continuing" in down[1] and "recommend against" not in flat[1], (flat, down))
+good = said(month(), found(40))
+ok("the whole range above zero: the owner's to judge, with no profit claimed", good[0] == "OWNER'S REVIEW: THE ADDED BETS BEAT THE CLOSE" and "40 bets cannot show a profit, and this does not justify a subscription" in good[1], good)
+ok("  no state is a success", not any(w in s for s in ("REVIEW REQUESTED", LOST, FEW, DARK, busy[0], few[0], good[0], flat[0]) for w in ("PROFIT", "PASS", "PROVEN", "ADOPT")))
+ok("THE FOUR ANSWERS, for any list of values", [ps.finding([{"day": "d{}".format(n), "x": x + .01 * (n % 3 - 1)} for n in range(k)], t, PLAN) for x, k, t in ((.03, 30, 30), (-.03, 30, 30), (0, 30, 30), (.03, 30, 60), (.03, 1, 1))]
+   == [ps.FOR, ps.AGAINST, ps.THIN, ps.LOST, ps.THIN])
+
+# --------------------------------------------- what became of each check, one by one
+DAYS5 = ("2026-12-21", "2026-12-25")
+
+
+def fate(tab=(), known=(), looks=None, runs=(), window="noon", sport="nba", day="2026-12-21", now=None):
+    checks = {(c["sport"], c["captured_at"]): c for c in known}
+    return ps.became(list(tab), checks, looks or {}, list(runs), PLAN, tuple(map(datetime.date.fromisoformat, DAYS5)), "2026-12-25", now).get((sport, window, day))
+
+
+def row(**kw):
+    return dict({"type": "run", "trigger": "schedule", "sport": "nba", "window": "noon", "capture_date": "2026-12-21", "credits_used": 0}, **kw)
+
+
+CHECK = {"sport": "nba", "window": "noon", "trigger": "schedule", "day": "2026-12-21", "id": "c", "captured_at": "2026-12-21T17:03:00Z", "games": {"a", "b"}, "credits": 1, "asked": 2, "short": [], "expect": {"a": "2026-12-22T00:00:00Z"}}
+GAME21 = [{"sport": "nba", "slate": "2026-12-21"}]
+whole = {"c": {"missed": False, "complete": True}}
+got = [fate(known=[CHECK], looks=whole), fate(known=[dict(CHECK, short=["a"])], looks=whole), fate(known=[CHECK], looks={"c": {"missed": False, "complete": False}}), fate(known=[CHECK], looks={"c": {"missed": True}}), fate(known=[CHECK]),
+       fate(runs=[row(skipped="x", code="no_credits")]), fate(runs=[row(failed="503", code="provider")]), fate(runs=[row(skipped="x", code="no_price")]), fate(runs=[row(skipped="x", code="no_game")]), fate(runs=[row(skipped="x", code="out_of_range")]),
+       fate(runs=[row(skipped="for some reason")]), fate(GAME21), fate(), fate(runs=[row(failed="gone", code="not_loaded")])]
+ok("NO GAME, NO CREDITS, THE PROVIDER, THE PAGE AND THE RECORD ARE TOLD APART", got == ["kept", "partial", "incomplete", "unread", "unread", "no_credits", "provider", "no_price", "no_game", "out_of_range", "unknown", "not_run", "not_run", "not_loaded"], got)
+ok("  a check that did not run is excused only by another of that day saying the league had no game", fate(runs=[row(window="evening", skipped="x", code="no_game")]) == "no_game" and fate(GAME21, runs=[row(window="evening", skipped="x", code="no_game")]) == "not_run"
+   and fate(runs=[row(window="evening", skipped="x", code="no_game")], known=[dict(CHECK, window="morning")]) == "not_run")
+ok("  a failed call that a later try made good is made good", fate(known=[CHECK], looks=whole, runs=[row(failed="503", code="provider")]) == "kept" and fate(runs=[row(failed="503", code="provider"), row(skipped="x", code="no_game")]) == "no_game")
+ok("  and one whose hour has not passed is not a check that did not run", [fate(now=at(*t, day=21)) for t in ((12, 30), (13, 1))] == [None, "not_run"])
+ok("only 'no game' and 'no price in range' are nothing to look at", ps.NOTHING_THERE == ("no_game", "out_of_range") and set(ps.NOTHING_THERE) < set(ps.WHY))
+
+# ---------------------------------------------------- verified, and what nobody confirmed
+SILENT = {OKC: {"others": (126, -150), "draftkings": (102, -122)}}      # the paid feed says -122 at noon; ESPN's copy still -112
+mute = Day(STUDY)
+mute.check(at(5, 5)), mute.check(at(12, 3), SILENT, espn=LAG), mute.check(at(18, 3), CAUGHT)
+mute.settle()
+looks = {r["check"]: r for r in mute.decisions if r["type"] == "look"}
+checks = {(c["sport"], c["captured_at"]): c for c in pc.checks(mute.morning, mute.extra)}
+snaps = [r for r in mute.morning + mute.extra if r["type"] == "snapshot"]
+raw = {(i["id"], i["window"]): i["verified"] for i in ps.research(checks, snaps, SHUT, SPAN, "2026-12-20", looks)}
+ok("A PRICE THE PAGE COULD NOT CONFIRM IS MARKET RESEARCH: noon's OKC is in the raw table and in no comparison", raw[OKC, "noon"] is False and raw[OKC, "evening"] is True
+   and (OKC, "noon") not in {(i["id"], i["window"]) for i in ps.quality(checks, snaps, SHUT, SPAN, "2026-12-20", looks)}, raw)
+ok("  with no record of any page nothing at all is verified", ps.quality(checks, snaps, SHUT, SPAN, "2026-12-20") == [] and len(ps.research(checks, snaps, SHUT, SPAN, "2026-12-20")) == len(raw))
+ok("  it is the side's own answer that counts, not the other side's", ps.side_said("g", "home", {"id": "c"}, {"c": {"missed": False, "answers": {"g": {"home": ["UNAVAILABLE"], "away": ["NO BET"]}}}}) == "UNAVAILABLE")
+
+
+def passes_of(day):
+    looks_, checks_ = {r["check"]: r for r in day.decisions if r["type"] == "look"}, {(c["sport"], c["captured_at"]): c for c in pc.checks(day.morning, day.extra)}
+    snaps_ = [r for r in day.morning + day.extra if r["type"] == "snapshot"]
+    return [len(v) for v in ps.passed_on(checks_, snaps_, looks_, SHUT, SPAN, "2026-12-20").values()]
+
+
+ok("  A PASS IS A GAME THE PAGE PASSED ON: not one nobody could confirm (noon's OKC here), and not a bet (noon's OKC there)", passes_of(mute) == [4, 3, 1] and passes_of(full)[:2] == [4, 3], (passes_of(mute), passes_of(full)))
+page = text(mute)
+sect = lambda page, a, b: page[page.index(a):page.index(b)]  # noqa: E731
+ok("  the report keeps the two in tables of their own, and says what the raw one is", "| All, Noon |" in sect(page, "## Market research", "# Checks the owner") and "In no finding and no verdict" in page
+   and "NBA, Noon" not in sect(page, "## Better prices", "## Market research"), sect(page, "## Better prices", "# Checks the owner"))
+ok("PASSES ARE HYPOTHETICAL: apart from the bets, with how many of them had a closing price", "Nobody was told to bet these" in page and "| 5 AM | 4 | −2.0%, 4 of 4 known (100%) | 2 of 4 |" in sect(page, "## Passes", "## Better prices") and "4 of 4 known (100%)" not in sect(page, "# Verified bets", "# Not bets"), sect(page, "## Passes", "## Better prices"))
 
 # --------------------------------------------------------------------- the report
 page = text(full)
-ok("the report opens with where it stands, and keeps the three strategies, the bets and the owner's checks in tables of their own",
+ok("the report opens with where it stands and which of the four answers each question has, and keeps bets, passes, raw prices and the owner's checks apart",
    page.startswith("# Price checks, to 2026-12-20\n\n**UNDER WAY.**") and [l for l in page.splitlines() if l.startswith("#")][1:] ==
-   ["## Each window", "## The bets", "### What the morning missed", "## The same games, two ways", "## Better decisions, or more of them", "## Checks the owner asked for"])
-line = next(l for l in page.splitlines() if l.startswith("| NBA, Noon | 1 of 1"))
-ok("  each league and window: checks, record, credits, what it said, what it added and what each addition cost", [c.strip() for c in line.strip("|").split("|")][1:] == ["1 of 1", "1 of 1", "1", "1", "2", "0", "1", "1"], line)
-ok("  the bet: worth at the close, won against needed, return at the price shown", "| NBA, Noon | 1 | +9.8% (1) | 1 of 1 (100.0%), needs 52.8% | +89.3% on 1 |" in page, [l for l in page.splitlines() if "needs" in l])
+   ["## What the evidence says", "## Each check", "# Verified bets", "## What the morning missed", "## The same games, two ways", "# Not bets", "## Passes (hypothetical)", "## Better prices, or only later ones",
+    "## Market research: prices nobody confirmed", "# Checks the owner asked for"], [l for l in page.splitlines() if l.startswith("#")])
+
+
+def cells(page, start):
+    line = next((l for l in page.splitlines() if l.startswith(start)), "")
+    return [c.strip() for c in line.strip("|").split("|")][1:]
+
+
+ok("  each check: days, nothing to look at, on record, lost, credits, what each addition cost", cells(page, "| NBA, Noon | 1 | 0") == ["1", "0", "1", "none", "1", "1"] and cells(page, "| College, Noon | 1 | 1") == ["1", "1", "0", "none", "0", "—"], [l for l in page.splitlines() if "Noon |" in l])
+ok("  the bet: worth at the close AND HOW MANY ARE KNOWN, won against needed, return at the price shown", "| NBA, Noon | 1 | +9.8%, 1 of 1 known (100%) | 1 of 1 (100.0%), needs 52.8% | +89.3% on 1 |" in page, [l for l in page.splitlines() if "needs" in l])
 ok("  what the morning missed, and what it had said", "| 2026-12-20 | OKC vs ATL | OKC -112 | Noon | No bet | +9.8% | won |" in page, [l for l in page.splitlines() if "OKC" in l])
+ok("  one good bet is not enough evidence, and is said to be that", cells(page, "| Were the bets they added good prices?")[0] == ps.THIN and cells(page, "| Do later checks find bets")[0] == ps.THIN, sect(page, "## What the evidence", "## Each check"))
+bare = text(full, shut={})
+ok("WITH NO CLOSING PRICE NOTHING IS WORTH ANYTHING OR NOTHING: 0 of 1, 'not known', and evidence not collected", "| NBA, Noon | 1 | 0 of 1 known (0%) |" in bare and "| No bet | not known | won |" in bare and cells(bare, "| Were the bets they added good prices?")[0] == ps.LOST, [l for l in bare.splitlines() if "known" in l])
 ok("  and it ends on what it cannot show", page.rstrip().endswith(PLAN["not_shown"]))
 ok("before it begins it says only that", "has not begun" in ps.build([], [], [], [], {}, [reg], "2026-12-22") and "has not begun" in ps.build([], [], [], [], {}, STUDY, "2026-12-19"))
 ps.broken, keep = (lambda filed: "the study's plan changed after it was registered"), ps.broken
 ok("  a changed plan is written across the top, over any result", ps.build(three.decisions, three.morning, three.extra, [], SHUT, STUDY, "2026-12-20").split("\n")[2].startswith("**SUSPENDED.**"))
 ps.broken = keep
 with tempfile.TemporaryDirectory() as folder:
+    names = lambda *a: [n for n, _ in ps.due(STUDY, datetime.date(*a[0]), folder, *a[1:])]  # noqa: E731
     ok("a report is due every seventh day and once the last day's games are settled, once each",
-       ps.due(STUDY, datetime.date(2026, 12, 26), folder) == [] and ps.due(STUDY, datetime.date(2026, 12, 27), folder) == [("2026-12-26.md", "2026-12-26")]
-       and [n for n, _ in ps.due(STUDY, datetime.date(2027, 2, 1), folder)] == ["2026-12-26.md", "2027-01-02.md", "2027-01-09.md", "2027-01-16.md", "final.md"])
-    open(os.path.join(folder, "2026-12-26.md"), "w").close()
-    ok("  none is written over", ps.due(STUDY, datetime.date(2026, 12, 27), folder) == [] and ps.due([reg], datetime.date(2027, 2, 1), folder) == [])
+       names((2026, 12, 26)) == [] and ps.due(STUDY, datetime.date(2026, 12, 27), folder) == [("2026-12-26.md", "2026-12-26")]
+       and names((2027, 2, 1)) == ["2026-12-26.md", "2027-01-02.md", "2027-01-09.md", "2027-01-16.md", "final.md"])
+    ok("THE THIRD ADDED BET'S LIST IS DUE THAT SAME DAY, a Wednesday or any other, and up to the minute", ps.due(STUDY, datetime.date(2026, 12, 23), folder, 3) == [("review.md", "2026-12-23")] and names((2026, 12, 23), 2) == [])
+    ok("  the last report waits for results and closing prices, a week at the most", "final.md" not in names((2027, 1, 21), 0, False) and "final.md" not in names((2027, 1, 27), 0, False) and "final.md" in names((2027, 1, 28), 0, False)
+       and "final.md" in names((2027, 1, 21), 0, True) and "final.md" not in names((2027, 1, 20), 0, True))
+    for name_ in ("2026-12-26.md", "review.md"):
+        open(os.path.join(folder, name_), "w").close()
+    ok("  none is written over, and the owner is asked once", names((2026, 12, 27)) == [] and names((2026, 12, 27), 5) == [] and ps.due([reg], datetime.date(2027, 2, 1), folder) == [])
+
+
+# ------------------------------------------- the command, on the day of the third bet
+class Closed:
+    """ESPN's answers of 2026-12-22 for the games of that Sunday, after they were played
+    (closing_prices_fixture.json), and a feed that is down when told to be."""
+
+    def __init__(self, down=False):
+        self.down, self.asked = down, []
+
+    def get(self, url, params=None, timeout=None):
+        self.asked.append(url)
+        if self.down:
+            raise IOError("503 from ESPN")
+        sport = next((s for s, p in espn_odds.LEAGUE_PATHS.items() if url.endswith(p + "/scoreboard")), None)
+        body = {"events": CLOSE["boards"].get(sport, []) if (params or {}).get("dates") == "20261220" else []} if sport else CLOSE["odds"].get(url.split("/events/")[1].split("/")[0], {"items": []})
+        return type("R", (), {"raise_for_status": lambda s: None, "json": lambda s: body})()
+
+
+def command(day, when, folder, filed=None, feed=None, followed=()):
+    """main(["--due"]) as the recorder's job runs it: (exit code, printed, outputs, study rows, closing rows)."""
+    outputs, rows, closes, filed = {}, [], [], list(filed or STUDY)
+    fake = type("When", (datetime.datetime,), {"now": classmethod(lambda cls, tz=None: when)})
+    keep = [(ps, n, getattr(ps, n)) for n in ("load", "append", "broken")] + [(dl, "load", dl.load), (line_shop, "load", line_shop.load), (pc, "load", pc.load), (pc, "_output", pc._output),
+                                                                       (closing_prices, "load", closing_prices.load), (closing_prices, "append", closing_prices.append), (datetime, "datetime", datetime.datetime), (requests, "Session", requests.Session)]
+    ps.load, ps.append, ps.broken = lambda *a: filed, lambda new, *a: rows.extend(new), lambda f: None
+    dl.load, line_shop.load, pc.load = lambda *a: day.decisions, lambda *a: day.morning, lambda path=None: list(followed) if path == pc.FOLLOW_PATH else day.extra
+    pc._output = outputs.__setitem__
+    closing_prices.load, closing_prices.append = lambda *a: list(closes), lambda new, *a: closes.extend(new)
+    requests.Session = lambda: feed or Closed()
+    heard = io.StringIO()
+    try:
+        datetime.datetime = fake
+        with contextlib.redirect_stdout(heard):
+            code = ps.main(["--due", folder])
+    finally:
+        for module, n, was_ in keep:
+            setattr(module, n, was_)
+    return code, heard.getvalue(), outputs, rows, closes
+
+
+def fresh(*checks):
+    """The Sunday as it stood the moment the last of these checks was recorded: no results."""
+    day = Day(STUDY)
+    for when, moves, trigger in checks:
+        day.check(when, moves, trigger=trigger)
+    return day
+
+
+with tempfile.TemporaryDirectory() as folder:
+    two = fresh((at(5, 5), {}, "schedule"), (at(12, 3), {k: THREE[k] for k in (OKC, CAR)}, "schedule"))
+    code, printed, outputs, _, _ = command(two, at(12, 9), folder)
+    ok("two added bets, a Sunday noon: nothing is asked of the owner", code == 0 and os.listdir(folder) == [] and "review" not in outputs, (os.listdir(folder), printed))
+    code, printed, outputs, _, closes = command(fresh((at(5, 5), {}, "schedule"), (at(12, 3), THREE, "schedule")), at(12, 9), folder)
+    words = open(os.path.join(folder, "review.md"), encoding="utf-8").read() if os.listdir(folder) else ""
+    ok("THE THIRD, FOUR MINUTES AFTER ITS PAGE WENT UP: the list is written, the run says so, and the page is told to show it", code == 0 and os.listdir(folder) == ["review.md"] and outputs == {"review": "true"}
+       and "::warning title=Price checks: your review::3 bets" in printed and "They cannot show a profit" in printed, (os.listdir(folder), outputs, printed))
+    ok("  it names the three, with no result and no closing price yet, and claims neither", words.startswith("# Price checks, to 2026-12-20\n\n**REVIEW REQUESTED.** Day 1 of 30. 3 bets added, value at the closing price: 0 of 3 known (0%).") and words.count("| Noon | No bet | not known | waiting |") == 3, words[:900])
+    code, printed, outputs, _, _ = command(fresh((at(5, 5), {}, "schedule"), (at(12, 3), THREE, "schedule"), (at(18, 3), THREE, "schedule")), at(18, 9), folder)
+    ok("  and the owner is asked once, not at every check after it", outputs == {} and "wrote" not in printed)
+
+done = sunday((at(5, 5), {}, "schedule"), (at(12, 3), THREE, "schedule"), (at(18, 3), CAUGHT, "schedule"))
+with tempfile.TemporaryDirectory() as folder:
+    code, printed, _, rows, closes = command(done, at(9, day=27), folder)
+    weekly = open(os.path.join(folder, "2026-12-26.md"), encoding="utf-8").read()
+    ok("MISSING CLOSING PRICES ARE ASKED FOR AGAIN BEFORE A REPORT IS WRITTEN, free, from ESPN's record of the finished games", {(r["sport"], r["id"], r["home_close"], r["away_close"]) for r in closes} >= {("nba", OKC, -111, -107), ("nfl", CAR, 158, -189)}
+       and "value at the closing price: " in weekly and "2 of 3 known (67%)" in weekly, (closes, weekly[:600], printed))
+with tempfile.TemporaryDirectory() as folder:
+    code, printed, _, rows, closes = command(done, at(9, day=27), folder, feed=Closed(down=True))
+    ok("  with ESPN down the report is written and says none is known: no guess, and no failure of the run", code == 0 and closes == [] and "0 of 3 known (0%)" in open(os.path.join(folder, "2026-12-26.md"), encoding="utf-8").read(), printed)
+with tempfile.TemporaryDirectory() as folder:
+    code, printed, outputs, rows, _ = command(done, at(9) + datetime.timedelta(days=39), folder)
+    ok("the study closes with one row beside its registration, whatever it found", sorted(os.listdir(folder)) == ["2026-12-26.md", "2027-01-02.md", "2027-01-09.md", "2027-01-16.md", "final.md", "review.md"]
+       and [(r["type"], r["state"], r["added"], r["closing_prices_known"], r["closing_prices_wanted"]) for r in rows] == [("verdict", LOST, 3, 2, 3)], (os.listdir(folder), rows))
+    ok("  and says how each question was answered", set(rows[0]["findings"].values()) <= {ps.FOR, ps.AGAINST, ps.THIN, ps.LOST} and len(rows[0]["findings"]) == 4, rows[0]["findings"])
+with tempfile.TemporaryDirectory() as folder:
+    ok("  after which nothing more is written", command(done, at(9) + datetime.timedelta(days=60), folder, filed=STUDY + rows)[:3] == (0, "", {}) and os.listdir(folder) == [])
+    ok("  nor anything before it begins", command(done, at(9, day=19), folder)[:3] == (0, "", {}) and command(done, at(9), folder, filed=STUDY[:1])[:3] == (0, "", {}) and os.listdir(folder) == [])
+
+# What may be called a close: real answers, and EDITS said beside each.
+kansas = CLOSE["odds"]["401873127"]
+ok("the close is DraftKings' last price before the start, and never its live book's, whichever ESPN lists first", closing_prices.closing(kansas) == closing_prices.closing({"items": kansas["items"][::-1]}) == (-307, 249)
+   and closing_prices.closing({"items": kansas["items"][1:]}) is None)
+half = json.loads(json.dumps(kansas))
+del half["items"][0]["homeTeamOdds"]["close"]
+ok("  half a close is none", closing_prices.closing(half) is None and closing_prices.closing({}) is None)
+SUN = [{"sport": "nba", "id": OKC, "day": "2026-12-20", "home": "ATL"}, {"sport": "nfl", "id": CAR, "day": "2026-12-20", "home": "CAR"}]
+
+
+class Broken(Closed):
+    """The first game's odds are down and the other's are not."""
+
+    def get(self, url, params=None, timeout=None):
+        if "/events/" + OKC in url:
+            raise IOError("503 from ESPN")
+        return super().get(url, params, timeout)
+
+
+rows_, notes_ = closing_prices.reread(Broken(), SUN, at(9))
+ok("  one game's outage is that game's, and is said", [r["id"] for r in rows_] == [CAR] and len(notes_) == 1 and "503" in notes_[0], (rows_, notes_))
+playing = json.loads(json.dumps(CLOSE["boards"]["nba"]))
+for event_ in playing:
+    event_["status"]["type"]["completed"] = False
+ok("  a game still being played has not closed", closing_prices._event(playing, SUN[0]) is None and closing_prices._event(CLOSE["boards"]["nba"], SUN[0]) is not None)
+ok("  and a game with no result yet, or called off, is not asked about", closing_prices.missing([{"key": "nba|1", "sport": "nba", "slate": "x", "home": "x", "result": r} for r in (None, {"status": "void"})], {}) == []
+   and len(closing_prices.missing([{"key": "nba|1", "sport": "nba", "slate": "x", "home": "x", "result": {"status": "final"}}], {})) == 1)
 
 # ------------------------------------------------- what was registered before this one
 want = {"no-allowance": ("489fd57bff3129e1", "f7db5b6affe5c583"), "no-allowance-2": ("2bc00bff64cfd6cf", "f7db5b6affe5c583")}
@@ -301,7 +527,7 @@ first_look = sunday((at(5, 5), THIN, "schedule"), (at(12, 3), THIN, "schedule"))
 ok("  and what 5 AM showed is in it as before", filed_test(first_look) == [["new"], ["new"]], filed_test(first_look))
 ok("  every page is still in the record itself", len(thin.game()["pages"]) == 3 and len(lr.one_look(thin.decisions)) < len(thin.decisions))
 source = open(lr.__file__, encoding="utf-8").read()
-ok("  no test and no search for one is given the whole record", source.count("one_look(decisions)") == 1 and "(trial(once, run, shut, until) if not wants else trial_bets(once, run," in source and "= changes(once, config, shut)" in source)
+ok("  no test and no search for one is given the whole record", source.count("one_look(decisions)") == 1 and "trial(once, run, shut, until) if not wants else trial_bets(once, run," in source and "= changes(once, config, shut)" in source)
 
 print()
 if _failed:

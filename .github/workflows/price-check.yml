@@ -30,8 +30,9 @@ jobs:
       group: price-check
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    # About 3 minutes; the two waits below can take 6 each.
-    timeout-minutes: 25
+    # About 5 minutes. A failed call is made again for 4, and each of the two rounds of
+    # publishing and recording below can wait 12.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,9 +53,19 @@ jobs:
         if: steps.due.outputs.go == 'true'
         env:
           SP_SKIP_INSIGHTS: "1"
+        # Built again, twice at most, when it fails or a league is missing from it. A league
+        # still missing then is named in red by the check, and the others are checked.
         run: |
-          python3 generate_stats.py
-          git checkout -- data
+          for wait in 20 60 0; do
+            built=1
+            if python3 generate_stats.py; then built=0; fi
+            git checkout -- data
+            if [ "$built" = 0 ] && python3 price_checks.py --board --trigger "${{ inputs.trigger }}"; then
+              exit 0
+            fi
+            sleep "$wait"
+          done
+          exit "$built"
 
       - name: Check prices
         id: check
@@ -95,27 +106,25 @@ jobs:
           echo "::error title=Price check::The prices were bought and could not be saved."
           exit 1
 
-      - name: Put them on the page
-        if: ${{ !cancelled() && steps.check.outputs.bought == 'true' && steps.commit.outcome == 'success' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 price_checks.py --deploy
-
-      # A CHECK IS NOT FINISHED UNTIL THE RECORDER HAS READ ITS PAGE. A deploy started
-      # with this job's token wakes no other workflow, and the recorder's own schedule
-      # is mornings only. Twice, in case the first run read a page just being replaced.
-      # Then it is an error, in red: a bet the page showed would be on no record.
-      - name: See that it was recorded
+      # A CHECK IS NOT FINISHED UNTIL THE RECORDER HAS READ ITS PAGE AND FOUND EVERY GAME
+      # ON IT. A deploy started with this job's token wakes no other workflow, and the
+      # recorder's own schedule is mornings only. `--recorded` sets the games that were
+      # paid for beside the ones on record, both sides of each. If one is missing the page
+      # is BUILT AGAIN, once: the build reads every league's games afresh, so a league
+      # that failed to load gets a second chance. No credit is spent twice.
+      # Then it is an error, in red, and the study counts that check as not recorded.
+      - name: Put them on the page, and see them recorded
         if: ${{ !cancelled() && steps.check.outputs.bought == 'true' && steps.commit.outcome == 'success' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           for attempt in 1 2; do
+            python3 price_checks.py --deploy || true
             python3 price_checks.py --record || true
             git pull --quiet --rebase origin main
             if python3 price_checks.py --recorded; then
               exit 0
             fi
           done
-          echo "::error title=Price check::The page was updated and the recorder has no reading of it."
+          echo "::error title=Price check::INCOMPLETE. The games listed above were paid for and are not on record."
           exit 1

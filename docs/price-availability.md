@@ -92,7 +92,7 @@ Approved December 22, built on `claude/price-checks`. `line_shop.extra_checks.ac
   DraftKings price between −250 and +100 to find. Its credits come after the 150 in
   reserve and every morning still to come.
 - **"Check prices now"**, a link on Picks to GitHub, where only the owner can start it. It
-  may spend only what no scheduled check needs.
+  may spend only what no scheduled check needs, and buys nothing in the 20 minutes before one.
 - **A 30-day study**, its plan and arithmetic fixed first: `learning/price_checks.json`.
   Scheduled checks stop by themselves when it ends.
 
@@ -103,14 +103,35 @@ Set now, before any result:
 - Run option C for 30 days on free credits.
 - Count sides from −250 to +100 that clear Picks' own rule: both references, 2-point
   margin, current price.
-- **Fewer than 3: do not pay.** 3 or more: bring the list back for a decision. It would
+- **Fewer than 3, in at least 100 games looked at on 20 days: do not pay.** If the checks did
+  not run, or too few games were seen, the answer is INCONCLUSIVE and says nothing either way.
+  3 or more: bring the list back for a decision. It would
   show that bets exist, not that they win.
 
 A second reason to wait: 0 of 15 mornings still allows for a good price on as many as one
 morning in five. That is what the 30 days would narrow.
 
+## The credits, month by month
+
+Read December 22 on [the provider's own page](https://the-odds-api.com/manage/faqs.html):
+"Usage credits are automatically reset on the first of every month." An earlier version of
+this work said they did not say. It gives no hour, and we have not seen a reset.
+
+| A 31-day month with all of it on | Credits |
+| --- | --- |
+| Free plan | 500 |
+| Held in reserve | 150 |
+| 5 AM, 3 sports, 31 days | 93 |
+| Noon and 6 PM, 3 sports, at most 30 days | 180 |
+| **Left for the button** | **77**, about 25 taps of 3 sports |
+
+Counted at the dearest, a credit for every sport at every check. A sport with no game costs
+nothing.
+
 ## What is not known
 
+- **The hour the credits return.** If it is after 10:40 AM ET on the 1st, and every spare
+  credit was used by then, that one morning would go without its check.
 - All 15 mornings were read between midnight and 5:05 AM ET. Nothing here says what
   noon or 6 PM look like.
 - The nine books' prices move together, so 2,665 prices are far fewer separate chances.

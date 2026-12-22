@@ -299,11 +299,17 @@
   // check-prices-now.yml asks again. Not drawn while an answer on screen is still
   // current, or while the extra checks are switched off (price_checks.page_block).
   function checkNow(data, cards) {
-    var p = data.insights.price_checks || {};
-    if (!p.active || !/^https:\/\/github\.com\//.test(p.url || "") || checked(cards).now) return "";
+    var p = data.insights.price_checks || {}, github = /^https:\/\/github\.com\//;
+    if (!p.active) return "";
+    // The study's third added bet asks for a look, whatever day it comes (price_study.due).
+    var review = github.test(p.review || "") ? '<p class="pick-check-review"><a href="' + esc(p.review) + '" target="_blank" rel="noopener">Owner: your review is due.</a> ' +
+      "The later checks have found three bets that 5 AM missed. Three cannot show a profit.</p>" : "";
+    if (!github.test(p.url || "") || checked(cards).now) return review && '<div class="pick-check">' + review + "</div>";
     var left = p.spare == null ? null : Math.floor(p.spare / (p.most || 1)), next = clock(p.next);
-    return '<div class="pick-check">' + (left === 0 ? "" : '<a class="pick-check-now" href="' + esc(p.url) + '" target="_blank" rel="noopener">Check prices now</a>') +
-      "<p>" + (left === 0 ? "No credits to spare: the rest are kept for the scheduled checks."
+    // A scheduled check comes first (price_checks.BEFORE): a tap just before it buys nothing.
+    var wait = Date.parse(p.next) - Date.now(), soon = wait > 0 && wait <= (p.hold || 0) * 60000;
+    return '<div class="pick-check">' + review + (left === 0 || soon ? "" : '<a class="pick-check-now" href="' + esc(p.url) + '" target="_blank" rel="noopener">Check prices now</a>') +
+      "<p>" + (soon ? "Prices are about to be checked." : left === 0 ? "No credits to spare: the rest are kept for the scheduled checks."
         : "Owner only. Opens GitHub: tap Run workflow, then reload this page in about 3 minutes." + (left ? " Credits left for " + left + " more." : "")) +
       (next ? " Next scheduled check: " + esc(next) + "." : "") + "</p></div>";
   }

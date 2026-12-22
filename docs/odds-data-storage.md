@@ -27,6 +27,7 @@ from ten books, about 750 KB and 1,000 lines so far, in a repository anybody can
 rule turns on what it is intended for, and a stranger can only see what it is.
 
 **The later checks would add to it**: `data/price_checks.jsonl`, the same kind of rows.
+`data/closing_prices.jsonl` is not theirs: it is ESPN's record of DraftKings' last price.
 
 ## What to ask
 

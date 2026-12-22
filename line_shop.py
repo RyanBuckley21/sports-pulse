@@ -281,11 +281,17 @@ def board_games(data, sport, now):
     return out
 
 
-def capture(data, existing, client, config, now=None):
+def capture(data, existing, client, config, now=None, failed=None):
     """New rows for every configured sport not yet captured today that has a
     game still to start. `client` is an OddsClient (or a test double with the
     same two methods). Spends at most one credit per sport; buys nothing once
-    the free balance check reads at or below the reserve."""
+    the free balance check reads at or below the reserve.
+
+    A sport whose games did not load has none here, and is owed too: it is not a day off.
+
+    ONE SPORT'S CALL FAILING KEEPS THE OTHERS (2026-12-22). It used to end the run, and
+    what had been paid for a moment earlier was never saved: the 12:00 run bought it
+    again. `failed`, a list, is given each sport that is still owed."""
     live = now is None
     now = now or datetime.datetime.now(datetime.timezone.utc)
     cfg = settings(config)
@@ -294,16 +300,28 @@ def capture(data, existing, client, config, now=None):
     todo = [s for s in cfg["sports"] if s in SPORT_KEYS and (s, today) not in done
             and board_games(data, s, now)]
     out, notes = [], []
+    for sport in (data.get("insights") or {}).get("games_failed") or []:
+        if sport in cfg["sports"] and (sport, today) not in done:
+            notes.append("{}: FAILED, its games did not load".format(sport))
+            if failed is not None:
+                failed.append(sport)
     if not todo:
-        return out, ["nothing to capture (each sport done today, or no game still to start)"]
+        return out, notes + ["nothing to capture (each sport done today, or no game still to start)"]
     left = client.credits_left()
     for sport in todo:
         if left is None or left <= cfg["reserve_credits"]:
             notes.append("{}: skipped, {} credits left (reserve {})".format(
                 sport, left, cfg["reserve_credits"]))
             continue
-        events, used, left_after = client.odds(SPORT_KEYS[sport],
-                                               [cfg["reference"]] + cfg["books"] + cfg["survey"])
+        try:
+            events, used, left_after = client.odds(SPORT_KEYS[sport],
+                                                   [cfg["reference"]] + cfg["books"] + cfg["survey"])
+        except Exception as exc:  # noqa: BLE001 -- said, and tried again by the next run
+            notes.append("{}: FAILED ({}: {})".format(sport, type(exc).__name__, str(exc)[:160]))
+            left -= 1               # it may have been charged
+            if failed is not None:
+                failed.append(sport)
+            continue
         left = left_after if left_after is not None else left - (used or 1)
         received = datetime.datetime.now(datetime.timezone.utc) if live else now
         rows = priced_rows(data, sport, events, used, left, received, today, cfg)
@@ -785,6 +803,7 @@ def main(argv=None):
             append(new)
             rows += new
             print("line shop: settled {} game{}".format(len(new), "" if len(new) == 1 else "s"))
+    failed = []
     if args.capture:
         key = os.environ.get("ODDS_API_KEY")
         if not key:
@@ -794,7 +813,7 @@ def main(argv=None):
             with open(args.data) as fh:
                 data = json.load(fh)
             client = OddsClient(requests.Session(), key)
-            new, notes = capture(data, rows, client, config)
+            new, notes = capture(data, rows, client, config, failed=failed)
             append(new)
             rows += new
             for note in notes:
@@ -804,7 +823,9 @@ def main(argv=None):
         print(json.dumps(price_replay(rows, config), indent=2))
     if args.report or not (args.capture or args.settle or args.replay):
         print(report(rows, config))
-    return 0
+    for sport in failed:
+        print("::error title=Line shop::{} was not priced this run".format(sport.upper()))
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

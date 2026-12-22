@@ -687,6 +687,10 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
 
     _write_back(data, insight_map)
     data["insights"] = _build_players_section(entities, insight_map, generated_at)
+    # A league whose games failed to load, by name. An empty slate says the same as a day
+    # off to everything that reads this file, and the noon price check wrote "no game left
+    # today" for an NBA that had three (price_checks.eligible, decision_log.capture).
+    data["insights"]["games_failed"] = failed_game_sports
     if game_entities:
         data["insights"]["games"] = _build_games_section(game_entities, game_text, config)
         # THE BETS TAB, built from the same entities the Games tab renders.

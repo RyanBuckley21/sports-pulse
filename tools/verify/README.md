@@ -1584,7 +1584,7 @@ check now.
 
 ## The later price checks (2026-12-22)
 
-`test_price_checks` (90 checks) and the browser's `picks` group. The day is the real
+`test_price_checks` (150 checks) and the browser's `picks` group. The day is the real
 Sunday of December 20 (`price_day.py`). Nobody has ever checked at noon or 6 PM, so a
 later check is that morning's answer with the time and the named prices changed.
 
@@ -1617,7 +1617,7 @@ of credits, never with the provider's, and the key could have been given to ever
 
 ## The price availability study (2026-12-22)
 
-`test_price_study` (59 checks). The closing prices, and the 30-day totals the verdict is
+`test_price_study` (102 checks). The closing prices, and the 30-day totals the verdict is
 asked about, are set by hand and said to be where they are used.
 
 | Broken | Failed |
@@ -1633,6 +1633,57 @@ asked about, are set by hand and said to be where they are used.
 | a finished report is written again; the plan filed again after it began; the first filing rules, not the last | 1 each |
 | the later checks, or only the asked-for ones, reach the registered rule test; it, or the search for new ones, is given the whole record | 3, 1, 1, 1 |
 | CONTROL: a comment | 0 |
+
+## Missing is not an answer (2026-12-22)
+
+The owner's reviewer ran a script against `81f79bf`: 10 assertions failed and 2 choices were
+questioned. All 12 were reproduced on that commit before a line was changed. **They were one
+mistake made in several places: something that never arrived was read as an answer.** Reading
+the code again for that one mistake found more of them.
+
+| Broken | Noticed |
+| --- | --- |
+| the follower runs with the checks off, after the study, or without asking | yes |
+| the recorder calls what it found the whole check; an incomplete reading is final; a worse one replaces a better | yes |
+| one side of a card is a card; a card on another check's price passes; one right to doubt the price is a hole | yes |
+| a page nobody can date, or from before the check, is its page; a check replaced unread, or on no page, is recorded | yes |
+| a broken card is passed over, or stops the rest; a listed game has no card; the run ends green all the same | yes |
+| a league that did not load is a day off: to the build, the 5 AM purchase, the noon check, the recorder or the study | yes |
+| a failed call is not made again, is an answer, loses the others' paid rows, or is quiet; a refused or charged one is repeated | yes |
+| a partial answer is whole; one reference is enough | yes |
+| an unchanged price is worse by rounding; one cent worse is not; silence is a price that held; an old look is a last look | yes |
+| a tap beside noon, 6 PM or 5 AM buys; it is stopped only 5 minutes before; it takes the place of a failed check | yes |
+| the last evening of a month spends the next one's; a month has thirty days | yes |
+| too few checks, or no games, is a fair test; mornings make up for lost checks; no credits is nothing to look at | yes |
+| no closing price is a bad one; an average hides how many it rests on; the last report does not wait; nothing is asked for again | yes |
+| a live book's close, half a close, or an unfinished game's; one outage loses the rest | yes |
+| raw prices, or another side's answer, in the comparison; a pass is a return | yes |
+| the third bet waits for its week, is not announced, or starts no deploy; the link stays after the study, or goes with the button | yes |
+| a club is judged as if it were the only one; three leagues are one look; an opponent rated with later games; an unrecorded day is a rest day | yes |
+| a correction fitted on nothing, or tested on old games | yes |
+| CONTROL: a comment, in each language | nothing fails |
+
+Twelve first passed and have a check now: five in the recorder (a page with no date, one from
+before the check, one side of a card, a broken card with no check, a single reference), five in
+the closing-price reader, one in the passes, and the review link after the study.
+
+## The switch (2026-12-22)
+
+`test_price_switch` (37 checks, about 45 seconds). `price_job.py` runs the steps of the REAL
+workflow files, their shell and their git, in a throwaway repository; only the provider, ESPN,
+GitHub's API and the clock are stood in for. Nothing is asked of any of them.
+
+- `config.yaml` as committed, with one word changed, in each position. The seven suites that
+  read it pass both ways.
+- OFF: a bet at 5 AM, noon, 6 PM and the owner's button. Nothing bought, published or followed.
+- ON: from the first run to the third added bet, the review, a score posted the wrong way round
+  and corrected the next day, the weekly learning report and the study's own.
+- A page that loses its NBA cards once, and for good. A league that fails to load once, and for
+  good. A provider that refuses one league.
+
+Broken: one round of publishing; green in spite of a hole; the board built once; no commit when
+one league failed; no deploy for the review; a follower for any bet; the study's report or the
+closing prices not committed; the switch read as on. All noticed.
 
 ## From the drawn card to the report (2026-12-22)
 

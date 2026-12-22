@@ -157,6 +157,40 @@ low = Stub(left=120)
 r_low, n_low = ls.capture(DATA, [], low, CONFIG, NOW)
 ok("at or below the reserve (150) nothing is bought, and the log says why",
    low.paid == 0 and r_low == [] and "reserve 150" in " ".join(n_low), n_low)
+
+
+
+class Refusing(Stub):
+    """Every sport in `refuses` answers 503 to the paid call."""
+    refuses, asked = (), ()
+
+    def odds(self, sport_key, books):
+        self.asked += (sport_key,)
+        if sport_key in self.refuses:
+            raise IOError("503")
+        return super().odds(sport_key, books)
+
+
+# WHAT WAS PAID FOR IS KEPT (2026-12-22). One sport's refusal used to end the run, and the
+# rows bought a moment earlier were never saved: the next run bought them again. EDIT: the
+# NBA's real games and answer, listed a second time as the NFL's, which is asked second.
+TWO = {"insights": {"games": DATA["insights"]["games"] + [dict(g, sport="nfl") for g in DATA["insights"]["games"]]}}
+BOTH = copy.deepcopy(CONFIG)
+BOTH["line_shop"]["sports"] = ["nba", "nfl"]
+cut, owed = Refusing(), []
+cut.refuses = (ls.SPORT_KEYS["nfl"],)
+r_cut, n_cut = ls.capture(TWO, [], cut, BOTH, NOW, failed=owed)
+ok("ONE SPORT REFUSED DOES NOT LOSE ANOTHER'S ROWS, which are paid for", {r["sport"] for r in r_cut} == {"nba"} and any(r["type"] == "run" for r in r_cut) and owed == ["nfl"] and "nfl: FAILED" in " ".join(n_cut), (n_cut, owed))
+then = Refusing()
+r_then, _ = ls.capture(TWO, r_cut, then, BOTH, NOW + datetime.timedelta(hours=2), failed=owed)
+ok("...and the next run asks for that one and no other", then.asked == (ls.SPORT_KEYS["nfl"],), then.asked)
+first_ = Refusing()
+first_.refuses = (ls.SPORT_KEYS["nba"],)
+r_first, _ = ls.capture(TWO, [], first_, BOTH, NOW)
+ok("...a refusal of the first does not stop the second", first_.asked == (ls.SPORT_KEYS["nba"], ls.SPORT_KEYS["nfl"]) and {r["sport"] for r in r_first} == {"nfl"}, first_.asked)
+dark, owed = {"insights": {"games": DATA["insights"]["games"], "games_failed": ["nfl"]}}, []
+r_dark, n_dark = ls.capture(dark, [], Stub(), BOTH, NOW, failed=owed)
+ok("A SPORT WHOSE GAMES DID NOT LOAD IS OWED, not taken for a day off; the other is bought", owed == ["nfl"] and "nfl: FAILED, its games did not load" in n_dark and {r["sport"] for r in r_dark} == {"nba"}, (n_dark, owed))
 late = Stub()
 ls.capture(DATA, [], late, CONFIG, datetime.datetime(2026, 12, 4, 5, 0, tzinfo=datetime.timezone.utc))
 ok("no game still to start: no call at all, not even the free one", late.paid == 0 and late.free == 0)
