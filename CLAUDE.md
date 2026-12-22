@@ -1084,7 +1084,7 @@ primary, and `weekly-2026-12-22.md`. All 120 cards drawn on the live site matche
 their rows. A second run added nothing. Found that day, all display or labels,
 none changed, the owner's call:
 
-- **A boost says NO BET when it means "cannot tell".** Ten minutes after the
+- **A boost says NO BET when it means "cannot tell".** Fifteen minutes after the
   morning capture the second book's prices lapse, no leg is allowed, and the box
   reads "No ticket that fits is worth its stake". On 12-22 the same prices were
   worth +11.7% to +15.3% at 5:08 AM. `boosts` records it as `no_ticket_worth_it`
