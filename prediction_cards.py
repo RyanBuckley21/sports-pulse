@@ -154,7 +154,13 @@ def factors(ent, config):
         # that is one of two readings, and printing it as a reason states it as
         # a fact on the card that says nobody knows (JAX at DAL, 2026-12-22).
         if feats.get("qb") and (ent.get("reliability") or {}).get("level") != "reduced":
-            add("{}’s starting quarterback is out".format(away if feats["qb"] > 0 else home), without(qb=0), LEAST_POINTS)
+            # NOR IS LAST WEEK'S WORD THIS WEEK'S. Until a status is published the
+            # model carries the old one forward (fetchers.nfl marks the note), and
+            # the first cut printed that as "is out" too (NE at NYJ, 2026-12-22).
+            club_out = away if feats["qb"] > 0 else home
+            carried = any(n.startswith(club_out + " QB ") and "carried forward" in n for n in ent.get("caution_notes") or [])
+            add("{}’s starting quarterback {}".format(club_out, "was out last time, with no official status yet" if carried else "is out"),
+                without(qb=0), LEAST_POINTS)
         if not neutral:
             add("{} is at home".format(home), without(neutral=True), LEAST_POINTS)
     else:

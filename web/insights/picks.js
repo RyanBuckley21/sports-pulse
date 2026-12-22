@@ -126,7 +126,7 @@
     var t = Date.parse(c.price.seen_at), old = isNaN(t) || day(t) !== day(Date.now());
     return '<p class="pick-asof' + (old ? " is-old" : "") + '">' + esc(c.price.provider) + " price read " +
       (isNaN(t) ? "at an unknown time" : esc((day(t) === day(Date.now()) ? "at " : "") + clock(c.price.seen_at))) +
-      (old ? ". Not updated today" : "") + ". Check it before you bet.</p>";
+      (old ? ". Not updated today" : "") + ".</p>";
   }
 
   function rows(items) { return "<ul>" + items.join("") + "</ul>"; }

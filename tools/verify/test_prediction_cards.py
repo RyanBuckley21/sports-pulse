@@ -69,7 +69,8 @@ def payload(part):
     games = src["games"]
     for g in games:
         ent = src["entities"][str(g["id"])]
-        g["factors"] = pc.factors(ent, CONFIG)
+        # The capture kept the notes on the game row only; the real entity has them.
+        g["factors"] = pc.factors(dict(ent, caution_notes=g.get("caution_notes")), CONFIG)
     return ({"generated_at": src["now"], "insights": {"games": games, "bets": {"legs": src["legs"]}}},
             datetime.datetime.fromisoformat(src["now"]), src["snapshots"], src["entities"])
 
@@ -224,6 +225,17 @@ ok("...with the model's answer both ways, and they name different winners",
 ok("...the warning leads the argument against, on either side",
    all("unverified" in s["against"] for s in J["sides"].values()))
 ok("...and no reason states that he is out", not any("starting quarterback is out" in f["text"] for f in J["factors"]), J["factors"])
+
+
+def reasons(card):
+    return [f["text"] for f in card["factors"] if "quarterback" in f["text"]]
+
+
+ok("LAST WEEK'S WORD IS NOT THIS WEEK'S: a status carried forward is never printed as 'is out'",
+   reasons(L["NE@NYJ"]) == ["NE’s starting quarterback was out last time, with no official status yet"]
+   and reasons(L["CLE@BAL"] if "CLE@BAL" in L else L["NE@NYJ"])[0].endswith("no official status yet"), reasons(L["NE@NYJ"]))
+ok("...while this week's own report is", reasons(M["ATL@WAS"]) == ["ATL’s starting quarterback is out"]
+   and reasons(M["NO@TB"]) == ["NO’s starting quarterback is out"])
 
 
 def doubt(data, snaps):          # the bet that qualifies above, with one thing changed

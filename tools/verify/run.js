@@ -1832,7 +1832,7 @@ async function picksChecks(browser, base) {
      /Signal Score \d+\/100, a strength rating/.test(nba.second) && !c.some((x) => /Signal Score:? \d+(\.\d+)?%/.test(x.all)));
   ok("  every card argues against itself or says it found nothing", c.every((x) => /^Against: .{12,}/.test(x.against)));
   ok("  HOW OLD THE PRICE IS is on the face of every priced card", c.every((x) => /—/.test(x.stats)
-     ? x.asof === "" : /^DraftKings price read at \d+:\d\d [AP]M ET\. Check it before you bet\.$/.test(x.asof) && !x.old), JSON.stringify(c.map((x) => x.asof)));
+     ? x.asof === "" : /^DraftKings price read at \d+:\d\d [AP]M ET\.$/.test(x.asof) && !x.old), JSON.stringify(c.map((x) => x.asof)));
   await p.click('[data-pick-filter="nba"]');
   c = await cards(p);
   ok("  a league filter shows that league", c.length === 3 && c.every((x) => x.id.startsWith("nba:")), c.length);

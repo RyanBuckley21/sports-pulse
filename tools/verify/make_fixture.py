@@ -361,7 +361,7 @@ def _picks():
         for name in ("morning", "late", "bet"):
             part = json.loads(json.dumps(fx["late" if name == "late" else "morning"]))
             for g in part["games"]:
-                g["factors"] = prediction_cards.factors(part["entities"][str(g["id"])], config)
+                g["factors"] = prediction_cards.factors(dict(part["entities"][str(g["id"])], caution_notes=g.get("caution_notes")), config)
                 if name == "bet" and g["home"]["abbr"] == "WAS":
                     g["odds"]["home_ml"] = -185
             if name == "bet":

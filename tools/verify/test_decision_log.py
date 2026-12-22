@@ -70,7 +70,7 @@ def page(was=None, at=None, change=None):
     src = copy.deepcopy(FX["morning"])
     when = at or NOW
     for g in src["games"]:
-        g["factors"] = pc.factors(src["entities"][str(g["id"])], CONFIG)
+        g["factors"] = pc.factors(dict(src["entities"][str(g["id"])], caution_notes=g.get("caution_notes")), CONFIG)
         if was and g["home"]["abbr"] == "WAS":
             g["odds"]["home_ml"] = was
     if was:

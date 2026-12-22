@@ -993,7 +993,8 @@ gains `insights.picks`. Rules that must hold:
   for the price.
 - **No guess stated as a fact.** The first cut listed "JAX's starting
   quarterback is out" as a reason on the card that called him unverified, though
-  every field was right. Read the drawn card.
+  every field was right. The final previews found it again on NE at NYJ, whose
+  only evidence was week 15's status carried forward. Read the drawn card.
 - **A factor must read the way it points.** Today's NFL fit gives the defense the
   opposite sign, so no defense reason is printed for the NFL.
 

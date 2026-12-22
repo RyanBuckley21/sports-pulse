@@ -1378,7 +1378,7 @@ history and keeping started games failed all five new browser checks.
 
 ## The Picks tab (2026-12-22)
 
-`test_prediction_cards` (72 checks) pins what the cards say; the browser group
+`test_prediction_cards` (74 checks) pins what the cards say; the browser group
 `picks` (43) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
 real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:
