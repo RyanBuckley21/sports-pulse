@@ -63,7 +63,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "398 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "419 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
