@@ -1,0 +1,34 @@
+{"event":"new","fact":{"game":"2026_15_NE_KC","player":"Patrick Mahomes","player_id":"00-0033873","team":"KC","week":15},"key":"2026_15_NE_KC|KC","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"nflverse_schedule"}
+{"event":"new","fact":{"game":"2026_15_NE_KC","player":"Tommy DeVito","player_id":"00-0038476","team":"NE","week":15},"key":"2026_15_NE_KC|NE","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"nflverse_schedule"}
+{"event":"new","fact":{"qb":["Carson Beck","Kedon Slovis","Josh Johnson","Joey Aguilar","Gardner Minshew II"]},"key":"ARI","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Andy Dalton","Jack Strand","Michael Penix Jr."]},"key":"ATL","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Jacoby Brissett","Joe Fagnano","Lamar Jackson","Tyler Huntley","Skylar Thompson"]},"key":"BAL","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Josh Allen","Kyle Allen"]},"key":"BUF","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Bryce Young","Kenny Pickett","Haynes King"]},"key":"CAR","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Caleb Williams","Tyson Bagent","Case Keenum"]},"key":"CHI","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Joe Burrow","Joe Flacco"]},"key":"CIN","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Shedeur Sanders","Dillon Gabriel","Taylen Green","Deshaun Watson"]},"key":"CLE","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Dak Prescott","Sam Howell"]},"key":"DAL","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Bo Nix","Jarrett Stidham","Sam Ehlinger"]},"key":"DEN","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Jared Goff","Joshua Dobbs"]},"key":"DET","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Jordan Love","Tyrod Taylor"]},"key":"GB","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["C.J. Stroud","Davis Mills","Graham Mertz"]},"key":"HOU","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Anthony Richardson Sr.","Riley Leonard","Shane Buechele"]},"key":"IND","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Trevor Lawrence","Quinn Ewers"]},"key":"JAX","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Patrick Mahomes","Justin Fields","Garrett Nussmeier"]},"key":"KC","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Justin Herbert","DJ Uiagalelei","Jake Browning","Trey Lance"]},"key":"LAC","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Matthew Stafford","Stetson Bennett IV","Ty Simpson","Matthew Caldwell"]},"key":"LAR","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Fernando Mendoza","Aidan O'Connell"]},"key":"LV","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Malik Willis","Kyle McCord","Brady Cook"]},"key":"MIA","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Kirk Cousins","Kyler Murray","Carson Wentz","Max Brosmer"]},"key":"MIN","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Tommy DeVito","Behren Morton","Drake Maye"]},"key":"NE","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Tyler Shough","Spencer Rattler","Zach Wilson"]},"key":"NO","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["J.J. McCarthy","Jameis Winston","Jaxson Dart"]},"key":"NYG","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Geno Smith","Cade Klubnik"]},"key":"NYJ","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Joe Milton III","Tanner McKee","Cole Payton","Jalen Hurts"]},"key":"PHI","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Mason Rudolph","Will Howard","Drew Allar"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Sam Darnold","Jalen Milroe","Nick Mullens","Drew Lock"]},"key":"SEA","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Brock Purdy","Mac Jones","Kurtis Rourke"]},"key":"SF","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Baker Mayfield","Jalon Daniels","Easton Stick"]},"key":"TB","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Cam Ward","Mitchell Trubisky"]},"key":"TEN","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
+{"event":"new","fact":{"qb":["Jayden Daniels","Marcus Mariota","Athan Kaliakmanis"]},"key":"WSH","scope":"nfl","seen_at":"2026-12-22T02:50:10Z","source":"espn_depth"}
