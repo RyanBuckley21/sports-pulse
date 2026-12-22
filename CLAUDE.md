@@ -38,7 +38,7 @@ python3 -m tools.roi_dashboard                   # rebuild the Bets comparison d
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
-python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out
+python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
 python3 -m tools.verify.test_epl_grading         # draw rules: wins double_chance, loses match_result
@@ -63,7 +63,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "396 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "398 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -993,25 +993,44 @@ Both together: log loss −0.0127 [−0.0180, −0.0075], accuracy +1.7 points
 
 **The card named the man it ruled out (found by the owner, same day).** The
 builder now knew Maye was out and printed "Starters: Josh Allen vs Drake Maye"
-above the note saying so, in BUF at NE (week 13) and JAX at HOU (week 15): in a
-first missed game the last man to start IS the man who is out. 205 of 5,714
+above the note saying so, in BUF at NE (week 13) and JAX at HOU (week 15): the
+last man to start, as the schedule had it, was the man who was out. 205 of 5,714
 team-games since 2016 read that way, with 230 checks green, because every check
 read a field and none read the card. `fetchers.nfl.qb_expected` now gives each
 side a name and a state, and the card prints both:
 
 - **projected**: the starter, or the man who started last while he is out. An
   inference, never an announcement. When it names a backup he is the one who
-  starts 258 times in 301.
-- **unknown**, "Starter TBD": the starter is out and nobody is left to name (196
-  first missed games, 15 where the backup was out too).
+  starts 264 times in 309.
+- **unknown**, "Starter TBD": the starter is out and nobody is left to name (188
+  first missed games since 2016, 14 where the backup was out too).
 - **confirmed**: nothing in the NFL pipeline sets it. No feed here confirms a
   starter before kickoff.
 
 The notes say which kind of word they are: "official week 13 injury report",
 "practice report, no game status", or "Out in week 15, carried forward (no
 official week 16 status yet)". Pinned by `test_nfl_live_inputs` and, on the
-rendered page, the browser group `nfl starters` (25 checks). **When a check
+rendered page, the browser group `nfl starters` (27 checks). **When a check
 guards what a reader sees, read the page.**
+
+**The schedule names men who did not play (found the same night, while building
+the forward test).** nflverse's games.csv has Lawrence starting JAX at HOU, a
+game he was ruled out of; Quinn Ewers took all 69 snaps. 14 of 446 team-games of
+2026 are wrong, 37 of 544 in 2024, and nobody corrects them (Seattle's weeks 3
+to 6 still say Lock for Darnold). Unrepaired, the release would have projected
+Lawrence for week 16 with no warning, and it was why BUF at NE looked like a
+first missed game: DeVito had already started in week 12.
+`fetchers.nfl.correct_starters` replaces a named man who never dropped back with
+the club's leading passer in that game (59 rows fixed since 2015, none broken).
+
+- **All 18 "flagged men who started anyway" were these rows.** Corrected, nobody
+  the quarterback rule has ruled out started: 0 of 506 since 2016.
+- **It is a truer input, not a better forecast.** Ten of 3,106 games change;
+  log loss +0.0004 [−0.0001, +0.0009], so the quarterback row above reads 63.1%
+  and 0.6429 on corrected starters. The Signal Score's picks do not move.
+- It reads `stats_player_week` (~8MB, free, already used by Who's Hot). If that
+  fails, the schedule's word stands and the log carries a `::warning::`.
+- The weekly refit and both NFL backtests read the same corrected rows.
 
 Open on it:
 - **`data/nfl_winprob.json` was fitted on the old quarterback flag.** The next
@@ -1021,8 +1040,10 @@ Open on it:
   who has missed five games like one who has missed none.
 - **Nothing knows the backup**, or a starter hurt before his first start.
 - nflverse's schedule now names starters a week ahead (seen 2026-12-22). It
-  may be the pregame feed this rule lacks, but past rows hold the man who
-  really started, so it cannot be backtested. Log it before trusting it.
+  may be the pregame feed this rule lacks, but past rows are filled in
+  afterwards (and see above), so it cannot be backtested. Log it before
+  trusting it.
+- **19 wrong rows since 2015 stay wrong**, all games where both men threw.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we

@@ -568,9 +568,10 @@ def _row_week(row):
 def _qb_starts(schedule_rows, team, before_week):
     """[(week, qb_id, qb_name)] of this team's regular-season starts strictly
     before `before_week`, oldest first. nflverse fills the starter columns in
-    for upcoming games too (seen 2026-12-22, a week ahead), but in a finished
-    game they hold the man who really started, so the game being predicted is
-    never read: a backtest that did would be reading the answer."""
+    for upcoming games too (seen 2026-12-22, a week ahead), but a finished
+    game's are filled in with hindsight, so the game being predicted is never
+    read: a backtest that did would be reading the answer. Pass rows that have
+    been through correct_starters; a few of those columns are wrong."""
     starts = []
     for row in schedule_rows:
         week = _row_week(row)
@@ -581,6 +582,60 @@ def _qb_starts(schedule_rows, team, before_week):
                 starts.append((week, row[side + "_qb_id"], row.get(side + "_qb_name")))
                 break
     return sorted(starts, key=lambda t: t[0])
+
+
+# THE SCHEDULE'S STARTER IS SOMETIMES A MAN WHO NEVER PLAYED (2026-12-22). For
+# 2026_15_JAX_HOU it names Trevor Lawrence, ruled out with a concussion; Quinn
+# Ewers took all 69 snaps. These rows are not corrected later: Seattle's say
+# Drew Lock for weeks 3 to 6, which Sam Darnold played. Checked against the
+# first quarterback to drop back in nflverse's play-by-play, regular season:
+#
+#              team-games   schedule wrong   fixed below   broken below
+#   2015-2023      4,565          19               5              0
+#   2024             544          37              33              0
+#   2025             544           8               7              0
+#   2026 (wk 15)     446          14              14              0
+#
+# So a named man with no dropback in that game is replaced by the club's
+# leading passer in it. The 19 left alone are games where both men threw, and
+# this file cannot say who went first.
+#
+# WHY IT MATTERS HERE: qb_status asks who started last. Read as written, the
+# schedule says Lawrence played in week 15, so for week 16 his "Out" no longer
+# stands and the card would have projected him to start. With it corrected, the
+# card names the right man in 94.1% of 5,170 team-games of 2016-2026, and
+# NOBODY the rule below rules out has started: 0 of 506.
+#
+# It is a repair to a false fact, not a better forecast. It moves the win
+# model's inputs in 10 of 3,106 games of 2015-2026, and its log loss there by
+# +0.0004 [-0.0001, +0.0009]: slightly worse, on ten games.
+def get_qb_games(session, season):
+    """{(week, team): {player_id: (name, dropbacks)}} for every quarterback who
+    threw or was sacked, or {} for a season with no games yet."""
+    out = {}
+    for row in get_player_stats(session, season):
+        if row.get("position") != "QB":
+            continue
+        dropbacks = (_num(row.get("attempts")) or 0) + (_num(row.get("sacks_suffered")) or 0)
+        if dropbacks > 0:
+            out.setdefault((_row_week(row), row.get("team")), {})[row.get("player_id")] = (
+                row.get("player_display_name") or row.get("player_name"), dropbacks)
+    return out
+
+
+def correct_starters(schedule_rows, qb_games):
+    """One season's schedule with those rows put right; the rows passed in are
+    not changed. A game missing from `qb_games`, played or not, keeps the
+    schedule's word."""
+    out = []
+    for row in schedule_rows:
+        for side in ("away", "home"):
+            played = qb_games.get((_row_week(row), row.get(side + "_team"))) or {}
+            if row.get(side + "_qb_id") and played and row[side + "_qb_id"] not in played:
+                qb = max(played, key=lambda i: (played[i][1], i))
+                row = dict(row, **{side + "_qb_id": qb, side + "_qb_name": played[qb][0]})
+        out.append(row)
+    return out
 
 
 def get_starting_qb(schedule_rows, team, before_week):
@@ -603,6 +658,9 @@ def get_starting_qb(schedule_rows, team, before_week):
 #                              fires   flagged man started anyway
 #   last man to start            160     8  (5.0%)
 #   this rule                    512    18  (3.5%)
+#
+# (On the schedule as it stands. All 18 are games where it names a man who did
+# not play: with those rows corrected, above, it is 506 and none.)
 #
 # and when nobody is flagged, the man it names is the one who starts 94.4% of
 # the time (was 92.2%); in the playoffs 98.3% (was 74.0%: the last starter is
@@ -639,8 +697,7 @@ def get_starting_qb(schedule_rows, team, before_week):
 # The playoffs show nothing either way (133 games, +0.0013 [-0.0114, +0.0141]).
 #
 # STILL NOT KNOWN: who the backup is, or how good; a starter hurt before he
-# started this season; one hurt after the final report. And the report is
-# believed when it is wrong: 18 men flagged here started.
+# started this season; one hurt after the final report.
 
 # Reasons a man did not play in a PAST week that say he was hurt rather than
 # replaced. Wider than the bar for being out THIS week: Questionable is a
@@ -742,8 +799,8 @@ def qb_status(schedule_rows, injury_rows, reserve_rows, team, week):
 #   confirmed  reserved for a source that says so before kickoff. NOTHING IN
 #              THE NFL PIPELINE SETS IT. nflverse's schedule does name upcoming
 #              starters (seen 2026-12-22, a week ahead, Will Howard for PIT
-#              among them), but its past rows hold the man who really started,
-#              so how often it is right beforehand cannot be measured yet.
+#              among them), but its past rows are filled in afterwards, so how
+#              often it is right beforehand cannot be measured yet.
 STARTER_PROJECTED, STARTER_CONFIRMED, STARTER_UNKNOWN = "projected", "confirmed", "unknown"
 
 
@@ -1183,6 +1240,12 @@ def build_game_entities(config, game_date, boxscore_cache, team_entities=None):
         reserve = []
         print("::warning::nfl: roster file unavailable ({}: {}) -- quarterbacks on injured "
               "reserve will read as healthy this run".format(type(exc).__name__, str(exc)[:120]))
+    # Isolated for the same reason: without it the schedule's word stands.
+    try:
+        schedule = correct_starters(schedule, get_qb_games(session, season))
+    except Exception as exc:  # noqa: BLE001
+        print("::warning::nfl: player statistics unavailable ({}: {}) -- starters are the "
+              "schedule's own, unchecked this run".format(type(exc).__name__, str(exc)[:120]))
 
     # Last season's margins, from the SAME games.csv already in hand -- no
     # extra request -- and for EVERY week.

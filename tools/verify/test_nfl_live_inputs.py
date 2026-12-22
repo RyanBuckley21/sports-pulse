@@ -18,6 +18,7 @@ comparing what the site SERVED with what the backtests GRADED (2026-12-21).
    the backup, who is healthy. It also never saw injured reserve, because a
    player on it leaves the weekly report. 2016-2026 it fired in 160 team-games;
    the rule here fires in 512, and 18 of those men started anyway against 8.
+   (All 18 were errors in the schedule: section on men who did not play.)
 
 Every quarterback case runs through build_game_entities on the club's own
 season, so the test reads what the site would have printed and does not care
@@ -74,6 +75,19 @@ unchanged copy fails 0 / 0 / 0:
   J3  the page never says projected                0 / 0 / 8
   J4  the team left off                            0 / 0 / 12
   J5  mixed states not told apart                  0 / 0 / 1
+
+The schedule naming men who sat (added the same night), failures of 99:
+  C1  the builder reads the schedule as it stands     7
+  C2  the leading passer always wins                 12
+  C3  anyone who threw counts as a quarterback        1
+  C4  a man with no dropback counts                   1
+  C5  the rows passed in are edited                   3
+  C6  a failed player file loses the slate            2
+  C7  a failed player file is silent                  1
+  C8  the weekly refit reads the schedule as it is    1
+  C9  the man who threw least is named                1
+The tables above were run before it; four of their examples then moved to games
+that still fit them once the starters were right.
 """
 
 import contextlib
@@ -125,7 +139,8 @@ class Session:
     def get(self, url, **_):
         self.urls.append(url)
         for part, name in (("games.csv", "games"), ("stats_team", "stats"),
-                           ("injuries_", "injuries"), ("roster_weekly", "rosters")):
+                           ("injuries_", "injuries"), ("roster_weekly", "rosters"),
+                           ("stats_player", "players")):
             if part in url:
                 if name in self.fail:
                     raise requests.ConnectionError("roster release unavailable")
@@ -244,10 +259,11 @@ def test_the_win_model_gets_every_input_it_was_graded_on():
 # ------------------------------------------------- 2. a quarterback's absence
 def test_an_absence_lasts_as_long_as_it_lasts():
     ne = case("2026_NE")
-    ok("first missed game: NE without Maye, week 13", look(ne, "NE", 13)[0] is True)
-    ok("SECOND missed game, the backup having started: week 14", look(ne, "NE", 14)[0] is True)
+    ok("first missed game: NE without Maye, week 12", look(ne, "NE", 12)[0] is True)
+    ok("SECOND and third, the backup having started: weeks 13 and 14",
+       look(ne, "NE", 13)[0] is True and look(ne, "NE", 14)[0] is True)
     out, named, note = look(ne, "NE", 15)
-    ok("THIRD: NE at KC, 2026-12-21, the game that exposed it", out is True)
+    ok("FOURTH: NE at KC, 2026-12-21, the game that exposed it", out is True)
     ok("  the card says why, and names Maye", "Drake Maye: Out" in note, note)
     ok("  and names DeVito, who starts, not Maye", named == "Tommy DeVito", named)
     ok("  DeVito's own Questionable is still noted", "Tommy DeVito: Questionable" in note, note)
@@ -260,10 +276,10 @@ def test_an_absence_lasts_as_long_as_it_lasts():
     ok("  and the card says that is why", "Dak Prescott: on the reserve list (week 7 roster)" in note, note)
 
     phi = case("2026_PHI")
-    ok("Hurts on reserve, week 13, four missed", look(phi, "PHI", 13)[0] is True)
-    ok("  still out in week 14, at exactly half the starts", look(phi, "PHI", 14)[0] is True)
-    out, named, _ = look(phi, "PHI", 15)
-    ok("IT EXPIRES when the season's numbers are mostly the backup's: week 15", out is False)
+    ok("Hurts on reserve, week 11, four missed", look(phi, "PHI", 11)[0] is True)
+    ok("  still out in week 12, at exactly half the starts", look(phi, "PHI", 12)[0] is True)
+    out, named, _ = look(phi, "PHI", 13)
+    ok("IT EXPIRES when the season's numbers are mostly the backups': week 13", out is False)
     ok("  and the backup is the starter", named == "Joe Milton III", named)
 
 
@@ -393,9 +409,6 @@ def test_before_this_weeks_statuses_are_out():
     chi["injuries"] = [r for r in chi["injuries"] if (r["full_name"], r["week"]) != ("Justin Fields", "13")]
     ok("  once statuses are published, a man missing from them is available",
        bool(others) and look(chi, "CHI", 13)[:2] == (False, "Justin Fields"), look(chi, "CHI", 13))
-    jax = case("2026_JAX")
-    ok("a man who PLAYED through his Out is not carried: Lawrence, week 16",
-       look(jax, "JAX", 16)[:2] == (False, "Trevor Lawrence"), look(jax, "JAX", 16))
     mia = case("2026_MIA")
     ok("only Out carries, not Questionable: Willis, week 16", look(mia, "MIA", 16)[0] is False)
 
@@ -411,31 +424,31 @@ def test_the_card_never_starts_a_man_it_rules_out():
     def tbd(name):
         return {"name": None, "status": "unknown"} == name
 
-    ne, jax = case("2026_NE"), case("2026_JAX")
-    got = starters(ne, "NE", 13)
-    ok("FIRST MISSED GAME: BUF at NE, week 13, New England's starter is unknown", tbd(got["NE"]), got)
-    ok("  and Buffalo's is projected, not confirmed",
-       got["BUF"] == {"name": "Josh Allen", "status": "projected"}, got)
+    ne, jax, sea = case("2026_NE"), case("2026_JAX"), case("2026_SEA")
+    got = starters(sea, "SEA", 9)
+    ok("FIRST MISSED GAME: ARI at SEA, week 9, Seattle's starter is unknown", tbd(got["SEA"]), got)
+    ok("  and Arizona's is projected, not confirmed",
+       got["ARI"] == {"name": "Jacoby Brissett", "status": "projected"}, got)
     got = starters(jax, "JAX", 15)
     ok("JAX at HOU, week 15: Jacksonville's starter is unknown", tbd(got["JAX"]), got)
-    ok("  though nflverse records that Lawrence played: nobody knew it beforehand",
-       next(g for g in jax["games"] if g["week"] == "15")["away_qb_name"] == "Trevor Lawrence")
-    ok("SECOND MISSED GAME: the man who filled in is projected",
-       starters(ne, "NE", 14)["NE"] == {"name": "Tommy DeVito", "status": "projected"})
+    got = starters(ne, "NE", 13)
+    ok("SECOND MISSED GAME: BUF at NE, week 13, the man who filled in is projected",
+       got == {"BUF": {"name": "Josh Allen", "status": "projected"},
+               "NE": {"name": "Tommy DeVito", "status": "projected"}}, got)
     ok("  carried forward from last week's Out, too",
        starters(ne, "NE", 16)["NE"] == {"name": "Tommy DeVito", "status": "projected"})
     ok("BACK FROM INJURY: Fields, 2021 week 14, is projected again",
        starters(case("2021_CHI"), "CHI", 14)["CHI"] == {"name": "Justin Fields", "status": "projected"})
 
-    dal, bal = case("2020_DAL"), case("2026_BAL")
+    dal, pats = case("2020_DAL"), case("2022_NE")
     _, _, note = look(dal, "DAL", 8)
     ok("THE BACKUP IS OUT TOO: DAL, 2020 week 8, is unknown", tbd(starters(dal, "DAL", 8)["DAL"]))
     ok("  and the card says why for both men",
        "Dak Prescott: on the reserve list" in note and "Andy Dalton: Out" in note, note)
-    _, _, note = look(bal, "BAL", 11)
-    ok("the backup ON RESERVE: BAL, 2026 week 11, is unknown", tbd(starters(bal, "BAL", 11)["BAL"]))
-    ok("  and the card says so, though no report mentions him",
-       "Tyler Huntley: on the reserve list (week 11 roster)" in note, note)
+    _, _, note = look(pats, "NE", 5)
+    ok("the backup ON RESERVE: NE, 2022 week 5, is unknown", tbd(starters(pats, "NE", 5)["NE"]))
+    ok("  and the card says so, though his report row has no status",
+       "Brian Hoyer: on the reserve list (week 5 roster)" in note, note)
     # Doubtful rules the backup out as it rules the starter out; Questionable
     # does not (DeVito, week 15). EDIT: that one status changed.
     doubt = copy.deepcopy(ne)
@@ -464,6 +477,57 @@ def test_the_card_never_starts_a_man_it_rules_out():
     ok("  over every game after week 1", seen >= 200, seen)
     ok("  and nothing claims a confirmed starter, because no feed here confirms one",
        kinds == {"projected", "unknown"}, kinds)
+
+
+def test_the_schedule_names_men_who_did_not_play():
+    """games.csv's starter columns are wrong in 14 of 446 team-games of 2026 and
+    37 of 544 of 2024. Found on 2026-12-22, when it named Trevor Lawrence for a
+    game he was ruled out of and Quinn Ewers played."""
+    jax, sea, ne, phi = (case("2026_" + t) for t in ("JAX", "SEA", "NE", "PHI"))
+
+    def fixed(tables, club):
+        games = nfl.correct_starters(tables["games"], nfl.get_qb_games(Session(tables), 2026))
+        return {int(g["week"]): g[("home" if g["home_team"] == club else "away") + "_qb_name"] for g in games}
+    ok("the schedule as captured names Lawrence for week 15",
+       next(g for g in jax["games"] if g["week"] == "15")["away_qb_name"] == "Trevor Lawrence")
+    ok("  EWERS TOOK EVERY SNAP, and is put in his place", fixed(jax, "JAX")[15] == "Quinn Ewers", fixed(jax, "JAX"))
+    out, named, note = look(jax, "JAX", 16)
+    ok("so week 16 still has Lawrence's Out standing, not a man who just played", out is True, note)
+    ok("  the card projects Ewers", named == "Quinn Ewers", named)
+    ok("  and says Lawrence's Out is carried forward", "Out in week 15, carried forward" in note, note)
+    ok("Seattle, weeks 3 to 6: Darnold played, the schedule says Lock",
+       [fixed(sea, "SEA")[w] for w in range(1, 11)] ==
+       ["Sam Darnold", "Drew Lock"] + ["Sam Darnold"] * 6 + ["Drew Lock"] * 2, fixed(sea, "SEA"))
+    ok("  so the week 7 card names Darnold", look(sea, "SEA", 7)[:2] == (False, "Sam Darnold"))
+    passer = next(r for r in sea["players"] if r["position"] == "WR")
+    ok("  a receiver's one pass does not make him a quarterback",
+       passer["player_id"] not in nfl.get_qb_games(Session(sea), 2026)[(int(passer["week"]), "SEA")])
+    ok("BOTH MEN THREW: the schedule's word stands (PHI, weeks 3, 14, 15)",
+       [fixed(phi, "PHI")[w] for w in (3, 14, 15)] == ["Jalen Hurts", "Joe Milton III", "Joe Milton III"])
+    ok("  a backup who never dropped back is not a passer (Morton, NE, week 12)",
+       [name for name, _ in nfl.get_qb_games(Session(ne), 2026)[(12, "NE")].values()] == ["Tommy DeVito"])
+    # EDIT: week 15's starter overwritten with Hurts, who was on reserve.
+    swapped = copy.deepcopy(phi)
+    next(g for g in swapped["games"] if g["week"] == "15")["home_qb_id"] = "00-0036389"
+    ok("  of two who did, the one who threw most takes his place", fixed(swapped, "PHI")[15] == "Joe Milton III",
+       fixed(swapped, "PHI")[15])
+    fresh = case("2026_JAX")
+    fixed(fresh, "JAX")
+    ok("the rows passed in are left alone", fresh["games"] == case("2026_JAX")["games"])
+    graded = {r["week"]: r["features"]["qb"] for r in
+              nfl_winprob.collect([2026], session=Session(sea), config=CONFIG)}
+    ok("the weekly refit is graded on the same starters: week 9, SEA without Darnold",
+       graded.get(9) == -1, graded)
+    # EDIT: the week-15 player rows removed, as on a morning when nflverse has
+    # published the schedule and not the statistics.
+    late = dict(jax, players=[r for r in jax["players"] if r["week"] != "15"])
+    ok("no player rows for a game yet: the schedule's word stands", fixed(late, "JAX")[15] == "Trevor Lawrence")
+    ok("  and a man who by that word PLAYED through his Out is not carried",
+       look(late, "JAX", 16)[:2] == (False, "Trevor Lawrence"), look(late, "JAX", 16))
+    out, named, _ = look(jax, "JAX", 15, fail=("players",))
+    _, log = build(jax, "2026-12-20", fail=("players",))
+    ok("NO PLAYER FILE: the slate still builds", (out, named) == (True, None), (out, named))
+    ok("  and the log says the starters went unchecked", "unchecked" in log, log[-300:])
 
 
 def test_which_word_is_the_official_one():
@@ -514,7 +578,8 @@ def main():
                test_an_absence_lasts_as_long_as_it_lasts, test_a_returning_starter,
                test_a_changed_quarterback_is_not_an_absence, test_the_playoffs,
                test_reports_that_conflict, test_before_this_weeks_statuses_are_out,
-               test_the_card_never_starts_a_man_it_rules_out, test_which_word_is_the_official_one,
+               test_the_card_never_starts_a_man_it_rules_out,
+               test_the_schedule_names_men_who_did_not_play, test_which_word_is_the_official_one,
                test_empty_and_failed_inputs):
         fn()
     if failures:

@@ -1801,12 +1801,14 @@ async function nflStarterChecks(browser, base) {
   // The fixture holds the named club's own season only, so an opponent it had
   // not met before that week has no starts on file and reads "Starter TBD" too.
   ok("nfl starters: every card is drawn", drawn.length === Object.keys(cards).length, drawn.length);
-  says("first missed game, home", "Projected starters: BUF Josh Allen vs NE Starter TBD",
-       ["NE QB Drake Maye: Out", "official week 13 injury report"]);
+  says("first missed game, home", "Projected starters: ARI Jacoby Brissett vs SEA Starter TBD",
+       ["SEA QB Sam Darnold: Out", "official week 9 injury report"]);
   says("first missed game, away", "Projected starters: JAX Starter TBD vs HOU C.J. Stroud",
        ["JAX QB Trevor Lawrence: Out", "official week 15 injury report"]);
-  says("second missed game", "Projected starters: MIN Starter TBD vs NE Tommy DeVito", ["NE QB Drake Maye: Out"]);
-  says("third missed game", "Projected starters: NE Tommy DeVito vs KC Starter TBD",
+  // The card the owner read as "Josh Allen vs Drake Maye".
+  says("second missed game", "Projected starters: BUF Josh Allen vs NE Tommy DeVito",
+       ["NE QB Drake Maye: Out", "official week 13 injury report"]);
+  says("fourth missed game", "Projected starters: NE Tommy DeVito vs KC Starter TBD",
        ["NE QB Drake Maye: Out", "NE QB Tommy DeVito: Questionable"]);
   says("carried forward", "Projected starters: NE Tommy DeVito vs NYJ Geno Smith",
        ["NE QB Drake Maye: Out in week 15, carried forward (no official week 16 status yet)"]);
@@ -1814,8 +1816,11 @@ async function nflStarterChecks(browser, base) {
        ["DAL QB Dak Prescott: on the reserve list (week 7 roster)"]);
   says("backup out too", "Starters: DAL Starter TBD vs PHI Starter TBD",
        ["DAL QB Dak Prescott: on the reserve list", "DAL QB Andy Dalton: Out"]);
-  says("backup on reserve too", "Starters: BAL Starter TBD vs CAR Starter TBD",
-       ["BAL QB Lamar Jackson: on the reserve list", "BAL QB Tyler Huntley: on the reserve list"]);
+  says("backup on reserve too", "Starters: DET Starter TBD vs NE Starter TBD",
+       ["NE QB Mac Jones: Doubtful", "NE QB Brian Hoyer: on the reserve list"]);
+  // nflverse's schedule says Lawrence started week 15. Ewers took every snap.
+  says("schedule named a man who sat", "Projected starters: JAX Quinn Ewers vs DAL Starter TBD",
+       ["JAX QB Trevor Lawrence: Out in week 15, carried forward (no official week 16 status yet)"]);
   says("back from injury", "Projected starters: CHI Justin Fields vs GB Aaron Rodgers");
   ok("nobody has started: no starters line at all", card("nobody has started").line === "",
      card("nobody has started").line);
@@ -1832,11 +1837,11 @@ async function nflStarterChecks(browser, base) {
   // No NFL feed confirms a starter, so these two states are the first card with
   // its statuses edited: what a source that does confirm would draw.
   const edit = (away, home) => Object.assign({}, cards["first missed game, home"], { caution_notes: null, probables: {
-    away: { name: "Josh Allen", status: away }, home: { name: "Drake Maye", status: home } } });
+    away: { name: "Jacoby Brissett", status: away }, home: { name: "Sam Darnold", status: home } } });
   for (const [a, h, want] of [
-    ["confirmed", "confirmed", "Confirmed starters: BUF Josh Allen vs NE Drake Maye"],
-    ["confirmed", "projected", "Starters: BUF Josh Allen (confirmed) vs NE Drake Maye (projected)"],
-    ["unknown", "unknown", "Starters: BUF Starter TBD vs NE Starter TBD"]]) {
+    ["confirmed", "confirmed", "Confirmed starters: ARI Jacoby Brissett vs SEA Sam Darnold"],
+    ["confirmed", "projected", "Starters: ARI Jacoby Brissett (confirmed) vs SEA Sam Darnold (projected)"],
+    ["unknown", "unknown", "Starters: ARI Starter TBD vs SEA Starter TBD"]]) {
     extra = [edit(a, h)];
     const lines = (await load()).map((c) => c.line);
     ok("states " + a + " and " + h + " read: " + want, lines.includes(want), lines[lines.length - 1]);
