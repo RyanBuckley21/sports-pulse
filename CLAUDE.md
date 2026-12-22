@@ -963,6 +963,12 @@ Open on it:
   untested candidate: ESPN's core API may expose prop bets per event; the build
   sandbox cannot reach ESPN, so it would have to be probed from Actions.
 
+**`forward-test.yml` (2026-12-22) is the forward test's only file on `main`.**
+Its code is on `claude/forward-test` at the commit named in the workflow
+(`CODE`), its record on the branch `claude/forward-test-data`. It never commits to
+`main`, buys nothing, and nothing on the site reads it. Moving `CODE` changes
+what is being tested: read `experiment/PROTOCOL.md` on that branch first.
+
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we
 need to change the weights". The answer was **no**, and the report now prints

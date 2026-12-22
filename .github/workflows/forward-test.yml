@@ -1,0 +1,122 @@
+name: Forward test
+
+# WRITES PREDICTIONS DOWN BEFORE THE GAMES, and nothing else. Prepared
+# 2026-12-22 for the owner's separate approval. This file is the only thing the
+# forward test needs on main: a schedule only runs from the default branch.
+#
+# WHAT IT TOUCHES. It checks out the experiment's code at ONE FIXED COMMIT and
+# appends to the branch claude/forward-test-data. It never commits to main, so it
+# starts no deploy and no test run, and the site cannot read what it writes.
+#
+# THE COMMIT IS THE FREEZE. Moving CODE to a new commit changes what is being
+# tested. Do that only for a fix that leaves every frozen number alone, or for
+# a new version with its own record (experiment/PROTOCOL.md).
+#
+# WHAT IT COSTS. No paid credit: no ODDS_API_KEY, no CFBD key, and the code
+# refuses to run where CFB_ALLOW_CFBD is set (invariants 9 and 14). About a
+# minute a run, five runs a day.
+#
+# TO STOP IT: disable this workflow in the Actions tab, or delete this file.
+# The record stays on its branch.
+
+on:
+  schedule:
+    # UTC, and which prediction slot a run fills is decided by the clock inside
+    # the code, not by which line fired: GitHub starts jobs late and twice.
+    # Every step is safe to repeat (a game is written once per slot).
+    # The other three catch NFL inactive lists, published 90 minutes before a
+    # kickoff at 1:00, 4:05/4:25 and 8:15 Eastern (winter time).
+    - cron: "5 13 * * *"      # morning slot, 8:05 AM Eastern
+    - cron: "0 17 * * *"
+    - cron: "10 20 * * *"
+    - cron: "35 21 * * *"     # late slot, 4:35 PM Eastern
+    - cron: "10 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write             # to append to claude/forward-test-data, see above
+
+concurrency:
+  group: forward-test
+  cancel-in-progress: false
+
+env:
+  CODE: 55b2b3acae4fa2a1b188dd07ccc926ecce53b367
+  DATA: claude/forward-test-data
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    # Seconds of work; this bounds a hung download.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CODE }}
+          path: code
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DATA }}
+          path: data
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python3 -m pip install -r code/requirements.txt -r code/experiment/requirements.txt
+
+      # Each step runs whatever the one before did: a source that is down must
+      # not cost the day's predictions, and predictions must not wait on results.
+      - name: Collect what is known now
+        id: collect
+        if: always()
+        working-directory: code
+        run: python3 -m collect.run --out ../data/live
+      - name: Write predictions
+        id: predict
+        if: always()
+        working-directory: code
+        run: python3 -m experiment.capture --out ../data/live --slot auto
+      - name: Settle finished games
+        id: settle
+        if: always()
+        working-directory: code
+        run: python3 -m experiment.settle --out ../data/live
+      - name: Weekly progress report (Tuesdays)
+        if: always()
+        working-directory: code
+        run: |
+          if [ "$(TZ=America/New_York date +%u)" = 2 ]; then
+            mkdir -p ../data/reports
+            python3 -m experiment.report --out ../data/live --write "../data/reports/$(TZ=America/New_York date +%Y-%m-%d).md"
+          fi
+
+      - name: Commit the record
+        if: always()
+        working-directory: data
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The owner's promo terms are never collected here; refuse them anyway,
+          # because this repository is public.
+          rm -f live/promos.jsonl
+          git add -A live reports 2>/dev/null || git add -A live
+          if git diff --staged --quiet; then
+            echo "Nothing new this run."
+            exit 0
+          fi
+          # Append-only: a run that would remove or change a line stops here.
+          if git diff --staged --numstat -- 'live/*.jsonl' | awk '$2 != 0 {bad=1} END {exit !bad}'; then
+            echo "::error title=Forward test::a recorded line would change; nothing was committed"
+            exit 1
+          fi
+          git commit -qm "Forward test, $(date -u +%Y-%m-%dT%H:%MZ)"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase origin "$DATA"
+          done
+          echo "::error title=Forward test::three push attempts failed; this run's rows are lost"
+          exit 1
+
+      - name: Say so when a prediction was missed
+        if: always() && steps.predict.outcome == 'failure'
+        run: echo "::warning title=Forward test::At least one sport was not predicted this run. See data/live/experiment_runs.jsonl."

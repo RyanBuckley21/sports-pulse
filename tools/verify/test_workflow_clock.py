@@ -116,10 +116,14 @@ ok("  and so is the workflow_dispatch trigger", not dispatch_mismatch, dispatch_
 driven = wc.driven_workflows()
 ok("the driven set: every scheduled, dispatchable workflow but the clock itself",
    sorted(driven) == ["capture-nba-prices.yml", "daily-stats-and-grade.yml",
-                      "deploy-pages.yml", "refit-nfl-winprob.yml"], sorted(driven))
+                      "deploy-pages.yml", "forward-test.yml", "refit-nfl-winprob.yml"], sorted(driven))
 ok("  capture-training-data's commented-out crons are not a schedule (MLB is stood down)",
    "capture-training-data.yml" not in driven
    and wc.cron_entries(open(os.path.join(wf_dir, "capture-training-data.yml")).read()) == [])
+
+# The sections below replay the real runs of 2026-12-06, captured before
+# forward-test.yml existed, so they read the four workflows those runs are of.
+driven = {name: crons for name, crons in driven.items() if name in RUNS}
 
 # 2. Cron semantics.
 nba = [wc.Cron(e) for e in ("20 13-23 * * *", "20 0-4 * * *")]
