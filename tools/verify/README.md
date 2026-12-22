@@ -993,7 +993,7 @@ model line and was sabotaged three ways (1 / 1 / 4 failures).
 python3 -m tools.verify.test_nfl_live_inputs  # from the repo root
 ```
 
-**`test_nfl_live_inputs`** (added 2026-12-22, 200 checks) pins what the live NFL
+**`test_nfl_live_inputs`** (added 2026-12-22, 201 checks) pins what the live NFL
 builder hands its models. It exists because the site served something other than
 what the backtests graded, twice, with every run green:
 
@@ -1029,6 +1029,13 @@ what the backtests graded, twice, with every run green:
   cards the live builder made (`make_fixture._nfl_cards`). Two of them are the
   cards the owner found.
 - **Official, practice and carried-forward words are told apart.**
+
+- **The win model is a stored fit** (`nfl_model_fixture.json`, 2026-12-15), here
+  and on the browser suite's quarterback cards. The live file changes every
+  Tuesday: the refit of 2026-12-22 failed 39 checks here and 7 in the browser
+  with nothing wrong. Checked by running both suites over the live fits of 12-15
+  and 12-22 and over one with every weight reversed: the same results, and the
+  same cards to the last number.
 
 Every case is a real club season run through the real builder, so the suite
 does not care how the rule is written: it ran unchanged against the old code

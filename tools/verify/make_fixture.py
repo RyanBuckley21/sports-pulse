@@ -315,7 +315,8 @@ def _nfl_cards():
     """{name: card}, each the REAL builder's entity for a real game, put through
     the pipeline's own _build_games_section. run.js renders them and reads the
     page, because every check on this defect used to read a field and pass while
-    the card contradicted itself."""
+    the card contradicted itself. Their chances come from nfl_model_fixture.json,
+    which nfl_cases puts in place of the fit the weekly job rewrites."""
     import generate_insights
     from tools.verify import test_nfl_live_inputs as nfl_cases
     out = {}

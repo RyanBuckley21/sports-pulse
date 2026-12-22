@@ -31,6 +31,13 @@ report (the final one with its game statuses blanked), a roster not yet
 published, and the predicted game's own starter overwritten to prove it is
 never read.
 
+THE WIN MODEL IS A STORED FIT, nfl_model_fixture.json: the weights of 2026-12-15
+the numbers here were written from, taken from data/nfl_winprob.json at 2b33e2b
+(its walk_forward scorecard, which nothing here reads, left out). The suite first
+read the live file. The weekly refit rewrites that one, and the refit of
+2026-12-22 moved Dallas from 66.84% to 67.83% and failed 39 checks here and 7 in
+the browser suite with nothing wrong.
+
 Run against the code it replaced: 28 of the first 54 checks failed.
 Sabotage-checked (2026-12-22, PYTHONDONTWRITEBYTECODE=1, sources
 byte-identical afterwards), failures of 64:
@@ -172,14 +179,10 @@ with open(os.path.join(_ROOT, "config.yaml")) as fh:
     CONFIG = yaml.safe_load(fh)
 with open(os.path.join(_ROOT, "tools", "verify", "nfl_live_inputs_fixture.json")) as fh:
     FIXTURE = json.load(fh)
-
-# A STORED FIT, NEVER data/nfl_winprob.json. The first cut read the live file, and
-# the first weekly refit after the merge (2026-12-22, 11:41 UTC) moved Dallas from
-# 66.8% to 67.8% and failed 39 checks here and 7 in the browser with nothing wrong.
-# This is the fit of 2026-12-15 those numbers came from. make_fixture's quarterback
-# cards import this module, so they are pinned with it.
-with open(os.path.join(_ROOT, "tools", "verify", "prediction_cards_fixture.json"), encoding="utf-8") as fh:
-    MODEL = json.load(fh)["model"]
+# Never data/nfl_winprob.json (see the docstring). make_fixture builds the browser
+# suite's quarterback cards through this module, so they use the same fit.
+with open(os.path.join(_ROOT, "tools", "verify", "nfl_model_fixture.json")) as fh:
+    MODEL = json.load(fh)
 nfl_winprob.current_model = lambda path=None: MODEL
 
 failures = []
@@ -313,6 +316,9 @@ def test_the_win_model_gets_every_input_it_was_graded_on():
     live, log = build(tables, "2026-12-10")
     ok("week 14 builds its two fixture games",
        sorted(live) == ["2026_14_IND_PHI", "2026_14_MIN_NE"], (sorted(live), log[-300:]))
+    ok("every chance here comes from the stored fit, not from this week's",
+       MODEL["fitted_at"] == "2026-12-15" and [e["win_prob"]["fitted_at"] for e in live.values()] == ["2026-12-15"] * 2,
+       [e["win_prob"]["fitted_at"] for e in live.values()])
     prior = {k: v["win_prob"]["features"]["prior"] for k, v in live.items()}
     ok("LAST SEASON'S MARGIN REACHES THE WIN MODEL IN WEEK 14",
        prior and all(v is not None for v in prior.values()), prior)
