@@ -1429,7 +1429,7 @@ ways (failures of 56; an unchanged copy fails 0):
 python3 -m tools.verify.test_experiment       # from the repo root
 ```
 
-**`test_experiment`** (added 2026-12-22, 127 checks) pins the forward test in
+**`test_experiment`** (added 2026-12-22, 128 checks) pins the forward test in
 `experiment/`: the frozen files by fingerprint, nine real games against the
 research's own numbers, no result reaching a prediction, one row per game and
 slot written before the start, pilots never counted, and no verdict before the

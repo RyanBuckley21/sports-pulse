@@ -162,6 +162,11 @@ def test_inputs():
     ok("NBA: the regulars are listed by worth, and add up to the club's absence",
        near(sum(r["worth"] * (r["last"] - r["share"]) for r in squad), gone["BOS"], 1e-9)
        and [r["worth"] for r in squad] == sorted((r["worth"] for r in squad), reverse=True) and len(squad) >= 5, squad[:2])
+    there = {}
+    for r in FX["nba"]["players"]:
+        there[str(r["athlete_id"])] = there.get(str(r["athlete_id"]), 0) + (float(r["minutes"] or 0) > 0)
+    ok("NBA: a regular's share is the games he played out of the club's four",
+       all(r["share"] == there[r["id"]] / 4 for r in squad) and any(r["share"] < 1 for r in squad), [(r["name"], r["share"]) for r in squad])
     ok("NBA: the man with most minutes missing the last game lowers his club", less["BOS"] < gone["BOS"], (less, gone))
     broken = [dict(r, field_goals_attempted=None) if r["team_abbreviation"] == "BOS" else r for r in FX["nba"]["teams"]]
     ok("NBA: an unreadable box is no box, never a zero",
