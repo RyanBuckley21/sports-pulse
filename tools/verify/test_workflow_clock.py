@@ -209,6 +209,24 @@ too_early = no_follow + [{"created_at": "2026-12-06T19:41:26Z", "conclusion": "s
 ok("  a deploy inside the slack counts; one started minutes before the run finished does not",
    wc.deploy_owed(dailies, just_before, at("2026-12-06T19:50")) is None
    and wc.deploy_owed(dailies, too_early, at("2026-12-06T19:50")) == at("2026-12-06T19:44:26"))
+# The daily job's own last step (2026-12-22): a deploy created seconds before the run
+# it belongs to is marked finished, so the clock must not start a second.
+own = no_follow + [{"created_at": "2026-12-06T19:44:23Z", "conclusion": None, "status": "in_progress"}]
+ok("  the deploy the daily job starts itself, seconds before it ends, is that deploy",
+   wc.deploy_owed(dailies, own, at("2026-12-06T19:50")) is None)
+with open(os.path.join(wf_dir, "daily-stats-and-grade.yml"), encoding="utf-8") as fh:
+    job = yaml.safe_load(fh)
+steps = job["jobs"]["grade-and-regenerate"]["steps"]
+names = [s.get("name") for s in steps]
+publish = steps[names.index("Publish the site now")] if "Publish the site now" in names else {}
+ok("the daily job publishes the site itself, after its commit",
+   publish and names.index("Publish the site now") > names.index("Commit stats and signals"), names)
+ok("  deploy-pages, on main", "/actions/workflows/deploy-pages.yml/dispatches" in publish.get("run", "") and "ref=main" in publish.get("run", ""))
+ok("  only once the commit worked, and only for the clock's runs (workflow_run deploys the others)",
+   all(w in publish.get("if", "") for w in ("steps.commit_stats.outcome == 'success'", "github.event_name == 'workflow_dispatch'", "github.actor == 'github-actions[bot]'")), publish.get("if"))
+ok("  a failed dispatch is a warning, never a failed job", "|| echo \"::warning" in publish.get("run", ""))
+ok("  it may dispatch, and deploy-pages may be dispatched", job["permissions"] == {"contents": "write", "actions": "write"}
+   and "workflow_dispatch" in (lambda d: d.get("on") or d.get(True))(yaml.safe_load(open(os.path.join(wf_dir, "deploy-pages.yml")))))
 running = copy.deepcopy(dailies)
 running[0]["status"], running[0]["conclusion"] = "in_progress", None
 ok("  a daily run still in progress is not finished", wc.deploy_owed(running, no_follow, at("2026-12-06T19:50"))

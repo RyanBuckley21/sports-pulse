@@ -72,6 +72,7 @@ python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "
 python3 generate_stats.py && git checkout -- data/
 python3 signal_report.py --sport mlb --date YYYY-MM-DD --no-record  # read-only grading look
 python3 signal_report.py --date D --rev <sha> --no-record           # grade from a past store
+python3 -m tools.price_availability            # what fresher prices would cost and find, from our own records (read-only, offline)
 python3 -m tools.moneyline_rules --nfl --paths  # the 2026-12-07 search for a positive-ROI moneyline rule (read-only; --nfl fetches nflverse)
 ```
 
@@ -1451,7 +1452,12 @@ Open on it:
 - **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
   move by game time, and the page prints the capture time. An afternoon
   capture would cost about one more credit per sport per day, still inside the
-  budget, but it is the owner's call.
+  budget, but it is the owner's call. **Costed 2026-12-22 in
+  `docs/price-availability.md`** (`python3 -m tools.price_availability`): noon and
+  6 PM ET too is 206 credits a month against 93. Under the Picks rule, 0 of 2,665
+  prices at nine books cleared the margin on 15 mornings, so nothing here says to pay.
+- **Don't use Kalshi's data here.** Its developer agreement (3.1) allows it only for
+  your own trading there: no storing, no showing. Pinnacle's own feed closed in 2025.
 - **NBA names**: 13 of 30 were seen in the feed; the other 17 come from
   `team_meta` comments. A mismatch shows as `games_unjoined` in the run row.
 - **No alarm** if the step stops or a sport stops joining.
@@ -1513,6 +1519,12 @@ Open on it:
   minutes later. A daily run dispatched by a person (47545813526, 12-05) did
   start one (47545859490), as GitHub documents for `GITHUB_TOKEN` events.
   So rule (b) is the deploy path on clock days; don't remove it.
+  **Since 2026-12-22 the daily job starts that deploy itself** ("Publish the site
+  now", its last step, `actions: write`), because rule (b)'s five-minute wait came
+  out of the fifteen minutes a price comparison is good for: the page went up 6.1 to
+  6.9 minutes after the capture on 13 clock days, 0.6 to 0.9 on the 7 others. Rule
+  (b) is now the fallback. Not yet seen in production: read the first clock day's
+  deploy time.
 - **It holds one runner all day.** Standard runners cost nothing on a public
   repository, which this is (checked 2026-12-06); it does take one of the
   account's concurrent job slots. **If the repository ever goes private, stop

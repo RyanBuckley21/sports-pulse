@@ -33,7 +33,9 @@ deployed (deploy_owed). deploy-pages.yml already listens for that with
 `workflow_run`, so this fires only when no deploy has started within
 DEPLOY_WAIT of the daily run finishing. Whether `workflow_run` fires for a run
 started by this clock's GITHUB_TOKEN dispatch was not measurable before this
-merged; this rule makes the answer not matter.
+merged; this rule makes the answer not matter. (Measured 2026-12-07: it does not.
+Since 2026-12-22 the daily job starts that deploy itself as its last step, and this
+rule is the fallback for when it could not.)
 
 THE CRON LINES STAY THE SCHEDULE. Every reason recorded beside each entry
 (grade after the last late game, every entry before the first pitch, the
