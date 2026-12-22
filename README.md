@@ -1,14 +1,15 @@
 # Forward-test records
 
-Data only. The code is on `claude/forward-test` and `claude/data-collection`;
+Data only. The code is on `claude/independent-reviewer` (it holds the forward test,
+the collectors and the reviewer);
 the plan is `experiment/PROTOCOL.md` there. Nothing on the site reads this
 branch, and it is never merged into `main`.
 
 | Folder | What | Counted? |
 | --- | --- | --- |
-| `live/` | What each source said, when it was seen, and every prediction, written by the scheduled job. Empty until that job is approved | Yes |
+| `live/` | What each source said, when it was seen, and every prediction, written by the scheduled job (`forward-test.yml` on `main`, approved 2026-12-22); `reviews.jsonl` holds the reviewer's objections | Yes |
 | `reports/` | Weekly progress reports | |
-| `pilot/` | One trial run by hand, 2026-12-22 02:50 UTC | **No.** Rows are marked `pilot` |
+| `pilot/` | Trial runs, the first by hand on 2026-12-22 at 02:50 UTC | **No.** Rows are marked `pilot` |
 | `history/` | Opening and closing moneylines of games already played, fetched 2026-12-22 | **No.** Fetched afterwards, so never something a prediction knew |
 
 Files in `live/` only ever grow. The job refuses to commit if a recorded line
