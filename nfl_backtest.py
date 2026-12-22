@@ -33,7 +33,7 @@ pipeline" tool wouldn't:
 
 Point-in-time discipline: every signal for a game in week W uses ONLY
 nflverse rows from weeks < W of the SAME season -- enforced by
-fetchers.nfl.build_team_form / build_scoring_margins / get_starting_qb,
+fetchers.nfl.build_team_form / build_scoring_margins / qb_status,
 which this script calls DIRECTLY rather than reimplementing the cutoff (see
 collect_game_records). Preseason: nflverse's schedule (games.csv) and team
 stats (stats_team_week) both simply do not carry preseason rows at all --
@@ -101,7 +101,7 @@ def collect_game_records(session, seasons):
     QB availability, and the real outcome.
 
     Fetch cost: ONE schedule fetch total (covers every season in one file),
-    plus one team_stats and one injuries fetch PER SEASON -- not per game or
+    plus one team_stats, one injuries and one roster fetch PER SEASON -- not per game or
     per date, unlike backtest_season.py's per-date MLB schedule calls, since
     nflverse's season-level files make that unnecessary.
     """
@@ -109,6 +109,7 @@ def collect_game_records(session, seasons):
     by_season_schedule = {s: [r for r in schedule_all if r.get("season") == str(s)] for s in seasons}
     team_stats_by_season = {s: nfl.get_team_stats(session, s) for s in seasons}
     injuries_by_season = {s: nfl.get_injuries(session, s) for s in seasons}
+    reserve_by_season = {s: nfl.get_qb_reserve(session, s) for s in seasons}
 
     records = []
     skipped = 0
@@ -116,6 +117,7 @@ def collect_game_records(session, seasons):
         schedule = by_season_schedule[season]
         team_stats = team_stats_by_season[season]
         injuries = injuries_by_season[season]
+        reserve = reserve_by_season[season]
         print("nfl_backtest: {} -- {} schedule rows, {} team_stats rows, {} injury rows"
               .format(season, len(schedule), len(team_stats), len(injuries)))
 
@@ -141,11 +143,9 @@ def collect_game_records(session, seasons):
             margins = nfl.build_scoring_margins(schedule, week)
             away_form, home_form = form.get(away, {}), form.get(home, {})
 
-            away_qb_id, _ = nfl.get_starting_qb(schedule, away, week)
-            home_qb_id, _ = nfl.get_starting_qb(schedule, home, week)
             availability = {
-                "away_qb_out": nfl.qb_out(injuries, away_qb_id, week),
-                "home_qb_out": nfl.qb_out(injuries, home_qb_id, week),
+                side + "_qb_out": nfl.qb_status(schedule, injuries, reserve, team, week)["out"]
+                for side, team in (("away", away), ("home", home))
             }
 
             inputs = nfl_signals.build_inputs(

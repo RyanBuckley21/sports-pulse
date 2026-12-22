@@ -38,6 +38,7 @@ python3 -m tools.roi_dashboard                   # rebuild the Bets comparison d
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
+python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
 python3 -m tools.verify.test_epl_grading         # draw rules: wins double_chance, loses match_result
@@ -963,6 +964,44 @@ Open on it:
   untested candidate: ESPN's core API may expose prop bets per event; the build
   sandbox cannot reach ESPN, so it would have to be probed from Actions.
 
+**Two NFL inputs repaired (2026-12-22, from the owner-requested audit).** Both
+ran green for weeks, because the backtests graded one thing and the site served
+another. `test_nfl_live_inputs` now pins that served equals graded.
+
+- **Last season's margin reached the win model only in week 1.**
+  `build_game_entities` loaded it for a cold start and nothing else, while
+  `nfl_winprob` was fitted and graded with it on every game (null in 88 of 88
+  stored games). The Signal Score never reads it once a club has form, and did
+  not move in any of 3,982 such games.
+- **The quarterback rule lasted one game.** It checked the last man to start,
+  who after one missed game is the healthy backup, and never saw injured
+  reserve. `fetchers.nfl.qb_status` replaces it; the rule, its evidence and its
+  limits are in the block above it. It reads one more nflverse file a run
+  (`roster_weekly`, ~12MB, free), and a failure there costs only the reserve
+  list, with a `::warning::`.
+
+| regular season 2015-2026, 3,105 games | accuracy | log loss |
+| --- | --- | --- |
+| win model as served | 61.5% | 0.6553 |
+| + last season's margin | 62.9% | 0.6464 |
+| + quarterback rule | 63.2% | 0.6426 |
+| closing price | 66.4% | 0.6121 |
+
+Both together: log loss −0.0127 [−0.0180, −0.0075], accuracy +1.7 points
+[+0.4, +3.1]. **Still not an edge**: the Signal Score's picks go from −5.1% to
+−2.5% at closing prices, 2016-2026.
+
+Open on it:
+- **`data/nfl_winprob.json` was fitted on the old quarterback flag.** The next
+  Tuesday refit with new games replaces it. Its weight barely moves (0.53 to
+  0.55 on the same games).
+- **The 0.30 penalty has never been fitted**, and the score treats a starter
+  who has missed five games like one who has missed none.
+- **Nothing knows the backup**, or a starter hurt before his first start.
+- nflverse's schedule now names starters a week ahead (seen 2026-12-22). It
+  may be the pregame feed this rule lacks, but past rows hold the man who
+  really started, so it cannot be backtested. Log it before trusting it.
+
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we
 need to change the weights". The answer was **no**, and the report now prints
@@ -1443,7 +1482,8 @@ Open, in rough priority:
   shipped 2026-10-29, so the live report no longer prints the overstated figure
   as a result.
 - **A QB who misses every practice doesn't move the score.** Only an official
-  Out/Doubtful does (`qb_out`). Changing that is a model change: backtest it
+  Out/Doubtful, injured reserve, or last week's Out before this week's statuses
+  are published does (`fetchers.nfl.qb_status`). Changing that is a model change: backtest it
   against nflverse's injury history first.
 - **NFL price-band evidence exists historically.** `nfl_odds_backtest.py`'s
   nflverse closing lines (2015-2020) could seed the Bets tab's NFL records now.

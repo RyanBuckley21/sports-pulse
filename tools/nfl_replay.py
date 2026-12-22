@@ -28,6 +28,7 @@ def replay(folder, config):
     for season in range(2021, 2026):
         stats = load(nfl._team_stats_url(season))
         injuries = load(nfl._injuries_url(season))
+        reserve = [r for r in load(nfl._rosters_url(season)) if r["position"] == "QB"]
         sched = [g for g in games if int(g["season"]) == season]
         prior = nfl.build_prior_season_margin([g for g in games if int(g["season"]) == season - 1])
         for g in sched:
@@ -35,7 +36,7 @@ def replay(folder, config):
                 continue
             if not g["home_moneyline"] or not g["away_moneyline"]:
                 continue
-            e = nfl._build_one_game(config, g, sched, stats, injuries, prior)
+            e = nfl._build_one_game(config, g, sched, stats, injuries, prior, reserve)
             assert e["challengers"], g["game_id"]
             options = dict(e["challengers"], current=e["standout"])
             result = {}

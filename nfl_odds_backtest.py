@@ -83,6 +83,7 @@ def collect_picks(config, seasons, session=None):
             continue
         team_stats = nfl.get_team_stats(session, season)
         injuries = nfl.get_injuries(session, season)
+        reserve = nfl.get_qb_reserve(session, season)
         prior = nfl.build_prior_season_margin(
             [r for r in schedule_all if r.get("season") == str(season - 1)])
         for game in sched:
@@ -93,7 +94,7 @@ def collect_picks(config, seasons, session=None):
                 continue
             try:
                 entity = nfl._build_one_game(config, game, sched, team_stats,
-                                             injuries, prior)
+                                             injuries, prior, reserve)
             except Exception as exc:  # noqa: BLE001 -- one bad game must not cost the season
                 print("nfl-odds: {} failed to build ({}: {}); skipped".format(
                     game.get("game_id"), type(exc).__name__, str(exc)[:120]),

@@ -48,6 +48,17 @@ ones; 4,000-resample intervals, 1,000 for the correlations):
   only just. That is the basis for bet_board's caution note and it is stated
   there as thin.
 
+  RE-MEASURED 2026-12-22, after two inputs were repaired (fetchers.nfl: last
+  season's margin reached the live model only in week 1, and a quarterback's
+  absence lasted one game). Same audit, 3,106 games 2015-2026:
+      as served before    accuracy 61.5%   log loss 0.655
+      as graded before    accuracy 62.9%   log loss 0.646
+      both repaired       accuracy 63.2%   log loss 0.642
+      closing price       accuracy 66.4%   log loss 0.612
+      model minus price, log loss  +0.031 [+0.023, +0.038]
+  The 5-point disagreement is now -1.9 points [-4.0, +0.2] on 1,841: still the
+  wrong side, no longer clear of zero.
+
   So this is a PREDICTOR, NOT AN EDGE. It is the best price-blind estimate
   this repo has of who wins, and it is worse than the market's. Its uses are
   the ones that do not need it to beat the market: a pick and a stated chance
@@ -105,7 +116,9 @@ BOOTSTRAP_ITERS = 4000
 BOOTSTRAP_SEED = 17
 # The disagreement at which bet_board notes a lean the market does not share.
 # One of three thresholds fixed before measuring (0.05 / 0.10 / 0.15) and the
-# only one whose interval excludes zero: -2.4pp [-4.5, -0.3], n=1,829.
+# only one whose interval excluded zero: -2.4pp [-4.5, -0.3], n=1,829. With the
+# inputs repaired it reads -1.9pp [-4.0, +0.2] (2026-12-22). Kept: the note is
+# display only, and a model 5 points above the market is still worth saying.
 DISAGREE_MIN = 0.05
 
 GAPS = ("off", "deff", "to", "margin", "prior", "rest")
@@ -374,6 +387,7 @@ def collect(seasons, session=None, config=None):
         try:
             team_stats = nfl.get_team_stats(session, season)
             injuries = nfl.get_injuries(session, season)
+            reserve = nfl.get_qb_reserve(session, season)
         except Exception as exc:  # noqa: BLE001 -- a season not yet published
             print("nfl-winprob: season {} skipped ({}: {})".format(
                 season, type(exc).__name__, str(exc)[:100]), file=sys.stderr)
@@ -387,7 +401,7 @@ def collect(seasons, session=None, config=None):
             if hs is None or as_ is None or hs == as_:
                 continue
             try:
-                entity = nfl._build_one_game(config, game, sched, team_stats, injuries, prior)
+                entity = nfl._build_one_game(config, game, sched, team_stats, injuries, prior, reserve)
             except Exception:  # noqa: BLE001 -- one bad game must not cost the season
                 continue
             feats = (entity.get("win_prob") or {}).get("features")

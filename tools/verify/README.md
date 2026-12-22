@@ -990,6 +990,33 @@ and are recorded there. The browser suite (now 240 checks) pins the card's
 model line and was sabotaged three ways (1 / 1 / 4 failures).
 
 ```bash
+python3 -m tools.verify.test_nfl_live_inputs  # from the repo root
+```
+
+**`test_nfl_live_inputs`** (added 2026-12-22, 64 checks) pins what the live NFL
+builder hands its models. It exists because the site served something other than
+what the backtests graded, twice, with every run green:
+
+- **Served equals graded.** For two real week-14 games, `build_game_entities`
+  and `nfl_winprob.collect` must give the win model identical features. Last
+  season's margin had reached the live model in week 1 only.
+- **A quarterback's absence lasts as long as it lasts**, on the report or on
+  injured reserve, until the backup has more than half the season's starts.
+- **A returning starter** is not an absence, even when his fill-in is listed;
+  **a benched one** hurt later is not either; **a rested one** is still the
+  starter in the playoffs.
+- **Conflicts:** this week's reserve list beats a Questionable; this week's
+  report beats last week's roster; before statuses are published last week's
+  Out stands unless he has practised fully; the report is believed when a man
+  listed Out went on to start.
+- **A lost roster file costs the reserve list, not the slate**, and says so.
+
+Every case is a real club season run through the real builder, so the suite
+does not care how the rule is written: it ran unchanged against the old code
+(28 of its first 54 checks failed). Fixture: `nfl_live_inputs_fixture.json`,
+unedited nflverse rows. Sabotage-checked 23 ways, table in the docstring.
+
+```bash
 python3 -m tools.verify.test_nba_live         # from the repo root
 ```
 
