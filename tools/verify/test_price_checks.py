@@ -190,6 +190,17 @@ client, (rows, notes, _) = scheduled(150)
 ok("  at the reserve nothing is bought", client.asked == [])
 client, (rows, notes, errors) = scheduled(None)
 ok("  a balance that cannot be read buys nothing, and is an error", client.asked == [] and errors and not [r for r in rows if r["sport"] in ("nba", "nfl")])
+
+
+class Down(Feed):
+    def credits_left(self):
+        raise IOError("502 from the provider")
+
+
+client = Down(noon)
+rows, notes, errors = pc.check(board(noon), "schedule", "noon", client, ON, noon, [], [], STUDY)
+ok("  nor does a provider that does not answer, and why college was passed over is still kept",
+   client.asked == [] and errors == ["the balance could not be read"] and [r["sport"] for r in rows] == ["cfb"] and any("502" in n for n in notes), (rows, notes, errors))
 low = copy.deepcopy(ON)
 low["line_shop"]["reserve_credits"] = 429
 client = Feed(noon, left=430)

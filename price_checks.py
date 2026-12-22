@@ -237,7 +237,11 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
             wanted.append((soon, sport))
     if not wanted:
         return out, notes, errors
-    left = client.credits_left()
+    try:
+        left = client.credits_left()
+    except Exception as exc:  # noqa: BLE001 -- unread is not empty, and what was passed over is kept
+        left, why = None, "{}: {}".format(type(exc).__name__, str(exc)[:160])
+        notes.append("the balance: " + why)
     money = budget(left, now, config, morning, rows + out, study)
     if left is None:
         return out, notes + ["nothing bought: the balance could not be read"], ["the balance could not be read"]
