@@ -1385,8 +1385,8 @@ history and keeping started games failed all five new browser checks.
 
 ## The Picks tab (2026-12-22)
 
-`test_prediction_cards` (74 checks) pins what the cards say; the browser group
-`picks` (43) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
+`test_prediction_cards` (89 checks) pins what the cards say; the browser group
+`picks` (55) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
 real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:
 
@@ -1435,7 +1435,7 @@ record had counted 80 to 90% only (223 games, not 238).
 
 ## The Picks tab's record (2026-12-22)
 
-`test_decision_log` (84 checks) runs the real cards of 2026-12-20 through
+`test_decision_log` (106 checks) runs the real cards of 2026-12-20 through
 `decision_log.py` and grades them with that day's real final scores. Broken 64
 ways, one line at a time, on a copy:
 
@@ -1465,7 +1465,7 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (113 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (153 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
@@ -1501,9 +1501,45 @@ Before the fix a date filter alone passed all 87 checks here, and still let a la
 result, a report made up late and a new proposal change a finished verdict. Nine
 breaks in all first passed in this suite, and have checks now.
 
-**Tickets the page turned down** are the reviewer's other case: five NO BET promos,
+**Tickets the page turned down** are the reviewer's other case: five promos with no BET,
 each with legs, once printed as five losses (−5.0 units). They are no tickets here,
 in the week they were played as well as in all.
+
+**The ten questions, and tests the report starts itself** (same day). One season of
+made-up picks with a known flaw planted in it is taken the whole way: a monthly
+report prints the pattern and starts nothing, a weekly one registers it once, the
+next does not register it again. Leaving out fair picks must almost never look like
+a gain (at most 9 of 150). `registrations.jsonl` in the repository is held to the
+code that judges it, so an edit there fails until each open test has a new id.
+
+## Three words, one voice, two models (2026-12-22)
+
+Broken 52 ways, one line at a time, on copies: 34 in Python, 18 in the page. A
+control copy with one comment changed fails nothing.
+
+| Broken | What fails |
+| --- | --- |
+| a pass counted with no second book, after its prices ran out, or once DraftKings had moved | 1 to 2 (the first stops the suite) |
+| a boost says NO BET with legs unchecked, on old prices, or with a game nobody could read | 1 each |
+| NO BET never lapses, in Python or on the page / nothing lapses | 1 to 2 |
+| the last answer not kept, or "nothing qualifies" said when nothing could be checked | 1 each |
+| an unchecked leg on the ticket / the ticket never expiring / too few games ignored | 1 to 3 |
+| the first day's misnamed rows not listed, or not mentioned in the report | 1 each |
+| Bets without Picks' word on its rows, over its boost, or in its first line; its tickets not called hypothetical; rows left stale | 1 each |
+| the two models' disagreement unsaid on Picks, Bets or Games; said when they agree; said when the Win Model has two answers | 1 to 2 |
+| "Model pick" or "Model picks" back on Games or Bets | 1 to 4 |
+| a question dropped, answered from the wrong figures, or answered yes or no on a handful | 1 each |
+| NO CHANGE JUSTIFIED while a test needs looking into | 5 |
+| a changed test running on, or keeping its verdict / its judging code changed | 1 to 5 |
+| a rule entered today scored on last month / a removed test lowering the bar | 1 each |
+| a draft for a pattern short of its bar, sized for the whole effect, too rare to finish, or paying less than the margin | 1 to 2 |
+| leaving picks out judged in money / another league's picks let in | 2 each |
+| a test begun by a monthly report, begun twice, or not written down | 1 to 2 |
+| a score corrected to no winner still counted | 1 |
+
+Three first passed: a pass counted though DraftKings had moved, a Win Model with two
+answers called a disagreement, and one rule registered under two names. Each has a
+check now.
 
 ## From the drawn card to the report (2026-12-22)
 

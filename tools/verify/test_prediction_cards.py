@@ -372,10 +372,10 @@ ok("a game with no price, no model and no score still gets an honest card",
    and all(s["bet"]["why"] == "No two-sided price yet." and s["against"] is None for c in B.values() for s in c["sides"].values()))
 
 # ----------------------------------------------------------- 4b. two models, named
-def leans(abbr, score):          # EDIT: the Signal Score on this club in NE at NYJ
+def leans(abbr, score, game="NE@NYJ"):          # EDIT: the Signal Score on this club
     def change(data, snaps):
-        next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "NYJ")["betting_signals"] = {"moneyline": {"side": abbr, "score": score}}
-    return built("late", change)[0]["NE@NYJ"]
+        next(g for g in data["insights"]["games"] if g["home"]["abbr"] == game.split("@")[1])["betting_signals"] = {"moneyline": {"side": abbr, "score": score}}
+    return built("late", change)[0][game]
 
 
 ok("THE TWO MODELS NAMING DIFFERENT CLUBS IS SAID, with each one's name, side and number",
@@ -385,7 +385,9 @@ ok("...not when they agree, nor where only one of them has a view", leans("NE", 
 both_ = {k: ({v["who"]: v["side"] for v in c["votes"]}, c["split"]) for k, c in list(M.items()) + list(L.items()) if k != "JAX@DAL"}
 ok("...on every real card, exactly when they differ", all(bool(s) == ("Win Model" in v and "Signal Score" in v and v["Win Model"] != v["Signal Score"]) for v, s in both_.values())
    and sum(bool(s) for _, s in both_.values()) >= 1, {k: s for k, (v, s) in both_.items() if s})
-ok("...and a Win Model with two answers is unclear, not in disagreement", J["split"] is None)
+two_ways = [leans(club, 58, "JAX@DAL") for club in ("JAX", "DAL")]
+ok("...and a Win Model with two answers is unclear, not in disagreement", all(c["split"] is None and "model" in c["unclear"] and any(
+    v["who"] == "Signal Score" for v in c["votes"]) for c in two_ways), [(c["split"], c["unclear"]) for c in two_ways])
 
 # ------------------------------------------------------- 5. the argument against
 ok("our chance well above the market's: the history of exactly that",

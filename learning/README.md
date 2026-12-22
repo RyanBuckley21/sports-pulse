@@ -23,7 +23,7 @@ nothing.** No file in the pipeline reads this folder, and
 2. **Check there is enough to judge.** One loss, one bad week or one odd game is never enough.
 3. **Say why the fix should work** before looking at whether it does.
 4. **Count the alternatives tried.** The report raises its bar for this. A person has to as well.
-5. **Write the proposal** (below) and register it. That changes nothing on the site.
+5. **Write the proposal** (below) and register it. That changes nothing on the site. The report does this step itself for a pattern that has cleared its bar.
 6. **Let it run beside the rule in use**, on games not yet played, at the same prices. Never edit a running test.
 7. **Judge it once**, at its planned number, by the conditions written before it began.
 8. **Ask the owner.** Betting rules, price limits, eligibility and model design change only with approval.
@@ -31,6 +31,28 @@ nothing.** No file in the pipeline reads this folder, and
 
 A losing streak, a winning streak or an interesting pattern in old games is a
 reason for step 1, never for step 9.
+
+## Tests the report starts by itself
+
+A weekly report turns the strongest pattern past its bar into one test on paper,
+at most one a week. Its sample size, last day and conditions are fixed first.
+
+| What it found | The rule it tests |
+| --- | --- |
+| Verified passes for one reason keep paying | The looser setting that lets them through |
+| Recommended bets keep losing to the closing price | Twice the allowance |
+| A group of published picks trails its prices | The list without that group, judged in wins against the prices |
+| A group of published picks beats its prices by more than the book's margin | One unit on that group |
+| Winning by less than the margin, or a group too rare to settle in two years | None. The report says why |
+
+Most weeks it says **NO CHANGE JUSTIFIED**, and that is an answer.
+
+**Every test is kept as it began**, in `reports/learning/registrations.jsonl`:
+its words, a fingerprint of them, and a fingerprint of the code that will judge
+it. If either changes the state is **Suspended**, no verdict is given, and the
+report says what changed. Put it back, or register it again under a new `id`. A
+test counts from the day after the report first saw it, so a rule cannot be
+entered today with last month's date on it.
 
 ## A proposal for the betting rule
 
@@ -41,7 +63,7 @@ An entry under `proposals`. The report will not test one that leaves anything ou
 | `problem` | What is wrong now |
 | `evidence` | What supports it, and on how many games |
 | `uncertainty` | How far that could be off |
-| `change`, `rule` | The new rule, in words and as the settings to run |
+| `change`, and `rule` or `picks` | The new rule, in words and as the settings to run. `picks` names a group instead: `{"from": "published picks", "league": "NFL", "group": "score: 70–79", "do": "leave out"}`, or `"bet"` |
 | `expected` | What it should do to `accuracy`, `calibration` and `profitability` |
 | `risks` | What could go wrong |
 | `test`, `plan` | How it is compared, how many different bets, over how many days, and the last date |
@@ -49,7 +71,8 @@ An entry under `proposals`. The report will not test one that leaves anything ou
 | `undo` | How to put it back |
 
 **How it is tested.** Each day's one decision on each game is run through both
-rules: same games, same prices, same proof that a reader could have acted. Only
+rules: same games, same prices, same proof that a reader could have acted. A
+decision nobody could verify is in neither. Only
 games from the day after `registered` count. The games where they differ are
 judged by the value at the closing price, which settles a question with far fewer
 bets than results do; the units have to agree, and so do both halves. A day's
@@ -76,7 +99,8 @@ problems and leaves the verdict alone: that is for a person to look at. To ask t
 question again, register a new proposal with a new `id`.
 
 **What it can end as.** *Under test*, *Your decision* (it met every condition, and
-waits for the owner) or *Rejected*. There is no state that adopts it.
+waits for the owner), *Rejected*, or *Suspended* (it changed after it began). There
+is no state that adopts it.
 
 The weekly refit of the NFL win model is already approved and is not a change of
 this kind: it refuses a worse fit, and every record carries the date of the fit

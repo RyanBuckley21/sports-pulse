@@ -19,9 +19,9 @@ commits its own state back to the repo.
 | Tab | What it is | Source in `data.json` |
 | --- | --- | --- |
 | **Who's Hot** (`#/`) | Player leaderboards ranked by raw production over a rolling window (last 10 G, last 20 G, active streaks, …). Descriptive only: no weights and nothing graded. | `sports.<sport>.categories` |
-| **Picks** (`#/picks`) | One card per game that answers two questions separately: who should win, and whether the price is worth paying. Three views: **Likely winners** (ranked by the market's chance, the most accurate forecast tested), **Our model's picks** (chosen without odds), and **Best value** (usually empty). Every chance says whose it is: the NFL has a win model, and the NBA and college have none, so theirs is labelled as the market's. The Signal Score appears as a strength rating out of 100, never as a chance. Each card shows the price, what it needs, its value per $1, the strongest argument against, and BET, NO BET or UNAVAILABLE. Reasons, track record, who is playing and how fresh each source is sit one tap down. | `insights.picks` |
+| **Picks** (`#/picks`) | One card per game that answers two questions separately: who should win, and whether the price is worth paying. Three views: **Likely winners** (ranked by the market's chance, the most accurate forecast tested), **Our models' picks** (chosen without odds), and **Best value** (usually empty). Every chance says whose it is: the NFL has a win model, and the NBA and college have none, so theirs is labelled as the market's. That chance is the **Win Model**'s. The **Signal Score** is a separate model and appears as a strength rating out of 100, never as a chance. Where the two name different clubs, the card says so on its face, with each one's side and number. Each card shows the price, what it needs, its value per $1, the strongest argument against, and BET, NO BET or UNAVAILABLE. **This is the only tab that recommends a bet.** Reasons, track record, who is playing and how fresh each source is sit one tap down. | `insights.picks` |
 | **Games** (`#/games`) | Today's slate per league: a 0–100 **Pulse** ("how notable"), key signals, and **Signal Scores**, which give a 0–100 conviction toward a named side for each market. The strongest market that clears the bar is the game's **standout** (the pick). Where a price exists it shows the price, break-even, spread and line movement as labelled rows. Cards warn in amber about things the score can't act on: an NFL starting QB on the injury report short of an official Out ("did not practice", "Questionable"), and a CFB lean resting on three or fewer games per team ("Early read": opponent adjustment doesn't measurably help that early). Both are display only and never move the score. An NFL starter who is ruled out does move it, for as long as he is out and the season's numbers are still mostly his: on the injury report, on injured reserve, or ruled out last week with no new status yet. The card names him and says which. Its starters line prints how far each name can be trusted: "Projected starters", "Starter TBD" when the starter is out and nobody is known to replace him, or "Starter unverified" when the sources disagree or one could not be read. An unverified game shows what disagrees and how old each source is, is marked "Reduced reliability" with the model's answer both ways, and is held back from every bet list until it is settled. A source that answers with nothing (a 404, an empty file, one that stops short) counts as unread, never as "nobody is hurt"; with the team statistics gone every NFL game is held. | `insights.games` |
-| **Bets** (`#/bets`) | Opens on today's games in Eastern time. Set a DraftKings boost to compare tickets by value per dollar or bankroll growth. Live price edges and dated snapshots follow the boost, then straight bets and parlay pieces (−200 or shorter). Both lists rank by Signal Score. Each row shows its record at similar prices for context. Expand **Build your own ticket** to select either side up to +100, one per game. **Compare picks and ROI** separates simulated returns from results tracked going forward. | `insights.bets` |
+| **Bets** (`#/bets`) | **A calculator, not advice**: its first line says so and links to Picks. Every row and price edge repeats what Picks says about that side, every ticket is labelled hypothetical, and Picks' own answer to the same boost is printed above them. Opens on today's games in Eastern time. Set a DraftKings boost to compare tickets by value per dollar or bankroll growth. Live price edges and dated snapshots follow the boost, then straight bets and parlay pieces (−200 or shorter). Both lists rank by Signal Score. Each row shows its record at similar prices for context. Expand **Build your own ticket** to select either side up to +100, one per game. **Compare picks and ROI** separates simulated returns from results tracked going forward. | `insights.bets` |
 | **Players** (`#/players`) | Top players by Pulse, with signals and matchup angles. | `insights.players` |
 | **Teams** (`#/teams`) | Team Pulse profiles built from the same slate. | `insights.teams` |
 
@@ -30,10 +30,20 @@ confirmed in the last 15 minutes, worth more than it costs against both
 Pinnacle and the average of the other books after 2 points come off each one's
 chance. The 2 points are the measured error in the market's own number. Our
 model disagreeing with the market is never a reason: where the NFL model stood
-5 or more points above it, it said 64% and won 48% (930 games). UNAVAILABLE
-means the question has no answer yet (no price, a price nobody has confirmed, or
-a starter nobody can vouch for). A boost counts only with terms typed today, and each
-leg has to meet the same price test as a single bet.
+5 or more points above it, it said 64% and won 48% (930 games). A boost counts only
+with terms typed today, and each leg has to meet the same price test as a single bet.
+
+| Word | Means, for a single bet and a boost alike |
+| --- | --- |
+| **BET** | Every requirement was checked and met |
+| **NO BET** | Everything needed was checked, and it failed the betting rule |
+| **UNAVAILABLE** | Something needed is missing, out of date, contradictory or unconfirmed |
+
+Both BET and NO BET run out with the prices they rest on, 15 minutes after the
+morning check. The card then turns UNAVAILABLE by itself, says what was missing,
+and keeps the last answer beside it ("On the 5:04 AM prices: NO BET. …"). So for
+most of the day every card is UNAVAILABLE. A boost says NO BET only when every
+game that day could be read, or its terms cannot be met at all.
 
 **Reading prices on Bets.** The daily capture uses at most one paid call
 per sport. A live edge requires matching DraftKings prices and a positive
@@ -287,7 +297,7 @@ training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
 prediction_cards.py      the Picks tab: one card per game, whose chance is whose, and the test a bet has to pass (display only)
 decision_log.py          writes down what the published Picks tab said before each game, then grades it: bets a reader could take, passes apart (data/decisions/)
-learning_report.py       weekly and monthly learning reports (reports/learning/): winners, chances, prices, bets, passes and proposed rules, each apart; changes nothing
+learning_report.py       weekly and monthly learning reports (reports/learning/): ten questions answered first, then forecasts, bets, passes, what could not be judged and boosts, each apart; registers new rules to test on paper; changes nothing
 learning/                the register of ideas, rules under test and approved changes, and the steps a change goes through
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
@@ -351,7 +361,7 @@ favourite, and whether it beats its price cannot be measured yet: NBA prices
 only began being stored on 2026-11-11. The lean also does not know who is
 resting tonight, and every card with a pick says so.
 
-**The NFL "Model pick" is a prediction, not a bet.** Every NFL card shows the
+**The NFL "Win Model pick" is a prediction, not a bet.** Every NFL card shows the
 model's pick and chance with the market's chance for the same side beside it.
 The model is refit each week from results and is right about 63% of the time;
 the closing price is right about 66%. Where the two disagree, the price has

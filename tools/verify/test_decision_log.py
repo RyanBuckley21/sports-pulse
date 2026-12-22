@@ -455,6 +455,10 @@ ok("...none counts as a pass, none has a hypothetical result, and the winners na
    {g["status"] for g in was if g["primary"]} == {"UNAVAILABLE"} and all(g["side"]["outcome"] is None and g["side"]["profit"] is None for g in was if g["primary"])
    and sum(g["likely"]["outcome"] in ("won", "lost") for g in was if g["likely"]) == 9)
 ok("...the rows are read, never changed", old_rows + five == kept)
+apart = copy.deepcopy(D[WAS])
+apart["sides"]["home"]["shop"]["draftkings"] = -240       # EDIT: the comparison was made with another DraftKings price
+ok("...nor does a pass count when the books were compared with a price that has since moved", dl.shown(D[WAS], "home") == "NO BET"
+   and dl.reading(apart, "home") == ("UNAVAILABLE", "price_not_confirmed"), dl.reading(apart, "home"))
 ok("...the audit asks an old row only for its bets", codes(old_rows, [], NOON) == [], codes(old_rows, [], NOON))
 wrong = copy.deepcopy(old_rows[0])
 wrong["sides"]["home"].update(status="BET", code="bet")
