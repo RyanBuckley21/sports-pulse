@@ -191,7 +191,8 @@
     var board = data.insights && data.insights.bets;
     if (!board || !SP.bets || !SP.bets.boost) return "";
     // A LEG IS HELD TO A SINGLE'S STANDARD: another book has to back its price,
-    // and it takes the lowest of the references, less the allowance.
+    // and it takes the lowest of the references, less the allowance. Named by
+    // club: "IND + NYG + IND" was the Colts and the Pacers (2026-12-20).
     var sides = {};
     data.insights.picks.cards.forEach(function (c) {
       if (c.unverified || !c.market || c.market.source !== "books") return;
@@ -210,7 +211,7 @@
       // chance too, and a slip that pays MORE than this can be the worse bet.
       var fresh = Date.now() - b.seen <= 15 * 6e4;
       state = fresh ? "BET" : "UNAVAILABLE";
-      body = "<p><b>" + esc(b.ticket.legs.map(function (l) { return l.side + " " + odds(l.american); }).join(" + ")) + "</b></p><p>" + esc(b.terms) +
+      body = "<p><b>" + esc(b.ticket.legs.map(function (l) { return sides[l.sport + ":" + l.id + ":" + l.side].name + " " + odds(l.american); }).join(" + ")) + "</b></p><p>" + esc(b.terms) +
         ".</p><p>Pays " + esc(b.ticket.pays) + " and wins about " + pct(b.ticket.p) + " of the time. Worth " + signedPct(b.ticket.ev) + " per $1 after " + pts +
         " points come off each leg’s chance.</p><p>" + (fresh ? "Skip it if the slip pays less than " + esc(b.least) + "."
           : "Prices last read " + esc(isNaN(b.seen) ? "at an unknown time" : clock(new Date(b.seen).toISOString())) + ". It is a bet only if the slip still shows these.") + "</p>";

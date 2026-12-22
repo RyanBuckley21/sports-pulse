@@ -1369,8 +1369,8 @@ history and keeping started games failed all five new browser checks.
 ## The Picks tab (2026-12-22)
 
 `test_prediction_cards` (68 checks) pins what the cards say; the browser group
-`picks` (40) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
-real games. **Sabotaged 40 ways in Python and 28 in the page**, each on a copy
+`picks` (41) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
+real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:
 
 | Broken in `prediction_cards.py` | Checks that fail |
@@ -1408,7 +1408,7 @@ been taken down.
 | names not escaped | 2 |
 | three columns too wide for a phone | 2 |
 
-The other nine page breaks (opened cards, focus, the empty messages, the league
+The other ten page breaks (a leg named by its three letters, opened cards, focus, the empty messages, the league
 filter, uncounted games, the repeated injury line, the data source) fail one to
 three each.
 
