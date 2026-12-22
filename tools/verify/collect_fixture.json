@@ -1,0 +1,2112 @@
+{
+ "cfb_books": {
+  "items": [
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": null
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": null
+      }
+     }
+    },
+    "provider": {
+     "name": "Caesars Sportsbook"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+950"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1700"
+      }
+     }
+    },
+    "provider": {
+     "name": "Caesars Sportsbook (Colorado)"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+950"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1700"
+      }
+     }
+    },
+    "provider": {
+     "name": "Caesars Sportsbook (New Jersey)"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+634"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1604"
+      }
+     }
+    },
+    "provider": {
+     "name": "Caesars Sportsbook (Tennessee)"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+850"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1450"
+      }
+     }
+    },
+    "provider": {
+     "name": "DraftKings"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "close": {
+      "moneyLine": {
+       "american": "+900"
+      }
+     },
+     "current": {
+      "moneyLine": {
+       "american": "+900"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "close": {
+      "moneyLine": {
+       "american": "-1600"
+      }
+     },
+     "current": {
+      "moneyLine": {
+       "american": "-1600"
+      }
+     }
+    },
+    "provider": {
+     "name": "ESPN BET"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+810"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1450"
+      }
+     }
+    },
+    "provider": {
+     "name": "FanDuel"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+800"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1400"
+      }
+     }
+    },
+    "provider": {
+     "name": "MGM"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+800"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1429"
+      }
+     }
+    },
+    "provider": {
+     "name": "PointsBet"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+850"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1667"
+      }
+     }
+    },
+    "provider": {
+     "name": "SugarHouse"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+800"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1408"
+      }
+     }
+    },
+    "provider": {
+     "name": "Titanbets"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+750"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1667"
+      }
+     }
+    },
+    "provider": {
+     "name": "Unibet"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+900"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1515"
+      }
+     }
+    },
+    "provider": {
+     "name": "accuscore"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+757"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1247"
+      }
+     }
+    },
+    "provider": {
+     "name": "consensus"
+    }
+   },
+   {
+    "awayTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "+820"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "current": {
+      "moneyLine": {
+       "american": "-1538"
+      }
+     }
+    },
+    "provider": {
+     "name": "teamrankings"
+    }
+   }
+  ]
+ },
+ "designations": [
+  {
+   "full_name": "Foyesade Oluokun",
+   "gsis_id": "00-0034413",
+   "position": "LB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Dennis Gardeck",
+   "gsis_id": "00-0034473",
+   "position": "LB",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Jakobi Meyers",
+   "gsis_id": "00-0034960",
+   "position": "WR",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Quintin Morris",
+   "gsis_id": "00-0036590",
+   "position": "TE",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Cole Van Lanen",
+   "gsis_id": "00-0036655",
+   "position": "T",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Antonio Johnson",
+   "gsis_id": "00-0038596",
+   "position": "S",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Parker Washington",
+   "gsis_id": "00-0038606",
+   "position": "WR",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "Shoulder",
+   "report_status": "Out",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Kaevon Merriweather",
+   "gsis_id": "00-0038823",
+   "position": "S",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Brenton Strange",
+   "gsis_id": "00-0038935",
+   "position": "TE",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Caleb Ransaw",
+   "gsis_id": "00-0040145",
+   "position": "S",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Wyatt Milum",
+   "gsis_id": "00-0040146",
+   "position": "G",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Jalen McLeod",
+   "gsis_id": "00-0040209",
+   "position": "LB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Bhayshul Tuten",
+   "gsis_id": "00-0040719",
+   "position": "RB",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "Ankle",
+   "report_status": "Questionable",
+   "team": "JAX",
+   "week": "14"
+  },
+  {
+   "full_name": "Morgan Moses",
+   "gsis_id": "00-0031330",
+   "position": "T",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Carlton Davis III",
+   "gsis_id": "00-0034778",
+   "position": "CB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Reggie Gilliam",
+   "gsis_id": "00-0036187",
+   "position": "FB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Christian Elliss",
+   "gsis_id": "00-0036813",
+   "position": "LB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Rhamondre Stevenson",
+   "gsis_id": "00-0036875",
+   "position": "RB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Christian Barmore",
+   "gsis_id": "00-0036981",
+   "position": "DT",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Marcus Jones",
+   "gsis_id": "00-0037253",
+   "position": "CB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Tommy DeVito",
+   "gsis_id": "00-0038476",
+   "position": "QB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "DeMario Douglas",
+   "gsis_id": "00-0038621",
+   "position": "WR",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Charles Woods",
+   "gsis_id": "00-0039770",
+   "position": "CB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Drake Maye",
+   "gsis_id": "00-0039851",
+   "position": "QB",
+   "practice_status": "Did Not Participate In Practice",
+   "report_primary_injury": "Fibula",
+   "report_status": "Out",
+   "team": "NE",
+   "week": "14"
+  },
+  {
+   "full_name": "Dennis Gardeck",
+   "gsis_id": "00-0034473",
+   "position": "LB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Trevor Lawrence",
+   "gsis_id": "00-0036971",
+   "position": "QB",
+   "practice_status": "Did Not Participate In Practice",
+   "report_primary_injury": "Concussion",
+   "report_status": "Out",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Antonio Johnson",
+   "gsis_id": "00-0038596",
+   "position": "S",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Parker Washington",
+   "gsis_id": "00-0038606",
+   "position": "WR",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Chris Rodriguez Jr.",
+   "gsis_id": "00-0038611",
+   "position": "RB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Kaevon Merriweather",
+   "gsis_id": "00-0038823",
+   "position": "S",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "Foot",
+   "report_status": "Questionable",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Jalen McLeod",
+   "gsis_id": "00-0040209",
+   "position": "LB",
+   "practice_status": "Did Not Participate In Practice",
+   "report_primary_injury": "Concussion",
+   "report_status": "Out",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Bhayshul Tuten",
+   "gsis_id": "00-0040719",
+   "position": "RB",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "JAX",
+   "week": "15"
+  },
+  {
+   "full_name": "Morgan Moses",
+   "gsis_id": "00-0031330",
+   "position": "T",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Matt Pryor",
+   "gsis_id": "00-0034417",
+   "position": "G",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Reggie Gilliam",
+   "gsis_id": "00-0036187",
+   "position": "FB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Rhamondre Stevenson",
+   "gsis_id": "00-0036875",
+   "position": "RB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Tommy DeVito",
+   "gsis_id": "00-0038476",
+   "position": "QB",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "Chest",
+   "report_status": "Questionable",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "DeMario Douglas",
+   "gsis_id": "00-0038621",
+   "position": "WR",
+   "practice_status": "Limited Participation in Practice",
+   "report_primary_injury": "Ankle",
+   "report_status": "Questionable",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Cory Durden",
+   "gsis_id": "00-0038653",
+   "position": "DT",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Charles Woods",
+   "gsis_id": "00-0039770",
+   "position": "CB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Darius Muasau",
+   "gsis_id": "00-0039829",
+   "position": "LB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Drake Maye",
+   "gsis_id": "00-0039851",
+   "position": "QB",
+   "practice_status": "Did Not Participate In Practice",
+   "report_primary_injury": "Fibula",
+   "report_status": "Out",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Will Campbell",
+   "gsis_id": "00-0040699",
+   "position": "T",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "",
+   "report_status": "",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "TreVeyon Henderson",
+   "gsis_id": "00-0040734",
+   "position": "RB",
+   "practice_status": "Full Participation in Practice",
+   "report_primary_injury": "Illness",
+   "report_status": "Questionable",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Caleb Lomu",
+   "gsis_id": "00-0041541",
+   "position": "T",
+   "practice_status": "Did Not Participate In Practice",
+   "report_primary_injury": "Knee",
+   "report_status": "Out",
+   "team": "NE",
+   "week": "15"
+  }
+ ],
+ "nba_books": {
+  "items": [
+   {
+    "awayTeamOdds": {
+     "close": {
+      "moneyLine": {
+       "american": "+124"
+      }
+     },
+     "current": {
+      "moneyLine": {
+       "american": "+124"
+      }
+     },
+     "open": {
+      "moneyLine": {
+       "american": "+145"
+      }
+     }
+    },
+    "homeTeamOdds": {
+     "close": {
+      "moneyLine": {
+       "american": "-148"
+      }
+     },
+     "current": {
+      "moneyLine": {
+       "american": "-148"
+      }
+     },
+     "open": {
+      "moneyLine": {
+       "american": "-175"
+      }
+     }
+    },
+    "provider": {
+     "name": "DraftKings"
+    }
+   }
+  ]
+ },
+ "nba_depth": {
+  "depthchart": [
+   {
+    "positions": {
+     "c": {
+      "athletes": [
+       {
+        "displayName": "Walker Kessler"
+       },
+       {
+        "displayName": "Sandro Mamukelashvili"
+       },
+       {
+        "displayName": "Jarred Vanderbilt"
+       },
+       {
+        "displayName": "Kevon Looney"
+       },
+       {
+        "displayName": "Carson Cooper"
+       }
+      ]
+     },
+     "pg": {
+      "athletes": [
+       {
+        "displayName": "Luka Doncic"
+       },
+       {
+        "displayName": "Collin Sexton"
+       },
+       {
+        "displayName": "Austin Reaves"
+       },
+       {
+        "displayName": "Bronny James"
+       }
+      ]
+     },
+     "sg": {
+      "athletes": [
+       {
+        "displayName": "Austin Reaves"
+       },
+       {
+        "displayName": "Quentin Grimes"
+       },
+       {
+        "displayName": "Collin Sexton"
+       },
+       {
+        "displayName": "Ziaire Williams"
+       },
+       {
+        "displayName": "Matisse Thybulle"
+       },
+       {
+        "displayName": "Jake LaRavia"
+       },
+       {
+        "displayName": "Cameron Carr"
+       },
+       {
+        "displayName": "Bronny James"
+       },
+       {
+        "displayName": "Jaden Hardy"
+       },
+       {
+        "displayName": "Chris Manon"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "team": {
+   "abbreviation": "LAL"
+  }
+ },
+ "nba_injuries": {
+  "injuries": [
+   {
+    "injuries": [
+     {
+      "athlete": {
+       "displayName": "Aaron Wiggins",
+       "links": [
+        {
+         "href": "https://www.espn.com/nba/player/_/id/4397183/aaron-wiggins"
+        }
+       ],
+       "position": {
+        "abbreviation": "G"
+       },
+       "team": {
+        "abbreviation": "ATL"
+       }
+      },
+      "date": "2026-12-19T21:43Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "OUT",
+        "description": "OUT"
+       },
+       "returnDate": "2027-01-10",
+       "type": "Achilles"
+      },
+      "shortComment": "Wiggins has been diagnosed with left Achilles tendinitis and will be re-evaluated in 10-14 days, Brad Rowland of the Locked On Podcast Network reports.",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Mouhamed Gueye",
+       "links": [
+        {
+         "href": "https://www.espn.com/nba/player/_/id/4712863/mouhamed-gueye"
+        }
+       ],
+       "position": {
+        "abbreviation": "F"
+       },
+       "team": {
+        "abbreviation": "ATL"
+       }
+      },
+      "date": "2026-12-16T15:46Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "OUT",
+        "description": "OUT"
+       },
+       "returnDate": "2027-01-07",
+       "type": "Foot"
+      },
+      "shortComment": "Atlanta recalled Gueye (foot) from the G League's College Park Skyhawks on Tuesday.",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "CJ McCollum",
+       "links": [
+        {
+         "href": "https://www.espn.com/nba/player/_/id/2490149/cj-mccollum"
+        }
+       ],
+       "position": {
+        "abbreviation": "G"
+       },
+       "team": {
+        "abbreviation": "ATL"
+       }
+      },
+      "date": "2026-12-15T18:49Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "OUT",
+        "description": "OUT"
+       },
+       "returnDate": "2026-12-26",
+       "type": "Calf"
+      },
+      "shortComment": "The Hawks announced Tuesday that McCollum (calf) has progressed to basketball activities and will be re-evaluated in approximately 10-to-14 days.",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Jalen Johnson",
+       "links": [
+        {
+         "href": "https://www.espn.com/nba/player/_/id/4701230/jalen-johnson"
+        }
+       ],
+       "position": {
+        "abbreviation": "F"
+       },
+       "team": {
+        "abbreviation": "ATL"
+       }
+      },
+      "date": "2026-12-14T23:24Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "OUT",
+        "description": "OUT"
+       },
+       "returnDate": "2026-12-26",
+       "type": "Ankle"
+      },
+      "shortComment": "Johnson will be re-evaluated in approximately 10-14 days due to a sprained left ankle, Kevin Chouinard of the Hawks' official site reports.",
+      "status": "Out"
+     }
+    ]
+   },
+   {
+    "injuries": [
+     {
+      "athlete": {
+       "displayName": "Neemias Queta",
+       "links": [
+        {
+         "href": "https://www.espn.com/nba/player/_/id/4397424/neemias-queta"
+        }
+       ],
+       "position": {
+        "abbreviation": "C"
+       },
+       "team": {
+        "abbreviation": "BOS"
+       }
+      },
+      "date": "2026-12-21T15:26Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "GTD",
+        "description": "GTD"
+       },
+       "returnDate": "2026-12-23",
+       "type": "Knee"
+      },
+      "shortComment": "Queta (knee) is out for Sunday's game against the Pistons, Jack Simone of BostonSportsJournal.com reports.",
+      "status": "Day-To-Day"
+     }
+    ]
+   },
+   {
+    "injuries": [
+     {
+      "athlete": {
+       "displayName": "Trevon Brazile",
+       "links": [
+        {
+         "href": "https://www.espn.com/nba/player/_/id/4698719/trevon-brazile"
+        }
+       ],
+       "position": {
+        "abbreviation": "F"
+       },
+       "team": {
+        "abbreviation": "DEN"
+       }
+      },
+      "date": "2026-12-21T01:10Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "OUT",
+        "description": "OUT"
+       },
+       "returnDate": "2026-12-23",
+       "type": "Thumb"
+      },
+      "shortComment": "Brazile (thumb) is out for Monday's game against the Clippers.",
+      "status": "Out"
+     }
+    ]
+   }
+  ]
+ },
+ "nfl_depth": {
+  "depthchart": [
+   {
+    "positions": {}
+   },
+   {
+    "positions": {}
+   },
+   {
+    "positions": {
+     "c": {
+      "athletes": [
+       {
+        "displayName": "Jared Wilson"
+       },
+       {
+        "displayName": "Ben Brown"
+       }
+      ]
+     },
+     "qb": {
+      "athletes": [
+       {
+        "displayName": "Tommy DeVito"
+       },
+       {
+        "displayName": "Behren Morton"
+       },
+       {
+        "displayName": "Drake Maye"
+       }
+      ]
+     },
+     "rb": {
+      "athletes": [
+       {
+        "displayName": "Rhamondre Stevenson"
+       },
+       {
+        "displayName": "Corey Kiner"
+       },
+       {
+        "displayName": "Lan Larison"
+       },
+       {
+        "displayName": "TreVeyon Henderson"
+       },
+       {
+        "displayName": "Myles Montgomery"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "team": {
+   "abbreviation": "NE"
+  }
+ },
+ "nfl_injuries": {
+  "injuries": [
+   {
+    "injuries": [
+     {
+      "athlete": {
+       "displayName": "Travis Hunter",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4685415/travis-hunter"
+        }
+       ],
+       "position": {
+        "abbreviation": "WR"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-22T02:02Z",
+      "details": {},
+      "shortComment": "Hunter recorded seven total tackles (five solo), two passes defensed, including an interception, and a 16-yard rush during Sunday's 16-10 win over the Texans.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "J.K. Dobbins",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4241985/jk-dobbins"
+        }
+       ],
+       "position": {
+        "abbreviation": "RB"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-22T01:35Z",
+      "details": {},
+      "shortComment": "Dobbins rushed 14 times for 53 yards and caught his only target for three yards during Sunday's 16-10 win over the Texans.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Cole Van Lanen",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4035791/cole-van-lanen"
+        }
+       ],
+       "position": {
+        "abbreviation": "OT"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-22T01:29Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "OUT",
+        "description": "OUT"
+       },
+       "returnDate": "2027-01-16",
+       "type": "Ankle"
+      },
+      "shortComment": "Van Lanen (ankle) is set to miss the remainder of the 2026 regular season, Ryan O'Halloran of The Florida Times-Union reported Monday.",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Josh Cameron",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4879194/josh-cameron"
+        }
+       ],
+       "position": {
+        "abbreviation": "WR"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-22T01:03Z",
+      "details": {},
+      "shortComment": "Cameron brought in both of his targets for 25 yards during the Jaguars' 16-10 win over the Jaguars on Sunday.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Trevor Lawrence",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4360310/trevor-lawrence"
+        }
+       ],
+       "position": {
+        "abbreviation": "QB"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T18:25Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "QUESTIONABLE",
+        "description": "QUESTIONABLE"
+       },
+       "returnDate": "2026-12-27",
+       "type": "Concussion"
+      },
+      "shortComment": "Coach Liam Coen said Monday that Lawrence remains in the NFL's concussion protocol, Ryan O'Halloran of The Florida Times-Union reports.",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Jalen McLeod",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4576129/jalen-mcleod"
+        }
+       ],
+       "position": {
+        "abbreviation": "LB"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T17:24Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "QUESTIONABLE",
+        "description": "QUESTIONABLE"
+       },
+       "returnDate": "2026-12-27",
+       "type": "Concussion"
+      },
+      "shortComment": "out",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Kaevon Merriweather",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4360502/kaevon-merriweather"
+        }
+       ],
+       "position": {
+        "abbreviation": "S"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T17:24Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "QUESTIONABLE",
+        "description": "QUESTIONABLE"
+       },
+       "returnDate": "2026-12-27",
+       "type": "Foot"
+      },
+      "shortComment": "out",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Bryan Thomas Jr.",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4836472/bryan-thomas-jr"
+        }
+       ],
+       "position": {
+        "abbreviation": "DE"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T17:24Z",
+      "details": {},
+      "shortComment": "",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "CJ Williams",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/5085024/cj-williams"
+        }
+       ],
+       "position": {
+        "abbreviation": "WR"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T17:24Z",
+      "details": {},
+      "shortComment": "",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Jalen Huskey",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4912185/jalen-huskey"
+        }
+       ],
+       "position": {
+        "abbreviation": "S"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T17:24Z",
+      "details": {},
+      "shortComment": "",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Albert Regis",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4612298/albert-regis"
+        }
+       ],
+       "position": {
+        "abbreviation": "DT"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T17:24Z",
+      "details": {},
+      "shortComment": "",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Brenton Strange",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4430539/brenton-strange"
+        }
+       ],
+       "position": {
+        "abbreviation": "TE"
+       },
+       "team": {
+        "abbreviation": "JAX"
+       }
+      },
+      "date": "2026-12-21T05:13Z",
+      "details": {},
+      "shortComment": "Strange caught both of his targets for 20 yards during Sunday's 16-10 win over the Texans.",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "injuries": [
+     {
+      "athlete": {
+       "displayName": "Behren Morton",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4431465/behren-morton"
+        }
+       ],
+       "position": {
+        "abbreviation": "QB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-22T00:17Z",
+      "details": {},
+      "shortComment": "Morton will operate as the Patriots' backup quarterback Monday night against the Chiefs, Evan Lazar of the Patriots' official website reports.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Caleb Lomu",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4921438/caleb-lomu"
+        }
+       ],
+       "position": {
+        "abbreviation": "OT"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-22T00:15Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "IR",
+        "description": "IR"
+       },
+       "returnDate": "2027-01-16",
+       "type": "Knee"
+      },
+      "shortComment": "The Patriots placed Lomu (knee) on injured reserve Monday.",
+      "status": "Injured Reserve"
+     },
+     {
+      "athlete": {
+       "displayName": "Kyle Williams",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4613202/kyle-williams"
+        }
+       ],
+       "position": {
+        "abbreviation": "WR"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-22T00:06Z",
+      "details": {},
+      "shortComment": "Williams is active for Monday's game at Kansas City, Mark Daniels of MassLive.com reports.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "DeMario Douglas",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4427095/demario-douglas"
+        }
+       ],
+       "position": {
+        "abbreviation": "WR"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-21T23:53Z",
+      "details": {},
+      "shortComment": "Douglas (ankle/hip) is listed as active for Monday night 's game against the Chiefs.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Tommy DeVito",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4240391/tommy-devito"
+        }
+       ],
+       "position": {
+        "abbreviation": "QB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-21T23:50Z",
+      "details": {},
+      "shortComment": "DeVito (chest/ribs) is listed active for Monday night 's game against the Chiefs.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "Karon Prunty",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4606666/karon-prunty"
+        }
+       ],
+       "position": {
+        "abbreviation": "CB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-21T23:48Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "INACTIVE",
+        "description": "INACTIVE"
+       },
+       "returnDate": "2026-12-27",
+       "type": "Coach's Decision"
+      },
+      "shortComment": "inactive",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Drake Maye",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4431452/drake-maye"
+        }
+       ],
+       "position": {
+        "abbreviation": "QB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-21T23:48Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "INACTIVE",
+        "description": "INACTIVE"
+       },
+       "returnDate": "2027-01-03",
+       "type": "Lower Leg"
+      },
+      "shortComment": "inactive",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Channing Canada",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4688779/channing-canada"
+        }
+       ],
+       "position": {
+        "abbreviation": "CB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-21T23:48Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "INACTIVE",
+        "description": "INACTIVE"
+       },
+       "returnDate": "2026-12-27",
+       "type": "Coach's Decision"
+      },
+      "shortComment": "inactive",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Dametrious Crownover",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4431526/dametrious-crownover"
+        }
+       ],
+       "position": {
+        "abbreviation": "OT"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-21T23:48Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "INACTIVE",
+        "description": "INACTIVE"
+       },
+       "returnDate": "2026-12-27",
+       "type": "Coach's Decision"
+      },
+      "shortComment": "inactive",
+      "status": "Out"
+     },
+     {
+      "athlete": {
+       "displayName": "Rhamondre Stevenson",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4569173/rhamondre-stevenson"
+        }
+       ],
+       "position": {
+        "abbreviation": "RB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-20T19:09Z",
+      "details": {},
+      "shortComment": "Stevenson remains on track to handle the bulk of the snaps and touches out of the New England backfield Monday against Kansas City after the Patriots ruled out TreVeyon Henderson (illness) for Week 15.",
+      "status": "Active"
+     },
+     {
+      "athlete": {
+       "displayName": "TreVeyon Henderson",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4432710/treveyon-henderson"
+        }
+       ],
+       "position": {
+        "abbreviation": "RB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-20T18:50Z",
+      "details": {
+       "fantasyStatus": {
+        "abbreviation": "IR-R",
+        "description": "IR-R"
+       },
+       "returnDate": "2026-12-27",
+       "type": "Illness"
+      },
+      "shortComment": "Henderson (illness) has been downgraded to out for Monday's game against the Chiefs.",
+      "status": "Injured Reserve"
+     },
+     {
+      "athlete": {
+       "displayName": "Darius Muasau",
+       "links": [
+        {
+         "href": "https://www.espn.com/nfl/player/_/id/4428072/darius-muasau"
+        }
+       ],
+       "position": {
+        "abbreviation": "LB"
+       },
+       "team": {
+        "abbreviation": "NE"
+       }
+      },
+      "date": "2026-12-19T20:19Z",
+      "details": {},
+      "shortComment": "",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ "roster": {
+  "entries": [
+   {
+    "playerId": 3932335,
+    "valid": true
+   },
+   {
+    "playerId": 4040537,
+    "valid": true
+   },
+   {
+    "playerId": 4043130,
+    "valid": true
+   },
+   {
+    "playerId": 4046528,
+    "valid": true
+   },
+   {
+    "playerId": 4242512,
+    "valid": true
+   },
+   {
+    "playerId": 4259804,
+    "valid": true
+   },
+   {
+    "playerId": 4271632,
+    "valid": true
+   },
+   {
+    "playerId": 4360488,
+    "valid": true
+   },
+   {
+    "playerId": 4373474,
+    "valid": true
+   },
+   {
+    "playerId": 4431586,
+    "valid": true
+   },
+   {
+    "playerId": 4432730,
+    "valid": true
+   },
+   {
+    "playerId": 4566094,
+    "valid": true
+   },
+   {
+    "playerId": 4567493,
+    "valid": true
+   },
+   {
+    "playerId": 4682745,
+    "valid": true
+   },
+   {
+    "playerId": 4712462,
+    "valid": true
+   },
+   {
+    "playerId": 4819257,
+    "valid": true
+   },
+   {
+    "playerId": 4869645,
+    "valid": true
+   },
+   {
+    "playerId": 4869961,
+    "valid": true
+   },
+   {
+    "playerId": 4870976,
+    "valid": true
+   },
+   {
+    "playerId": 4880236,
+    "valid": true
+   },
+   {
+    "playerId": 4880346,
+    "valid": true
+   },
+   {
+    "playerId": 4894654,
+    "valid": true
+   },
+   {
+    "playerId": 3051909,
+    "valid": true
+   },
+   {
+    "playerId": 4034729,
+    "valid": true
+   },
+   {
+    "playerId": 4036660,
+    "valid": true
+   },
+   {
+    "playerId": 4241802,
+    "valid": true
+   },
+   {
+    "playerId": 4248425,
+    "valid": true
+   },
+   {
+    "playerId": 4249417,
+    "valid": true
+   },
+   {
+    "playerId": 4259547,
+    "valid": true
+   },
+   {
+    "playerId": 4362064,
+    "valid": true
+   },
+   {
+    "playerId": 4362135,
+    "valid": false
+   },
+   {
+    "playerId": 4367209,
+    "valid": true
+   },
+   {
+    "playerId": 4368056,
+    "valid": true
+   },
+   {
+    "playerId": 4426446,
+    "valid": true
+   },
+   {
+    "playerId": 4429036,
+    "valid": true
+   },
+   {
+    "playerId": 4429435,
+    "valid": false
+   },
+   {
+    "playerId": 4431664,
+    "valid": false
+   },
+   {
+    "playerId": 4433971,
+    "valid": false
+   },
+   {
+    "playerId": 4567225,
+    "valid": true
+   },
+   {
+    "playerId": 4569016,
+    "valid": true
+   },
+   {
+    "playerId": 4569448,
+    "valid": true
+   },
+   {
+    "playerId": 4683101,
+    "valid": true
+   },
+   {
+    "playerId": 4685116,
+    "valid": true
+   },
+   {
+    "playerId": 4685246,
+    "valid": true
+   },
+   {
+    "playerId": 4685307,
+    "valid": true
+   },
+   {
+    "playerId": 4685637,
+    "valid": true
+   },
+   {
+    "playerId": 4695607,
+    "valid": true
+   },
+   {
+    "playerId": 4711533,
+    "valid": false
+   },
+   {
+    "playerId": 4872841,
+    "valid": true
+   },
+   {
+    "playerId": 4875079,
+    "valid": false
+   },
+   {
+    "playerId": 4876013,
+    "valid": true
+   },
+   {
+    "playerId": 4880273,
+    "valid": true
+   },
+   {
+    "playerId": 4912052,
+    "valid": true
+   }
+  ]
+ },
+ "rosters": [
+  {
+   "full_name": "Andy Dalton",
+   "gsis_id": "00-0027973",
+   "position": "QB",
+   "status": "ACT",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Austin Hooper",
+   "gsis_id": "00-0032392",
+   "position": "TE",
+   "status": "ACT",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Brandon Allen",
+   "gsis_id": "00-0032434",
+   "position": "QB",
+   "status": "DEV",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Hunter Henry",
+   "gsis_id": "00-0033090",
+   "position": "TE",
+   "status": "ACT",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Daniel Jones",
+   "gsis_id": "00-0035710",
+   "position": "QB",
+   "status": "ACT",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Charlie Woerner",
+   "gsis_id": "00-0036429",
+   "position": "TE",
+   "status": "ACT",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Kyle Pitts",
+   "gsis_id": "00-0036970",
+   "position": "TE",
+   "status": "ACT",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Nick Muse",
+   "gsis_id": "00-0037317",
+   "position": "TE",
+   "status": "ACT",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Tanner Conner",
+   "gsis_id": "00-0037348",
+   "position": "TE",
+   "status": "DEV",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Tommy DeVito",
+   "gsis_id": "00-0038476",
+   "position": "QB",
+   "status": "ACT",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "E.J. Jenkins",
+   "gsis_id": "00-0038498",
+   "position": "TE",
+   "status": "DEV",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Cameron Latu",
+   "gsis_id": "00-0038564",
+   "position": "TE",
+   "status": "ACT",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Julian Hill",
+   "gsis_id": "00-0038720",
+   "position": "TE",
+   "status": "RES",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Drake Maye",
+   "gsis_id": "00-0039851",
+   "position": "QB",
+   "status": "ACT",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Michael Penix Jr.",
+   "gsis_id": "00-0039917",
+   "position": "QB",
+   "status": "RES",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Lance Mason",
+   "gsis_id": "00-0040974",
+   "position": "TE",
+   "status": "DEV",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Behren Morton",
+   "gsis_id": "00-0041123",
+   "position": "QB",
+   "status": "ACT",
+   "team": "NE",
+   "week": "15"
+  },
+  {
+   "full_name": "Jack Strand",
+   "gsis_id": "00-0041194",
+   "position": "QB",
+   "status": "INA",
+   "team": "ATL",
+   "week": "15"
+  },
+  {
+   "full_name": "Eli Raridon",
+   "gsis_id": "00-0041395",
+   "position": "TE",
+   "status": "ACT",
+   "team": "NE",
+   "week": "15"
+  }
+ ],
+ "schedule": [
+  {
+   "away_qb_id": "00-0034869",
+   "away_qb_name": "Sam Darnold",
+   "away_team": "SEA",
+   "game_id": "2026_15_SEA_PHI",
+   "gameday": "2026-12-19",
+   "home_qb_id": "00-0039398",
+   "home_qb_name": "Joe Milton III",
+   "home_score": "17",
+   "home_team": "PHI",
+   "season": "2026",
+   "week": "15"
+  },
+  {
+   "away_qb_id": "00-0036971",
+   "away_qb_name": "Trevor Lawrence",
+   "away_team": "JAX",
+   "game_id": "2026_15_JAX_HOU",
+   "gameday": "2026-12-20",
+   "home_qb_id": "00-0039163",
+   "home_qb_name": "C.J. Stroud",
+   "home_score": "10",
+   "home_team": "HOU",
+   "season": "2026",
+   "week": "15"
+  },
+  {
+   "away_qb_id": "00-0038476",
+   "away_qb_name": "Tommy DeVito",
+   "away_team": "NE",
+   "game_id": "2026_15_NE_KC",
+   "gameday": "2026-12-21",
+   "home_qb_id": "00-0033873",
+   "home_qb_name": "Patrick Mahomes",
+   "home_score": "",
+   "home_team": "KC",
+   "season": "2026",
+   "week": "15"
+  },
+  {
+   "away_qb_id": "00-0039163",
+   "away_qb_name": "C.J. Stroud",
+   "away_team": "HOU",
+   "game_id": "2026_16_HOU_PHI",
+   "gameday": "2026-12-24",
+   "home_qb_id": "00-0039398",
+   "home_qb_name": "Joe Milton III",
+   "home_score": "",
+   "home_team": "PHI",
+   "season": "2026",
+   "week": "16"
+  },
+  {
+   "away_qb_id": "00-0037834",
+   "away_qb_name": "Brock Purdy",
+   "away_team": "SF",
+   "game_id": "2026_16_SF_KC",
+   "gameday": "2026-12-27",
+   "home_qb_id": "00-0033873",
+   "home_qb_name": "Patrick Mahomes",
+   "home_score": "",
+   "home_team": "KC",
+   "season": "2026",
+   "week": "16"
+  }
+ ]
+}

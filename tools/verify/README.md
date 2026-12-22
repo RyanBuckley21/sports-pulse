@@ -1390,3 +1390,37 @@ The same workflow runs every Python suite, found by glob, under
 any non-loopback connection, so the "offline and deterministic" claim above is
 enforced, not just stated. It then runs `git diff --exit-code`, so a suite that
 writes to a committed file fails CI.
+
+```bash
+python3 -m tools.verify.test_collect          # from the repo root
+```
+
+**`test_collect`** (added 2026-12-22, 56 checks) pins the free data collectors in
+`collect/`: what each source says, and above all what was known when. A fact is
+dated by when it was seen; a source that has gone quiet is unknown, never
+healthy; a started game's price is not "withdrawn"; one outage is a row, not a
+crash. Fixture: `collect_fixture.json`, captured live and trimmed. Sabotaged 24
+ways (failures of 56; an unchanged copy fails 0):
+
+| Broken | Failures |
+| --- | --- |
+| a fact is known before it was seen | 2 |
+| silence reads as "nobody hurt" | 4 |
+| a failed answer / an old one / a later one vouches | 1 / 1 / 1 |
+| every row rewritten each run | 5 |
+| a cleared player never leaves | 2 |
+| sports share keys | 3 |
+| a time with no zone is guessed | 2 |
+| return news is an injury | 1 |
+| a live book, or half a price, is a close | 1 / 1 |
+| the last quote is called a close | 1 |
+| finished games' starters logged as forecasts | 1 |
+| an inactive read as reserve | 1 |
+| half a statistics file, or one with no club row, is complete | 2 / 1 |
+| an unplayed game's statistics listed | 1 |
+| the file's age lost | 1 |
+| a day that did not answer reads as empty | 3 |
+| kickoff clears the price | 1 |
+| inactives read after kickoff | 1 |
+| a close written on every run | 1 |
+| one feed stops the rest | 4 |
