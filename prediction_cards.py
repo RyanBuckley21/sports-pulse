@@ -68,6 +68,11 @@ ABOVE_MARKET = {"nfl": (.636, .482, 930)}
 # When it picked the side the market made the underdog: how often it was right.
 OTHER_SIDE = {"nfl": (.412, 531)}
 
+# THE RULES ABOVE, BY DATE. Written on every logged decision, so a record made
+# under one rule is never read as the record of another. Change it with ANY
+# change to what earns BET, NO BET or UNAVAILABLE, or to ALLOWANCE.
+RULE = "2026-12-22"
+
 CONSENSUS_MAX_AGE = datetime.timedelta(hours=30)
 UTC = datetime.timezone.utc
 SPORT_WORDS = {"nfl": "NFL", "nba": "NBA", "cfb": "college"}
@@ -293,6 +298,11 @@ def against(card, key):
                 other, _pct(1 - side["model"]), _pct(right), n)
     if side["out"]:
         return side["out"]
+    # A source nobody could read, on a game that is still allowed (fetchers.nfl:
+    # "No injury report could be read ..."). Said on the face of the card.
+    unread = next((n for n in card["warnings"] if "could be read" in n), None)
+    if unread:
+        return unread
     if model and side["market"] is not None and side["market"] < .5 and model["side"] == key:
         return "The market makes {} the underdog, at {}.".format(abbr, _pct(side["market"]))
     if model and model["side"] != key and model.get("score") is not None:
@@ -392,4 +402,4 @@ def build(data, rows, ledger, config, now=None):
     cards = [card_for(g, snaps.get((g["sport"], str(g["id"]))), shops, table, config, now, data.get("generated_at"))
              for g in insights.get("games") or [] if g.get("sport") in MARKET_HISTORY]
     return {"cards": sorted(cards, key=lambda c: (c["start_utc"] or "~", c["sport"], str(c["id"]))),
-            "allowance": ALLOWANCE, "built_at": data.get("generated_at")}
+            "allowance": ALLOWANCE, "rule": RULE, "built_at": data.get("generated_at")}

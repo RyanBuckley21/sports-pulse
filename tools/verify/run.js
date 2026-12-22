@@ -1803,7 +1803,7 @@ async function picksChecks(browser, base) {
   const cards = (p) => p.$$eval(".pick-card", (n) => n.map((c) => {
     const t = (q) => { const x = c.querySelector(q); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
     return { side: c.getAttribute("data-side"), id: c.getAttribute("data-pick"), title: t("h3"), big: t(".pick-big"), who: t(".pick-who"),
-             second: t(".pick-second"), pill: t(".pick-pill"), stats: t(".pick-stats"), against: t(".pick-against"), alert: t(".pick-alert"), all: c.textContent.replace(/\s+/g, " ") };
+             second: t(".pick-second"), asof: t(".pick-asof"), old: !!c.querySelector(".pick-asof.is-old"), pill: t(".pick-pill"), stats: t(".pick-stats"), against: t(".pick-against"), alert: t(".pick-alert"), all: c.textContent.replace(/\s+/g, " ") };
   }));
   // roi.json is written by the deploy and is not in the source tree; Bets says
   // so in its own words. Everything else is a problem.
@@ -1831,6 +1831,8 @@ async function picksChecks(browser, base) {
   ok("  the Signal Score is a strength rating out of 100, never a percentage",
      /Signal Score \d+\/100, a strength rating/.test(nba.second) && !c.some((x) => /Signal Score:? \d+(\.\d+)?%/.test(x.all)));
   ok("  every card argues against itself or says it found nothing", c.every((x) => /^Against: .{12,}/.test(x.against)));
+  ok("  HOW OLD THE PRICE IS is on the face of every priced card", c.every((x) => /—/.test(x.stats)
+     ? x.asof === "" : /^DraftKings price read at \d+:\d\d [AP]M ET\. Check it before you bet\.$/.test(x.asof) && !x.old), JSON.stringify(c.map((x) => x.asof)));
   await p.click('[data-pick-filter="nba"]');
   c = await cards(p);
   ok("  a league filter shows that league", c.length === 3 && c.every((x) => x.id.startsWith("nba:")), c.length);
@@ -2035,8 +2037,26 @@ async function nflStarterChecks(browser, base) {
   says("roster unavailable", "Starters: MIA Starter unverified vs BUF Starter TBD",
        ["Malik Willis missed the last game", "roster unavailable"]);
   ok("  no bet there either", card("roster unavailable").bet.startsWith("No bet"), card("roster unavailable").bet);
+  // A FILE THAT ANSWERS WITH NOTHING. It used to read as "nobody is hurt": no
+  // warning, and a prediction moved by up to twelve points.
+  says("injury report 404", "Starters: JAX Starter unverified vs DAL Starter TBD",
+       ["Trevor Lawrence missed the last game", "no current injury report", "injury report unavailable",
+        "inactive in week 15, carried forward (no injury report to read)"]);
+  ok("  still Dallas 67%, marked down, no bet", card("injury report 404").model.includes("DAL 67%")
+     && card("injury report 404").warn.startsWith("Reduced reliability.") && card("injury report 404").bet.startsWith("No bet"),
+     card("injury report 404").model + card("injury report 404").bet);
+  says("injury report empty", "Starters: GB Starter TBD vs NE Starter unverified",
+       ["to say whether Drake Maye is fit to play", "injury report empty"]);
+  says("roster empty", "Projected starters: MIN Starter TBD vs NE Tommy DeVito",
+       ["No roster could be read (empty): a quarterback moved to injured reserve this week would not show."]);
+  ok("  the report in hand rules Maye out, so the game stays eligible", card("roster empty").warn === ""
+     && !card("roster empty").bet.includes("Held back"), card("roster empty").bet);
+  ok("team statistics empty: its own reason, and no bet",
+     card("team statistics empty").warn === "Reduced reliability. Team statistics unavailable."
+     && card("team statistics empty").bet === "No betHeld back until the team statistics are backTeam statistics unavailable"
+     && card("team statistics empty").angle === "", card("team statistics empty").warn + card("team statistics empty").bet);
   ok("cards with every file read carry no such warning",
-     Object.keys(cards).filter((k) => card(k).warn !== "").length === 4, Object.keys(cards).filter((k) => card(k).warn !== "").join());
+     Object.keys(cards).filter((k) => card(k).warn !== "").length === 7, Object.keys(cards).filter((k) => card(k).warn !== "").join());
 
   // THE RULE ITSELF, over every card drawn above.
   const clash = drawn.filter((c) => c.notes.some((n) => {

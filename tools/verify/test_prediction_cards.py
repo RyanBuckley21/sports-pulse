@@ -256,6 +256,27 @@ ok("...even with an old price still stored beside it",
 ok("...and the predicted winner is still there", N["model"]["side"] == "away" and N["model"]["chance"] > .5)
 
 
+def unread(note, level=None):    # EDIT: the note fetchers.nfl writes when a file is missing
+    def change(data, snaps):
+        g = next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "WAS")
+        g["caution_notes"] = [note]
+        if level:
+            g["reliability"] = level
+    return change
+
+
+GONE = "No injury report could be read (unavailable): nobody's week 16 status is known."
+U = built("morning", unread(GONE))[0]["ATL@WAS"]
+ok("a source nobody could read is the argument against, on the face of the card, on either side",
+   all(s["against"] == GONE for s in U["sides"].values()), [s["against"] for s in U["sides"].values()])
+S = built("morning", unread(GONE, {"level": "reduced", "reason": "missing_statistics", "teams": ["ATL", "WAS"],
+                                   "why": ["Team statistics unavailable"]}))[0]["ATL@WAS"]
+ok("team statistics gone: UNAVAILABLE, for that reason, and the winner is still named",
+   all(s["bet"] == {"status": "UNAVAILABLE", "why": "Team statistics unavailable"}
+       and s["against"] == "Team statistics unavailable. Every chance here depends on it." for s in S["sides"].values())
+   and S["model"]["chance"] >= .5, S["sides"])
+
+
 def bare(data, snaps):
     for g in data["insights"]["games"]:
         for k in ("odds", "win_prob", "betting_signals", "caution_notes", "factors", "probables", "reliability"):

@@ -993,7 +993,7 @@ model line and was sabotaged three ways (1 / 1 / 4 failures).
 python3 -m tools.verify.test_nfl_live_inputs  # from the repo root
 ```
 
-**`test_nfl_live_inputs`** (added 2026-12-22, 156 checks) pins what the live NFL
+**`test_nfl_live_inputs`** (added 2026-12-22, 200 checks) pins what the live NFL
 builder hands its models. It exists because the site served something other than
 what the backtests graded, twice, with every run green:
 
@@ -1033,7 +1033,17 @@ what the backtests graded, twice, with every run green:
 Every case is a real club season run through the real builder, so the suite
 does not care how the rule is written: it ran unchanged against the old code
 (28 of its first 54 checks failed). Fixture: `nfl_live_inputs_fixture.json`,
-unedited nflverse rows. Sabotage-checked 72 ways, tables in the docstring.
+unedited nflverse rows, plus one healthy quarterback and one lineman a week for
+each opponent (the capture is trimmed to one club, and a club nobody lists is how
+a broken file looks). Sabotage-checked 94 ways, tables in the docstring.
+
+- **A file that is not there is not good news.** The injury report, the roster
+  and the team statistics are each lost five ways (404, 200 with nothing in it, a
+  page of HTML, a file that stops short, an outage), alone and together. All five
+  must give one answer: the game held back wherever the loss hides something,
+  the card and the log naming the file, and never a changed prediction without a
+  warning. A club with nobody hurt, week 1, and a report not yet due must not
+  trip it, and no complete-file game of the fifteen captured seasons may.
 
 ```bash
 python3 -m tools.verify.test_nba_live         # from the repo root
@@ -1368,7 +1378,7 @@ history and keeping started games failed all five new browser checks.
 
 ## The Picks tab (2026-12-22)
 
-`test_prediction_cards` (68 checks) pins what the cards say; the browser group
+`test_prediction_cards` (70 checks) pins what the cards say; the browser group
 `picks` (41) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
 real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:

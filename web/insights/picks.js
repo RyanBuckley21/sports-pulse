@@ -123,6 +123,18 @@
     return "<li>Quarterbacks: " + one("away") + ", " + one("home") + ".</li>";
   }
 
+  // HOW OLD THE PRICE IS, on the face of the card. Every number under it is only
+  // as good as the price, and prices are read a few times a day. The same rule
+  // as the stamp at the top (freshness.js): amber once it is from an earlier
+  // Eastern day.
+  function priceAge(c) {
+    if (!c.price) return "";
+    var t = Date.parse(c.price.seen_at), old = isNaN(t) || day(t) !== day(Date.now());
+    return '<p class="pick-asof' + (old ? " is-old" : "") + '">' + esc(c.price.provider) + " price read " +
+      (isNaN(t) ? "at an unknown time" : esc((day(t) === day(Date.now()) ? "at " : "") + clock(c.price.seen_at))) +
+      (old ? ". Not updated today" : "") + ". Check it before you bet.</p>";
+  }
+
   function rows(items) { return "<ul>" + items.join("") + "</ul>"; }
   function part(title, body) { return body ? '<section class="pick-part"><h4>' + esc(title) + "</h4>" + body + "</section>" : ""; }
 
@@ -171,7 +183,7 @@
       '<div class="pick-bet">' + pill(b) + '<dl class="pick-stats">' +
         stat("Price", s.american == null ? "—" : odds(s.american)) +
         stat("Needs", s.break_even == null ? "—" : pct(s.break_even)) +
-        stat("Value per $1", s.value == null ? "—" : signedPct(s.value), s.value > 0 ? "is-pos" : s.value < 0 ? "is-neg" : "") + "</dl></div>" +
+        stat("Value per $1", s.value == null ? "—" : signedPct(s.value), s.value > 0 ? "is-pos" : s.value < 0 ? "is-neg" : "") + "</dl></div>" + priceAge(c) +
       (c.unverified ? '<p class="pick-alert">' + esc(s.against) + "</p>"
         : '<p class="pick-against"><b>Against:</b> ' + esc(s.against || "No strong argument found.") + "</p>") +
       '<details class="pick-more"' + (open[id] ? " open" : "") + "><summary>Reasons, record and sources</summary>" + details(c, key, s, b) + "</details>" +
