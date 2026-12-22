@@ -1558,3 +1558,28 @@ check that a later one repeats, so nothing changes:
 | the no-bet price taken from the model; the wrong history quoted | 1 / 1 |
 | an unnamed starter not mentioned; a review with no pick | 1 / 1 |
 | no other model is an objection; "prefers the other side" said always | 1 / 1 |
+
+```
+python3 -m tools.verify.test_promotion  # from the repo root
+```
+
+**`test_promotion`** (added 2026-12-22, 32 checks) pins the requirement behind a passed
+verdict (`experiment/promotion.py`), which changes no verdict. The suite runs the weekly
+job on `test_forward_verdict`'s made-up records, then asks: before the planned number,
+with the games in and no verdict on file, after one that passed, after one that failed,
+and with results corrected before or after. It also runs the requirement on each sport's
+own past chances, 12,353 games in all.
+
+Broken on purpose, 26 ways, each caught (and a changed comment is not):
+
+| Broken | What fails |
+| --- | --- |
+| either line moved / strength or home not judged / only one direction judged | 1 to 7 |
+| too sure and too shy swapped, or less and more | 3 to 4 |
+| a game not weighed by how far from even it was / the wrong spread | 2 |
+| a figure shown before the verdict / read when the games are in and no verdict is on file / a failed challenger asked | 1 to 2 |
+| later games let in / production's chances read / the away side's result | 1 each |
+| the last line standing / a later line or a changed record not said / a changed record read anyway | 1 each |
+| written every time / looking writes | 1 each |
+| the plan's line or date and the code's part | 1 each |
+| the protocol edited / the verdict reading this / a planned number moved | 1 to 3 |
