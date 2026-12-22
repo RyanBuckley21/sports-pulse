@@ -217,7 +217,7 @@ def _with_signals(game, i):
         # A real availability note, verbatim from fetchers.nfl.qb_availability_note
         # on nflverse's 2026-09-25 injury report (see test_caution_notes).
         game["caution_notes"] = [
-            "CHI QB Caleb Williams: did not practice (hamstring) (week 3 injury report)"]
+            "CHI QB Caleb Williams: did not practice (hamstring) (week 3 practice report, no game status)"]
         # The model's pick line, shaped exactly as nfl_winprob.display returns
         # it (test_nfl_winprob pins that shape; this pins the renderer).
         game["model_pick"] = {"side": home, "chance": 0.6312, "market_chance": 0.5874,
@@ -283,6 +283,40 @@ def _bets():
     return bet_board.build(fx["entities"], config, ledger)
 
 
+#: The quarterback cards, by (case, club, week) of nfl_live_inputs_fixture.json.
+#: The first two are the cards the owner found contradicting themselves.
+NFL_CARDS = {
+    "first missed game, home": ("2026_NE", "NE", 13),
+    "first missed game, away": ("2026_JAX", "JAX", 15),
+    "second missed game": ("2026_NE", "NE", 14),
+    "third missed game": ("2026_NE", "NE", 15),
+    "carried forward": ("2026_NE", "NE", 16),
+    "reserve list": ("2020_DAL", "DAL", 7),
+    "backup out too": ("2020_DAL", "DAL", 8),
+    "backup on reserve too": ("2026_BAL", "BAL", 11),
+    "back from injury": ("2021_CHI", "CHI", 14),
+    "nobody has started": ("2026_NE", "NE", 1),
+}
+
+
+def _nfl_cards():
+    """{name: card}, each the REAL builder's entity for a real game, put through
+    the pipeline's own _build_games_section. run.js renders them and reads the
+    page, because every check on this defect used to read a field and pass while
+    the card contradicted itself."""
+    import generate_insights
+    from tools.verify import test_nfl_live_inputs as nfl_cases
+    out = {}
+    for name, (key, team, week) in NFL_CARDS.items():
+        tables = nfl_cases.case(key)
+        game = next(g for g in tables["games"] if g["week"] == str(week)
+                    and team in (g["home_team"], g["away_team"]))
+        entities, _ = nfl_cases.build(tables, game["gameday"])
+        entity = dict(entities[game["game_id"]], gamePk=name)
+        out[name] = generate_insights._build_games_section({name: entity}, {})[0]
+    return out
+
+
 def build():
     with open(MOCK) as fh:
         mock = json.load(fh)
@@ -308,6 +342,8 @@ def build():
             "bets": _bets(),
             "ui": {},
         },
+        # Read by run.js alone; the app ignores keys it does not know.
+        "verify_nfl_cards": _nfl_cards(),
     }
 
     with open(OUT, "w") as fh:

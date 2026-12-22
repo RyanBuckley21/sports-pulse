@@ -74,8 +74,30 @@
   // Probable starters line for the game card: NAMES ONLY (the ERA matchup is
   // already a "Probables ERA" row in Key Signals, so names are the non-duplicated
   // info). Degrades to whichever side is announced; omitted when neither is.
-  function probablesLine(pr) {
+  //
+  // A sport whose sides carry a `status` (NFL since 2026-12-22, see
+  // fetchers.nfl.qb_expected) says how far each name can be trusted: projected,
+  // confirmed, or "Starter TBD" when the starter is out and nobody is known to
+  // replace him. The team is printed because "Starter TBD" alone does not say
+  // whose. Before this the card named Drake Maye as New England's starter
+  // directly above the line ruling him out.
+  function probablesLine(pr, away, home) {
     if (!pr) return "";
+    var sides = [[pr.away, away], [pr.home, home]];
+    if (sides.some(function (s) { return s[0] && s[0].status; })) {
+      var named = sides.filter(function (s) { return s[0] && s[0].name && s[0].status !== "unknown"; });
+      var kinds = named.map(function (s) { return s[0].status; })
+        .filter(function (k, i, all) { return all.indexOf(k) === i; });
+      var one = kinds.length === 1 ? kinds[0] : null;
+      return '<div class="gi-probables">' +
+        (one ? esc(one.charAt(0).toUpperCase() + one.slice(1)) + " starters: " : "Starters: ") +
+        sides.map(function (s) {
+          var known = named.indexOf(s) >= 0;
+          return '<span class="gi-starter" data-status="' + esc(known ? s[0].status : "unknown") + '">' +
+            (s[1] && s[1].abbr ? esc(s[1].abbr) + " " : "") + (known ? esc(s[0].name) : "Starter TBD") +
+            (known && !one ? " (" + esc(s[0].status) + ")" : "") + "</span>";
+        }).join(" vs ") + "</div>";
+    }
     var a = pr.away && pr.away.name, h = pr.home && pr.home.name;
     if (!a && !h) return "";
     var names = a && h ? esc(a) + " vs " + esc(h) : esc(a || h);
@@ -643,7 +665,7 @@
         (g.start ? '<div class="gi-when">' + esc(g.start) + "</div>" : "") +
         "</div>" +
         (g.venue ? '<div class="gi-venue">' + esc(g.venue) + "</div>" : "") +
-        probablesLine(g.probables) +
+        probablesLine(g.probables, away, home) +
         (g.headline ? '<p class="insight-headline">' + esc(g.headline) + "</p>" : "") +
         Cards.categoryStrip(ui.signal_categories) +
         Cards.pulseScore(g.pulse) +

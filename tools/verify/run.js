@@ -24,6 +24,9 @@
  *   boards failed              A league whose boards failed this build stays in
  *                              the picker and Who's Hot says so, with the error,
  *                              instead of the line for a league with no boards.
+ *   nfl starters               The NFL card's starters line against its own
+ *                              injury notes, on real games the live builder
+ *                              built: projected, confirmed or "Starter TBD".
  *   bets                       The Bets tab: the -200 split, the record shown
  *                              beside every price, and the parlay tray's sums,
  *                              on a board bet_board.py built from real games.
@@ -1753,6 +1756,95 @@ async function boardsFailedChecks(browser, base) {
   await p.close();
 }
 
+// ------------------------------------------------------------- nfl starters
+// THE RENDERED CARD, NOT THE FIELD. On 2026-12-22 the owner read "Starters: Josh
+// Allen vs Drake Maye" above "NE QB Drake Maye: Out", on a branch whose 230 NFL
+// checks all passed: they read `probables` and `caution_notes` one at a time and
+// nobody read the card. Each card here is the live builder's own entity for a
+// real game (make_fixture._nfl_cards), drawn by the page and read as text.
+async function nflStarterChecks(browser, base) {
+  const cards = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8")).verify_nfl_cards;
+  if (!cards) { ok("nfl starters: the fixture carries the quarterback cards", !IS_SOURCE_TREE); return; }
+  const p = await newPage(browser, { viewport: { width: 390, height: 900 } });
+  const problems = collectProblems(p, base);
+  let extra = null;
+  await p.route("**/data.json*", async (route) => {
+    const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+    data.insights.games = Object.values(cards).concat(extra || []);
+    data.insights.ui = Object.assign({}, data.insights.ui, { sport_labels: { nfl: "NFL" } });
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  });
+  const load = async () => {
+    await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+    await p.waitForTimeout(400);
+    await goRoute(p, "#/games");
+    await p.click('#insightsRoot [data-sport="nfl"]');
+    await p.waitForSelector("#insightsRoot .gr-row");
+    await p.$$eval("#insightsRoot .gr-row", (rows) => rows.forEach((r) => r.click()));
+    await p.waitForTimeout(200);
+    return p.$$eval("#insightsRoot .insight-card", (n) => n.map((c) => {
+      const t = (q) => { const x = c.querySelector(q); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
+      return { teams: t(".gi-teams"), when: t(".gi-when"), line: t(".gi-probables"),
+               notes: [...c.querySelectorAll(".avail-note")].map((x) => x.textContent) };
+    }));
+  };
+  const drawn = await load();
+  const card = (name) => {
+    const g = cards[name];
+    return drawn.find((d) => d.when === g.start && d.teams.startsWith(g.away.abbr)) || { line: "NOT DRAWN", notes: [] };
+  };
+  const says = (name, line, why) => {
+    const c = card(name);
+    ok(name + ": " + line, c.line === line, c.line);
+    if (why) ok("  and the note says why", why.every((w) => c.notes.some((n) => n.includes(w))), c.notes.join(" | "));
+  };
+  // The fixture holds the named club's own season only, so an opponent it had
+  // not met before that week has no starts on file and reads "Starter TBD" too.
+  ok("nfl starters: every card is drawn", drawn.length === Object.keys(cards).length, drawn.length);
+  says("first missed game, home", "Projected starters: BUF Josh Allen vs NE Starter TBD",
+       ["NE QB Drake Maye: Out", "official week 13 injury report"]);
+  says("first missed game, away", "Projected starters: JAX Starter TBD vs HOU C.J. Stroud",
+       ["JAX QB Trevor Lawrence: Out", "official week 15 injury report"]);
+  says("second missed game", "Projected starters: MIN Starter TBD vs NE Tommy DeVito", ["NE QB Drake Maye: Out"]);
+  says("third missed game", "Projected starters: NE Tommy DeVito vs KC Starter TBD",
+       ["NE QB Drake Maye: Out", "NE QB Tommy DeVito: Questionable"]);
+  says("carried forward", "Projected starters: NE Tommy DeVito vs NYJ Geno Smith",
+       ["NE QB Drake Maye: Out in week 15, carried forward (no official week 16 status yet)"]);
+  says("reserve list", "Projected starters: DAL Andy Dalton vs WAS Starter TBD",
+       ["DAL QB Dak Prescott: on the reserve list (week 7 roster)"]);
+  says("backup out too", "Starters: DAL Starter TBD vs PHI Starter TBD",
+       ["DAL QB Dak Prescott: on the reserve list", "DAL QB Andy Dalton: Out"]);
+  says("backup on reserve too", "Starters: BAL Starter TBD vs CAR Starter TBD",
+       ["BAL QB Lamar Jackson: on the reserve list", "BAL QB Tyler Huntley: on the reserve list"]);
+  says("back from injury", "Projected starters: CHI Justin Fields vs GB Aaron Rodgers");
+  ok("nobody has started: no starters line at all", card("nobody has started").line === "",
+     card("nobody has started").line);
+
+  // THE RULE ITSELF, over every card drawn above.
+  const clash = drawn.filter((c) => c.notes.some((n) => {
+    const m = /QB (.+?): (Out|Doubtful|on the reserve list)/.exec(n);
+    return m && c.line.includes(m[1]);
+  }));
+  ok("NO CARD NAMES A STARTER IT ALSO RULES OUT", clash.length === 0, clash.map((c) => c.line).join(" | ") || "none");
+  const wide = await p.$$eval("#insightsRoot .gi-probables", (n) => n.filter((x) => x.scrollWidth > x.clientWidth + 1).length);
+  ok("  and no starters line overflows at 390px", wide === 0, wide);
+
+  // No NFL feed confirms a starter, so these two states are the first card with
+  // its statuses edited: what a source that does confirm would draw.
+  const edit = (away, home) => Object.assign({}, cards["first missed game, home"], { caution_notes: null, probables: {
+    away: { name: "Josh Allen", status: away }, home: { name: "Drake Maye", status: home } } });
+  for (const [a, h, want] of [
+    ["confirmed", "confirmed", "Confirmed starters: BUF Josh Allen vs NE Drake Maye"],
+    ["confirmed", "projected", "Starters: BUF Josh Allen (confirmed) vs NE Drake Maye (projected)"],
+    ["unknown", "unknown", "Starters: BUF Starter TBD vs NE Starter TBD"]]) {
+    extra = [edit(a, h)];
+    const lines = (await load()).map((c) => c.line);
+    ok("states " + a + " and " + h + " read: " + want, lines.includes(want), lines[lines.length - 1]);
+  }
+  ok("nfl starters: no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");
+  await p.close();
+}
+
 // ----------------------------------------------------------------- freshness
 // Every tab says when its data was built, and turns amber/red once that is an
 // earlier Eastern day (freshness.js; owner, 2026-11-16: "I need a last update
@@ -2337,6 +2429,7 @@ const GROUPS = [
   ["bets by day", betsDayChecks],
   ["hot context", hotContextChecks],
   ["boards failed", boardsFailedChecks],
+  ["nfl starters", nflStarterChecks],
   ["freshness", freshnessChecks],
   ["safe-area", safeAreaChecks],
   ["standalone", standaloneChecks],
@@ -2368,7 +2461,11 @@ const LEAK_PAGE = `<!doctype html><meta charset="utf-8">
   const { server, base } = await serve(WEB);
   const browser = await chromium.launch();
   try {
-    for (const [name, run] of GROUPS) {
+    // VERIFY_GROUPS="nfl starters,bets" runs those groups alone while working on
+    // one; the full suite is still the check, and says so when it was not run.
+    const only = (process.env.VERIFY_GROUPS || "").split(",").map((g) => g.trim()).filter(Boolean);
+    if (only.length) console.log("PARTIAL RUN: " + only.join(", "));
+    for (const [name, run] of GROUPS.filter((g) => !only.length || only.includes(g[0]))) {
       heading(name);
       try {
         await run(browser, base);

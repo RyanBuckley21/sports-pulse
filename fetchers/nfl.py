@@ -666,29 +666,32 @@ def _on_reserve(reports, roster, week):
 
 
 def _still_out(injury_rows, reports, team, week):
-    """Whether last week's "Out" is still the newest word on him: this club has
-    no game status published for `week`, its latest one that has them ruled
-    him out, and he has not practised fully since."""
+    """The week of the "Out" that is still the newest word on him, or None:
+    this club has no game status published for `week`, its latest one that has
+    them ruled him out, and he has not practised fully since."""
     published = {_row_week(r) for r in injury_rows or []
                  if r.get("team") == team and r.get("report_status")} - {None}
     earlier = [w for w in published if w < week]
     if week in published or not earlier:
-        return False
+        return None
     if (reports.get(max(earlier)) or {}).get("report_status") != "Out":
-        return False
-    return (reports.get(week) or {}).get("practice_status") != "Full Participation in Practice"
+        return None
+    if (reports.get(week) or {}).get("practice_status") == "Full Participation in Practice":
+        return None
+    return max(earlier)
 
 
 def qb_status(schedule_rows, injury_rows, reserve_rows, team, week):
     """{"id", "name", "out", "last_id", "last_name", "reserve", "carried"} for
     this team's starting quarterback ahead of `week`; the last two say why he
-    is out when this week's report does not. `reserve` is the week of the
-    roster that says so. Every value is None/False in week 1, when nobody has
-    started. See the block above for the rule."""
+    is out when this week's report does not: `reserve` is the week of the
+    roster that says so, `carried` the week of the "Out" still standing. Every
+    value is None/False in week 1, when nobody has started. See the block above
+    for the rule."""
     starts = _qb_starts(schedule_rows, team, week)
     if not starts:
         return {"id": None, "name": None, "out": False, "last_id": None, "last_name": None,
-                "reserve": None, "carried": False}
+                "reserve": None, "carried": None}
     names = {qb: name for _, qb, name in starts}
     last_start = {qb: wk for wk, qb, _ in starts}
     count = {}
@@ -716,10 +719,45 @@ def qb_status(schedule_rows, injury_rows, reserve_rows, team, week):
     reserve = None if listed else _on_reserve(reports, _qb_rows(reserve_rows, starter, team), week)
     # Only a man who missed the last game: one who played through his "Out"
     # has already answered it.
-    carried = (not listed and reserve is None and starter != last
-               and _still_out(injury_rows, reports, team, week))
-    return {"id": starter, "name": names[starter], "out": listed or reserve is not None or carried,
+    carried = (_still_out(injury_rows, reports, team, week)
+               if not listed and reserve is None and starter != last else None)
+    return {"id": starter, "name": names[starter],
+            "out": listed or reserve is not None or carried is not None,
             "last_id": last, "last_name": names[last], "reserve": reserve, "carried": carried}
+
+
+# WHO THE CARD SAYS WILL START (2026-12-22). Until then the card printed
+# "Starters: Josh Allen vs Drake Maye" above "NE QB Drake Maye: Out", because in
+# a man's first missed game the last man to start IS the man who is out, and no
+# feed names his backup. Found by the owner on two real games, BUF at NE (week
+# 13) and JAX at HOU (week 15), after a fix whose 230 checks all passed: every
+# one of them read a field, and none read the card.
+#
+# Three states, and the card prints which:
+#   projected  the starter, or while he is out the man who started last. Named
+#              only if nothing this file reads has HIM out too. It is an
+#              inference from past starts, right 94.4% of the time when the
+#              starter is fit, never an announcement.
+#   unknown    the starter is out and nobody is left to name: "Starter TBD".
+#   confirmed  reserved for a source that says so before kickoff. NOTHING IN
+#              THE NFL PIPELINE SETS IT. nflverse's schedule does name upcoming
+#              starters (seen 2026-12-22, a week ahead, Will Howard for PIT
+#              among them), but its past rows hold the man who really started,
+#              so how often it is right beforehand cannot be measured yet.
+STARTER_PROJECTED, STARTER_CONFIRMED, STARTER_UNKNOWN = "projected", "confirmed", "unknown"
+
+
+def qb_expected(injury_rows, reserve_rows, status, team, week):
+    """{"name", "status"} for the card's starters line, from qb_status. Never a
+    man the same inputs rule out for `week`: see the block above."""
+    qb, name = status["id"], status["name"]
+    if status["out"]:
+        qb, name = status["last_id"], status["last_name"]
+        reports = _qb_rows(injury_rows, qb, team)
+        if (qb_out(reports.values(), qb, week)
+                or _on_reserve(reports, _qb_rows(reserve_rows, qb, team), week) is not None):
+            name = None
+    return {"name": name, "status": STARTER_PROJECTED if name else STARTER_UNKNOWN}
 
 
 def qb_out(injury_rows, qb_id, week):
@@ -764,7 +802,12 @@ def qb_availability_note(injury_rows, qb_id, qb_name, team, week):
     Reads the same row qb_out reads. Names the game status when there is one
     (Out/Doubtful/Questionable) and the practice status when it is not Full,
     so "Did Not Participate" with no status yet reads as exactly that rather
-    than as silence. Full participation with no status is no note at all."""
+    than as silence. Full participation with no status is no note at all.
+
+    SAYS WHICH KIND OF WORD IT IS. A game status is the club's official
+    designation for this week and is called that; a practice line without one
+    is not a designation, and says so. An older week's word never comes from
+    here -- qb_caution_notes writes those, marked "carried forward"."""
     if not qb_id:
         return None
     for row in injury_rows:
@@ -785,25 +828,44 @@ def qb_availability_note(injury_rows, qb_id, qb_name, team, week):
             parts.append(practice + (" ({})".format(injury.lower()) if injury else ""))
         if not parts:
             return None
-        return "{} QB {}: {} (week {} injury report)".format(
-            team, qb_name or row.get("full_name") or "starter", ", ".join(parts), week)
+        return "{} QB {}: {} ({})".format(
+            team, qb_name or row.get("full_name") or "starter", ", ".join(parts),
+            ("official week {} injury report" if status else
+             "week {} practice report, no game status").format(week))
     return None
 
 
-def qb_caution_notes(injury_rows, status, team, week):
+def _reserve_note(who, listed_week, week):
+    if listed_week == week:
+        return who + "on the reserve list (week {} roster)".format(week)
+    return who + "on the reserve list in week {}, carried forward (no week {} roster yet)".format(
+        listed_week, week)
+
+
+def qb_caution_notes(injury_rows, status, team, week, reserve_rows=None):
     """The card's quarterback lines for one team: its starter's (why he is
     out, or what he is carrying), then the man who started in his place. Both
-    matter -- on 2026-12-21 Maye was Out and DeVito was Questionable."""
+    matter -- on 2026-12-21 Maye was Out and DeVito was Questionable.
+
+    A word from an EARLIER week says "carried forward" and which week it is
+    from. From Tuesday to Friday that is all there is, and a reader must not
+    take it for this week's ruling."""
     notes = [qb_availability_note(injury_rows, status["id"], status["name"], team, week)]
+    who = "{} QB {}: ".format(team, status["name"] or "starter")
     if status["reserve"] is not None:
-        notes[0] = "{} QB {}: on the reserve list (week {} roster)".format(
-            team, status["name"] or "starter", status["reserve"])
-    elif status["carried"]:
-        notes[0] = "{} QB {}: Out last game, no week {} game status yet".format(
-            team, status["name"] or "starter", week)
+        notes[0] = _reserve_note(who, status["reserve"], week)
+    elif status["carried"] is not None:
+        notes[0] = who + "Out in week {}, carried forward (no official week {} status yet)".format(
+            status["carried"], week)
     if status["out"] and status["last_id"] != status["id"]:
-        notes.append(qb_availability_note(
-            injury_rows, status["last_id"], status["last_name"], team, week))
+        # He may be on reserve too, and then no report mentions him: Minshew,
+        # KC, 2025 week 17. The card says "Starter TBD", so it says why.
+        reports = _qb_rows(injury_rows, status["last_id"], team)
+        reserve = _on_reserve(reports, _qb_rows(reserve_rows, status["last_id"], team), week)
+        notes.append(
+            _reserve_note("{} QB {}: ".format(team, status["last_name"]), reserve, week)
+            if reserve is not None else
+            qb_availability_note(injury_rows, status["last_id"], status["last_name"], team, week))
     return [n for n in notes if n]
 
 
@@ -956,8 +1018,8 @@ def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None
             g.get("game_id"), type(exc).__name__, str(exc)[:100]), file=sys.stderr)
         win_prob = None
     # Display only -- see qb_availability_note. Never reaches score_game.
-    caution_notes = (qb_caution_notes(injuries, away_qb, away, week)
-                     + qb_caution_notes(injuries, home_qb, home, week))
+    caution_notes = (qb_caution_notes(injuries, away_qb, away, week, reserve)
+                     + qb_caution_notes(injuries, home_qb, home, week, reserve))
     standout_threshold = ((config.get("betting_signals") or {}).get("nfl") or {}).get("standout_threshold", 50)
     standout = nfl_signals.top_market(betting, standout_threshold)
 
@@ -968,17 +1030,12 @@ def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None
     if standout:
         standout = {**standout, "market": market_labels.get(standout.get("bet_type"), standout.get("bet_type"))}
 
-    # The man expected to play: the starter, or while he is out whoever
-    # started last. In his first missed game that is still the starter,
-    # because no feed names the backup, and the caution note says he is out.
+    # Never a man the caution notes above rule out -- see qb_expected. None
+    # (no line at all) only while nobody on either side has started a game.
     probables = None
-    away_qb_name, home_qb_name = (
-        q["last_name"] if q["out"] else q["name"] for q in (away_qb, home_qb))
-    if away_qb_name or home_qb_name:
-        probables = {
-            "away": {"name": away_qb_name} if away_qb_name else None,
-            "home": {"name": home_qb_name} if home_qb_name else None,
-        }
+    if away_qb["id"] or home_qb["id"]:
+        probables = {"away": qb_expected(injuries, reserve, away_qb, away, week),
+                     "home": qb_expected(injuries, reserve, home_qb, home, week)}
 
     challengers = {}
     if config.get("nfl_shadow"):

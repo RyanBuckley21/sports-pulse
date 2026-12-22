@@ -63,17 +63,17 @@ def test_the_notes():
     n = note("Caleb Williams", 3, "CHI")
     check("THE CASE: a starter who did not practice, no status yet, gets a note", n is not None, n)
     check("  naming team, player, practice status, injury and report week",
-          n == "CHI QB Caleb Williams: did not practice (hamstring) (week 3 injury report)", n)
+          n == "CHI QB Caleb Williams: did not practice (hamstring) (week 3 practice report, no game status)", n)
     check("  while qb_out, the score's override, still does NOT fire on it",
           nfl.qb_out(ROWS, ID[("Caleb Williams", "3")], 3) is False)
     check("a clean bill (Full participation, no status) is no note at all",
           note("Patrick Mahomes", 3, "KC") is None, note("Patrick Mahomes", 3, "KC"))
     burrow = note("Joe Burrow", 2, "CIN")
     check("an official status is named, and Full practice adds nothing",
-          burrow == "CIN QB Joe Burrow: Questionable (week 2 injury report)", burrow)
+          burrow == "CIN QB Joe Burrow: Questionable (official week 2 injury report)", burrow)
     murray = note("Kyler Murray", 2, "MIN")
     check("Out and a limited practice both appear",
-          murray == "MIN QB Kyler Murray: Out, limited in practice (concussion) (week 2 injury report)", murray)
+          murray == "MIN QB Kyler Murray: Out, limited in practice (concussion) (official week 2 injury report)", murray)
     oc = note("Aidan O'Connell", 3, "LV")
     check("a non-injury absence reads as what the report says",
           oc is not None and "did not practice (not injury related - personal matter)" in oc, oc)

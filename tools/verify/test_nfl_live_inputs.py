@@ -56,6 +56,24 @@ byte-identical afterwards), failures of 64:
   Q19 the note names a roster not yet published       1
   Q20 the fill-in's own note dropped                  1
   C1  the shadow model prices the starter as backup   1
+
+The starters line and the notes' wording (added the same day), failures of 84
+here / 17 in test_caution_notes / 25 in run.js's `nfl starters` group. An
+unchanged copy fails 0 / 0 / 0:
+  E1  the last man to start is always named        6 / 0 / 5
+  E2  the backup's own Out not read                5 / 0 / 4
+  E3  the backup's reserve not read                2 / 0 / 2
+  E4  an absent starter always reads TBD           5 / 0 / 4
+  E5  a projection called confirmed                6 / 0 / 7
+  N1  last week's Out not marked carried forward   2 / 0 / 1
+  N2  a practice line called official              0 / 1 / 0
+  N3  a designation not called official            1 / 2 / 2
+  N4  the backup's reserve not explained           1 / 0 / 1
+  J1  the page ignores the state                   0 / 0 / 12
+  J2  an unknown starter drawn as blank            0 / 0 / 8
+  J3  the page never says projected                0 / 0 / 8
+  J4  the team left off                            0 / 0 / 12
+  J5  mixed states not told apart                  0 / 0 / 1
 """
 
 import contextlib
@@ -64,6 +82,7 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -147,6 +166,15 @@ def build(tables, gameday, fail=()):
 
 def case(key):
     return {k: rows(v) for k, v in FIXTURE["cases"][key].items()}
+
+
+def starters(tables, team, week, **kw):
+    """The card's starters block for `team`'s game in `week`, as {club: {...}}."""
+    game = next(g for g in tables["games"]
+                if g["week"] == str(week) and team in (g["home_team"], g["away_team"]))
+    entity = build(tables, game["gameday"], **kw)[0].get(game["game_id"]) or {}
+    block = entity.get("probables")
+    return block and {game[s + "_team"]: block[s] for s in ("away", "home")}
 
 
 def look(tables, team, week, **kw):
@@ -324,7 +352,8 @@ def test_reports_that_conflict():
     phi["rosters"] = [r for r in phi["rosters"] if int(r["week"]) < 12]
     out, _, note = look(phi, "PHI", 12)
     ok("  but with no report either, last week's reserve still stands", out is True)
-    ok("  and the note names the roster it read, not this week's", "(week 11 roster)" in note, note)
+    ok("  and the note names the roster it read, and says it is carried forward",
+       "on the reserve list in week 11, carried forward (no week 12 roster yet)" in note, note)
 
     # Lawrence, week 15: listed Out, and nflverse records him starting. Before
     # kickoff the report is all there is. 18 of 512 flagged men started.
@@ -342,7 +371,7 @@ def test_before_this_weeks_statuses_are_out():
     out, named, note = look(ne, "NE", 16)
     ok("NO REPORT YET: last week's Out stands, NE at NYJ 2026-12-27", out is True)
     ok("  the card says which report it is reading",
-       "Drake Maye: Out last game, no week 16 game status yet" in note, note)
+       "Drake Maye: Out in week 15, carried forward (no official week 16 status yet)" in note, note)
     ok("  and names DeVito", named == "Tommy DeVito", named)
     # The midweek state of week 14, made from its real final report by
     # blanking every game status, which is all that is missing on a Wednesday.
@@ -369,6 +398,85 @@ def test_before_this_weeks_statuses_are_out():
        look(jax, "JAX", 16)[:2] == (False, "Trevor Lawrence"), look(jax, "JAX", 16))
     mia = case("2026_MIA")
     ok("only Out carries, not Questionable: Willis, week 16", look(mia, "MIA", 16)[0] is False)
+
+
+UNAVAILABLE = re.compile(r"QB (.+?): (?:Out|Doubtful|on the reserve list)")
+
+
+def test_the_card_never_starts_a_man_it_rules_out():
+    """Found by the owner on 2026-12-22, on two cards built from this fixture,
+    after every check above had passed: "Starters: Josh Allen vs Drake Maye"
+    over "NE QB Drake Maye: Out". 205 of 5,714 team-games since 2016 read that
+    way. What the PAGE prints for these games is checked in run.js."""
+    def tbd(name):
+        return {"name": None, "status": "unknown"} == name
+
+    ne, jax = case("2026_NE"), case("2026_JAX")
+    got = starters(ne, "NE", 13)
+    ok("FIRST MISSED GAME: BUF at NE, week 13, New England's starter is unknown", tbd(got["NE"]), got)
+    ok("  and Buffalo's is projected, not confirmed",
+       got["BUF"] == {"name": "Josh Allen", "status": "projected"}, got)
+    got = starters(jax, "JAX", 15)
+    ok("JAX at HOU, week 15: Jacksonville's starter is unknown", tbd(got["JAX"]), got)
+    ok("  though nflverse records that Lawrence played: nobody knew it beforehand",
+       next(g for g in jax["games"] if g["week"] == "15")["away_qb_name"] == "Trevor Lawrence")
+    ok("SECOND MISSED GAME: the man who filled in is projected",
+       starters(ne, "NE", 14)["NE"] == {"name": "Tommy DeVito", "status": "projected"})
+    ok("  carried forward from last week's Out, too",
+       starters(ne, "NE", 16)["NE"] == {"name": "Tommy DeVito", "status": "projected"})
+    ok("BACK FROM INJURY: Fields, 2021 week 14, is projected again",
+       starters(case("2021_CHI"), "CHI", 14)["CHI"] == {"name": "Justin Fields", "status": "projected"})
+
+    dal, bal = case("2020_DAL"), case("2026_BAL")
+    _, _, note = look(dal, "DAL", 8)
+    ok("THE BACKUP IS OUT TOO: DAL, 2020 week 8, is unknown", tbd(starters(dal, "DAL", 8)["DAL"]))
+    ok("  and the card says why for both men",
+       "Dak Prescott: on the reserve list" in note and "Andy Dalton: Out" in note, note)
+    _, _, note = look(bal, "BAL", 11)
+    ok("the backup ON RESERVE: BAL, 2026 week 11, is unknown", tbd(starters(bal, "BAL", 11)["BAL"]))
+    ok("  and the card says so, though no report mentions him",
+       "Tyler Huntley: on the reserve list (week 11 roster)" in note, note)
+    # Doubtful rules the backup out as it rules the starter out; Questionable
+    # does not (DeVito, week 15). EDIT: that one status changed.
+    doubt = copy.deepcopy(ne)
+    for r in doubt["injuries"]:
+        if (r["full_name"], r["week"]) == ("Tommy DeVito", "15"):
+            r["report_status"] = "Doubtful"
+    ok("a Questionable backup is still projected",
+       starters(ne, "NE", 15)["NE"] == {"name": "Tommy DeVito", "status": "projected"})
+    ok("  a Doubtful one is not", tbd(starters(doubt, "NE", 15)["NE"]))
+    ok("week 1: nobody has started, so the card prints no starters line", starters(ne, "NE", 1) is None)
+
+    # Every game of every case, both ways round.
+    clashes, seen, kinds = [], 0, set()
+    for key in FIXTURE["cases"]:
+        tables, team = case(key), key.split("_")[1]
+        for g in tables["games"]:
+            block = starters(tables, team, int(g["week"]))
+            if not block:
+                continue
+            seen += 1
+            _, _, note = look(tables, team, int(g["week"]))
+            out = set(UNAVAILABLE.findall(note))
+            kinds |= {s["status"] for s in block.values()}
+            clashes += [(key, g["week"], s["name"]) for s in block.values() if s["name"] in out]
+    ok("SWEEP: no card in the fixture names a man its own notes rule out", not clashes, clashes)
+    ok("  over every game after week 1", seen >= 200, seen)
+    ok("  and nothing claims a confirmed starter, because no feed here confirms one",
+       kinds == {"projected", "unknown"}, kinds)
+
+
+def test_which_word_is_the_official_one():
+    """A designation for this week, a practice line, and last week's word are
+    three different things, and the card must not blur them."""
+    ne = case("2026_NE")
+    ok("this week's designation is called official",
+       "Drake Maye: Out" in look(ne, "NE", 13)[2]
+       and "(official week 13 injury report)" in look(ne, "NE", 13)[2], look(ne, "NE", 13)[2])
+    ok("  last week's is called carried forward, never official",
+       "carried forward" in look(ne, "NE", 16)[2] and "(official week 15" not in look(ne, "NE", 16)[2],
+       look(ne, "NE", 16)[2])
+    ok("  and this week's never says carried forward", "carried forward" not in look(ne, "NE", 15)[2])
 
 
 def test_empty_and_failed_inputs():
@@ -405,7 +513,9 @@ def main():
     for fn in (test_the_win_model_gets_every_input_it_was_graded_on,
                test_an_absence_lasts_as_long_as_it_lasts, test_a_returning_starter,
                test_a_changed_quarterback_is_not_an_absence, test_the_playoffs,
-               test_reports_that_conflict, test_before_this_weeks_statuses_are_out, test_empty_and_failed_inputs):
+               test_reports_that_conflict, test_before_this_weeks_statuses_are_out,
+               test_the_card_never_starts_a_man_it_rules_out, test_which_word_is_the_official_one,
+               test_empty_and_failed_inputs):
         fn()
     if failures:
         print("FAILED ({} of {} checks)".format(len(failures), checks))

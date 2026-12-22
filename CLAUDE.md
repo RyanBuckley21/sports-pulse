@@ -38,7 +38,7 @@ python3 -m tools.roi_dashboard                   # rebuild the Bets comparison d
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
-python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports
+python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
 python3 -m tools.verify.test_epl_grading         # draw rules: wins double_chance, loses match_result
@@ -63,7 +63,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "361 passed, 0 failed" or more
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "396 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -990,6 +990,28 @@ another. `test_nfl_live_inputs` now pins that served equals graded.
 Both together: log loss −0.0127 [−0.0180, −0.0075], accuracy +1.7 points
 [+0.4, +3.1]. **Still not an edge**: the Signal Score's picks go from −5.1% to
 −2.5% at closing prices, 2016-2026.
+
+**The card named the man it ruled out (found by the owner, same day).** The
+builder now knew Maye was out and printed "Starters: Josh Allen vs Drake Maye"
+above the note saying so, in BUF at NE (week 13) and JAX at HOU (week 15): in a
+first missed game the last man to start IS the man who is out. 205 of 5,714
+team-games since 2016 read that way, with 230 checks green, because every check
+read a field and none read the card. `fetchers.nfl.qb_expected` now gives each
+side a name and a state, and the card prints both:
+
+- **projected**: the starter, or the man who started last while he is out. An
+  inference, never an announcement. When it names a backup he is the one who
+  starts 258 times in 301.
+- **unknown**, "Starter TBD": the starter is out and nobody is left to name (196
+  first missed games, 15 where the backup was out too).
+- **confirmed**: nothing in the NFL pipeline sets it. No feed here confirms a
+  starter before kickoff.
+
+The notes say which kind of word they are: "official week 13 injury report",
+"practice report, no game status", or "Out in week 15, carried forward (no
+official week 16 status yet)". Pinned by `test_nfl_live_inputs` and, on the
+rendered page, the browser group `nfl starters` (25 checks). **When a check
+guards what a reader sees, read the page.**
 
 Open on it:
 - **`data/nfl_winprob.json` was fitted on the old quarterback flag.** The next
