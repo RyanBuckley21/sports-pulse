@@ -60,7 +60,7 @@ import slate_clock
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "data", "decisions")
 PAGE = "https://ryanbuckley21.github.io/sports-pulse/data.json"
-SCHEMA = 1
+SCHEMA = 2      # 2: `versions.labels`, and boosts say what they could not check
 UTC = datetime.timezone.utc
 EASTERN = zoneinfo.ZoneInfo("America/New_York")
 # The first daily entry is 10:00 UTC, 5 AM Eastern in winter and 6 in summer. A
@@ -153,15 +153,31 @@ def decision(card, game, versions, now, published_at, shops=None):
     }
 
 
+def _answer(side):
+    """The answer without its clock: one whose prices have since run out is still
+    the answer it was."""
+    was = side.get("then") if side["code"] == "comparison_expired" else None
+    return [(was or side)["status"], (was or side)["code"]]
+
+
 def said(row):
     """What the card SAID, without the clocks. Two rows alike here are one
     decision looked at twice. The versions are part of it: the same words under a
-    new rule are a new decision. So is `shown`: a bet that had run out on one
-    page and was live on the next has only now been offered."""
-    sides = {k: dict({f: v for f, v in s.items() if f not in ("expires_at", "shop")}, shown=shown(row, k)) for k, s in row["sides"].items()}
-    market = {k: v for k, v in (row["market"] or {}).items() if k != "seen_at"}
+    new rule are a new decision. PRICES RUNNING OUT IS NOT ONE: every answer does,
+    minutes after the day's one check, and logging it would double the file."""
+    drop = ("status", "code", "why", "then", "lapsed", "after_allowance", "expires_at", "shop")
+    sides = {k: dict({f: v for f, v in s.items() if f not in drop}, answer=_answer(s)) for k, s in row["sides"].items()}
+    market = {k: v for k, v in (row["market"] or {}).items() if k not in ("seen_at", "current", "compared_at")}
     return json.dumps([row["start"], row["versions"], row["views"], row["unclear"], sides, market, row["unverified"], row["warnings"],
                        row["starters"], row["votes"]], sort_keys=True)
+
+
+def news(before, row):
+    """Whether this page is a new decision. New words are. So is an answer that is
+    verified now and was not on the last page: a bet that had run out on one page
+    and is live on the next has only now been offered."""
+    return said(before) != said(row) or any(
+        shown(row, k) in ("BET", "NO BET") and shown(before, k) != shown(row, k) for k in KEYS)
 
 
 def offered(published_at, expires_at):
@@ -176,13 +192,44 @@ def _unproven(published_at, expires_at):
     return "expired_before_published" if published_at and expires_at else "not_proven_shown"
 
 
-def shown(row, key):
-    """The status a reader saw. A BET's price is confirmed for 15 minutes, and
-    one that ran out before the page went up was never on it."""
+def reading(row, key):
+    """(status, code) of one side BY THE DEFINITIONS (prediction_cards), whatever
+    word was printed. BET and NO BET both need every input verified, and prices
+    that outlasted the publish: an answer that had run out was never on the page.
+
+    THE FIRST DAY'S ROWS SAID NO BET WITHOUT THAT (labels 1). They are never
+    edited. They are read as what they were, and `misread` lists them."""
     side = row["sides"][key]
-    if side["status"] == "BET" and not offered(row["published_at"], side.get("expires_at")):
-        return "UNAVAILABLE"
-    return side["status"]
+    if side["status"] == "UNAVAILABLE":
+        return "UNAVAILABLE", side["code"]
+    if (row["market"] or {}).get("source") != "books" or not side.get("shop"):
+        return "UNAVAILABLE", side["code"] if side["code"] == "no_second_book" else "comparison_expired"
+    if side["shop"].get("draftkings") != side["american"]:
+        return "UNAVAILABLE", "price_not_confirmed"
+    if side["shop"].get("fair") is None:
+        return "UNAVAILABLE", "no_pinnacle"
+    if not offered(row["published_at"], side["shop"].get("expires_at")):
+        return "UNAVAILABLE", _unproven(row["published_at"], side["shop"].get("expires_at"))
+    return side["status"], side["code"]
+
+
+def shown(row, key):
+    return reading(row, key)[0]
+
+
+def misread(rows):
+    """[(row, side or None for a boost, the word printed, status, code)]: every
+    answer recorded under a word its own row does not support."""
+    out = []
+    for row in rows:
+        if (row.get("versions") or {}).get("labels", 1) >= 2:
+            continue        # built under the definitions. One that ran out unseen is not misnamed
+        if row["type"] == "decision":
+            out += [(row, k, row["sides"][k]["status"]) + reading(row, k) for k in KEYS
+                    if row["sides"][k]["status"] == "NO BET" and shown(row, k) != "NO BET"]
+        elif row["type"] == "boost" and row["status"] == "NO BET":
+            out.append((row, None, "NO BET", "UNAVAILABLE", "legs_unverified"))
+    return out
 
 
 def _is_primary_page(built, slate):
@@ -217,7 +264,7 @@ def capture(data, existing, now, published_at=None):
         if before and built < instant(before["built_at"]):
             continue            # an older copy of the page, out of a cache
         row["primary"] = (row["key"], row["slate"]) not in primaries and _is_primary_page(built, row["slate"])
-        if row["primary"] or before is None or said(before) != said(row):
+        if row["primary"] or before is None or news(before, row):
             new.append(row)
     new += boosts(data, existing, now, published_at)
     notes = ["{} card{}, {} row{} added, {} primary".format(
@@ -228,17 +275,50 @@ def capture(data, existing, now, published_at=None):
     return new, notes
 
 
+RANK = {"UNAVAILABLE": 0, "NO BET": 1, "BET": 2}
+
+
+def boost_answer(promo, legs, dark, games_on, published_at):
+    """(status, code, ticket, when its prices run out) for one promo. picks.js
+    answers the same way for the reader's own terms, and a test holds them
+    together.
+
+    `legs`: every side on the board that day. `sure` marks one held to a single
+    bet's standard, and `chance` is the lowest of its references less the
+    allowance. For a leg nobody could check it is the most the rule could ever
+    give it: the book's own no-vig chance, less the same allowance.
+    `dark`: games that day with no leg to read at all. `games_on`: all of them.
+
+      BET          a ticket of checked legs is worth its stake
+      NO BET       too few games for the terms; or prices are current and even with
+                   the unchecked legs at their best nothing is worth its stake
+      UNAVAILABLE  otherwise: something that could change the answer is missing"""
+    def best(pool):
+        ticket = parlay_boost.suggest([dict(l, fair=l["chance"]) for l in pool], promo)["value"]
+        return ticket if ticket and ticket["ev_boosted"] > 0 else None
+
+    def until(pool, key):
+        ends = [l[key] for l in pool]
+        return _iso(min(map(instant, ends))) if ends and all(ends) else None
+    ticket = best([l for l in legs if l["sure"]])
+    if ticket:
+        ends = until(ticket["legs"], "until")
+        return ("BET", "bet", ticket, ends) if offered(published_at, ends) else ("UNAVAILABLE", _unproven(published_at, ends), ticket, ends)
+    if games_on < max(1, int(promo.get("min_legs") or 2)):
+        return "NO BET", "too_few_games", None, None
+    ends = until(legs, "read_until")
+    if not dark and offered(published_at, ends) and not best(legs):
+        return "NO BET", "no_ticket_worth_it", None, ends
+    return "UNAVAILABLE", "legs_unverified", None, None
+
+
 def boosts(data, existing, now, published_at=None):
     """The Picks tab's boost answer for each REFERENCE promo. Nobody was offered
     these: a reader's own terms never leave the browser. Once a day, and again
-    only if a page that could not answer is followed by one that says BET.
-
-    THE SAME 15 MINUTES the page gives a leg's price (picks.js, `fresh`), and the
-    same proof a single bet needs. The first cut logged BET on prices two hours old.
+    only when a page that could say less is followed by one that can say more.
 
     THE SAME LEGS THE PAGE ALLOWS (picks.js, `boost`): no unverified starter, a
-    second book behind the price, and the lowest of the market's, Pinnacle's and
-    the book's own chance, less the allowance. A test holds the two together."""
+    second book behind the price, and every price still inside its 15 minutes."""
     block, board = data["insights"]["picks"], data["insights"].get("bets") or {}
     built, day = instant(block.get("built_at")), _day(now)
     if built is None or not _is_primary_page(built, day):
@@ -246,30 +326,30 @@ def boosts(data, existing, now, published_at=None):
     done = collections.defaultdict(set)
     for r in existing:
         if r["type"] == "boost":
-            done[r["slate"], r["promo_id"]].add(r["status"])
-    sides = {(c["sport"], str(c["id"]), c["sides"][k]["abbr"]): c["sides"][k] for c in block["cards"] for k in KEYS
+            done[r["slate"], r["promo_id"]].add(r["status"] if (r.get("versions") or {}).get("labels", 1) >= 2 or r["status"] != "NO BET" else "UNAVAILABLE")
+    ahead = [c for c in block["cards"] if c.get("start_utc") and instant(c["start_utc"]) > now and _day(instant(c["start_utc"])) == day]
+    sides = {(c["sport"], str(c["id"]), c["sides"][k]["abbr"]): c["sides"][k] for c in ahead for k in KEYS
              if not c["unverified"] and (c["market"] or {}).get("source") == "books"}
-    raw = {(l["sport"], str(l["id"]), l["side"]): l for l in board.get("legs") or []}
-    legs = []
+    raw, legs = {(l["sport"], str(l["id"]), l["side"]): l for l in board.get("legs") or []}, []
     for leg in boost_log.day_legs(board, now, day):
         at = (leg["sport"], leg["id"], leg["side"])
-        side, pinnacle = sides.get(at), (raw[at].get("shop") or {}).get("fair") if at in raw else None
-        if side and pinnacle is not None and side["american"] == leg["american"]:
-            legs.append(dict(leg, fair=min(side["market"], pinnacle, leg["fair"]) - block["allowance"],
-                             read=raw[at].get("price_captured_at")))
+        side, own = sides.get(at), raw.get(at) or {}
+        shop, read = own.get("shop") or {}, own.get("price_captured_at")
+        sure = bool(side and side["american"] == leg["american"] and shop.get("fair") is not None and shop.get("expires_at"))
+        read_until = _iso(instant(read) + line_shop.QUOTE_TTL) if read else None
+        legs.append(dict(leg, sure=sure, read=read, read_until=read_until,
+                         until=min(read_until, _iso(instant(shop["expires_at"]))) if sure and read_until else None,
+                         chance=(min(side["market"], shop["fair"], leg["fair"]) if sure else leg["fair"]) - block["allowance"]))
+    have = {(l["sport"], l["id"]) for l in legs}
+    dark = [c for c in ahead if (c["sport"], str(c["id"])) not in have]
     out = []
     for promo_id, promo in boost_log.REFERENCE_PROMOS:
-        ticket = parlay_boost.suggest(legs, promo)["value"]
-        worth, runs_out = bool(ticket and ticket["ev_boosted"] > 0), None
-        if ticket and all(l["read"] for l in ticket["legs"]):
-            runs_out = _iso(min(instant(l["read"]) for l in ticket["legs"]) + line_shop.QUOTE_TTL)
-        status, code = (("NO BET", "no_ticket_worth_it") if not worth else ("BET", "bet") if offered(published_at, runs_out)
-                        else ("UNAVAILABLE", _unproven(published_at, runs_out)))
-        before = done[day, promo_id]
-        if before and (status != "BET" or "BET" in before):
+        status, code, ticket, ends = boost_answer(promo, legs, dark, len(ahead), published_at)
+        if done[day, promo_id] and RANK[status] <= max(RANK[s] for s in done[day, promo_id]):
             continue
         row = {"type": "boost", "schema": SCHEMA, "slate": day, "promo_id": promo_id, "promo": promo, "basis": "reference promo",
-               "status": status, "code": code, "expires_at": runs_out, "legs_allowed": len(legs),
+               "status": status, "code": code, "expires_at": ends, "legs_allowed": sum(l["sure"] for l in legs),
+               "legs_unverified": sum(not l["sure"] for l in legs), "games": len(ahead), "games_dark": len(dark),
                "seen_at": _iso(now), "built_at": block["built_at"], "published_at": published_at, "versions": block["versions"],
                "legs": []}
         if ticket:
@@ -398,15 +478,29 @@ def _call(row, view, result):
     return _graded(row, key, result), None
 
 
+def _pick(row):
+    return row["views"]["value"] or row["views"]["likely"] or "home"
+
+
+def day_page(primary, group, slate):
+    """THE FIRST PAGE THAT DAY WITH CURRENT PRICES. Nearly always the primary
+    decision's own. Not when a deploy went up between 5 AM and the price check:
+    that page could not answer and the next one did."""
+    day = [r for r in group if _is_primary_page(instant(r["built_at"]), slate)]
+    return next((r for r in [primary] + day if shown(r, _pick(r)) != "UNAVAILABLE"), primary)
+
+
 def games(rows):
     """One entry per game and day it was set for. `status` is what counts for it:
       BET          the first page that recommended it, and that price
-      NO BET       the primary decision passed. `side` is the better-priced one,
-                   and its outcome is HYPOTHETICAL
+      NO BET       the primary decision passed, on verified information. `side` is
+                   the better-priced one, and its outcome is HYPOTHETICAL
       UNAVAILABLE  the primary decision could not answer: a data problem
+    (by the definitions, `reading`, whatever word the row printed)
       None         no page was read on the day of the game (audit() lists it)
     `likely` and `model` are the winners those views named, or None, and then
-    `abstained` says why."""
+    `abstained` says why. `pages` is every row the game had for that day, in order,
+    and `basis` the one with current prices (`day_page`)."""
     have, by, last, out = results(rows), collections.OrderedDict(), {}, []
     for row in rows:
         if row["type"] == "decision":
@@ -420,17 +514,20 @@ def games(rows):
         if moved and not primary and not bet:
             continue            # history only: the new day speaks for the game
         game = {"key": key, "sport": group[-1]["sport"], "slate": slate, "home": group[-1]["home"], "away": group[-1]["away"],
-                "result": result, "primary": primary, "versions_seen": len(group), "last": group[-1], "moved": moved,
-                "status": None, "side": None, "likely": None, "model": None, "abstained": {}}
+                "result": result, "primary": primary, "versions_seen": len(group), "last": group[-1], "moved": moved, "pages": group,
+                "status": None, "side": None, "basis": None, "likely": None, "model": None, "abstained": {}}
         if primary:
             for view in ("likely", "model"):
                 game[view], why = _call(primary, view, result)
                 if why:
                     game["abstained"][view] = why
-            pick = primary["views"]["value"] or primary["views"]["likely"] or "home"
-            game["status"], game["side"] = shown(primary, pick), _graded(primary, pick, result)
-            if primary["sides"][pick]["status"] == "BET" and game["status"] != "BET":
-                game["side"]["code"] = _unproven(primary["published_at"], primary["sides"][pick].get("expires_at"))
+            basis = game["basis"] = day_page(primary, group, slate)
+            key_ = _pick(basis)
+            game["side"] = _graded(basis, key_, result)
+            game["status"], game["side"]["code"] = reading(basis, key_)
+            # What it said when the prices were last good, for a report on what the
+            # missing information might have changed. Never a pass, and never graded as one.
+            game["side"]["then"] = basis["sides"][key_].get("then")
         if bet:
             row, key_ = bet
             game["status"], game["side"] = "BET", dict(_graded(row, key_, result), at=row["seen_at"], row=row)
@@ -508,9 +605,12 @@ def audit(rows, ledger, now):
             if row["seen_at"] >= row["start"]:
                 out.append(("after_start", "{} was written down after it started".format(row["key"])))
             if row["versions"]["rule"] == prediction_cards.RULE:
+                same = row["versions"].get("labels", 1) == prediction_cards.LABELS
                 for k in KEYS:
-                    again = replay(row, k)
-                    if (again["status"], again["code"]) != (row["sides"][k]["status"], row["sides"][k]["code"]):
+                    # Under older labels only the bets have to come out the same:
+                    # the rule for those has not moved, the words for the rest have.
+                    again, was = replay(row, k), row["sides"][k]
+                    if (again["status"], again["code"]) != (was["status"], was["code"]) if same else (again["status"] == "BET") != (was["status"] == "BET"):
                         out.append(("not_reproduced", "{} {} says {} ({}); the rule run again says {} ({})".format(
                             row["key"], row["sides"][k]["abbr"], row["sides"][k]["status"], row["sides"][k]["code"], again["status"], again["code"])))
         elif row["type"] == "result":
@@ -576,6 +676,7 @@ def report(rows):
     count = collections.Counter(g["status"] for g in table)
     lines = ["{} games logged, {} with a result".format(len(table), sum(bool(g["result"]) for g in table)),
              "BET {}, NO BET {}, UNAVAILABLE {}, no decision on the day {}".format(*(count[k] for k in ("BET", "NO BET", "UNAVAILABLE", None))),
+             "{} answers were recorded as NO BET without a verified price, and are read as UNAVAILABLE".format(len(misread(rows))),
              "Recommended bets " + _money([g["side"] for g in table if g["status"] == "BET"]),
              "Passed on (hypothetical) " + _money([g["side"] for g in table if g["status"] == "NO BET"])]
     for view, name in (("likely", "Likely winners"), ("model", "Our model's picks")):

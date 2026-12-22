@@ -57,7 +57,7 @@ python3 -m tools.verify.test_mlb_odds            # MLB price join (names, double
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
-python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, four questions in four places, a proposed rule beside the one in use, over its own days only and read once, nothing reads them
+python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order, a drafted test registered before its games and suspended if it changes, a proposed rule beside what the page really recommended, at verified prices, over its own days only, at a bar fixed when it begins, read once; calibration as said against happened; nothing reads them
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -986,8 +986,20 @@ gains `insights.picks`. Rules that must hold:
 - **The books' average is used only while DraftKings' price is unchanged since
   that snapshot.** An average from before a quarterback was ruled out, against a
   price from after it, prints a large value that is not there.
-- **UNAVAILABLE is not NO BET.** No price, an unconfirmed price, or an
-  unverified starter means the question has no answer yet.
+- **Three words, one meaning each (owner, 2026-12-22), for singles, boosts, the
+  site, the record and the reports.** BET: every requirement checked and met. NO
+  BET: everything needed was checked, and it failed. UNAVAILABLE: something needed
+  is missing, expired, contradictory or unconfirmed. So NO BET needs the same proof
+  as BET (another book, DraftKings' price unchanged, 15 minutes), lapses with its
+  prices, and leaves its last answer beside it (`then`). `prediction_cards.LABELS`
+  is the version of these meanings; `RULE` did not change (400,000 made-up cards,
+  the same ones a BET).
+- **Only Picks recommends.** Bets is a calculator: every row repeats Picks' word
+  for that side, tickets are "Hypothetical", and `SP.picks.boost` answers the same
+  promo above them, by the function `decision_log.boost_answer` mirrors.
+- **Two models, two names.** "Win Model" is the NFL's chance, "Signal Score" the
+  0-100 rating. Never "our model". `card["split"]` is set only when both name a
+  winner and they differ, and Picks, Bets and Games all print it.
 - **A boost needs terms typed today and prices under 15 minutes old, and each
   leg meets a single's standard**: another book behind its price, the lowest of
   its references as its chance, and the allowance off that. On the fixture the
@@ -1003,7 +1015,8 @@ gains `insights.picks`. Rules that must hold:
 
 Open on it:
 - **BET cannot appear on most visits.** Prices are bought once a day, so a
-  confirmed price exists for 15 minutes after the morning run.
+  confirmed price exists for 15 minutes after the morning run. Since the three
+  words were fixed, NO BET cannot either: the rest of the day is UNAVAILABLE.
 - **The allowance and the records were measured on closing prices**, and the
   average is taken from the morning's.
 - **It does not read the independent reviewer** (`experiment/review.py`, another
@@ -1037,6 +1050,25 @@ page back (a rebuild a minute later can say something else) and appends to
 - **Five reference promos often name one ticket. It is one result** (`tickets`).
 - **`prediction_cards.RULE` is the betting rule's version.** Change the rule or
   `ALLOWANCE` and `test_learning_report` fails until RULE has a new date.
+- **Money needs a price somebody could have had** (`learning_report.offer`). A
+  return, evidence for a betting rule, or a bet in a test needs a page that could
+  answer for that side: UNAVAILABLE is a forecast and nothing else. The first cut
+  priced lists of picks off unconfirmed numbers, and with 100 UNAVAILABLE games it
+  wrote itself a betting test, passed it and put it to the owner (his reviewer,
+  2026-12-22). No return is printed for published picks without a verified price,
+  which is all 401 of them so far.
+- **A new rule is set beside what the page really recommended** (`against`,
+  `recommended`), on any page of the game. Same side, same price: exactly zero. New,
+  removed, changed side, other price, unchanged and unverified are counted apart.
+- **Calibration is said against happened** (`calibrated`), never the gap to the
+  market. It looks at the favored side, home teams and each band, because misses
+  cancel. "No miss shown" is not a yes. Accuracy, calibration and performance
+  against the market are three findings in three places.
+- **A test's bar is its `place` in line, written on its registration** (`bar`). It
+  used to be set when the test was read, by however many others had begun since.
+- **A new paper test is not evidence**: question 9 still says NO CHANGE JUSTIFIED.
+- **`withdraw` only on the day of registering.** `no-allowance` was withdrawn that
+  way and replaced by `no-allowance-2`: same question, same plan, mended code.
 - **The reports change nothing**, and a test checks that nothing reads them. A
   pattern has to clear a bar raised for the number of groups looked at and point
   the same way in both halves of its history. Steps and states:
@@ -1048,7 +1080,7 @@ page back (a rebuild a minute later can say something else) and appends to
   closing price, from `claude/forward-test-data`), and what it paid.
 - **Another rule is tested by running it beside this one**, never by a search
   over old games: `proposals` in `learning/register.json`, ten fields each,
-  replayed by `prediction_cards.bet(..., rule)` on the same rows from the day
+  replayed by `prediction_cards.judged(..., rule)` on the same pages from the day
   after it is registered to its last day (`in_test`), read once at its planned
   number. The owner decides.
 - **A finished test stays finished** (`verdicts.jsonl`, beside the reports). The
@@ -1057,8 +1089,46 @@ page back (a rebuild a minute later can say something else) and appends to
   The day is the DECISION's, never the result's; nothing is read while a result
   can still be corrected; and the end of a test is judged by the last day the
   report has seen (`until`), not by the day it was written.
+- **The report opens with the owner's ten questions** (`QUESTIONS`, `answers`),
+  then forecasts, bets, passes, what could not be judged and boosts, each apart.
+  Yes or no needs 100 picks and 20 days and a range clear of zero. Passes count
+  only on verified prices.
+- **Old rows keep the word they were written with.** `decision_log.misread` lists
+  the ones that said NO BET on prices nobody had confirmed (83 on 2026-12-22: 44
+  on a comparison three hours old, 34 with no second book, 5 boosts). Reports read
+  them as UNAVAILABLE and in no figure about passing.
+- **A pattern past its bar becomes one test on paper** (`drafts`, one a weekly
+  report). `reports/learning/registrations.jsonl` holds each as it began, with a
+  fingerprint of its words and of the code that judges it (`method`). Either
+  changes: Suspended, no verdict. So **editing that code needs a new id for every
+  open test**, never an edited row, and `test_learning_report` fails until it has
+  one. A test counts from the day after the report first saw it, whatever date it
+  carries.
+- **Nothing a later test does may reach one on file.** Its bar (`place`) and the
+  published-pick cut-offs it reads (`cutoffs`) are in its own row, which is sealed.
+  Twelve more tests, or new cut-offs in config.yaml, leave its games, bar and
+  verdict as they were. Adopting another betting rule ends a test beside the old
+  one with no verdict (`against`): it is never scored against the new one.
+- **Leaving picks out is judged in wins against their prices**, not in money:
+  leaving out anything at all saves the vig.
 - **`learning_report.due` decides what to write**, not the workflow. The file is
   the record that a report was written; a missed Tuesday is made up on Wednesday.
+
+Open on the learning process (reported to the owner, not changed):
+
+- **The weekly NFL refit does not check calibration.** `nfl_winprob.refusal` asks
+  for log loss better than always-home. Measured on 3,107 walk-forward games: a fit
+  stretched to say 69.1% where it wins 63.1% passes. The live one is not like that
+  (said 63.8%, won 63.1%, −0.7 [−2.5, +1.0]), though home teams come out 2.0 points
+  too high [−3.6, −0.3].
+- **The forward test's calibration condition is weak** (no band of 100 games off by
+  2.6 standard errors). In simulation a model 2.7 points too sure passes 65% of the
+  time at the NFL's planned number and 54% at the NBA's; 5 points too sure, 10% and
+  2%. The protocol is fixed, so the learning report prints each forecaster's
+  calibration beside it instead.
+- **Other pages still price picks at the last price seen**: `signal_report`'s "At
+  the price" lines, the Bets tab's score bands and its model comparison. They are
+  records of the leans, not returns anyone could have had.
 
 **The grading review of 2026-12-22** (owner: "an independent review ... identified
 five potential grading defects"; the attached script never reached the session).
@@ -1081,21 +1151,16 @@ same answer to 45,000 made-up prices.
 Open on it: `docs/backlog.md` has the gap assessment and the backlog. **First run checked
 2026-12-22** (51067556931, one minute after the deploy): 38 cards, 43 rows, 6
 primary, and `weekly-2026-12-22.md`. All 120 cards drawn on the live site matched
-their rows. A second run added nothing. Found that day, all display or labels,
-none changed, the owner's call:
+their rows. A second run added nothing. The three labelling faults found that day
+(NO BET for "cannot tell", Bets naming a ticket Picks turned down, one name for two
+models) were fixed on the owner's word the same day, as above. Still open:
 
-- **A boost says NO BET when it means "cannot tell".** Fifteen minutes after the
-  morning capture the second book's prices lapse, no leg is allowed, and the box
-  reads "No ticket that fits is worth its stake". On 12-22 the same prices were
-  worth +11.7% to +15.3% at 5:08 AM. `boosts` records it as `no_ticket_worth_it`
-  with `legs_allowed: 0`, which is how to tell the two apart. A single with no
-  second book reads NO BET too (32 of 76 sides), against README's own definition
-  of UNAVAILABLE.
-- **Bets names a ticket for the boost Picks says NO BET to.** Bets has no second
-  book and no allowance in its arithmetic.
-- **"Model picks" on Bets are the Signal Score's; "Our model's picks" on Picks are
-  the win model's.** In NE at NYJ and CIN at IND they were opposite sides. The card
-  says so one tap down.
+- **All five reference boosts that said NO BET on 12-22 were worth +11.7% to +15.3%
+  on the 5:04 AM prices.** Nobody could have seen it: the prices ran out before a
+  reader was up. More looks a day is a question about credits, not about the rule.
+- **A drafted test has never been registered on real data.** Its first will come
+  from a pattern on 100 picks over 20 days. Read that report before trusting it.
+- **Most of what a report can answer is "too early".** The record began 12-22.
 
 **Two NFL inputs repaired (2026-12-22, from the owner-requested audit).** Both
 ran green for weeks, because the backtests graded one thing and the site served

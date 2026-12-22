@@ -298,13 +298,15 @@
 
     // Best Angle -- the single standout market, promoted out of the ranked list
     // into a larger tinted card (market's team color if it has one, else gold).
-    bestAngle: function (ba, away, home, price) {
+    // `says` is the Picks tab's answer on this side (picks.js): the only tab that
+    // recommends a bet. This card is the score's opinion and its price.
+    bestAngle: function (ba, away, home, price, says) {
       if (!ba) return "";
       var pct = Math.max(0, Math.min(100, Number(ba.score) || 0));
       var color = sideColor(ba.side, away, home);
       return (
         '<div class="best-angle" style="--ba-color:' + esc(color) + '">' +
-        '<span class="ba-tag">Best Angle</span>' +
+        '<span class="ba-tag">Best Angle</span> <span class="ba-who">by Signal Score</span>' + (says || "") +
         '<div class="ba-row">' +
         "<div><div class=\"ba-market\">" + esc(ba.market || "") + "</div>" +
         '<div class="ba-side">' + esc(ba.side || "") + "</div>" +
@@ -388,12 +390,19 @@
     modelPick: function (m) {
       if (!m || !m.side || typeof m.chance !== "number") return "";
       var pct = function (x) { return Math.round(100 * x) + "%"; };
-      return '<div class="ba-model"><span class="ba-model-label">Model pick</span> ' +
+      return '<div class="ba-model"><span class="ba-model-label">Win Model pick</span> ' +
         '<span class="ba-model-side">' + esc(m.side) + " " + pct(m.chance) + "</span>" +
         (typeof m.market_chance === "number"
           ? ' <span class="ba-model-mkt">market ' + pct(m.market_chance) + "</span>" : "") +
         '<span class="ba-model-fine">Price-blind estimate, refit weekly. It predicts winners; it has not beaten the market.</span>' +
         "</div>";
+    },
+
+    // The Win Model and the Signal Score naming different clubs, in the Picks
+    // tab's own sentence (prediction_cards `split`).
+    split: function (g) {
+      var said = SP.picks && pageData ? SP.picks.split(pageData, g.sport, g.id) : "";
+      return said ? '<div class="gi-split" role="note">' + esc(said) + "</div>" : "";
     },
 
     // The numbers on this card rest on something nobody could verify. The two
@@ -422,14 +431,15 @@
     noBet: function (nb) {
       if (!nb || !nb.display) return "";  // "OFF", "UNVERIFIED" or a signed price
       if (nb.reason === "unverified_starter" || nb.reason === "missing_statistics") {
-        return '<div class="no-bet"><span class="nb-tag">No bet</span><div class="nb-body">' +
+        return '<div class="no-bet"><span class="nb-tag">Unavailable</span><div class="nb-body">' +
           '<div class="nb-line">Held back until ' +
           (nb.reason === "missing_statistics" ? "the team statistics are back" : "the starting quarterback is known") + "</div>" +
           '<div class="nb-why">' + esc((nb.why || []).join("; ")) + "</div></div></div>";
       }
       return (
         '<div class="no-bet">' +
-        '<span class="nb-tag">No bet</span>' +
+        // NO BET is the Picks tab's word, for a checked price that was not enough.
+        '<span class="nb-tag">' + (nb.reason === "off_the_board" ? "Unavailable" : "Not offered") + "</span>" +
         '<div class="nb-body">' +
         '<div class="nb-line">' + esc(nb.side || "") +
         ' scores <strong>' + (Number(nb.score) || 0) + "</strong>" +
@@ -666,6 +676,7 @@
         (g.start ? '<div class="gr-when">' + esc(g.start) + "</div>" : "") +
         "</div>" +
         (chips ? '<div class="gr-chips">' + chips + "</div>" : "") +
+        Cards.split(g) +
         (g.best_angle && g.best_angle.side && g.price && g.price.display && !g.no_bet &&
           !(g.odds && g.odds.moneyline_off) && (!g.start_utc || Date.parse(g.start_utc) > Date.now())
           ? '<div class="gr-quote"><span>' + esc(g.price.provider || "Odds") + '</span><b>' +
@@ -698,8 +709,9 @@
         section("Key Signals", Cards.keySignals(g.signals)) +
         Cards.reliability(g.reliability, away, home) +
         Cards.modelPick(g.model_pick) +
+        Cards.split(g) +
         Cards.cautions(g.caution_notes) +
-        Cards.bestAngle(g.best_angle, away, home, g.price) +
+        Cards.bestAngle(g.best_angle, away, home, g.price, g.best_angle && SP.picks && pageData ? SP.picks.tag(pageData, g.sport, g.id, g.best_angle.side) : "") +
         Cards.noBet(g.no_bet) +
         section("How This Result Splits",
                 Cards.outcomeSplit(g.outcome_split, away, home,
@@ -1089,7 +1101,9 @@
     return "No " + (label || "") + " " + kind + " in this update.";
   }
 
+  var pageData = null;            // what the open page was drawn from, for the Picks tab's answers
   function renderView(view, data, root) {
+    pageData = data;
     // Remembered so the sport picker can re-render the view it is sitting in
     // without the click handler having to know which one that is.
     currentView = view;

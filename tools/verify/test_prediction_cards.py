@@ -140,8 +140,8 @@ def moved(data, snaps):          # DraftKings' price has changed since the snaps
 c = built("morning", moved)[0]["ATL@WAS"]
 ok("once DraftKings moves, the earlier average is dropped for its own no-vig chance",
    c["market"]["source"] == "book" and abs(side(c, "WAS")["market"] - parlay_boost.no_vig(-200, 168)[0]) < 1e-4)
-ok("...and no bet can come from one book's price alone",
-   all(s["bet"]["status"] == "NO BET" and "another book" in s["bet"]["why"] for s in c["sides"].values()))
+ok("...and one book's price alone answers nothing: UNAVAILABLE, saying which price moved and when the rest were checked",
+   all((s["bet"]["status"], s["bet"]["code"]) == ("UNAVAILABLE", "prices_disagree") and "Dec 20, 5:02 AM ET" in s["bet"]["why"] for s in c["sides"].values()), side(c, "WAS")["bet"])
 now = datetime.datetime.fromisoformat(FX["morning"]["now"])
 odds = {"home_ml": snap["prices"]["draftkings"]["home"], "away_ml": snap["prices"]["draftkings"]["away"]}
 seen = datetime.datetime.fromisoformat(snap["captured_at"].replace("Z", "+00:00"))
@@ -154,7 +154,8 @@ ok("one other book is not an average", pc.consensus(two, odds, seen + hour) is N
 ok("no snapshot, no odds: nothing", pc.consensus(None, odds, now) is None and pc.consensus(snap, {}, now) is None)
 
 # --------------------------------------------------------------- 3. the bet
-ok("on the real morning nothing qualifies", all(s["bet"]["status"] == "NO BET" for c in M.values() for s in c["sides"].values()))
+ok("on the real morning nothing qualifies: eleven checked games are NO BET, and the one whose price the feeds disagreed on is not",
+   {k: {s["bet"]["status"] for s in c["sides"].values()} for k, c in M.items()} == {k: {"UNAVAILABLE" if k == "MIA@GB" else "NO BET"} for k in M})
 NO = side(M["NO@TB"], "NO")
 ok("New Orleans at +264 looked worth +1.3% and is refused: inside the error",
    NO["american"] == 264 and NO["value"] > 0 and "inside the 2-point error" in NO["bet"]["why"], NO["bet"])
@@ -191,7 +192,7 @@ ok("confirmed at another price: UNAVAILABLE",
 b = side(built("morning", reprice(-185, fair=.655))[0]["ATL@WAS"], "WAS")["bet"]
 ok("Pinnacle has to agree after its own allowance", b["status"] == "NO BET" and "Pinnacle does not" in b["why"], b)
 b = side(built("morning", reprice(-185, fair=None))[0]["ATL@WAS"], "WAS")["bet"]
-ok("...and a missing Pinnacle chance is not agreement", b["status"] == "NO BET", b)
+ok("...and a missing Pinnacle chance is no answer either way", (b["status"], b["code"]) == ("UNAVAILABLE", "no_pinnacle"), b)
 b = side(built("morning", reprice(-215))[0]["ATL@WAS"], "WAS")["bet"]
 ok("worth a little is not worth enough", b["status"] == "NO BET" and "inside the 2-point" in b["why"], b)
 
@@ -215,6 +216,57 @@ def sure(data, snaps):           # our model at 95% against the market's 70%
 
 ok("OUR MODEL DISAGREEING WITH THE MARKET IS NEVER A REASON TO BET",
    side(built("morning", sure)[0]["ATL@WAS"], "WAS")["bet"] == WAS["bet"])
+
+# ------------------------------------- 3b. what the three words mean (2026-12-22)
+def old(minutes, change=None):   # the same cards, built that long after the price check
+    def both(data, snaps):
+        if change:
+            change(data, snaps)
+        for l in data["insights"]["bets"]["legs"]:
+            l.pop("shop", None)  # line_shop.attach gives none to a price this old
+    return built("morning", both, at=seen + datetime.timedelta(minutes=minutes))[0]
+
+
+LATER = old(194)                 # the age of the 44 passes recorded on 2026-12-22
+answers = [(k, a, side(M[k], a)["bet"], side(c, a)["bet"]) for k, c in LATER.items() if k != "MIA@GB" for a in (c["home"]["abbr"], c["away"]["abbr"])]
+ok("AN OLD COMPARISON IS NOT A PASS: at 194 minutes all 22 sides are UNAVAILABLE", len(answers) == 22
+   and all((b["status"], b["code"]) == ("UNAVAILABLE", "comparison_expired") for *_, b in answers), [b["code"] for *_, b in answers])
+ok("...and each says what the answer was when it could be given, and when that was", all(
+    (b["then"]["status"], b["then"]["code"], b["then"]["why"], b["then"]["at"]) == (a["status"], a["code"], a["why"], "2026-12-20T10:02:55Z") for _, _, a, b in answers))
+ok("a checked pass carries its own end, like a bet, and what it then becomes is what the next build says",
+   all(a["expires_at"].startswith("2026-12-20T10:1") and a["lapsed"] == b for _, _, a, b in answers), answers[0])
+ok("...a bet too", good["bet"]["lapsed"]["status"] == "UNAVAILABLE" and good["bet"]["lapsed"]["then"]["status"] == "BET"
+   and side(old(194, reprice(-185))["ATL@WAS"], "WAS")["bet"] == good["bet"]["lapsed"])
+ok("just checked and still not matched at DraftKings: not an old comparison, an unconfirmed price",
+   side(old(6)["ATL@WAS"], "WAS")["bet"]["code"] == "price_not_confirmed" and side(old(16)["ATL@WAS"], "WAS")["bet"]["code"] == "comparison_expired")
+ok("a day with no price check says that", {s["bet"]["code"] for s in built("morning", lambda d, s: s.clear())[0]["ATL@WAS"]["sides"].values()} == {"no_comparison"})
+ok("...and one other book says that", {s["bet"]["code"] for s in built("morning", lambda d, s: [x.update(
+    prices={b: x["prices"][b] for b in ("draftkings", "pinnacle")}) for x in s])[0]["ATL@WAS"]["sides"].values()} == {"one_other_book"})
+
+# EVERY KIND OF CARD, against the four requirements written out a second time.
+# The same grid shows that not one BET moved when the other words did.
+seen_, odd = {"BET": 0, "NO BET": 0, "UNAVAILABLE": 0}, []
+for american, dec_ in ((-300, 4 / 3), (-185, 1 + 100 / 185), (-110, 1 + 100 / 110), (100, 2.0), (150, 2.5)):
+    for value in (-.06, -.001, .001, .03, .05, .12):
+        for pin in (None, -.05, .001, .12):
+            for source in ("book", "books"):
+                for quote in ("none", "good", "other", "undated"):
+                    for doubt_ in (None, {"reason": "unverified_starter", "why": ["x"]}):
+                        chance = (1 + value) / dec_
+                        fair_ = None if pin is None else (1 + pin) / dec_
+                        shop = None if quote == "none" else {"draftkings": american + (quote == "other"), "fair": fair_, "captured_at": "2026-12-20T10:02:55Z",
+                                                             "expires_at": None if quote == "undated" else "2026-12-20T10:17:04+00:00"}
+                        card_ = {"unverified": doubt_, "line_off": False, "market": {"source": source, "seen_at": "2026-12-20T10:02:55Z", "pinnacle": fair_},
+                                 "sides": {"home": {"american": american, "decimal": dec_, "break_even": 1 / dec_, "market": chance}}}
+                        verified = source == "books" and quote == "good" and pin is not None and not doubt_
+                        passes_ = (chance - .02) * dec_ > 1 and -250 <= american <= 100 and pin is not None and (fair_ - .02) * dec_ > 1
+                        want = "UNAVAILABLE" if not verified else "BET" if passes_ else "NO BET"
+                        got = pc.bet(card_, "home", shop)["status"]
+                        seen_[got] += 1
+                        if got != want:
+                            odd.append((american, value, pin, source, quote, bool(doubt_), got, want))
+ok("ONE DEFINITION, over {:,} kinds of card: BET when all is verified and passes, NO BET when all is verified and it does not, UNAVAILABLE for the rest".format(sum(seen_.values())),
+   not odd and all(seen_.values()), odd[:3] or seen_)
 
 # ------------------------------------------------ 4. a question with no answer yet
 J = L["JAX@DAL"]
@@ -258,7 +310,7 @@ def doubt(data, snaps):          # the bet that qualifies above, with one thing 
         "level": "reduced", "why": ["WAS starting quarterback unverified"]}
 
 
-vote = next(v["text"] for v in J["votes"] if v["who"] == "Win model")
+vote = next(v["text"] for v in J["votes"] if v["who"] == "Win Model")
 ok("...and the model's one served chance says which reading it is", vote == "53%, counting that quarterback as out", vote)
 
 
@@ -267,7 +319,7 @@ def plays(data, snaps):
     g["win_prob"] = dict(g["win_prob"], home=g["reliability"]["if_playing"]["DAL"], away=g["reliability"]["if_playing"]["JAX"])
 
 
-vote = next(v["text"] for v in built("late", plays)[0]["JAX@DAL"]["votes"] if v["who"] == "Win model")
+vote = next(v["text"] for v in built("late", plays)[0]["JAX@DAL"]["votes"] if v["who"] == "Win Model")
 ok("...in either direction", vote == "59%, counting that quarterback as playing", vote)
 ok("no price buys its way past it", side(built("morning", doubt)[0]["ATL@WAS"], "WAS")["bet"]
    == {"status": "UNAVAILABLE", "code": "unverified_starter", "why": "WAS starting quarterback unverified"})
@@ -319,12 +371,30 @@ ok("a game with no price, no model and no score still gets an honest card",
    len(B) == 12 and all(c["model"] is None and c["market"] is None and c["votes"] == [] for c in B.values())
    and all(s["bet"]["why"] == "No two-sided price yet." and s["against"] is None for c in B.values() for s in c["sides"].values()))
 
+# ----------------------------------------------------------- 4b. two models, named
+def leans(abbr, score, game="NE@NYJ"):          # EDIT: the Signal Score on this club
+    def change(data, snaps):
+        next(g for g in data["insights"]["games"] if g["home"]["abbr"] == game.split("@")[1])["betting_signals"] = {"moneyline": {"side": abbr, "score": score}}
+    return built("late", change)[0][game]
+
+
+ok("THE TWO MODELS NAMING DIFFERENT CLUBS IS SAID, with each one's name, side and number",
+   leans("NYJ", 58)["split"] == "Our two models disagree. Win Model: NE, {}. Signal Score: NYJ, 58/100.".format(pc._pct(N["model"]["chance"])), leans("NYJ", 58)["split"])
+ok("...not when they agree, nor where only one of them has a view", leans("NE", 58)["split"] is None
+   and all(c["split"] is None for c in nba_cfb) and leans(None, None)["split"] is None)
+both_ = {k: ({v["who"]: v["side"] for v in c["votes"]}, c["split"]) for k, c in list(M.items()) + list(L.items()) if k != "JAX@DAL"}
+ok("...on every real card, exactly when they differ", all(bool(s) == ("Win Model" in v and "Signal Score" in v and v["Win Model"] != v["Signal Score"]) for v, s in both_.values())
+   and sum(bool(s) for _, s in both_.values()) >= 1, {k: s for k, (v, s) in both_.items() if s})
+two_ways = [leans(club, 58, "JAX@DAL") for club in ("JAX", "DAL")]
+ok("...and a Win Model with two answers is unclear, not in disagreement", all(c["split"] is None and "model" in c["unclear"] and any(
+    v["who"] == "Signal Score" for v in c["votes"]) for c in two_ways), [(c["split"], c["unclear"]) for c in two_ways])
+
 # ------------------------------------------------------- 5. the argument against
 ok("our chance well above the market's: the history of exactly that",
-   side(M["CLE@NYG"], "NYG")["against"] == "The market says 58%. When the win model stood this far above it, the model said 64% and won 48% (930 games).",
+   side(M["CLE@NYG"], "NYG")["against"] == "The market says 58%. When the Win Model stood this far above it, it said 64% and won 48% (930 games).",
    side(M["CLE@NYG"], "NYG")["against"])
 ok("our model on the other side: how often it has been right there",
-   side(M["CIN@CAR"], "CIN")["against"].startswith("Our win model picks CAR, at 51%. It has been right 41%"), side(M["CIN@CAR"], "CIN")["against"])
+   side(M["CIN@CAR"], "CIN")["against"].startswith("Our Win Model picks CAR, at 51%. It has been right 41%"), side(M["CIN@CAR"], "CIN")["against"])
 ok("a side whose quarterback is on reserve says that first", "reserve list" in side(M["ATL@WAS"], "ATL")["against"])
 ok("...one listed Out too", "Tyler Shough: Out" in side(M["NO@TB"], "NO")["against"])
 ok("nothing against is None, not a filler", side(M["MIA@GB"], "GB")["against"] is None)
@@ -383,7 +453,7 @@ ok("no inputs, no reasons, no crash", pc.factors({"sport": "nfl"}, CONFIG) == []
 ok("a favorite is judged by its own ten points of chance",
    WAS["record"] == "Favorites the market put at 60–70% have won 64% (1,471 NFL games since 2010).", WAS["record"])
 ok("an underdog gets no favorites' record", all(s["record"] is None for c in M.values() for s in c["sides"].values() if s["market"] < .5))
-ok("the win model is judged by its own band", WAS["model_record"].startswith("When the win model said 70–80%, it won 72%"), WAS["model_record"])
+ok("the win model is judged by its own band", WAS["model_record"].startswith("When the Win Model said 70–80%, it won 72%"), WAS["model_record"])
 rec = bet_board.record_for(bet_board.record_table(FX["ledger"]), "nba", side(M["SAC@MIA"], "MIA")["break_even"])
 ok("an NBA pick is judged by graded picks at its price",
    rec["proven"] and side(M["SAC@MIA"], "MIA")["model_record"] == "Our NBA picks at this price: {} of {} won.".format(rec["hits"], rec["n"]))

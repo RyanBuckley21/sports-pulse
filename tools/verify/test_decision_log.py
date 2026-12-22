@@ -26,7 +26,9 @@ SABOTAGE: see tools/verify/README.md, "The Picks tab's record".
 
 import copy
 import datetime
+import itertools
 import json
+import math
 import os
 import sys
 import tempfile
@@ -116,7 +118,7 @@ R = D[WAS]
 ok("the first look writes a row for every game", len(D) == 12 and notes[0].startswith("12 cards, 17 rows added"), notes)
 ok("a row carries when, which versions, and how long before the start",
    R["seen_at"] == "2026-12-20T10:08:00Z" and R["built_at"] and R["published_at"] == "2026-12-20T10:11:40Z" and R["minutes_to_start"] == 472
-   and R["versions"] == {"rule": pc.RULE, "win_model": "2026-12-15", "signals": pc.versions(CONFIG)["signals"]}, R["versions"])
+   and R["versions"] == {"rule": pc.RULE, "labels": pc.LABELS, "win_model": "2026-12-15", "signals": pc.versions(CONFIG)["signals"]}, R["versions"])
 H = R["sides"]["home"]
 ok("...the price, what it needs, the market's chance, ours, the score, the value and the reason",
    (H["american"], H["break_even"], H["market"], H["model"], H["score"], H["value"], H["status"], H["code"])
@@ -190,8 +192,11 @@ ok("GB won: the winner is right, at the price on the page", GB["likely"]["outcom
    and abs(GB["likely"]["profit"] - 100 / 930) < 1e-5, GB["likely"])
 ok("a game with no result yet has no outcome", T[STAN]["result"] is None and T[STAN]["status"] is None)
 said = dl.report(rows).splitlines()
-ok("passes never reach the bets, and are called hypothetical", said[1].startswith("BET 0, NO BET 9") and said[2].startswith("Recommended bets 0: 0 won")
-   and said[3].startswith("Passed on (hypothetical) 9: 5 won, 4 lost"), said)
+ok("passes never reach the bets, and are called hypothetical", said[1].startswith("BET 0, NO BET 8, UNAVAILABLE 1") and said[3].startswith("Recommended bets 0: 0 won")
+   and said[4].startswith("Passed on (hypothetical) 8: 4 won, 4 lost"), said)
+G = T["nfl|2026_15_MIA_GB"]
+ok("...and MIA at GB, where the two feeds had DraftKings at different prices, is neither", (G["status"], G["side"]["code"], G["side"]["outcome"], G["likely"]["outcome"])
+   == ("UNAVAILABLE", "prices_disagree", None, "won"), G["side"])
 
 # ------------------------------------------------------------------- 5. a bet
 BUILT = "2026-12-20T10:09:00Z"
@@ -242,7 +247,7 @@ for what, rows_ in (("when the page went up", dl.capture(page(was=-185), [], NOW
                     ("when the price ran out", dl.capture(page(was=-185, change=no_expiry), [], NOW, BUILT)[0])):
     G = by_key(rows_ + dl.settle(rows_, answer(), day2))[WAS]
     ok("...nor a page with no record of " + what, (G["status"], G["side"]["code"], G["side"]["outcome"], G["side"]["profit"])
-       == ("UNAVAILABLE", "not_proven_shown", None, None), G["side"])
+       == ("UNAVAILABLE", "not_proven_shown" if "went up" in what else "price_not_confirmed", None, None), G["side"])
 ok("a bet confirmed again is not a second decision", dl.capture(again, one, later(minutes=14), "2026-12-20T10:22:00Z")[0] == [])
 G = by_key(one + dl.settle(one, answer({WAS: score(24, 20)}), day2))[WAS]
 ok("a win pays the price", G["side"]["outcome"] == "won" and abs(G["side"]["profit"] - 100 / 185) < 1e-6)
@@ -308,7 +313,8 @@ ok("A MOVED GAME, IN EITHER ORDER (called off read first, or the new date first)
    all((w["2026-12-20"]["status"], w["2026-12-20"]["side"]["outcome"], w["2026-12-20"]["side"]["profit"]) == ("BET", "void", 0.0) for w in ways),
    [w["2026-12-20"]["side"] for w in ways])
 ok("...and Tuesday has its own decision and its own result", all(w["2026-12-22"]["primary"]["slate"] == "2026-12-22"
-   and w["2026-12-22"]["likely"]["outcome"] == "won" and w["2026-12-22"]["status"] == "NO BET" for w in ways))
+   and w["2026-12-22"]["likely"]["outcome"] == "won" and (w["2026-12-22"]["status"], w["2026-12-22"]["side"]["code"]) == ("UNAVAILABLE", "no_comparison") for w in ways),
+   [w["2026-12-22"]["side"] for w in ways])
 
 
 def tuesday_bet(data):           # EDIT: the price confirmed again on Tuesday morning
@@ -393,7 +399,7 @@ def unsure(data):
 
 
 ok("...never a leg from a game with an unverified starter",
-   all(r["status"] == "NO BET" and r["legs_allowed"] == 0 for r in dl.capture(page(change=unsure), [], NOW)[0] if r["type"] == "boost"))
+   all(r["status"] == "UNAVAILABLE" and r["legs_allowed"] == 0 for r in dl.capture(page(change=unsure), [], NOW)[0] if r["type"] == "boost"))
 TK = dl.tickets(rows)
 same = {tuple(sorted((l["sport"], l["id"], l["side"]) for l in r["legs"])) for r in B if r["status"] == "BET"}
 ok("FIVE PROMOS, TWO DIFFERENT TICKETS, TWO RESULTS: the same legs under four promos are one ticket that names them",
@@ -420,7 +426,153 @@ void = [dict(r, status="called_off", winner=None) if r["type"] == "result" and r
 got = next(x for x in dl.tickets(void) if x["promo_id"] == t["promo_id"])
 ok("...and one with a leg given back is reduced, with no made-up payout", (got["outcome"], got["profit"]) == ("reduced", None))
 
-# ------------------------------------------------------- 10. the files and the feeds
+# ------------------------------------- 10. what the three words mean (2026-12-22)
+# EDIT: the first day's rows, as they were written: no `labels`, and NO BET on a
+# comparison three hours old (44 sides), or with no other book's price still good
+# (34). Built by today's code from the real page, then put back into those words.
+NOON = later(hours=3)
+
+
+def unshopped(data):             # line_shop.attach gives a price this old no comparison
+    for l in data["insights"]["bets"]["legs"]:
+        l.pop("shop", None)
+
+
+old_rows, _ = dl.capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))
+old_rows = [r for r in old_rows if r["type"] == "decision"]
+for r in old_rows:
+    r["schema"], r["versions"] = 1, {k: v for k, v in r["versions"].items() if k != "labels"}
+    for s in r["sides"].values():
+        s.update(s.pop("then", None) or {"status": "NO BET", "code": "no_second_book"})
+        s.pop("at", None)
+five = [{"type": "boost", "schema": 1, "slate": "2026-12-20", "promo_id": p, "promo": m, "status": "NO BET", "code": "no_ticket_worth_it", "legs_allowed": 0,
+         "legs": [], "versions": dict(old_rows[0]["versions"])} for p, m in boost_log.REFERENCE_PROMOS]
+kept = copy.deepcopy(old_rows + five)
+BAD = dl.misread(old_rows + five)
+ok("THE FIRST DAY'S PASSES WERE NEVER CHECKED: every one is listed, with the word printed and the word it should have been",
+   len(BAD) == 24 + 5 and {x[2:4] for x in BAD} == {("NO BET", "UNAVAILABLE")} and {x[4] for x in BAD} == {"comparison_expired", "no_second_book", "legs_unverified"},
+   (len(BAD), {x[2:] for x in BAD}))
+was = dl.games(old_rows + dl.settle(old_rows, answer(), day2))
+ok("...none counts as a pass, none has a hypothetical result, and the winners named that day are still graded",
+   {g["status"] for g in was if g["primary"]} == {"UNAVAILABLE"} and all(g["side"]["outcome"] is None and g["side"]["profit"] is None for g in was if g["primary"])
+   and sum(g["likely"]["outcome"] in ("won", "lost") for g in was if g["likely"]) == 9)
+ok("...the rows are read, never changed", old_rows + five == kept)
+apart = copy.deepcopy(D[WAS])
+apart["sides"]["home"]["shop"]["draftkings"] = -240       # EDIT: the comparison was made with another DraftKings price
+ok("...nor does a pass count when the books were compared with a price that has since moved", dl.shown(D[WAS], "home") == "NO BET"
+   and dl.reading(apart, "home") == ("UNAVAILABLE", "price_not_confirmed"), dl.reading(apart, "home"))
+ok("...the audit asks an old row only for its bets", codes(old_rows, [], NOON) == [], codes(old_rows, [], NOON))
+wrong = copy.deepcopy(old_rows[0])
+wrong["sides"]["home"].update(status="BET", code="bet")
+ok("...and does ask for those", codes([wrong], [], NOON) == ["not_reproduced"])
+ok("today's own rows are none of them misread, on time or late", dl.misread(first) == [] and dl.misread(dl.capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))[0]) == [])
+
+LATE_UP, _ = dl.capture(page(), [], NOW, "2026-12-20T10:17:04Z")
+ok("A PASS NEEDS THE SAME PROOF AS A BET: one whose prices ran out before the page went up is UNAVAILABLE",
+   by_key(LATE_UP)[WAS]["status"] == "UNAVAILABLE" and by_key(LATE_UP)[WAS]["side"]["code"] == "expired_before_published" and by_key(first)[WAS]["status"] == "NO BET")
+later_page = {r["key"]: r for r in dl.capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))[0] if r["type"] == "decision"}
+H = later_page[WAS]["sides"]["home"]
+ok("three hours on the page cannot answer, and says what it said when it could",
+   (H["status"], H["code"], H["then"]["status"], H["then"]["code"], H["then"]["at"]) == ("UNAVAILABLE", "comparison_expired", "NO BET", "price_too_short", "2026-12-20T10:02:55Z"), H)
+ok("...prices running out is not a new decision, so nothing is logged for it", dl.capture(page(at=NOON, change=unshopped), first, NOON, dl._iso(NOON))[0] == [])
+ok("...but prices checked again are: an answer is logged once it is verified", {r["key"] for r in dl.capture(page(), LATE_UP, later(minutes=5), "2026-12-20T10:11:40Z")[0]
+   if r["type"] == "decision"} == {r["key"] for r in first if r["type"] == "decision" and any(dl.shown(r, k) == "NO BET" for k in dl.KEYS)})
+push = NOW - datetime.timedelta(minutes=6)       # a deploy at 5:02, just before the price check
+snaps_, FX["morning"]["snapshots"] = FX["morning"]["snapshots"], []
+blind, _ = dl.capture(page(at=push, change=unshopped), [], push, dl._iso(push))
+FX["morning"]["snapshots"] = snaps_
+both = blind + dl.capture(page(), blind, NOW, "2026-12-20T10:11:40Z")[0]
+G = by_key(both)[WAS]
+ok("a page between 5 AM and the price check does not use up the day: the first answer with current prices is the pass",
+   by_key(blind)[WAS]["status"] == "UNAVAILABLE" and G["primary"] is not G["basis"] and (G["status"], G["side"]["code"]) == ("NO BET", "price_too_short"), (G["status"], G["side"]["code"]))
+ok("...and yesterday's answer about today's game is not one", all(g["status"] is None for g in dl.games(early)))
+
+# BOOSTS, by the same three words. The board of 2026-12-20, five reference promos.
+def tickets_on(change=None, at=NOW, up="2026-12-20T10:11:40Z"):
+    return {r["promo_id"]: r for r in dl.capture(page(at=at, change=change), [], at, up)[0] if r["type"] == "boost"}
+
+
+def board(data):
+    return data["insights"]["bets"]
+
+
+def dear(data):                  # EDIT: every price so short that no ticket is worth it, checked or not
+    for l in board(data)["legs"]:
+        l["fair"], l["shop"] = .02, dict(l["shop"] or {}, fair=.02) if l.get("shop") else None
+
+
+def dear_and_dark(data):         # EDIT: the same, with one game's prices missing
+    dear(data)
+    board(data)["legs"] = [l for l in board(data)["legs"] if l["side"] not in ("WAS", "ATL") or l["sport"] != "nfl"]
+
+
+def two_games(data):             # EDIT: two games that day, and three legs wanted
+    keep = [g["id"] for g in data["insights"]["games"]][:2]
+    data["insights"]["games"] = [g for g in data["insights"]["games"] if g["id"] in keep]
+
+
+said_ = {name: {(r["status"], r["code"]) for r in tickets_on(change).values()} for name, change in
+         (("whole", None), ("unchecked", unshopped), ("dear", dear), ("dark", dear_and_dark))}
+ok("a boost ticket of checked legs worth its stake: BET", said_["whole"] == {("BET", "bet")}, said_["whole"])
+ok("NO CHECKED LEGS IS NOT NO BET: five promos were called that on 2026-12-22 with no leg allowed at all", said_["unchecked"] == {("UNAVAILABLE", "legs_unverified")}
+   and all(r["legs_allowed"] == 0 and r["legs_unverified"] > 0 for r in tickets_on(unshopped).values()), said_["unchecked"])
+ok("nothing worth its stake even at the unchecked legs' best: NO BET", said_["dear"] == {("NO BET", "no_ticket_worth_it")}, said_["dear"])
+ok("...unless a game that day has no price to read at all", said_["dark"] == {("UNAVAILABLE", "legs_unverified")}, said_["dark"])
+ok("...or the prices themselves have run out", {(r["status"], r["code"]) for r in tickets_on(dear, NOON, dl._iso(NOON)).values()} == {("UNAVAILABLE", "legs_unverified")})
+
+
+# THE REVIEWER'S PASS PAGE (2026-12-22), as they wrote it: every comparison gone but
+# three clubs', and what is left priced six points too short. Two promos could still
+# be saved by a leg nobody checked and three could not. Every ticket is tried here
+# without the site's own search, so the two cannot share a mistake.
+def their_page(strip):
+    def change(data):
+        for l in board(data)["legs"]:
+            if strip and l["side"] not in ("ATL", "NYG", "CIN"):
+                l.pop("shop", None)
+            if l.get("shop"):
+                l["shop"]["fair"] = l["fair"] - .06
+    return change
+
+
+def most_possible(data, promo):
+    """The best any ticket could be worth: a checked leg at the lowest of its
+    chances, an unchecked one at the book's own, each less the allowance."""
+    cards_, legs = {(c["sport"], str(c["id"])): c for c in data["insights"]["picks"]["cards"]}, []
+    for l in board(data)["legs"]:
+        card = cards_[l["sport"], str(l["id"])]
+        if dl._day(dl.instant(card["start_utc"])) != "2026-12-20" or not promo.get("leg_floor_american", -10**9) <= l["american"] <= 100:
+            continue
+        side = next(x for x in card["sides"].values() if x["abbr"] == l["side"])
+        chance = min([l["fair"]] + ([l["shop"]["fair"], side["market"]] if l.get("shop") else []))
+        legs.append((card["id"], 1 + (l["american"] / 100 if l["american"] > 0 else 100 / -l["american"]), chance - data["insights"]["picks"]["allowance"]))
+    best = -1
+    for size in range(promo["min_legs"], len(legs) + 1):
+        for t in itertools.combinations(legs, size):
+            pays, chance = math.prod(x[1] for x in t), math.prod(x[2] for x in t)
+            if len({x[0] for x in t}) == size and pays - 1 >= promo["min_total_american"] / 100 - 1e-9:
+                best = max(best, chance * (1 + (pays - 1) * (1 + promo["boost_pct"] / 100)) - 1)
+    return best
+
+
+for label, strip, want in (("NO BET WITH LEGS UNCHECKED ONLY WHERE NONE OF THEM COULD SAVE A TICKET", True, ["NO BET"] * 3 + ["UNAVAILABLE"] * 2),
+                           ("...and with every leg checked and too short, NO BET throughout", False, ["NO BET"] * 5)):
+    said__, most = tickets_on(their_page(strip)), {p: most_possible(page(change=their_page(strip)), m) for p, m in boost_log.REFERENCE_PROMOS}
+    ok(label, sorted(r["status"] for r in said__.values()) == want and all((most[p] > 0) == (r["status"] == "UNAVAILABLE") for p, r in said__.items()), most)
+    raw_ = list(said__.values())
+    ok("...no ticket is graded from it, as nobody was told to take one", dl.tickets(raw_ + dl.settle(raw_, answer(), day2)) == [])
+few = tickets_on(two_games)
+ok("two games cannot fill three legs, whatever the prices: NO BET for the 3-leg promos and not for the 2-leg one",
+   {p: r["code"] for p, r in few.items()} == {p: "too_few_games" if m["min_legs"] > 2 else few["b50-2leg-100"]["code"] for p, m in boost_log.REFERENCE_PROMOS}
+   and few["b50-2leg-100"]["code"] != "too_few_games", {p: r["code"] for p, r in few.items()})
+short = tickets_on(lambda d: [l["shop"].update(expires_at="2026-12-20T10:12:00+00:00") for l in board(d)["legs"] if l.get("shop")])
+ok("a ticket lasts as long as its first leg's comparison, not only its own price", {(r["status"], r["code"], r["expires_at"]) for r in short.values()}
+   == {("UNAVAILABLE", "expired_before_published", "2026-12-20T10:12:00Z")}, {(r["status"], r["expires_at"]) for r in short.values()})
+none_yet = [dict(r, status="UNAVAILABLE", code="legs_unverified", legs=[]) if r["type"] == "boost" else r for r in first]
+ok("a day that began unable to say is answered by the next page that can, NO BET included", {r["status"] for r in dl.capture(page(change=dear, at=later(minutes=2)), none_yet,
+   later(minutes=5), "2026-12-20T10:12:00Z")[0] if r["type"] == "boost"} == {"NO BET"})
+
+# ------------------------------------------------------- 11. the files and the feeds
 with tempfile.TemporaryDirectory() as tmp:
     dl.append(first, NOW, tmp)
     path = os.path.join(tmp, "2026-12.jsonl")
