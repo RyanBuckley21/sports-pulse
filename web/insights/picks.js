@@ -54,15 +54,9 @@
     return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", near ? { timeZone: "UTC", weekday: "short" } : { timeZone: "UTC", month: "short", day: "numeric" });
   }
 
-  // THE SIDE A VIEW FEATURES. Likely: the market's favorite, the most accurate
-  // forecast tested. Model: our own pick. Value: whichever side is priced better.
-  function featured(c) {
-    var h = c.sides.home, a = c.sides.away;
-    if (view === "model") return c.model ? c.model.side : null;
-    if (view === "value") return h.value == null || a.value == null ? null : h.value >= a.value ? "home" : "away";
-    if (h.market != null) return h.market >= 0.5 ? "home" : "away";
-    return c.model ? c.model.side : null;
-  }
+  // The side a view features. Decided in Python (card_for's `views`), because
+  // the decision record has to grade the side the page showed.
+  function featured(c) { return c.views[view]; }
   // A BET LAPSES IN THE BROWSER. Its price was confirmed for 15 minutes and the
   // page can sit open for hours, so past that it is a question, not a bet.
   function betOf(side) {

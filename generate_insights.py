@@ -1184,6 +1184,9 @@ def _build_games_section(entities, text_map, config=None):
             # model's chance both ways). See fetchers.nfl._reliability.
             "reliability": ent.get("reliability"),
             "factors": _factors(ent, config),
+            # Regular season, bowl or playoff: decision_log.py records it, so a
+            # record can be read by phase. The page does not print it.
+            "season_phase": ent.get("season_phase"),
             "betting_note": t.get("betting_note"),
             "summary": t.get("summary"),
             "story": t.get("story"),

@@ -33,6 +33,8 @@ DISPLAY ONLY. It reads finished scores and prices. Nothing here reaches a score,
 the ledger or grading, and no AI is called."""
 
 import datetime
+import hashlib
+import json
 
 import bet_board
 import espn_odds
@@ -244,8 +246,10 @@ def _model_record(sport, chance):
 
 # --------------------------------------------------------------------- the bet
 
-def verdict(side, why):
-    return {"status": side, "why": why}
+def verdict(status, code, why):
+    """`code` names the rule that decided. The words can be edited; the code is
+    what decision_log.py groups a record by, so never reuse one for a new rule."""
+    return {"status": status, "code": code, "why": why}
 
 
 def _worth(chance, decimal):
@@ -256,24 +260,25 @@ def bet(card, key, shop):
     """BET, NO BET or UNAVAILABLE for one side, and the reason in one line."""
     side, market = card["sides"][key], card["market"]
     if card["unverified"]:
-        return verdict("UNAVAILABLE", card["unverified"]["why"][0])
+        return verdict("UNAVAILABLE", card["unverified"]["reason"], card["unverified"]["why"][0])
     if side["american"] is None or market is None:
-        return verdict("UNAVAILABLE", "The book has taken the line down." if card["line_off"] else "No two-sided price yet.")
+        return (verdict("UNAVAILABLE", "line_off", "The book has taken the line down.") if card["line_off"]
+                else verdict("UNAVAILABLE", "no_price", "No two-sided price yet."))
     need, chance = side["break_even"], side["market"]
     if market["source"] == "book":
-        return verdict("NO BET", "No current price from another book to test this one against.")
+        return verdict("NO BET", "no_second_book", "No current price from another book to test this one against.")
     raw, worth = _worth(chance, side["decimal"]), _worth(chance - ALLOWANCE, side["decimal"])
     if raw <= 0:
-        return verdict("NO BET", "The price needs {:.1f}% and the market says {:.1f}%.".format(100 * need, 100 * chance))
+        return verdict("NO BET", "price_too_short", "The price needs {:.1f}% and the market says {:.1f}%.".format(100 * need, 100 * chance))
     if worth <= 0:
-        return verdict("NO BET", "Worth {:+.1f}%, which is inside the {:.0f}-point error in the market’s number.".format(100 * raw, 100 * ALLOWANCE))
+        return verdict("NO BET", "inside_allowance", "Worth {:+.1f}%, which is inside the {:.0f}-point error in the market’s number.".format(100 * raw, 100 * ALLOWANCE))
     if not line_shop.EDGE_BAND[0] <= side["american"] <= line_shop.EDGE_BAND[1]:
-        return verdict("NO BET", "Outside −250 to +100, where the market’s number has been checked.")
+        return verdict("NO BET", "outside_range", "Outside −250 to +100, where the market’s number has been checked.")
     if not shop or shop.get("draftkings") != side["american"]:
-        return verdict("UNAVAILABLE", "It looked worth a bet when last checked. The price is not confirmed now.")
+        return verdict("UNAVAILABLE", "price_not_confirmed", "It looked worth a bet when last checked. The price is not confirmed now.")
     if shop.get("fair") is None or _worth(shop["fair"] - ALLOWANCE, side["decimal"]) <= 0:
-        return verdict("NO BET", "The average of the books says yes and Pinnacle does not.")
-    return dict(verdict("BET", "Worth {:+.1f}% after a {:.0f}-point allowance.".format(100 * worth, 100 * ALLOWANCE)),
+        return verdict("NO BET", "pinnacle_disagrees", "The average of the books says yes and Pinnacle does not.")
+    return dict(verdict("BET", "bet", "Worth {:+.1f}% after a {:.0f}-point allowance.".format(100 * worth, 100 * ALLOWANCE)),
                 expires_at=shop.get("expires_at"), after_allowance=round(worth, 4))
 
 
@@ -341,7 +346,7 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
     reliability = game.get("reliability") or {}
     unverified = None
     if reliability.get("level") == "reduced":
-        unverified = {"why": reliability["why"], "if_out": reliability.get("if_out"), "if_playing": reliability.get("if_playing")}
+        unverified = {"reason": reliability.get("reason") or "unverified_starter", "why": reliability["why"], "if_out": reliability.get("if_out"), "if_playing": reliability.get("if_playing")}
     notes = list(game.get("caution_notes") or [])
     card = {
         "id": game["id"], "sport": sport, "sport_label": bet_board.SPORT_LABELS.get(sport, sport.upper()),
@@ -372,6 +377,12 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
             rec = bet_board.record_for(table, sport, side["break_even"])
             side["model_record"] = ("Our {} picks at this price: {} of {} won.".format(card["sport_label"], rec["hits"], rec["n"])
                                     if rec["proven"] else "Too few graded picks at this price to judge ({}).".format(rec["n"]))
+    # THE SIDE EACH VIEW FEATURES, decided here once: the page draws it and
+    # decision_log.py grades it. Likely: the market's favorite, the most accurate
+    # forecast tested. Model: our own pick. Value: whichever side is priced better.
+    own, value = model["side"] if model else None, [card["sides"][k]["value"] for k in ("home", "away")]
+    card["views"] = {"likely": own if home_fair is None else "home" if home_fair >= .5 else "away", "model": own,
+                     "value": None if None in value else "home" if value[0] >= value[1] else "away"}
     # Every voice beside the others. Shown because they differ, and never as
     # extra confidence when they do not: agreement was measured to add none.
     votes = []
@@ -390,6 +401,14 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
     return card
 
 
+def versions(config):
+    """What made these cards, so a record is never read under the wrong rules:
+    the betting rule, the win model's fit, and a digest of the score's settings."""
+    settings = json.dumps(config.get("betting_signals") or {}, sort_keys=True, default=str)
+    return {"rule": RULE, "win_model": (nfl_winprob.current_model() or {}).get("fitted_at"),
+            "signals": hashlib.sha256(settings.encode()).hexdigest()[:12]}
+
+
 def build(data, rows, ledger, config, now=None):
     """Every card for the payload's games, from the payload itself, so the
     deploy can rebuild them with the day's prices without refetching anything.
@@ -402,4 +421,4 @@ def build(data, rows, ledger, config, now=None):
     cards = [card_for(g, snaps.get((g["sport"], str(g["id"]))), shops, table, config, now, data.get("generated_at"))
              for g in insights.get("games") or [] if g.get("sport") in MARKET_HISTORY]
     return {"cards": sorted(cards, key=lambda c: (c["start_utc"] or "~", c["sport"], str(c["id"]))),
-            "allowance": ALLOWANCE, "rule": RULE, "built_at": data.get("generated_at")}
+            "allowance": ALLOWANCE, "versions": versions(config), "built_at": data.get("generated_at")}

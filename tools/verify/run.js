@@ -1879,6 +1879,10 @@ async function picksChecks(browser, base) {
   const plain = +(text(await p.$eval(".bet-boost", (x) => x.textContent)).match(/\+([\d.]+)% per \$1|worth \+([\d.]+)%/) || []).slice(1).find(Boolean);
   ok("  its legs are named by club: IND is two clubs on some nights", /Hawks −106 \+ Giants −147 \+ Bengals −171/.test(b.text), b.text);
   ok("  worth +10.5% here against +24.1% on Bets: the lowest reference, less the allowance, on every leg", stated === 10.5 && plain === 24.1, stated + " vs " + plain);
+  // decision_log.py writes this answer down from Python, for the same terms.
+  const kept = sets.morning.boosts.find((x) => x.promo_id === "b50-3leg-300-floor250");
+  ok("  THE RECORD NAMES THE SAME TICKET at the same value", kept.status === b.pill && Math.abs(100 * kept.value - stated) < 0.051 && kept.legs.length === 3 &&
+     kept.legs.every((l) => b.text.includes((l.american < 0 ? "−" : "+") + Math.abs(l.american))), JSON.stringify(kept.legs) + " vs " + b.text);
   await goRoute(p, "#/picks"); await p.clock.runFor(16 * 60e3); await p.waitForTimeout(60); await view(p, "value"); b = await boost();
   ok("  sixteen minutes on, the prices are old: UNAVAILABLE, with the ticket still named",
      b.pill === "UNAVAILABLE" && /Prices last read 5:0\d AM ET/.test(b.text) && /only if the slip still shows these/.test(b.text), b.text);

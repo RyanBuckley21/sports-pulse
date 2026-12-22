@@ -104,6 +104,11 @@ ok("the Signal Score is printed as x/100 and never with a percent sign",
    [v["text"] for c in M.values() for v in c["votes"] if v["who"] == "Signal Score"] != []
    and all(v["text"].endswith("/100") for c in M.values() for v in c["votes"] if v["who"] == "Signal Score"))
 ok("an NBA lean under the bar is not a pick", M["OKC@ATL"]["model"] is None and M["HOU@TOR"]["model"] is None)
+ok("the likely winner is the market's favorite, whoever our model picks and when it picks nobody",
+   all(c["views"]["likely"] == ("home" if c["sides"]["home"]["market"] >= .5 else "away") for c in M.values())
+   and M["OKC@ATL"]["views"] == {"likely": "away", "model": None, "value": M["OKC@ATL"]["views"]["value"]}, M["OKC@ATL"]["views"])
+ok("...the value view takes the better-priced side", all(
+    c["sides"][c["views"]["value"]]["value"] == max(s["value"] for s in c["sides"].values()) for c in M.values()))
 ok("an NBA lean over it is, with its score and no chance",
    M["SAC@MIA"]["model"] == {"side": "home", "chance": None, "score": side(M["SAC@MIA"], "MIA")["score"]} and side(M["SAC@MIA"], "MIA")["score"] >= 70)
 
@@ -239,10 +244,10 @@ def plays(data, snaps):
 vote = next(v["text"] for v in built("late", plays)[0]["JAX@DAL"]["votes"] if v["who"] == "Win model")
 ok("...in either direction", vote == "59%, counting that quarterback as playing", vote)
 ok("no price buys its way past it", side(built("morning", doubt)[0]["ATL@WAS"], "WAS")["bet"]
-   == {"status": "UNAVAILABLE", "why": "WAS starting quarterback unverified"})
+   == {"status": "UNAVAILABLE", "code": "unverified_starter", "why": "WAS starting quarterback unverified"})
 N = L["NE@NYJ"]
 ok("a line taken down is UNAVAILABLE and says so, with no market chance shown",
-   all(s["bet"] == {"status": "UNAVAILABLE", "why": "The book has taken the line down."} and s["market"] is None and s["value"] is None
+   all(s["bet"] == {"status": "UNAVAILABLE", "code": "line_off", "why": "The book has taken the line down."} and s["market"] is None and s["value"] is None
        for s in N["sides"].values()))
 
 
@@ -272,7 +277,7 @@ ok("a source nobody could read is the argument against, on the face of the card,
 S = built("morning", unread(GONE, {"level": "reduced", "reason": "missing_statistics", "teams": ["ATL", "WAS"],
                                    "why": ["Team statistics unavailable"]}))[0]["ATL@WAS"]
 ok("team statistics gone: UNAVAILABLE, for that reason, and the winner is still named",
-   all(s["bet"] == {"status": "UNAVAILABLE", "why": "Team statistics unavailable"}
+   all(s["bet"] == {"status": "UNAVAILABLE", "code": "missing_statistics", "why": "Team statistics unavailable"}
        and s["against"] == "Team statistics unavailable. Every chance here depends on it." for s in S["sides"].values())
    and S["model"]["chance"] >= .5, S["sides"])
 

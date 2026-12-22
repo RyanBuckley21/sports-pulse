@@ -56,6 +56,8 @@ python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
+python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet counted at the price shown, passes apart, corrections as rows
+python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, nothing reads them, a betting rule cannot change under an old date
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -64,7 +66,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "470 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "471 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -1001,10 +1003,38 @@ Open on it:
 - **The allowance and the records were measured on closing prices**, and the
   average is taken from the morning's.
 - **It does not read the independent reviewer** (`experiment/review.py`, another
-  branch). The "Against" line has its own, simpler rules.
+  branch), on purpose while that is on trial. The "Against" line has its own,
+  simpler rules.
 - `MARKET_HISTORY`, `MODEL_HISTORY` and the rest are frozen counts. Re-run
   `experiment/research/card_history.py` after a season, and after any refit that
   moves the win model.
+
+**The Picks tab's record and the learning reports (2026-12-22, `decision_log.py`,
+`learning_report.py`, `record-picks.yml`).** Owner: learn from bets AND passes,
+with every decision written before the game. `decision_log` reads the PUBLISHED
+page back (a rebuild a minute later can say something else) and appends to
+`data/decisions/YYYY-MM.jsonl`. Rules that must hold:
+
+- **One game, one count.** The primary decision is the first page built from 5 AM
+  Eastern on game day. Later pages are kept as history. A BET is the exception:
+  it counts from the first page that offered it, at that page's price.
+- **A bet that ran out before the page went up was never offered**
+  (`published_at` against `expires_at`). The first cut then took the next page,
+  where it was live, for a repeat, and never logged the bet. Found by a sabotage.
+- **Passes are graded as hypothetical, by the rule that passed (`code`)**, and
+  never join the bets' return. Never reuse a `code` for a new rule.
+- **`prediction_cards.RULE` is the betting rule's version.** Change the rule or
+  `ALLOWANCE` and `test_learning_report` fails until RULE has a new date.
+- **The reports change nothing**, and a test checks that nothing reads them. A
+  pattern has to clear a bar raised for the number of groups looked at and point
+  the same way in both halves of its history. Steps and states:
+  `learning/README.md`.
+- **Real wagers never go here** (public repository). `tools/wager_log.py` keeps
+  them on the owner's own machine.
+
+Open on it: `docs/backlog.md` has the gap assessment and the backlog. The job has
+never run in Actions; it starts when the Picks tab is merged. **Check its first
+run**: `N cards, N rows added, N primary`, and a `Record picks` commit.
 
 **Two NFL inputs repaired (2026-12-22, from the owner-requested audit).** Both
 ran green for weeks, because the backtests graded one thing and the site served
@@ -1141,6 +1171,23 @@ Open on it:
   afterwards (and see above), so it cannot be backtested. Log it before
   trusting it.
 - **19 wrong rows since 2015 stay wrong**, all games where both men threw.
+
+**`forward-test.yml` (activated 2026-12-22) is the forward test's only file on
+`main`.** Its code is on `claude/independent-reviewer` at the commit named in the
+workflow (`CODE`), its record on the branch `claude/forward-test-data`. Five runs
+a day write three frozen models' predictions, the reviewer's objections and what
+each free source said, before the games. It never commits to `main`, buys
+nothing, makes no AI call, and nothing on the site reads it.
+
+- **Moving `CODE` changes what is being tested**: read `experiment/PROTOCOL.md`
+  on that branch first. The frozen files never change; a better idea is a `v2`.
+- **`refit-nfl-winprob.yml` stays on (owner, 2026-12-22).** The frozen copy is
+  the baseline; every row also logs what the live page said and which weights
+  made it, so a challenger is compared with both.
+- **A trial run** (`workflow_dispatch` with `pilot`) writes to `pilot/`, never
+  counted. A game is written once per slot, so never put one in `live/`.
+- **No verdict before NFL 1,070, NBA 1,535 and college 1,090 games.** The Tuesday
+  report on the data branch is progress, not evidence.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we

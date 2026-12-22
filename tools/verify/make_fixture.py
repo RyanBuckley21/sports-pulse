@@ -347,6 +347,7 @@ def _picks():
     and morning's board, for the boost. The model is the fixture's own: the
     weekly refit rewrites the live file."""
     import yaml
+    import decision_log
     import nfl_winprob
     import prediction_cards
     here = os.path.dirname(os.path.abspath(__file__))
@@ -367,8 +368,12 @@ def _picks():
                 next(s for s in part["snapshots"] if s["prices"]["draftkings"]["home"] == -249)["prices"]["draftkings"]["home"] = -185
                 next(l for l in part["legs"] if l["side"] == "WAS")["shop"]["draftkings"] = -185
             data = {"generated_at": part["now"], "insights": {"games": part["games"], "bets": {"legs": part["legs"]}}}
-            out[name] = {"now": part["now"], "legs": part["legs"], "picks": prediction_cards.build(
-                data, part["snapshots"], fx["ledger"], config, datetime.datetime.fromisoformat(part["now"]))}
+            now = datetime.datetime.fromisoformat(part["now"])
+            data["insights"]["picks"] = prediction_cards.build(data, part["snapshots"], fx["ledger"], config, now)
+            # What the record would say of a boost on these cards, so run.js can
+            # hold the page's answer to it.
+            out[name] = {"now": part["now"], "legs": part["legs"], "picks": data["insights"]["picks"],
+                         "boosts": [r for r in decision_log.capture(data, [], now)[0] if r["type"] == "boost"]}
     finally:
         nfl_winprob.current_model = live
     return out

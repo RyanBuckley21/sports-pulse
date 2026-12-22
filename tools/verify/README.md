@@ -1378,8 +1378,8 @@ history and keeping started games failed all five new browser checks.
 
 ## The Picks tab (2026-12-22)
 
-`test_prediction_cards` (70 checks) pins what the cards say; the browser group
-`picks` (41) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
+`test_prediction_cards` (72 checks) pins what the cards say; the browser group
+`picks` (43) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
 real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:
 
@@ -1425,6 +1425,41 @@ three each.
 `experiment/research/card_history.py` prints every measured number the cards
 quote. Rerunning it corrected one before release: the win model's "80% or more"
 record had counted 80 to 90% only (223 games, not 238).
+
+## The Picks tab's record (2026-12-22)
+
+`test_decision_log` (61 checks) runs the real cards of 2026-12-20 through
+`decision_log.py` and grades them with that day's real final scores. Broken 43
+ways, one line at a time, on a copy:
+
+| Broken | What fails |
+| --- | --- |
+| a started game written down / a page without picks taken for an empty day | 1 each |
+| every look written / the primary marked twice / a night page made primary | 1 to 3 |
+| an older cached page accepted | 1 |
+| a bet that ran out before the page went up counted as offered | 1 |
+| only the primary page's bets counted, or only the last page's | 1 each |
+| a game called off graded as a loss / a college tie graded | 1 each |
+| a changed score ignored, or a correction written every day | 1 to 2 |
+| passes counted with the bets | 1 |
+| the allowance left off a boost leg / an unverified starter's leg allowed | 1 each |
+| the file rewritten instead of appended to | 1 |
+| each audit line switched off | 1 each |
+
+**One break found a real defect**, not a missing check: a bet that had run out on
+one page and was live on the next looked like the same decision, so it was never
+logged.
+
+## The learning reports (2026-12-22)
+
+`test_learning_report` (30 checks). Patterns are tested on made-up picks with a
+known answer, because real ones have none: sixty seasons of fair coin flips, cut
+every way the report cuts them, must almost never be called worth testing.
+Broken 17 ways: the bar not raised for the number of groups, one half of the
+history ignored, the 100-pick or 20-day floor dropped, a day's games counted as
+separate draws, passes mixed with bets, trial rows counted. Each fails 1 to 3
+checks. Two first passed (bets listed among the passes, and a small loss called
+"prevents losses") and now have checks. It also pins the betting rule to its date.
 
 ## What it cannot cover
 

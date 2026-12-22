@@ -1,0 +1,19 @@
+{
+  "_about": "Every idea about changing how picks or bets are made, and what is known. learning_report.py prints it. Nothing else reads it. States: see learning/README.md. Only the owner's approval moves anything into production.",
+  "plan": {"nfl": 1070, "nba": 1535, "cfb": 1090},
+  "changes": [
+    {"title": "College form adjusted for opponents, with refitted weights", "sport": "cfb", "adopted": "2026-09-26", "undo": "FORM_SHRINK_GAMES and the cfb weights in config.yaml, together"},
+    {"title": "Quarterback absences and last season's margin repaired", "sport": "nfl", "adopted": "2026-12-22", "undo": "revert merge 1797300"}
+  ],
+  "hypotheses": [
+    {"id": "challengers", "title": "The frozen ensembles forecast better than the live models", "state": "Forward test in progress", "evidence": "Looking back only: 78.6% against 70.1% on this season's 468 picks, at prices that explain most of it.", "next": "Read at the planned number of games.", "test": "experiment/PROTOCOL.md (2026-12)"},
+    {"id": "reviewer", "title": "A serious objection from the reviewer marks a worse pick", "state": "Forward test in progress", "evidence": "None yet: started 2026-12-22.", "next": "500 flagged picks a warning.", "test": "experiment/PROTOCOL.md (2026-12)"},
+    {"id": "nba-70s", "title": "Raise the NBA score needed for a pick from 70 to 80", "state": "Continue monitoring", "evidence": "The 70–79 band was 17.8 points under the market on 26 live picks [−36.3, +1.1], but 73.5% right over the held-out season.", "next": "Re-read at 100 live picks in the band."},
+    {"id": "qb-weight", "title": "Refit the Signal Score's 0.30 cut for a missing quarterback", "state": "Continue monitoring", "evidence": "Never fitted. It treats a man out five weeks like one out one week.", "next": "A versioned test, only if the owner asks for it."},
+    {"id": "past-cap", "title": "Leave picks past the price limit out of the graded record", "state": "Continue monitoring", "evidence": "They are in the headline and printed apart. This changes what is counted, not what is picked.", "next": "Owner's choice."},
+    {"id": "allowance", "title": "The 2-point allowance on the market's chance is the right size", "state": "Insufficient evidence", "evidence": "Set from 16,421 past sides. No pass or bet under it has been graded yet.", "next": "100 passes for that reason."},
+    {"id": "follow-model", "title": "Bet where the NFL model stands well above the market", "state": "Rejected hypothesis", "evidence": "930 games: the model said 63.6% and won 48.2%.", "next": "None."},
+    {"id": "moneyline-rules", "title": "A simple moneyline rule beats closing prices", "state": "Rejected hypothesis", "evidence": "Favorites, home underdogs, spread disagreement and line moves, 2006–2026: none clears zero.", "next": "None. Retrospective searches are closed (2026-12-22)."},
+    {"id": "second-account", "title": "A second sportsbook account finds edges DraftKings does not", "state": "Insufficient evidence", "evidence": "To 2026-12-21, 15 sides at ten books against 2 at DraftKings. Of the 9 settled that only another book had, 4 won (−25% [−82, +31]).", "next": "100 settled sides. The survey runs at no extra cost."}
+  ]
+}

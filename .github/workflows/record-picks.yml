@@ -1,0 +1,122 @@
+name: Record the Picks tab
+
+# WRITES DOWN WHAT THE PICKS TAB SAID, BEFORE THE GAMES, then grades it.
+# decision_log.py reads the published page, so the record is what readers were
+# shown and not a rebuild of it. No odds credit, no CFBD call, no AI call.
+#
+# ITS OWN WORKFLOW because the deploy keeps `contents: read` (invariant 10): the
+# job that publishes the page may not commit, so another one reads it back.
+#
+# WHEN. After every deploy that starts a `workflow_run`. Deploys the clock
+# dispatches do not start one (measured 2026-12-07), so the crons below follow
+# each daily build by about 25 minutes (deploys land within 6 to 11). The page
+# changes only when it is deployed, so more runs would find nothing new.
+# clock.yml fires these lines on time; they remain the schedule.
+#
+# THE FIRST ONE MATTERS MOST. The primary decision of each game is the first page
+# built at or after 5 AM Eastern on its day. A run that comes late still finds
+# the same page, unless a game has started: nothing is written after the start.
+#
+# RUNNING TWICE IS SAFE: only a change is written, and a result once.
+#
+# ITS COMMITS START NOTHING (a push made with GITHUB_TOKEN triggers no workflow).
+# Filter them in the log like the others: "Record picks".
+
+on:
+  workflow_run:
+    workflows: ["Deploy who's-hot dashboard to GitHub Pages"]
+    types: [completed]
+  schedule:
+    - cron: "25 10 * * *"     # after the 10:00 build and its price capture
+    - cron: "25 12 * * *"
+    - cron: "10 14 * * *"
+    - cron: "5 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write             # data/decisions/ and reports/, nothing else
+
+concurrency:
+  group: record-picks
+  cancel-in-progress: false
+
+jobs:
+  record:
+    # A deploy that failed published nothing.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+
+      # Results first, and apart: a page that cannot be read must not cost a
+      # finished game its result.
+      - name: Settle finished games
+        run: python3 decision_log.py --settle
+      - name: Record what the page says
+        if: ${{ !cancelled() }}
+        run: python3 decision_log.py --capture
+
+      # The forward test's record, for its own section of the report. Read only,
+      # and the report says so when it is missing.
+      - name: Fetch the forward test's record
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/checkout@v7
+        with:
+          ref: claude/forward-test-data
+          path: forward-data
+      # Weekly on Tuesdays, once Monday night's game is graded (from 5 AM
+      # Eastern). Monthly on the 2nd, so the month's last day is in. Each is
+      # written once: a second run that day leaves the first one's file alone.
+      - name: Write the learning reports
+        if: ${{ !cancelled() }}
+        run: |
+          export TZ=America/New_York
+          if [ "$(date +%-H)" -lt 5 ]; then
+            echo "Before 5 AM Eastern: last night is not graded yet."
+            exit 0
+          fi
+          if [ "$(date +%u)" = 2 ] && [ ! -e "reports/learning/weekly-$(date +%Y-%m-%d).md" ]; then
+            python3 learning_report.py --forward forward-data --write reports/learning
+          fi
+          if [ "$(date +%d)" = 02 ] && [ ! -e "reports/learning/monthly-$(date -d '10 days ago' +%Y-%m).md" ]; then
+            python3 learning_report.py --monthly --forward forward-data --write reports/learning
+          fi
+
+      - name: Commit the record
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for path in data/decisions reports/learning; do
+            if [ -d "$path" ]; then git add "$path"; fi
+          done
+          if git diff --staged --quiet; then
+            echo "Nothing new this run."
+            exit 0
+          fi
+          # Append-only: a run that would change or remove a line stops here.
+          removed=$(git diff --staged --numstat -- 'data/decisions/*.jsonl' | awk '{n += $2} END {print n + 0}')
+          if [ "$removed" != 0 ]; then
+            echo "::error title=Picks record::$removed line(s) of the record would be changed or removed. Nothing committed."
+            exit 1
+          fi
+          git commit -m "Record picks for $(TZ=America/New_York date +%Y-%m-%d)"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "push failed (attempt $attempt); rebasing and retrying"
+            sleep $((attempt * 4))
+            git pull --rebase origin main
+          done
+          echo "push failed after 3 attempts"
+          exit 1
