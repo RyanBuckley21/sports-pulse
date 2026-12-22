@@ -12,6 +12,7 @@
 .roi-lab th {color:#bdc7ce;font-size:13px;font-weight:500}
 .roi-lab tr>:first-child {text-align:left;padding-left:0}
 .roi-lab tbody tr:hover {background:#1c252d}
+.roi-lab .ev {display:inline-block;font-size:12px;font-weight:600;border:1px dashed #4a5660;border-radius:999px;padding:0 7px;margin-right:3px}
 .roi-lab .neg {color:#ff9381}
 .roi-lab .pos {color:#43dbb3}
 .roi-lab .rule {color:#ffc75b}

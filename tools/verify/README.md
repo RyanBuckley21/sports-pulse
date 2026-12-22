@@ -1367,6 +1367,34 @@ successor; a crash before 30 minutes does not, so a crash cannot loop. A clock
 started on a branch does nothing. Sabotaged eleven ways (5, 4, 1, 1, 1, 1, 1,
 1, 1, 1, 1 fail; table in the docstring).
 
+## Evidence: what kind of number is it? (2026-12-22)
+
+```
+python3 -m tools.verify.test_evidence        # 33 checks: the words, the data, the reports, the verified record
+VERIFY_GROUPS=evidence node tools/verify/run.js   # 10 checks: every tab, every fold open
+```
+
+The browser group is not a list of known places. It reads every visible sentence and
+cell on every tab, on two staged mornings, and fails on any that states a result
+outside a label. It found two the review had missed: the "Against" line quoting the
+Win Model's replayed record, and "Worth +4.5% after a 2-point allowance" under a
+decision (that one only once a breakage showed the reader did not know the phrase).
+
+Broken on purpose, 20 ways in Python and 20 in the browser, each caught (and a changed
+comment in each is not):
+
+| Broken | Checks that fail |
+| --- | --- |
+| the page's words drift from the pipeline's / an unknown kind drawn as verified / not cache-busted | 1 each |
+| the search skips lists, or takes any word for a kind | 1 each |
+| the picks, the ticket record or the comparison lose their kind, or are called verified | 1 to 2 |
+| what the prices needed is wrong | 1 |
+| passes counted as bets / no bets as a zero return / an unread record stops the cards or reads as no bets / repriced cards lose it | 1 to 6 |
+| any report prints ROI, "returned", or drops the word | 1 to 2 |
+| the Win Model's replay reads as live | 1 |
+| on the page: any label or kind dropped, ROI or "unproven" back, the return back in the ticket headline, a loss said when one league is up | 1 to 6 |
+| on the page: no bet yet as a return, an unread record as no bets, few bets without the warning | 1 each |
+
 ## Price snapshots and paper decisions (2026-12-21)
 
 `python3 -m tools.verify.test_line_shop` tests the offline publish step,

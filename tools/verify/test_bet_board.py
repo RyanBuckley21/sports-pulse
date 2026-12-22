@@ -260,11 +260,12 @@ def test_every_priced_side_is_a_leg():
 
 def test_the_leans_record_at_the_price():
     """lean_record: each sport's graded leans settled at their own prices, the
-    report's "At the price" figure, with a stood-down sport left out."""
+    report's own figures, with a stood-down sport left out."""
     t = {"nfl": [(0.6, True), (0.5, False)], "mlb": [(0.5, True)], "nba": []}
     r = bet_board.lean_record(t)
     check("a hit returns 1/break_even - 1, a miss loses $1: NFL 1-1 at 0.6 and 0.5 is -16.7%",
           r["nfl"]["hits"] == 1 and r["nfl"]["n"] == 2 and abs(r["nfl"]["roi"] - (-1.0 / 6)) < 1e-4, r)
+    check("  with what those prices needed, 55%, and the return marked as hypothetical", r["nfl"]["needed"] == .55 and r["nfl"]["evidence"] == "hypothetical", r)
     check("  a sport with no graded picks is left out", "nba" not in r)
     check("  the picks gate keeps a stood-down sport out", "mlb" not in bet_board.lean_record(t, ["nfl", "nba"]))
     fx = _fx()

@@ -281,7 +281,9 @@ def _model_record(sport, chance):
         return None
     since, n, _, won = row
     low = min(int(chance * 10), 8) * 10
-    return "When the Win Model said {}, it won {} ({:,} games since {}).".format(
+    # REPLAYED, and it says so (2026-12-22): the model has been live since November
+    # 2026. "It won 64% (1,012 games since 2015)" read as eleven years of calls.
+    return "On past seasons it had not seen, when the Win Model said {}, it won {} ({:,} games since {}, replayed).".format(
         "{}–{}%".format(low, low + 10) if low < 80 else "80% or more", _pct(won), n, since)
 
 
@@ -388,7 +390,7 @@ def against(card, key):
         gap = side["model"] - side["market"]
         if side["model"] > .5 and gap >= nfl_winprob.DISAGREE_MIN - 1e-9 and sport in ABOVE_MARKET:
             said, won, n = ABOVE_MARKET[sport]
-            return "The market says {}. When the Win Model stood this far above it, it said {} and won {} ({:,} games).".format(
+            return "The market says {}. On past seasons, when the Win Model stood this far above it, it said {} and won {} ({:,} games, replayed).".format(
                 _pct(side["market"]), _pct(said), _pct(won), n)
         if side["model"] < .5 <= side["market"]:
             right, n = OTHER_SIDE[sport]
@@ -471,7 +473,7 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
             side["model_record"] = _model_record(sport, side["model"])
         elif model and model["side"] == key and side["break_even"] is not None:
             rec = bet_board.record_for(table, sport, side["break_even"])
-            side["model_record"] = ("Our {} picks at this price: {} of {} won.".format(card["sport_label"], rec["hits"], rec["n"])
+            side["model_record"] = ("Our {} picks whose price needed {}: {} of {} won.".format(card["sport_label"], rec["band"], rec["hits"], rec["n"])
                                     if rec["proven"] else "Too few graded picks at this price to judge ({}).".format(rec["n"]))
     # THE SIDE EACH VIEW FEATURES, decided here once: the page draws it and
     # decision_log.py grades it. Likely: the market's favorite, the most accurate

@@ -935,12 +935,13 @@ async function betsChecks(browser, base) {
   await p.click(".bet-review > summary");
   await p.waitForSelector(".roi-lab .pending");
   ok("forward models awaiting results do not report a zero return", !(await p.$(".model td")));
-  ok("the comparison says its returns are simulated, at prices no other book confirmed", await p.$eval(".roi-lab", el =>
-    el.textContent.includes("Simulated returns, not a reason to bet") && el.textContent.includes("No other book confirmed these prices")));
+  ok("the comparison is labelled hypothetical, and says no other book confirmed these prices", await p.$eval(".roi-lab", el =>
+    el.dataset.evidence === "hypothetical" && (el.querySelector(".ev") || {}).textContent === "Hypothetical" &&
+    el.textContent.includes("Not a reason to bet") && el.textContent.includes("No other book confirmed these prices")));
   await p.selectOption(".roi-lab .which", {index: 1});
-  ok("mobile comparison keeps ROI and uncertainty visible without horizontal scrolling",
-    await p.$eval(".roi-lab", el => el.querySelector(".model [data-label=ROI] .neg").textContent === "-5.00%" &&
-      el.querySelector(".model [data-label=ROI] .pos").textContent === "3.00%" && el.textContent.includes("-16.0 to 14.0") &&
+  ok("mobile comparison keeps the return, named as one nobody made, and its uncertainty visible without horizontal scrolling",
+    await p.$eval(".roi-lab", el => (el.querySelector('.model [data-label="Return, if bet"] .neg') || {}).textContent === "-5.00%" &&
+      (el.querySelector('.model [data-label="Return, if bet"] .pos') || {}).textContent === "3.00%" && !/\bROI\b/.test(el.textContent) && el.textContent.includes("-16.0 to 14.0") &&
       Array.from(el.querySelectorAll(".scroll")).every(box => box.scrollWidth <= box.clientWidth) &&
       document.body.scrollWidth <= innerWidth));
   await p.click(".bet-review > summary");
@@ -982,21 +983,24 @@ async function betsChecks(browser, base) {
   ok("  APP's side is shown with its price and no +",
      /APP\s*\+440/.test(await p.$eval('#insightsRoot .bet-gside[data-key$=":APP"]', (x) => x.textContent).catch(() => "")) &&
      !(await p.$('#insightsRoot .bet-gside[data-key$=":APP"] .bet-add')));
-  // THE PICKS: open, under one heading whose note gives each sport's record
-  // at the price. The fixture's CFB record is positive (+6.7% on its 30
-  // edited rows), so the page must NOT say "lost money" here.
+  // THE PICKS: open, under one heading whose note gives each sport's wins beside
+  // what the prices needed, then the return they would have made, labelled. The
+  // fixture's CFB record is positive (+6.7% on its 30 edited rows), so the page
+  // must NOT say "a loss in every league" here.
   const picksBox = await p.$eval("#insightsRoot .bet-picks", (x) => ({
     head: x.querySelector(".bet-picks-h").textContent.replace(/\s+/g, " ").trim(),
     records: Array.from(x.querySelectorAll(".graded-grid > div"), v => v.textContent).join("|"),
-    warning: !!x.querySelector(".graded-warning") })).catch(() => ({}));
+    warning: (x.querySelector(".graded-warning") || { textContent: "" }).textContent })).catch(() => ({}));
   // VISIBLE, not merely present: a closed <details> or a hidden section
   // keeps its rows in the DOM, and an earlier form of this check (no closed
   // details ancestor) passed with the picks wrapped in a closed one.
   ok("the score's picks are on the page, open, under 'Signal Score picks'",
      /^Signal Score picks 8$/.test(picksBox.head || "") && (await p.isVisible("#insightsRoot .bet-picks .bet")) &&
      (await p.isVisible("#insightsRoot .bet-picks-h")) && !(await p.$("#insightsRoot .bet-leans")), JSON.stringify(picksBox));
-  ok("  positive and negative graded records shown together without a blanket warning",
-     picksBox.records === "CFB 24–6 +6.7%|NFL 0–1 −100.0%" && !picksBox.warning, JSON.stringify(picksBox));
+  ok("  each league's wins sit beside what its prices needed, and the return beside neither",
+     picksBox.records === "CFB 24 of 30 80%needed 75%|NFL 0 of 1 0%needed 71%", JSON.stringify(picksBox));
+  ok("  the return is under its own label, positive and negative alike, without a blanket verdict",
+     picksBox.warning === "Hypothetical One unit on each at the last listed price would have returned CFB +6.7%, NFL −100.0%. Nobody confirmed those prices could be had.", JSON.stringify(picksBox));
   await p.click('[data-pick-type="straight"]');
   ok("straight filter leaves just the three singles visible",
      await p.locator(".bet-picks .bet:visible").count() === 3 && await p.isVisible('[data-type="straight"]'));
@@ -1028,7 +1032,8 @@ async function betsChecks(browser, base) {
   ok("  every row says what its price needs", rows.every((r) => /needs \d+%/.test(r)), rows.length + " rows");
   ok("  an underdog with no priced history says so, rather than borrowing a favourite's record",
      /no graded picks at this price yet/.test(find("APP")), find("APP"));
-  ok("  a tiny record is shown as unproven", /0–1 .*unproven/.test(find("BUF")), find("BUF"));
+  ok("  a tiny record says it is too few to judge, and no row is called proven or unproven",
+     /past picks at similar prices: won 0 of 1 \(0%\), needed 70-80% · too few to judge/.test(find("BUF")) && !rows.some((r) => /proven/.test(r)), find("BUF"));
   ok("  a price past the -1000 cap is flagged", /past −1000 cap/.test(find("TULN")), find("TULN"));
   ok("  the pick the book pulled is counted, not hidden",
      /1 more pick has no price/.test(await p.$eval("#insightsRoot .bets", (x) => x.textContent)));
@@ -1043,7 +1048,8 @@ async function betsChecks(browser, base) {
   const tray = await p.$eval(".bet-tray", (x) => x.textContent.replace(/\s+/g, " "));
   ok("tray: two legs priced as one parlay", /2 legs/.test(tray) && /−193/.test(tray), tray);
   ok("  with the win rate that price needs", /needs 66%/.test(tray), tray);
-  ok("  and no made-up chance while a leg is unproven", /no proven record for every leg/.test(tray), tray);
+  ok("  and one chance for the ticket, the market's, marked as an estimate: none made from past picks",
+     /Estimate Market chance \d+\.\d%/.test(tray) && !/from records|proven/.test(tray), tray);
   ok("  the picked rows show as pressed, and so does the same side on its game row (one key, one tick)",
      (await p.$$eval('.bet-picks .bet-add[aria-pressed="true"]', (n) => n.length)) === 2 &&
      (await p.$$eval('.bet-games .bet-add[aria-pressed="true"]', (n) => n.length)) === 2);
@@ -1167,14 +1173,15 @@ async function betsChecks(browser, base) {
   const lost = await q.evaluate(() => fetch("data.json").then((r) => r.json()).then((d) => {
     const root = document.getElementById("insightsRoot");
     d.insights.bets.lean_record = {
-      cfb: { hits: 186, n: 253, roi: -0.074, sport_label: "CFB" },
-      nba: { hits: 61, n: 90, roi: -0.1068, sport_label: "NBA" },
+      cfb: { hits: 186, n: 253, needed: 0.79, roi: -0.074, sport_label: "CFB" },       // needed: made up here
+      nba: { hits: 61, n: 90, needed: 0.76, roi: -0.1068, sport_label: "NBA" },
       nfl: { hits: 39, n: 64, roi: -0.1367, sport_label: "NFL" } };
     SP.bets.render(d, root);
     return Array.from(root.querySelectorAll(".graded-grid > div,.graded-warning"), v => v.textContent).join("|");
   }));
   ok("negative results in every league show the records and a warning",
-     lost === "CFB 186–67 −7.4%|NBA 61–29 −10.7%|NFL 39–25 −13.7%|Standalone picks lost money in every league.", lost);
+     lost === "CFB 186 of 253 74%needed 79%|NBA 61 of 90 68%needed 76%|NFL 39 of 64 61%|Hypothetical One unit on each at the last listed price would have returned " +
+       "CFB −7.4%, NBA −10.7%, NFL −13.7%: a loss in every league. Nobody confirmed those prices could be had.", lost);
   await q.close();
   const wide = await p.evaluate(() => ({
     doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -1203,7 +1210,7 @@ async function betsChecks(browser, base) {
     terms: [].map.call(x.querySelectorAll("dt"), (d) => d.textContent) })).catch(() => ({}));
   ok("the help is closed, last on the page, and defines every term the page uses",
      helpBox.open === false && helpBox.last === true &&
-     (helpBox.terms || []).join("|") === "Needs|Market|Score|Record at this price|Price edges|Picks|Signal Score picks|Boost tickets|Chances|Days",
+     (helpBox.terms || []).join("|") === "Needs|Market|Score|Past picks at similar prices|Price edges|Verified|Hypothetical|Forecast accuracy|Against the market|Estimate|Picks|Signal Score picks|Boost tickets|Chances|Days",
      JSON.stringify(helpBox));
   await p.click("#insightsRoot .bet-help .bet-fold-h"); await p.waitForTimeout(80);
   await p.click('.bet-picks .bet[data-key*=":CAR"] .bet-add'); await p.waitForTimeout(100);
@@ -1401,8 +1408,8 @@ async function betsChecks(browser, base) {
      gHeads.join(" | "));
   const logLine = await g.$eval("#insightsRoot .bet-log", (x) => x.textContent).catch(() => "");
   ok("the ticket record gives its counts, cash rate and return against what was stated",
-     /2 of 6 reference tickets cashed \(33%, against 21% stated\)/.test(logLine) &&
-     /\+40% per \$1 against \+22% stated/.test(logLine), logLine);
+     /^Hypothetical .*2 of 6 reference tickets cashed \(33%, against 21% stated\)\. Nobody was offered these promos\./.test(logLine) &&
+     /\$1 on each would have returned \+40%, against \+22% stated/.test(logLine), logLine);
   ok("  then the range those tickets would land in if the prices were right, and where they landed",
      /They share legs, so if every leg had won as often as its price said they would have cashed 0% to 50% of the time and returned −100% to \+185%: what happened is inside that range\./.test(logLine), logLine);
   ok("  then the legs against their prices, with the interval",
@@ -1410,15 +1417,15 @@ async function betsChecks(browser, base) {
      !/NaN|undefined|null|Too few/.test(logLine), logLine);
   // FOLDED (2026-12-10): the sentences above sit in a closed section whose
   // summary carries the current rule's headline.
-  ok("  the record is folded, its summary carrying the headline: 2 of 6 cashed, +40% against +22% stated",
+  ok("  the record is folded, its summary labelled and carrying the count, never the return",
      (await g.$eval("#insightsRoot .bet-recordbox", (x) => x.open).catch(() => null)) === false &&
      (await g.$eval("#insightsRoot .bet-recordbox .bet-fold-h", (x) => x.textContent.replace(/\s+/g, " ").trim()).catch(() => "")) ===
-       "Ticket record 2 of 6 cashed · +40% per $1 against +22% stated" &&
+       "Ticket record Hypothetical 2 of 6 cashed (33%), 21% stated" &&
      !(await g.isVisible("#insightsRoot .bet-log")));
   const logLines = await g.$$eval("#insightsRoot .bet-log", (n) => n.map((x) => x.textContent));
   ok("ONE RECORD PER RULE: the current rule's record is named as such, and the old lean-only tickets get their own line",
-     logLines.length === 2 && /^Ticket record \(every priced side, from 2026-12-07\): 2 of 6/.test(logLines[0]) &&
-     /^Before that, tickets built from the model’s leans only: 10 of 103 reference tickets cashed \(10%, against 23% stated\), returning −53% per \$1/.test(logLines[1]),
+     logLines.length === 2 && /^Hypothetical Ticket record \(every priced side, from 2026-12-07\): 2 of 6/.test(logLines[0]) &&
+     /^Hypothetical Before that, tickets built from the model’s leans only: 10 of 103 reference tickets cashed \(10%, against 23% stated\)\. .*would have returned −53%/.test(logLines[1]),
      logLines.join(" | "));
   await g.close();
   ok("  and with nothing logged the page says nothing about a record",
@@ -1828,7 +1835,7 @@ async function picksChecks(browser, base) {
   ok("  every game has a card, highest chance first", c.length > 5 && big.every((v, i) => !i || v <= big[i - 1]) && big[0] === 87, big.join(","));
   const tb = by(c, "TB");
   ok("  A LIKELY WINNER THAT IS NO BET SAYS BOTH: Buccaneers to win, NO BET, with its price and what that needs",
-     tb.title === "Buccaneers to win" && tb.pill === "NO BET" && /Price ?−\d+/.test(tb.stats) && /Needs ?\d+%/.test(tb.stats) && /Value per \$1 ?−/.test(tb.stats), JSON.stringify(tb));
+     tb.title === "Buccaneers to win" && tb.pill === "NO BET" && /Price ?−\d+/.test(tb.stats) && /Needs ?\d+%/.test(tb.stats) && /Est\. value per \$1 ?−/.test(tb.stats), JSON.stringify(tb));
   // The other books were compared with a DraftKings price that has since moved, so
   // nobody has said whether -930 is a bet. It used to read NO BET.
   ok("  AND ONE NOBODY COULD CHECK IS UNAVAILABLE, not a pass: Packers to win, 87%",
@@ -2063,6 +2070,144 @@ async function picksChecks(browser, base) {
   ok("names and times are text, not markup", !(await p.evaluate(() => window.pwned || document.querySelector('.pick-card img[src="x"]'))));
   await close(p);
   ok("picks: no errors in any of it", problems.length === 0, problems.join(" | "));
+}
+
+// ----------------------------------------------------------------- evidence
+// EVERY RESULT SAYS WHAT KIND OF NUMBER IT IS (2026-12-22, evidence.py). Not a list of
+// the places known to print one: this opens every fold on every tab and reads what is
+// on screen. A sentence or cell that states a result (a return, wins out of picks,
+// tickets cashed) must sit in an element naming its kind, and under the label, or for
+// a market comparison beside what the price needed. A new figure on any tab fails here
+// until somebody says which kind it is.
+async function evidenceChecks(browser, base) {
+  const fixture = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+  const sets = fixture.verify_picks;
+  if (!sets) { ok("evidence: the fixture carries the cards", !IS_SOURCE_TREE); return; }
+  const stats = { n: 40, wins: 26, units: 2.5, roi: 0.0625, drawdown: 3.1 };
+  const rowOf = (i, won) => ({ sport: "nba", date: "2026-12-" + (10 + i), matchup: "A @ B", side: "B", score: 91, price: -150, fair: 0.58, p: 0.6, reason: "x", selected: i % 2 === 0, won: won, baseline: true, n: i, phase: "regular", minimum: -140, qb: false, net: won ? 0.6667 : -1 });
+  const log = { evidence: "hypothetical", logged: 64, settled: 60, reduced: 0, cashed: 16, cash_rate: 0.2667, expected_rate: 0.2258, roi: 0.3559, expected_roi: 0.2229,
+                null: { cash: [0.083, 0.4], roi: [-0.55, 1.21] }, legs: { n: 85, won: 53, rate: 0.6235, fair: 0.6028, gap: 0.0207, gap_ci: [-0.045, 0.094] } };
+  const record = { evidence: "verified", since: "2026-12-22", games: 38, bets: 0, won: 0, lost: 0, pushed: 0, given_back: 0, waiting: 0, units: 0, roi: null };
+  const problems = [];
+  const open = async (set, edit) => {
+    const p = await newPage(browser, { viewport: { width: 390, height: 844 } });
+    p.problems = collectProblems(p, base);
+    await p.clock.install({ time: new Date(new Date(sets[set].now).getTime() + 2 * 60e3) });
+    await p.addInitScript(() => localStorage.setItem("sp.bets.promo.v1", JSON.stringify({ boost: "50", legs: "2" })));
+    await p.route("**/roi.json*", (route) => route.fulfill({ json: { evidence: "hypothetical", rows: [rowOf(0, 1), rowOf(1, 0), rowOf(2, 1)],
+      paper: { observations: 9, n: 3, pending: 1, roi: 0.12, last_quote_clv: 0.01, clv_n: 3 },
+      reports: { "Forward · NBA": { current: Object.assign({ needed: 0.7 }, stats) }, "CFB · first quote": { current: stats }, "Boosts · per offer": { market: { n: 60, won: 11, roi: 0.33, unboosted_roi: -0.05 } }, "Confirmed pairs": { matched: stats } } } }));
+    await p.route("**/data.json*", async (route) => {
+      const data = JSON.parse(JSON.stringify(fixture));
+      data.generated_at = sets[set].now;
+      data.insights.picks = JSON.parse(JSON.stringify(sets[set].picks));
+      data.insights.picks.betting_record = Object.assign({}, record, set === "bet" ? { bets: 1, lost: 1, units: -1, roi: -1 } : {});
+      data.insights.bets = Object.assign({}, data.insights.bets, { legs: sets[set].legs, ticket_log: log, ticket_log_lean: Object.assign({}, log, { roi: -0.42 }) }, sets[set].rows);
+      // The three places a shopped price is drawn: a row, a price edge, a snapshot.
+      const b = data.insights.bets, row = b.straight.concat(b.parlay)[0], at = new Date(sets[set].now), later = new Date(at.getTime() + 10 * 60e3).toISOString();
+      const quote = { best_american: -150, best_book: "DraftKings", draftkings: -150, fair: 0.61, edge: 0.0167, in_band: true, captured_at: at.toISOString(), expires_at: later, minimum_american: -156, books: 5 };
+      if (row) {
+        row.shop = Object.assign({}, quote, { best_american: row.american, draftkings: row.american });   // the page draws it only when the two agree
+        b.edges = [Object.assign({ sport: row.sport, id: row.id, side: row.side, opponent: row.opponent, at_home: row.at_home, start_utc: row.start_utc }, quote)];
+        b.price_snapshots = [{ sport: row.sport, id: row.id, start_utc: row.start_utc, until: row.start_utc, captured_at: at.toISOString(),
+          away: { side: row.side, american: -150, book: "DraftKings", fair: 0.61 }, home: { side: row.opponent, american: 135, book: "DraftKings", fair: 0.39 } }];
+        Object.assign(b, { shop_captured_at: at.toISOString(), shop_reference: "Pinnacle", shop_books: "DraftKings" });
+      }
+      if (edit) edit(data.insights);
+      await route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+    });
+    await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+    await p.waitForTimeout(400);
+    return p;
+  };
+  // Every block of words on screen that states a result, and what is wrong with it.
+  const read = (p) => p.evaluate(() => {
+    const RESULT = /\bROI\b|\breturn(s|ed|ing)?\b.*\d|\d.*\breturned\b|\bunits?\b.*\d|\d.*per \$1|per \$1.*\d|\bwon \d|\d+ of [\d,]+ (\S+ )*(won|cashed)|\bcashed\b.*\d|\bcashes \d|lost money|\bprofit|\bworth [+−-]\d/i;
+    const BLOCK = "p,li,td,dd,summary,.pick-stat,.bet-record,.graded-warning,.graded-grid > div,.bet-ticket-facts > span,.bet-facts > span,.bet-tray-ev,.bet-shop";
+    const out = { seen: {}, bad: [], words: [] };
+    const root = document.querySelector("main") || document.body, walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), blocks = new Set();
+    while (walk.nextNode()) {
+      const e = walk.currentNode.parentElement;
+      if (!walk.currentNode.nodeValue.trim() || !e.getClientRects().length || e.closest("script,style,option")) continue;
+      blocks.add(e.closest(BLOCK) || e);
+    }
+    blocks.forEach((e) => {
+      const own = e.cloneNode(true);                      // a row's own words, not those of the blocks inside it
+      own.querySelectorAll(BLOCK).forEach((x) => x.remove());
+      let text = own.textContent.replace(/\s+/g, " ").trim();
+      const label = e.getAttribute("data-label");
+      if (label) text = label + " " + text;
+      if (/\b(un)?proven\b|guarantee|sure thing|lost money|\bROI\b/i.test(text) && !/Not yet proven here/.test(text)) out.words.push(text.slice(0, 120));
+      if (e.closest(".bet-help")) return;                 // definitions, not figures
+      if (!RESULT.test(text)) return;
+      const home = e.closest("[data-evidence]"), kind = home && home.dataset.evidence;
+      out.seen[kind] = (out.seen[kind] || 0) + 1;
+      ["shop", "edge"].forEach((k) => { if (/worth/.test(text) && e.closest(".bet-" + k)) out.seen[k] = (out.seen[k] || 0) + 1; });
+      if (!home) { out.bad.push("no kind: " + text.slice(0, 140)); return; }
+      const pill = home.querySelector('.ev[data-kind="' + kind + '"]');
+      if (kind === "estimate" || (pill && pill.getClientRects().length) || (kind === "market" && /needed/.test(text)) || (kind === "forecast" && /replayed/.test(text))) return;
+      out.bad.push("no label (" + kind + "): " + text.slice(0, 140));
+    });
+    return out;
+  });
+  const openAll = async (p) => { await p.evaluate(() => document.querySelectorAll("main details").forEach((d) => { d.open = true; })); await p.waitForTimeout(150); };
+  const seen = {}, bad = [], words = [];
+  const take = async (p, where) => {
+    await openAll(p);
+    const r = await read(p);
+    Object.keys(r.seen).forEach((k) => { seen[k] = (seen[k] || 0) + r.seen[k]; });
+    bad.push(...r.bad.map((x) => where + ": " + x)); words.push(...r.words.map((x) => where + ": " + x));
+  };
+  for (const set of ["morning", "bet"]) {
+    const p = await open(set);
+    for (const tab of ["#/whos-hot", "#/games", "#/players", "#/teams"]) { await goRoute(p, tab); await take(p, set + " " + tab); }
+    await goRoute(p, "#/picks");
+    for (const v of ["likely", "model", "value"]) { await p.click('[data-pick-view="' + v + '"]'); await p.waitForTimeout(60); await take(p, set + " picks/" + v); }
+    await goRoute(p, "#/bets");
+    await p.click('.bet-filter[data-bet-sport="all"]'); await p.waitForTimeout(80);
+    await openAll(p);
+    await p.waitForSelector(".roi-lab .which");
+    const add = await p.$(".bet-picks .bet-add");
+    if (add) await add.click();
+    await openAll(p);
+    await p.waitForSelector(".roi-lab .which");
+    const n = await p.$eval(".roi-lab .which", (x) => x.options.length);
+    for (let i = 0; i < n; i++) { await p.selectOption(".roi-lab .which", { index: i }); await take(p, set + " bets/" + i); }
+    problems.push(...p.problems);
+    await p.close();
+  }
+  ok("evidence: EVERY RESULT ON EVERY TAB SAYS WHAT KIND OF NUMBER IT IS, with every fold open", bad.length === 0, Array.from(new Set(bad)).slice(0, 6).join(" | "));
+  ok("  a shopped price's worth was among them, on a row and as a price edge", seen.shop > 0 && seen.edge > 0, JSON.stringify(seen));
+  ok("  and all five kinds were read, so the reading is not blind", ["verified", "hypothetical", "forecast", "market", "estimate"].every((k) => seen[k] > 0), JSON.stringify(seen));
+  ok("  nothing is called proven, unproven, a money loss or ROI", words.length === 0, Array.from(new Set(words)).slice(0, 4).join(" | "));
+
+  // ---- the only betting record there is
+  const betting = async (edit) => {
+    const p = await open("morning", edit);
+    await goRoute(p, "#/picks"); await p.click('[data-pick-view="value"]'); await p.waitForTimeout(60);
+    const text = await p.$eval(".pick-record", (x) => x.textContent.replace(/\s+/g, " ").trim()).catch(() => "");
+    problems.push(...p.problems); await p.close();
+    return text;
+  };
+  let say = await betting();
+  ok("no bet yet is said as that, with how many games were recorded, and no zero for a return",
+     say === "Betting record VerifiedNo bet yet in 38 games recorded since December 22, so there is no betting result to show. Any return elsewhere on this site is hypothetical.", say);
+  say = await betting((i) => Object.assign(i.picks.betting_record, { games: 90, bets: 5, won: 2, lost: 1, pushed: 1, waiting: 1, units: 0.4, roi: 0.1 }));
+  ok("  bets are counted out with their return, and too few to tell from luck",
+     /Since December 22: 5 bets, 2 won, 1 lost, 1 pushed, 1 not finished\. One unit on each returned \+10\.0%\. Too few to tell from luck\.$/.test(say), say);
+  say = await betting((i) => { i.picks.betting_record = { evidence: "verified", unread: "OSError: x" }; });
+  ok("  a record that could not be read is not \"no bets\"", /VerifiedThe record could not be read in this update\.$/.test(say), say);
+  say = await betting((i) => { delete i.picks.betting_record; });
+  ok("  and a page from before it says nothing", say === "", say);
+
+  // ---- a figure must never look better than it is
+  const p = await open("morning", (i) => { i.bets.ticket_log.evidence = "certain"; delete i.bets.ticket_log_lean.evidence; });
+  await goRoute(p, "#/bets"); await openAll(p);
+  const kinds = await p.$$eval(".bet-log", (n) => n.map((x) => x.dataset.evidence + ":" + x.querySelector(".ev").textContent));
+  ok("a kind nobody defined, or none, is drawn as Hypothetical", kinds.length === 2 && kinds.every((k) => k === "hypothetical:Hypothetical"), kinds.join(" "));
+  problems.push(...p.problems);
+  await p.close();
+  ok("evidence: no errors in any of it", problems.length === 0, problems.join(" | "));
 }
 
 // ------------------------------------------------------------- nfl starters
@@ -2784,6 +2929,7 @@ const GROUPS = [
   ["picks", picksChecks],
   ["bets", betsChecks],
   ["bets by day", betsDayChecks],
+  ["evidence", evidenceChecks],
   ["hot context", hotContextChecks],
   ["boards failed", boardsFailedChecks],
   ["nfl starters", nflStarterChecks],

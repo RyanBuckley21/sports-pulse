@@ -639,7 +639,7 @@ def price_replay(rows, config):
             if alt:
                 paired.append((alt["decimal"] - 1 if won else -1, pnl))
         records[name] = {
-            "selections": len(selected), "settled": len(profit),
+            "evidence": "hypothetical", "selections": len(selected), "settled": len(profit),
             "wins": sum(p > 0 for p in profit), "units": sum(profit),
             "roi": sum(profit)/len(profit) if profit else None,
             "matched": len(paired),
@@ -658,7 +658,7 @@ def _record(picks):
     ret = [p[2] for p in picks]
     gi, ri = _interval(gap), _interval(ret)
     fmt = lambda ci: "" if ci is None else " [{:+.1%}, {:+.1%}]".format(*ci)
-    return "won {} ({:.1%}) against {:.1%} stated, gap {:+.1%}{}; returned {:+.1%}{} per $1 against +{:.1%} stated".format(
+    return "won {} ({:.1%}) against {:.1%} stated, gap {:+.1%}{}; would have returned {:+.1%}{} per $1 against +{:.1%} stated".format(
         wins, wins / n, sum(p[1] for p in picks) / n, sum(gap) / n, fmt(gi), sum(ret) / n, fmt(ri),
         sum(p[3] for p in picks) / n)
 
@@ -685,7 +685,8 @@ def report(rows, config):
             snaps, "" if snaps == 1 else "s")
     else:
         n = len(picks)
-        text = ("line shop: {} settled side{} priced above the reference's chance: {}. Only the first fresh edge "
+        text = ("line shop, HYPOTHETICAL (a price seen once a day, never confirmed as one anybody could have had): "
+                "{} settled side{} priced above the reference's chance: {}. Only the first fresh edge "
                 "per game is counted. Edges are small, so this needs hundreds before it means "
                 "anything.").format(n, "" if n == 1 else "s", _record(picks))
     if not cfg["survey"]:
@@ -750,10 +751,11 @@ def main(argv=None):
         # The Picks cards read the same prices, so they are rebuilt with them.
         # Display only: a failure keeps the cards the build made.
         try:
+            import evidence
             import prediction_cards
             import signal_report
             if (data.get("insights") or {}).get("games"):
-                data["insights"]["picks"] = prediction_cards.build(data, rows, signal_report.load_ledger(), config)
+                data["insights"]["picks"] = evidence.attach(prediction_cards.build(data, rows, signal_report.load_ledger(), config))
         except Exception as exc:  # noqa: BLE001
             print("::warning title=Prediction cards not repriced::{}: {}".format(type(exc).__name__, str(exc)[:200]))
         with open(args.publish, "w") as fh:
