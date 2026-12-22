@@ -63,6 +63,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.verify.test_collect             # collectors: what was known when, unknown is not healthy, one outage is a row
 python3 -m tools.verify.test_forward_verdict    # forward test: a finished verdict is read once, on the first planned games, and cannot change quietly
 python3 -m tools.verify.test_forward_seasons    # forward test across seasons: approved versions, a refresh moves ratings only, an unapproved change suspends, corrected scores are new rows
+python3 -m tools.verify.test_promotion          # forward test: the calibration requirement behind a passed verdict; no figure before it, the verdict's games once, the protocol untouched
 python3 -m tools.verify.test_experiment         # forward test: frozen files and numbers, no look-ahead, written once and before the start, pilots apart, no verdict early
 python3 -m tools.verify.test_review             # the reviewer: never edits a pick, what is material and what is only listed, nothing after the start, no verdict before 500 flags
 python3 -m tools.tokens.test_colorkit
@@ -1162,6 +1163,12 @@ the site**, spends no credit, and does not change a production weight.
   every season from 2014). Anything that reads college quarterbacks from that
   file reads noise.
 
+- **Passing the verdict is not enough to publish (`experiment/PROMOTION.md`,
+  2026-12-22).** The chances must also be about right, on the same games, read once.
+  Condition 3 alone lets a model a quarter too sure through 62% of the time in the
+  NFL, 43% in the NBA and 36% in college; with this, 23%, 9% and 8%. **Don't edit
+  the protocol or the judge for it, and don't rescale a model by what it found.** Not
+  switched on: the pinned job does not run it.
 - **The weekly NFL refit stays on (owner, 2026-12-22), and is tracked.** Each
   prediction row's `live` block is what the public page said at that moment: its
   chance, score and pick, when it was built, when its weights were fitted. The

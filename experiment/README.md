@@ -52,6 +52,18 @@ commits for a while, and a verdict read again from the same games is the same.
 how its page is printed would have looked like a change to its rules. Its own
 `--report` still judges every pick so far. The job uses `verdicts.py` instead.
 
+## A second requirement before promotion (2026-12-22, not switched on)
+
+`PROMOTION.md`, fixed before any counted game had finished. A challenger that passes
+its verdict must also have chances that are about right: as strong as the results,
+and fair to home teams. It leaves the protocol and the verdict alone and is read
+once, on the verdict's own games.
+
+```
+python3 -m experiment.promotion --out DIR          # where each sport stands; no figure before a verdict
+python3 -m experiment.research.promotion_power     # how often it passes right and wrong chances, by sport
+```
+
 ## More than one season (2026-12-22)
 
 Every planned number takes more than one season. Four faults stood in the way,
