@@ -1299,14 +1299,15 @@ Open on it:
 - **19 wrong rows since 2015 stay wrong**, all games where both men threw.
 
 **`forward-test.yml` (activated 2026-12-22) is the forward test's only file on
-`main`.** Its code is on `claude/forward-test-verdict` at the commit named in the
+`main`.** Its code is on `claude/forward-test-seasons` at the commit named in the
 workflow (`CODE`), its record on the branch `claude/forward-test-data`. Five runs
 a day write three frozen models' predictions, the reviewer's objections and what
 each free source said, before the games. It never commits to `main`, buys
 nothing, makes no AI call, and nothing on the site reads it.
 
 - **Moving `CODE` changes what is being tested**: read `experiment/PROTOCOL.md`
-  on that branch first. The frozen files never change; a better idea is a `v2`.
+  on that branch first. The frozen files never change; a better idea is a new
+  experiment.
 - **`refit-nfl-winprob.yml` stays on (owner, 2026-12-22).** The frozen copy is
   the baseline; every row also logs what the live page said and which weights
   made it, so a challenger is compared with both.
@@ -1319,10 +1320,17 @@ nothing, makes no AI call, and nothing on the site reads it.
   so far, a challenger no better than production passes 10.2% of the time against
   2.5% (1,000 simulated records). A correction is named beside a verdict and
   never changes it. The commit step already refuses a changed or removed line.
-- **Open, owner's decision: as coded no challenger can pass.** Every planned
-  number spans a season, each season refits the ratings, and the fifth condition
-  fails any sample with two sets of frozen numbers. The plan says "no unexplained
-  change". Settle it before the first season boundary.
+- **One experiment over several seasons (owner, 2026-12-22).** Every planned number
+  takes more than one. `experiment/versions.json` on that branch lists the approved
+  files, settings and code of each season by fingerprint, the loader refuses
+  anything else, and each row names what made it. A seasonal refresh moves ratings
+  only, never a weight or a cut-off. An unapproved change suspends the verdict.
+- **Due before each season's first game: the next approved file, and `CODE` moved to
+  the commit that has it.** College in late August 2027, the NFL in early
+  September, the NBA in October. Without it that sport's run fails and predicts
+  nothing, on purpose.
+- **A finished game is asked about again for a week.** A corrected score is a new
+  row in `results.jsonl` (`type: correction`); readers take a game's last row.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we
