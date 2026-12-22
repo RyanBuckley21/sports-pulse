@@ -303,6 +303,11 @@ NFL_CARDS = {
     "statistics partial": ("2026_JAX", "JAX", 16, "partial"),
     "statistics unavailable": ("2026_JAX", "JAX", 16, "players"),
     "roster unavailable": ("2026_MIA", "MIA", 11, "rosters"),
+    # The same day's second case: a file that answers, with nothing in it.
+    "injury report 404": ("2026_JAX", "JAX", 16, "404", "injuries"),
+    "injury report empty": ("2026_NE", "NE", 9, "empty", "injuries"),
+    "roster empty": ("2026_NE", "NE", 14, "empty", "rosters"),
+    "team statistics empty": ("2026_NE", "NE", 9, "empty", "stats"),
 }
 
 
@@ -320,6 +325,8 @@ def _nfl_cards():
             tables = nfl_cases.without(tables, week - 1)
         elif missing == ["partial"]:
             tables = nfl_cases.halved(tables, week - 1)
+        elif missing and missing[0] in ("404", "empty"):
+            tables = dict(tables, **{missing[1]: None if missing[0] == "404" else []})
         elif missing:
             fail = missing
         game = next(g for g in tables["games"] if g["week"] == str(week)
