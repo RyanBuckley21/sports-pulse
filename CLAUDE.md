@@ -38,7 +38,7 @@ python3 -m tools.roi_dashboard                   # rebuild the Bets comparison d
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
-python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat; missing statistics or roster: starter unverified, no bet
+python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat; missing, empty or stale statistics, roster or injury report: unverified, no bet
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
 python3 -m tools.verify.test_epl_grading         # draw rules: wins double_chance, loses match_result
@@ -66,7 +66,7 @@ python3 -m tools.verify.test_review             # the reviewer: never edits a pi
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "419 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "428 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -1061,12 +1061,36 @@ man sat out 22 of 22 times since 2016.
 - Missing the last game's statistics everywhere would hold 14 of 5,470
   team-weeks. No starter in 6,600 past rows changed, so no measured number did.
 
+**An empty file is not good news (2026-12-22, found by the owner's reviewer).**
+A roster that failed to connect held its games back; the same file answering 404,
+or 200 with nothing in it, came back as `[]` and read as "nobody is hurt". New
+England went from 48.94% to 60.52% and changed the pick, unwarned. The injury
+report had the same hole. `fetchers.nfl._believable` now asks each file whether it
+covers the weeks already played; one that does not is `None`, the same as an
+outage, never `[]`. The rules and their evidence are in the block above it:
+
+- **Missed the last game, and the report or roster is gone:** unverified, no bet.
+- **Played the last game:** eligible until this week's statuses are due (the day
+  before kickoff), then held if there is no report. The card says it is missing
+  from the start.
+- **A report that stopped updating** is caught on the day of a Saturday, Sunday
+  or Monday game: at least one of the two clubs had a status by then in 2,064 of
+  2,065 games. Not asked on Thursdays (58 of 149 had none that morning).
+- **Team statistics gone:** every game held, `no_bet.reason` and the ledger flag
+  `missing_statistics`. Both models would be running on points margins alone.
+- **Legitimately empty:** before the first finished game, and a club with no
+  rows in a week other clubs have (7 of 5,724 club-weeks).
+- **Checked on complete files, 2016-2026:** no prediction moved in 2,984 games,
+  and 11 became held (10 playoff games whose week the report never covered). On
+  12-22's live files the output was identical; with each file knocked out, every
+  game whose number moved was held.
+
 Open on it:
 - **A schedule row that is wrong with no absence on record still stands** when
   the statistics are missing (37 of 5,862 since 2016; Seattle's weeks 3 to 6).
   Nothing in hand can tell which rows those are.
-- **An injury report that 404s in mid-season reads as "nobody is hurt".** The
-  fetch treats a 404 as a season not yet started. Never seen; not changed.
+- ~~An injury report that 404s in mid-season reads as "nobody is hurt".~~
+  **Fixed the same day**; see below.
 - **`data/nfl_winprob.json` was fitted on the old quarterback flag.** The next
   Tuesday refit with new games replaces it. Its weight barely moves (0.53 to
   0.55 on the same games).
@@ -1088,7 +1112,7 @@ seen, never by its source's date; a source that has gone quiet is unknown, not
 healthy (`store.known_at` returns None); a correction is a new row.
 
 Open on it:
-- **It runs only by hand.** A schedule needs a workflow on `main`.
+- ~~It runs only by hand.~~ `forward-test.yml` on `main` runs it five times a day.
 - **No college injuries or bowl opt-outs**: no free source holds them.
 - **NFL inactives need a run in the 100 minutes before kickoff.**
 - **`promos.jsonl` shows the owner's offers to anyone** if pushed here.
@@ -1115,6 +1139,13 @@ the site**, spends no credit, and does not change a production weight.
   every season from 2014). Anything that reads college quarterbacks from that
   file reads noise.
 
+- **The weekly NFL refit stays on (owner, 2026-12-22), and is tracked.** Each
+  prediction row's `live` block is what the public page said at that moment: its
+  chance, score and pick, when it was built, when its weights were fitted. The
+  report compares the challenger and the frozen copy with it on the same games.
+  It is secondary: the promotion conditions read the frozen copy alone.
+- **A game the site holds back is held out here**, for the site's own reason.
+
 **The reviewer (`experiment/review.py`)** argues against each of those picks
 before the game, by rule, with no AI call. It cannot change a prediction. What
 past seasons say about warnings, and it is not what intuition says:
@@ -1125,12 +1156,6 @@ past seasons say about warnings, and it is not what intuition says:
 - **Models disagreeing means nothing measurable, and neither does agreeing.**
   Never show agreement as confidence.
 - **Early season matters in the NBA only** (first five games, 3.7 points).
-
-Open on it:
-- **It has only been run by hand.** The schedule is a workflow on `main`,
-  prepared on `claude/forward-test-workflow` and not merged.
-- **`refit-nfl-winprob.yml` keeps changing the site's NFL weights weekly**, so
-  the site drifts from the frozen copy tested here. Pausing it is the owner's call.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we

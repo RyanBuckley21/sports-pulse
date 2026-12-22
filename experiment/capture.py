@@ -33,7 +33,7 @@ from collect import sources, store
 from experiment import feeds, model
 
 EXPERIMENT = "2026-12"
-SCHEMA = 1
+SCHEMA = 2                           # 2 adds `live` (2026-12-22, before the first counted row)
 SLOTS = ("morning", "late")
 # When each slot may be written, UTC. GitHub starts jobs late and twice
 # (CLAUDE.md, "Lessons"), so a run asks the clock which slot it is, never which
@@ -170,7 +170,32 @@ def production_probability(signal, home, selection):
     return model.sigmoid(c["per_point"] * score + c["home"])
 
 
-def prediction(sport, event, fact, quote, snapshot, avail, selection, now, stamp):
+def published(live, sport, day, fact, selection, now):
+    """What the site itself was showing for this game when the row was written,
+    with the version that made it. Kept apart from `models`: it is a benchmark
+    that moves (main refits its NFL weights every week), the frozen
+    "production" is one that does not, and neither chooses anything here."""
+    if "error" in live:
+        return {"missing": live["error"]}
+    out = {"built_at": live["built_at"], "config": live["config"]}
+    if sport == "nfl":
+        out["nfl_winprob"] = live["nfl_winprob"]
+    g = live["games"].get((sport, day, fact["away"], fact["home"]))
+    if g is None:
+        return dict(out, missing="not on the page")
+    score = (g.get("betting_signals") or {}).get("moneyline")
+    chance, basis = (g.get("win_prob") or {}).get("home"), "the site's win model"
+    if chance is None:
+        chance, basis = production_probability(score, fact["home"], selection), "Signal Score, read through a fitted curve"
+    held = (g.get("no_bet") or {}).get("reason")
+    return dict(out, prob=None if chance is None else round(chance, 6), basis=basis,
+                fitted_at=(g.get("win_prob") or {}).get("fitted_at"),
+                signal=None if not score else {"side": score.get("side"), "score": score.get("score")},
+                pick=(g.get("best_angle") or {}).get("side"), held=held,
+                reduced=(g.get("reliability") or {}).get("why"))
+
+
+def prediction(sport, event, fact, quote, snapshot, avail, selection, now, stamp, live=None):
     """One row. Pure: everything it says is in its arguments."""
     price = decision_price(quote, store.stamp(now))
     models = {k: dict(v, prob=round(v["prob"], 6)) for k, v in fact["models"].items()}
@@ -191,7 +216,7 @@ def prediction(sport, event, fact, quote, snapshot, avail, selection, now, stamp
                 phase=fact["phase"], games=fact["games"], models=models, signal=signal,
                 market={"decision": price, "consensus": consensus(snapshot, now)},
                 availability=avail, what_if=fact.get("what_if"), starters=fact["production"].get("starters"),
-                notes=fact["production"].get("notes"),
+                notes=fact["production"].get("notes"), live=live,
                 inputs={k: (round(v, 5) if isinstance(v, float) else v) for k, v in fact["features"].items()},
                 eligible=not why_not, why_not=why_not,
                 rules=select(convictions(sport, models, fact["games"], signal, home, price, selection),
@@ -249,6 +274,10 @@ def capture(out, slot, pilot=False, config=None, clock=None, feed=None, sports=N
     session, path = feed.session(), os.path.join(out, FILE)
     c = collector.Collector(out, clock(), session)
     day, runs = slate_clock.eastern_date(clock()), []
+    try:
+        live = feed.live_site(session)
+    except Exception as exc:  # noqa: BLE001 -- a benchmark, not an input
+        live = {"error": "{}: {}".format(type(exc).__name__, exc)[:160]}
     for sport, build in feed.SPORTS.items():
         if sports and sport not in sports:
             continue
@@ -283,11 +312,13 @@ def capture(out, slot, pilot=False, config=None, clock=None, feed=None, sports=N
                     continue
                 rows.append(prediction(sport, game, fact, quotes.get(game["id"]), snaps.get((sport, game["id"])),
                                        availability(out, sport, fact["home"], fact["away"], now),
-                                       selection, now, stamp))
+                                       selection, now, stamp, published(live, sport, day, fact, selection, now)))
             store.append(path, rows)
             run.update(ok=True, games=len(todo) + len(started), written=len(rows),
                        started=[g["id"] for g in started if "{}|{}|{}".format(sport, g["id"], slot) not in have],
-                       unknown=unknown, eligible=sum(r["eligible"] for r in rows))
+                       unknown=unknown, eligible=sum(r["eligible"] for r in rows),
+                       live=live.get("error") or live["built_at"],
+                       on_page=sum((r["live"] or {}).get("prob") is not None for r in rows))
         except Exception as exc:  # noqa: BLE001 -- one sport must not cost the others
             run.update(ok=False, error="{}: {}".format(type(exc).__name__, exc)[:240])
         runs.append(run)

@@ -1159,7 +1159,8 @@ def collect_picks(store, config, min_score, all_markets, sport_key=DEFAULT_SPORT
                 # sure of would flatter the record; the flag is what lets them
                 # be read apart.
                 "flags": (m.get("flags") or []) + (
-                    ["unverified_starter"] if (entry.get("reliability") or {}).get("level") == "reduced"
+                    [entry["reliability"].get("reason", "unverified_starter")]
+                    if (entry.get("reliability") or {}).get("level") == "reduced"
                     else []),
                 # THE PRICE THIS PICK WOULD HAVE BEEN TAKEN AT, carried from the
                 # store's sticky `odds` block (see generate_insights) rather than
