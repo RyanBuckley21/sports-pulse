@@ -1465,19 +1465,45 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (87 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (113 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
 five days. A proposed rule worth nothing must almost never reach the owner.
 
-Broken 50 ways: the bar not raised for the number of groups or of rules, one half
+Broken 73 ways: the bar not raised for the number of groups or of rules, one half
 of the history ignored, a floor dropped, a day's games counted as separate draws,
 1.96 whatever the days, passes mixed with bets, a wrong winner without a price
 left out, the closing price joined to the wrong side, a proposal read before its
 planned number or on more than it, trial rows counted, a late report counting
-later games, a report written twice. Each fails 1 to 3 checks. Six first passed
-and now have checks. It also pins the betting rule to its date.
+later games, a report written twice. Each fails 1 to 3 checks. It also pins the
+betting rule to its date.
+
+**A rule test's last day** (the owner's reviewer, 2026-12-22). With 99 of 100 bets
+at the deadline, one more on January 1 turned "Rejected" into "Your decision". The
+reviewer's three cases are pinned as given (99; a 100th on December 31; on January
+1), then whole weekly reports are run past the end of a test on real rows moved to
+other days. Of the 27 breaks aimed at this part:
+
+| Broken | What fails |
+| --- | --- |
+| no last day, or the last day itself left out / the day of registering let in | 2 to 3 |
+| the games not cut, or only the verdict not cut | 1 to 3 |
+| a result not waited for, before or at the last day / its week of corrections ignored | 1 to 3 |
+| read with no closing prices loaded | 1 |
+| the end judged by the day of writing, not the last day seen | 1 |
+| a finished verdict worked out again, written twice, or never written | 1 to 3 |
+| a score corrected afterwards not mentioned | 1 |
+| 100 bets on too few days closing the test, or never read | 1 to 2 |
+| a commit that rewrites a verdict allowed | 1 |
+
+Before the fix a date filter alone passed all 87 checks here, and still let a late
+result, a report made up late and a new proposal change a finished verdict. Nine
+breaks in all first passed in this suite, and have checks now.
+
+**Tickets the page turned down** are the reviewer's other case: five NO BET promos,
+each with legs, once printed as five losses (−5.0 units). They are no tickets here,
+in the week they were played as well as in all.
 
 ## From the drawn card to the report (2026-12-22)
 

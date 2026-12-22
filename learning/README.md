@@ -56,6 +56,25 @@ bets than results do; the units have to agree, and so do both halves. A day's
 games count as one draw. The bar rises with every rule ever put forward, dropped
 ones included, so do not delete one: that would lower it for the rest.
 
+**What counts, and when it is read.**
+
+| Case | What happens |
+| --- | --- |
+| A decision made on the last day, `by` | Counts. The day is the day the bet was for, not the day its result was posted |
+| A decision made the day after, or on the day of registering | Never counts, in the verdict or in any number shown |
+| A result posted late | Counts on its own day, until the test is read |
+| A result that could still change | The record re-reads a score for a week. While any bet the verdict would rest on is inside that week, or closing prices could not be loaded, the state is *Under test* and says how many it is waiting for |
+| No result or no closing price after that week | Left out, and the report says how many |
+| A game moved to another day | The first bet is given back and left out. The new day has its own decision, which counts only if that day does |
+| The planned number falls on too few days | The test runs on until it has both, or until its last day |
+
+**A verdict is read once.** It goes into `reports/learning/verdicts.jsonl`, with
+the bets it was read on, and every later report prints that line. Later games, late
+scores, a missing price file or more rules in the register do not change it. If a
+score it was read on is corrected afterwards, the report says so under data
+problems and leaves the verdict alone: that is for a person to look at. To ask the
+question again, register a new proposal with a new `id`.
+
 **What it can end as.** *Under test*, *Your decision* (it met every condition, and
 waits for the owner) or *Rejected*. There is no state that adopts it.
 

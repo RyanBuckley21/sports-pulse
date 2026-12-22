@@ -95,7 +95,8 @@ jobs:
             exit 0
           fi
           # Append-only: a run that would change or remove a line stops here.
-          removed=$(git diff --staged --numstat -- 'data/decisions/*.jsonl' | awk '{n += $2} END {print n + 0}')
+          # The second path is the finished tests of betting rules, each read once.
+          removed=$(git diff --staged --numstat -- 'data/decisions/*.jsonl' 'reports/learning/*.jsonl' | awk '{n += $2} END {print n + 0}')
           if [ "$removed" != 0 ]; then
             echo "::error title=Picks record::$removed line(s) of the record would be changed or removed. Nothing committed."
             exit 1

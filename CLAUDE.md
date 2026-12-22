@@ -57,7 +57,7 @@ python3 -m tools.verify.test_mlb_odds            # MLB price join (names, double
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
-python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, four questions in four places, a proposed rule beside the one in use, written once, nothing reads them
+python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, four questions in four places, a proposed rule beside the one in use, over its own days only and read once, nothing reads them
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -211,7 +211,8 @@ days later in an append-only file. Most have a test. Don't weaken them.
   in season (`test_game_isolation` and `test_bet_board` broke on MLB's first
   off day, 2026-09-28). **`data/nfl_winprob.json` is one of them**: the first
   weekly refit after the NFL repair (2026-12-22) failed 39 checks on `main` with
-  nothing wrong. Pin `nfl_winprob.current_model` to a fixture's `model`. Capture a fixture from a named commit instead. Where an edge case was never observed (postponed games), edit
+  nothing wrong. Pin `nfl_winprob.current_model` to
+  `tools/verify/nfl_model_fixture.json`. Capture a fixture from a named commit instead. Where an edge case was never observed (postponed games), edit
   only the one field that branch reads, and document the edit.
 - **No new dependencies casually.** Runtime deps are `requests` and `PyYAML`
   only. The feeds are fetched as plain CSV/JSON over `requests` on purpose
@@ -1048,7 +1049,14 @@ page back (a rebuild a minute later can say something else) and appends to
 - **Another rule is tested by running it beside this one**, never by a search
   over old games: `proposals` in `learning/register.json`, ten fields each,
   replayed by `prediction_cards.bet(..., rule)` on the same rows from the day
-  after it is registered, read once at its planned number. The owner decides.
+  after it is registered to its last day (`in_test`), read once at its planned
+  number. The owner decides.
+- **A finished test stays finished** (`verdicts.jsonl`, beside the reports). The
+  first cut checked only the start, so a game on January 1 could turn a rule
+  rejected on December 31 into "Your decision" (found by the owner's reviewer).
+  The day is the DECISION's, never the result's; nothing is read while a result
+  can still be corrected; and the end of a test is judged by the last day the
+  report has seen (`until`), not by the day it was written.
 - **`learning_report.due` decides what to write**, not the workflow. The file is
   the record that a report was written; a missed Tuesday is made up on Wednesday.
 

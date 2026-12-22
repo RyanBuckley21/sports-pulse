@@ -28,7 +28,7 @@ appear. Everything else waits here.
 | Passes graded apart, by the rule that passed, and judged by the closing price too | `decision_log.games`, `learning_report.passes` |
 | A bet only with proof a reader could take it, and for how long | `decision_log.offered`, `minutes` |
 | Good decisions told apart from good results | `learning_report.quality`, `comparable` |
-| Another rule beside the one in use, same games and prices | `learning/register.json`, `learning_report.trial` |
+| Another rule beside the one in use, same games and prices, over its own days, read once | `learning/register.json`, `learning_report.trial`, `verdicts.jsonl` |
 | Missing, duplicate, contradictory and late records listed | `decision_log.audit` |
 | Weekly and monthly reports, written once and made up when missed | `learning_report.due`, `learning/` |
 | A betting rule cannot change without a new date | `test_learning_report` |

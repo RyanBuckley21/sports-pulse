@@ -14,6 +14,8 @@ WHY THIS IS PINNED. A report that calls luck a pattern does more harm than none:
   * A RESULT IS NOT A DECISION. Who won, whether the chance was right, whether the
     price was good and what it paid are four answers in four places.
   * EVERY REPORT IS WRITTEN ONCE, and a day of failed runs does not lose one.
+  * A FINISHED TEST STAYS FINISHED. Only decisions made for its own days count,
+    whenever their results are posted, and its verdict is read once and kept.
 
 The patterns are tested on MADE-UP picks with a known answer, because the thing
 under test is arithmetic: real picks have no answer key. The records are the
@@ -273,6 +275,38 @@ paid = T.dl.tickets(T.win)
 got = row(section(text(T.win)[0], "Boosted tickets"), "All time")
 ok("...with and without the boost side by side", got[3] == "2 of 2" and float(got[6]) > float(got[5]) > 0 and abs(float(got[6]) - sum(t["profit"] for t in paid)) < .06, got)
 
+# THE REVIEWER'S CASE (2026-12-22). The old report counted reference tickets the page
+# had turned down: five NO BET promos, each with legs it could have used, printed as
+# "5 settled, 0 cashed, -5.0 units" beside a bets table that rightly said none.
+# EDIT: only three legs shopped, each 6 points under its own no-vig chance.
+
+
+def turned_down(data):
+    for leg in data["insights"]["bets"]["legs"]:
+        if leg["side"] not in ("ATL", "NYG", "CIN"):
+            leg.pop("shop", None)
+        if leg.get("shop"):
+            leg["shop"]["fair"] = leg["fair"] - .06
+
+
+def boosts_of(change, seen, up):
+    raw = T.dl.capture(T.page(change=change), [], T.dl.instant(seen), up)[0]
+    settled = raw + T.dl.settle(raw, T.answer(), T.day2)
+    mine = [r for r in raw if r["type"] == "boost"]
+    return ({r["status"] for r in mine}, len(mine), len({tuple(sorted(l["id"] for l in r["legs"])) for r in mine if r["legs"]}),
+            T.dl.tickets(settled), section(text(settled)[0], "Boosted tickets"))
+
+
+none = "None recorded from the Picks tab yet."
+said_, promos, sets, graded, got = boosts_of(turned_down, "2026-12-20T10:12:00Z", "2026-12-20T10:11:40Z")
+ok("A TICKET THE PAGE TURNED DOWN IS NOT A LOSS: five NO BET promos with legs to use are no tickets and no units, in the week they were played",
+   (said_, promos, sets, graded) == ({"NO BET"}, 5, 2, []) and none in got and "2026-12-15 to 2026-12-21" in text([])[0], (said_, promos, sets, graded, got))
+said_, promos, sets, graded, got = boosts_of(None, "2026-12-20T10:26:00Z", "2026-12-20T10:25:00Z")
+ok("...nor one on prices that had run out", (said_, promos, graded) == ({"UNAVAILABLE"}, 5, []) and none in got, (said_, promos, graded))
+said_, promos, sets, graded, got = boosts_of(None, "2026-12-20T10:12:00Z", "2026-12-20T10:11:40Z")
+ok("...and the same day's five BETs are two tickets, this week and in all", (said_, promos, len(graded)) == ({"BET"}, 5, 2)
+   and [row(got, w)[1:4] for w in ("This week", "All time")] == [["2", "3", "0 of 2"]] * 2, (said_, promos, len(graded), got))
+
 # --------------------------------------------------------- 7. rules under test
 sunday = [dict(copy.deepcopy(r)) for r in T.first]
 EARLY = dict(P, registered="2026-12-19")
@@ -329,6 +363,80 @@ got = text(N, register=dict(R, proposals=[dict(EARLY, undo="")]))[0]
 ok("a proposal that does not say how to undo it is not tested, and is listed", "is not tested: it does not say undo" in got and "None under test" in got)
 full = section(text(N, monthly=True, now=T.dl.instant("2027-01-02T11:00:00Z"))[0], "Would another rule have done better?")
 ok("the monthly report prints everything a proposal has said", all("- **{}:**".format(f.replace("_", " ").capitalize()) in full for f in lr.FIELDS))
+
+# 7b. ITS LAST DAY. First the reviewer's own numbers: 99 bets by December 31, 2027.
+upto = [dict(day=str(datetime.date(2027, 8, 1) + datetime.timedelta(days=i)), key=str(i), old=None, new="home", x=1 if i % 5 else -1, c=.03 if i % 2 else .01) for i in range(99)]
+one_more = lambda day, **kw: upto + [dict(upto[0], day=day, key="100", **kw)]     # noqa: E731
+ok("THE LAST DAY IS THE LAST DAY: 99 by then is rejected, a 100th on it goes to the owner, and one the day after changes nothing",
+   [plan(i, today="2028-01-04") for i in (upto, one_more("2027-12-31"), one_more("2028-01-01"))] == ["Rejected", "Your decision", "Rejected"])
+ok("...neither in the state nor in a word or number of the evidence", lr.verdict(upto, P, 1, "2028-01-04") == lr.verdict(one_more("2028-01-01"), P, 1, "2028-01-04")
+   and lr.verdict(upto, P, 1, "2028-01-04")[2]["different"] == 99 and "Only 99 of 100" in lr.verdict(upto, P, 1, "2028-01-04")[1], lr.verdict(one_more("2028-01-01"), P, 1, "2028-01-04")[1])
+ok("...and a bet from the day it was registered, or before, is not in it either", plan(one_more(P["registered"]), today="2028-01-04") == "Rejected")
+ok("...the last day itself is not over until it has been seen", plan(upto, today="2027-12-30") == "Under test" and plan(upto, today="2027-12-31") == "Rejected")
+inside = lambda by: len(lr.trial(T.dl.games(N), dict(EARLY, plan=dict(P["plan"], by=by)), CLOSE))     # noqa: E731
+ok("...the games themselves are cut at it, by the day of the decision", (inside("2026-12-20"), inside("2026-12-19")) == (9, 0), (inside("2026-12-20"), inside("2026-12-19")))
+packed = [dict(i, day=str(datetime.date(2027, 8, 1) + datetime.timedelta(days=n // 10))) for n, i in enumerate(one_more("2027-12-31"))]
+ok("100 bets on ten days wait for twenty days, and are then read", plan(packed) == "Under test" and plan(packed + [dict(upto[n], day="2027-09-{:02}".format(n + 1), key="s" + str(n)) for n in range(12)]) == "Your decision")
+
+
+# Then whole reports, week after week, on real rows. EDIT: the WAS decision and result
+# of N moved to other days, each its own game, with a closing price made up for each.
+def on(day, score=(24, 20)):
+    mine = [r for r in N if r.get("key") == T.WAS and (r["type"] == "decision" or score)]
+    return [dict(copy.deepcopy(r), key="nfl|" + day, id=day, slate=day, start=day + "T18:00:00Z",
+                 **({} if r["type"] == "decision" else {"home_score": score[0], "away_score": score[1], "winner": "home" if score[0] > score[1] else "away"})) for r in mine]
+
+
+SIX = dict(EARLY, plan={"bets": 6, "days": 6, "by": "2027-01-15"})
+FIVE = [r for d in ("05", "06", "07", "08", "09") for r in on("2027-01-" + d)]
+with T.tempfile.TemporaryDirectory() as shut_:
+    os.makedirs(os.path.join(shut_, "live"))
+    with open(os.path.join(shut_, "live", "closing.jsonl"), "w", encoding="utf-8") as fh:
+        for d in range(1, 32):
+            home = -330 - 5 * (d % 4)
+            fh.write(json.dumps({"key": "nfl|x" + str(d), "fact": {"sport": "nfl", "id": str(d), "home": "WSH", "away": "ATL", "start": "2027-01-{:02}T18:00Z".format(d),
+                     "books": [{"provider": "DraftKings", "basis": "close", "home_close": home, "away_close": -home - 60}]}}) + "\n")
+
+    def told(decisions, tuesday, book, folder=shut_, others=0, by=None):
+        """(state, the whole row) as that Tuesday's report prints it."""
+        mine = dict(SIX, plan=dict(SIX["plan"], by=by)) if by else SIX
+        body_ = lr.build([], decisions, [], [], dict(R, proposals=[mine] + [dict(SIX, id="other" + str(i), title="Other") for i in range(others)]), T.CONFIG,
+                         T.dl.instant(tuesday + "T12:00:00Z"), False, folder, book)[0]
+        line = row(section(body_, "Would another rule have done better?"), P["title"])
+        return line[6], line, body_
+
+    book = []
+    ok("five by the last day: rejected in the next report", told(FIVE, "2027-01-19", book)[0] == "Rejected", told(FIVE, "2027-01-19", [])[1])
+    ok("...AND STILL REJECTED, WORD FOR WORD, after a sixth on the 16th and in every later week",
+       len({tuple(told(FIVE + on("2027-01-16") + on("2027-01-20"), t, book)[1]) for t in ("2027-01-19", "2027-01-26", "2027-02-02", "2027-06-01")} | {tuple(told(FIVE, "2027-01-19", [])[1])}) == 1 and len(book) == 1,
+       [told(FIVE + on("2027-01-16"), t, book)[1] for t in ("2027-01-19", "2027-06-01")])
+    ok("...even worked out afresh, with nothing on file", told(FIVE + on("2027-01-16"), "2027-06-01", [])[0] == "Rejected")
+    book, open_ = [], FIVE + on("2027-01-15", None)
+    got = told(open_, "2027-01-19", book)
+    ok("A BET MADE IN TIME WITH NO RESULT YET IS WAITED FOR, not counted out", got[0] == "Under test" and "Waiting until 1 result" in got[1][7] and book == [], got[1])
+    ok("...a result can be corrected for a week, so one posted at once waits too", told(FIVE + on("2027-01-15"), "2027-01-19", book)[0] == "Under test" and book == [])
+    got = told(FIVE + on("2027-01-15"), "2027-01-26", book)
+    ok("...then it counts on the day it was made, however late it was posted", got[0] == "Your decision" and got[1][2:4] == ["6", "6"] and len(book) == 1, got[1])
+    never = told(open_, "2027-01-26", [])
+    ok("...and one never posted is left out, of the figures too", never[0] == "Rejected" and "1 without a result or a closing price" in never[1][7] and never[1][2:4] == ["6", "5"], never[1])
+    early = [told(FIVE + on("2027-01-15"), t, [], by="2027-03-31") for t in ("2027-01-19", "2027-01-26")]
+    ok("...the same when the planned number comes long before the last day", [e[0] for e in early] == ["Under test", "Your decision"] and "Waiting until 1 result" in early[0][1][7], [e[1] for e in early])
+    kept, six = got[1], FIVE + on("2027-01-15")
+    lost_run = [r for d in range(17, 24) for r in on("2027-01-" + str(d), (3, 30))]
+    ok("A FINISHED TEST STAYS FINISHED: a losing run after it, ten more rules, or no price file, and its row does not move",
+       [told(six + lost_run, "2027-02-02", book)[1], told(six, "2027-02-09", book, others=10)[1], told(six, "2027-02-16", book, folder=None)[1]] == [kept] * 3
+       and [v["proposal"] for v in book].count(P["id"]) == 1)
+    ok("...where working it out again would have changed it", told(six, "2027-02-16", [], folder=None)[0] == "Under test")
+    changed = [dict(r, type="correction", home_score=20, away_score=24, winner="away", was={k: r[k] for k in ("status", "home_score", "away_score", "winner")}) if r["type"] == "result" and r["slate"] == "2027-01-05" else r for r in six]
+    got = told(six + [r for r in changed if r["type"] == "correction"], "2027-02-02", book)
+    ok("...a score changed after that is put to the owner, not worked in", got[1] == kept and "was read on 1 result that changed afterwards" in got[2] and "changed afterwards" not in told(six, "2027-02-02", book)[2], got[1])
+    ok("...what is kept says what was read, by which rule, against how many", (book[0]["read_to"], book[0]["rules_registered"], book[0]["plan"]["by"], len(book[0]["figures"]["games"]),
+       book[0]["figures"]["games"][-1]["day"]) == ("2027-01-25", 1, "2027-01-15", 6, "2027-01-15"), book[0])
+    ok("a report for an earlier week, made up after it, does not know the verdict yet", told(six, "2027-01-12", book)[0] == "Under test")
+    after_ = [dict(book[0], read_to="2027-02-01")]
+    ok("...and when it reaches one of its own, only the first is on file", told(six, "2027-01-26", after_)[0] == "Your decision" and len(after_) == 1, len(after_))
+    got = told(FIVE, "2027-01-22", [], by="2027-01-20")
+    ok("...nor does one written after the last day close it on days it has not seen", got[0] == "Under test" and "No verdict before then" in got[1][7], got[1])
 
 # ------------------------------------- 8. what we learned and what should change
 TITLE = "What we learned and what should change"
@@ -418,8 +526,24 @@ with T.tempfile.TemporaryDirectory() as tmp:
         lr.datetime.datetime = real
     ok("the job's own command writes both once, and the second run writes nothing", codes_ == [0, 0] and heard.getvalue().count("wrote") == 2 and heard.getvalue().strip().endswith("nothing due")
        and sorted(os.listdir(tmp)) == ["monthly-2026-12.md", "weekly-2026-12-22.md", "weekly-2026-12-29.md"], heard.getvalue())
+with T.tempfile.TemporaryDirectory() as tmp:
+    file_ = os.path.join(tmp, lr.VERDICTS)
+    ended = dict(P, registered="2026-12-01", plan={"bets": 1, "days": 1, "by": "2026-12-20"})
+    real = lr.datetime.datetime, lr.load_register, lr.decision_log.load
+    lr.load_register, lr.decision_log.load = lambda path=None: dict(R, proposals=[ended]), lambda folder=None: T.first
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            for when in ("2026-12-29T12:00:00Z", "2026-12-29T16:00:00Z", "2027-01-05T12:00:00Z"):
+                lr.datetime.datetime = type("Clock", (datetime.datetime,), {"now": classmethod(lambda cls, tz=None, when=when: at(when))})
+                lr.main(["--due", tmp])
+                lr.datetime.datetime = real[0]
+    finally:
+        lr.datetime.datetime, lr.load_register, lr.decision_log.load = real
+    lines = open(file_, encoding="utf-8").read().splitlines() if os.path.exists(file_) else []
+    ok("the job writes a finished test down once, over three runs and two weeks", [json.loads(l)["proposal"] for l in lines] == [P["id"]] and len(glob.glob(tmp + "/weekly-*.md")) == 2, lines)
 job = open(os.path.join(REPO, ".github", "workflows", "record-picks.yml"), encoding="utf-8").read()
 ok("...and the workflow runs that command, one run at a time", "learning_report.py --forward forward-data --due reports/learning" in job and "group: record-picks" in job and "cancel-in-progress: false" in job)
+ok("...and refuses to commit a change to a verdict already written", "-- 'data/decisions/*.jsonl' 'reports/learning/*.jsonl'" in job)
 
 print("\nlearning reports: {} checks pass".format(_passed) if not _failed else "\n{} FAILED: {}".format(len(_failed), "; ".join(_failed)))
 sys.exit(1 if _failed else 0)

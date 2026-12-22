@@ -58,6 +58,8 @@ import slate_clock
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REGISTER = os.path.join(ROOT, "learning", "register.json")
+REPORTS = os.path.join(ROOT, "reports", "learning")
+VERDICTS = "verdicts.jsonl"     # beside the reports: each finished test, once
 STATES = ("Insufficient evidence", "Continue monitoring", "Worth testing", "Forward test in progress",
           "Validated improvement", "Rejected hypothesis", "Recommended for production")
 MIN_N, MIN_DAYS = 100, 20
@@ -498,18 +500,33 @@ def _choice(row, rule):
     return max(got)[1] if got else None
 
 
-def trial(tab, proposal, shut):
+def in_test(day, proposal):
+    """Whether a decision made for `day` belongs to the test. THE DAY OF THE
+    DECISION, never the day its result was posted: a late score for a game played
+    by the last day still counts, and a game after it never does. The first cut
+    checked the start only, so with 99 bets at the deadline one more on January 1
+    turned a rejected rule into the owner's decision (found by the owner's
+    reviewer, 2026-12-22)."""
+    return proposal["registered"] < day <= proposal["plan"]["by"]
+
+
+def trial(tab, proposal, shut, until=None):
     """The proposed rule beside the one in use, at each game's one daily decision,
-    from the day after it was registered. An item for every game both looked at:
-    `x` and `c` are new less old, in units and in value at the close. A rule that
-    does not bet is worth zero."""
+    for the days in_test allows. An item for every game both looked at: `x` and
+    `c` are new less old, in units and in value at the close. A rule that does not
+    bet is worth zero.
+
+    `wait` marks a different bet whose worth can still change after `until`, the
+    last day the report has seen: decision_log reads a result again for
+    RECHECK_DAYS, and a run that could not read the closing prices knows none."""
     out = []
     for g in tab:
         row = g["primary"]
-        if not row or row["slate"] <= proposal["registered"] or row["versions"]["rule"] != proposal["against"]:
+        if not row or not in_test(row["slate"], proposal) or row["versions"]["rule"] != proposal["against"]:
             continue
         old, new = _choice(row, None), _choice(row, proposal["rule"])
-        item = {"day": g["slate"], "key": g["key"], "old": old, "new": new, "x": None, "c": None}
+        item = {"day": row["slate"], "key": g["key"], "old": old, "new": new, "x": None, "c": None, "wait": False,
+                "winner": (g["result"] or {}).get("winner")}
         if old == new:
             item.update(x=0.0, c=0.0)
         else:
@@ -520,30 +537,76 @@ def trial(tab, proposal, shut):
                 return (side["profit"], _at_close(g, side, shut)) if side["outcome"] != "void" else (None, None)
             for k, a, b in zip(("x", "c"), worth(new), worth(old)):
                 item[k] = None if a is None or b is None else a - b
+            final = datetime.date.fromisoformat(row["slate"]) + datetime.timedelta(days=decision_log.RECHECK_DAYS)
+            item["wait"] = until is not None and (until < str(final) or not shut)
         out.append(item)
     return out
 
 
-def verdict(items, proposal, registered, today):
-    """(state, words). READ ONCE, at the planned number and on those bets only:
-    looking every week and stopping on a good one finds a winner in any noise.
-    `registered` is every rule ever put forward, dropped ones too, and the bar
-    rises with it."""
+def verdict(items, proposal, registered, until):
+    """(state, words, figures). READ ONCE, on the first bets by day that reach both
+    planned numbers, and on those only: looking every week and stopping on a good
+    one finds a winner in any noise. `registered` is every rule ever put forward,
+    dropped ones too, and the bar rises with it. `until` is the last day seen in
+    full, NOT the day of writing: a report for the week to December 27, made up on
+    January 2, has not seen the test's last four days.
+
+    Nothing is read while a bet it would rest on can still change (`wait`). A
+    result that is late but in time counts on the day the bet was made. While the
+    test runs the figures are of every different bet so far; once it is read, of
+    the bets it was read on and no others."""
     plan = proposal["plan"]
-    split = sorted((i for i in items if i["old"] != i["new"] and i["x"] is not None and i["c"] is not None), key=lambda i: (i["day"], i["key"]))
-    first = split[:plan["bets"]]
-    days = sorted({i["day"] for i in first})
-    if len(first) < plan["bets"] or len(days) < plan["days"]:
-        if today > plan["by"]:
-            return "Rejected", "Only {} different bets by {}. Too rare to matter: drop it.".format(len(split), plan["by"])
-        return "Under test", "{} of {} different bets. No verdict before then.".format(len(split), plan["bets"])
+    items = sorted((i for i in items if in_test(i["day"], proposal)), key=lambda i: (i["day"], i["key"]))
+    first, found, days, waits, seen, full = [], [], set(), 0, 0, False
+    for i in items:
+        if full:
+            break
+        seen += 1
+        if i["old"] == i["new"]:
+            continue
+        found.append(i)
+        waits += bool(i.get("wait"))
+        if i["x"] is not None and i["c"] is not None:
+            first.append(i)
+            days.add(i["day"])
+            full = len(first) >= plan["bets"] and len(days) >= plan["days"]
+
+    def figures(bets):
+        return {"compared": seen, "different": len(bets), "units": sum(i["x"] or 0 for i in bets), "close": mean(i["c"] for i in bets if i["c"] is not None),
+                "games": [{k: i.get(k) for k in ("day", "key", "old", "new", "x", "c", "winner")} for i in bets]}
+    lost = len(found) - len(first)
+    so_far = "{} of {} different bets, over {} day{} ({} needed){}".format(
+        len(first), plan["bets"], len(days), "" if len(days) == 1 else "s", plan["days"], ", and {} without a result or a closing price".format(lost) if lost else "")
+    if waits and (full or until >= plan["by"]):
+        return "Under test", "{}. No later game counts. Waiting until {} can no longer change.".format(
+            so_far, "1 result" if waits == 1 else "{} results".format(waits)), figures(found)
+    if not full:
+        if until >= plan["by"]:
+            return "Rejected", "Only {} by {}. Too few to judge: drop it.".format(so_far, plan["by"]), figures(first)
+        return "Under test", so_far + ". No verdict before then.", figures(found)
     whole = spread(first, lambda i: i["c"], .05 / registered)
-    half = days[len(days) // 2]
+    half = sorted(days)[len(days) // 2]
     met = bool(whole and whole[1] > 0 and sum(i["x"] for i in first) > 0
                and all(sum(i["c"] for i in first if (i["day"] < half) is part) > 0 for part in (True, False)))
     if met:
-        return "Your decision", "Met every condition set before it began. It changes nothing unless you approve it."
-    return "Rejected", "Reached its planned number and did not meet its conditions. The rule stays."
+        return "Your decision", "Met every condition set before it began. It changes nothing unless you approve it.", figures(first)
+    return "Rejected", "Reached its planned number and did not meet its conditions. The rule stays.", figures(first)
+
+
+def finished(proposal, book, until):
+    """The verdict already on file, or None. ONCE READ IT IS KEPT, not worked out
+    again: a later game, a late score, a price file that did not load or one more
+    rule in the register would each have changed the answer. A report for an
+    earlier period (a monthly one, made up late) does not know it yet."""
+    return next((v for v in book if v["proposal"] == proposal["id"] and v["read_to"] <= until), None)
+
+
+def load_verdicts(folder):
+    path = os.path.join(folder, VERDICTS)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
 
 
 def load_register(path=REGISTER):
@@ -642,7 +705,10 @@ def lessons(offered, bets, passed, ours, found, reasons, trials, problems, tests
     return learned, change
 
 
-def build(ledger, decisions, tickets, prices, register, config, now, monthly=False, folder=None):
+def build(ledger, decisions, tickets, prices, register, config, now, monthly=False, folder=None, book=None):
+    """(text, file name). `book` is the finished tests on file, and any that
+    finishes here is added to it: main() writes those down."""
+    book = [] if book is None else book
     since, until, name, slug = period(now, monthly)
     when = "This month" if monthly else "This week"
 
@@ -670,15 +736,30 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
     found = [(where, key, items, judge(items, len(every)), spread(items, gap)) for where, key, items in every]
     judged_ = sorted((f for f in found if f[3] != STATES[0] and f[4]), key=lambda f: f[4][3])
     ours, reasons = stated(tab), passes(passed, within)
-    today = str(slate_clock.eastern_date(now))
     trials = []
+    ended_ = {(g["slate"], g["key"]): (g["result"] or {}).get("winner") for g in tab}
     for proposal in register["proposals"]:
+        old = finished(proposal, book, until)
+        if old:
+            trials.append((proposal, old["state"], old["words"], old["figures"]))
+            moved = sum(ended_.get((i["day"], i["key"])) != i["winner"] for i in old["figures"]["games"])
+            if moved:
+                problems.append(("closed_test", "The finished test “{}” was read on {} result{} that changed afterwards. Its verdict stands as written. "
+                                 "Check it by hand before acting on it".format(proposal["title"], moved, "" if moved == 1 else "s")))
+            continue
         holes = incomplete(proposal)
         if holes:
             problems.append(("proposal", "The proposal “{}” is not tested: it does not say {}".format(proposal.get("title"), ", ".join(holes))))
             continue
-        items = trial(tab, proposal, shut)
-        trials.append((proposal,) + verdict(items, proposal, len(register["proposals"]), today) + (items,))
+        count = len(register["proposals"])
+        state, words, figures = verdict(trial(tab, proposal, shut, until), proposal, count, until)
+        if state != "Under test":
+            words += " Read once, on games to {}.".format(min(until, proposal["plan"]["by"]))
+            if not any(v["proposal"] == proposal["id"] for v in book):
+                book.append({"schema": 1, "type": "verdict", "proposal": proposal["id"], "state": state, "words": words, "read_to": until, "report": slug,
+                             "written_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "rules_registered": count, "rule": proposal["rule"],
+                             "registered": proposal["registered"], "plan": proposal["plan"], "figures": figures})
+        trials.append((proposal, state, words, figures))
     tests = forward(folder, register["plan"], since, until)
     learned, change = lessons(offered, bets, passed, ours, judged_, reasons, trials, problems, tests)
     out += ["## What we learned and what should change", ""] + learned + [""]
@@ -770,13 +851,11 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
             ["", "Finished", "Won", "Said", "95% range of the gap"], tests["reviewer"])
 
     out += ["## Would another rule have done better?", "", "Each one runs on the same games and the same prices as the rule in use, from the day after it was "
-            "written down. The bar rises with every rule ever put forward ({}).".format(len(register["proposals"])), ""]
-    rows = []
-    for proposal, state, words, items in trials:
-        split = [i for i in items if i["old"] != i["new"]]
-        rows.append([proposal["title"], proposal["registered"], len(items), len(split), "{:+.1f}".format(sum(i["x"] or 0 for i in split)).replace("-", "−"),
-                     pct(mean(i["c"] for i in split if i["c"] is not None), True), state, words])
-    out += table(["Proposed rule", "Since", "Games compared", "Different bets", "Units against today’s rule", "Value at the close", "State", ""], rows) if rows else ["None under test.", ""]
+            "written down to its last day. The bar rises with every rule ever put forward ({}). A finished test is read once: its row does "
+            "not move again, whatever is played later.".format(len(register["proposals"])), ""]
+    rows = [[proposal["title"], "{} to {}".format(proposal["registered"], proposal["plan"]["by"]), n["compared"], n["different"],
+             "{:+.1f}".format(n["units"]).replace("-", "−"), pct(n["close"], True), state, words] for proposal, state, words, n in trials]
+    out += table(["Proposed rule", "Registered, and last day", "Games compared", "Different bets", "Units against today’s rule", "Value at the close", "State", ""], rows) if rows else ["None under test.", ""]
     if monthly:
         for proposal, state, _, _ in trials:
             out += ["### " + proposal["title"], ""]
@@ -836,13 +915,20 @@ def main(argv=None):
         return 0
     with open(os.path.join(ROOT, "config.yaml"), encoding="utf-8") as fh:
         config = yaml.safe_load(fh)
+    book = load_verdicts(args.due or REPORTS)
     for monthly in wanted:
+        known = len(book)
         text, name = build(signal_report.load_ledger(), decision_log.load(), boost_log.load(), line_shop.load(), load_register(),
-                           config, now, monthly, args.forward)
+                           config, now, monthly, args.forward, book)
         if not args.due:
             print(text)
             continue
         os.makedirs(args.due, exist_ok=True)
+        # Before the report that announces it. If the run dies between the two, the
+        # next one finds the verdict and prints the same words.
+        if book[known:]:
+            with open(os.path.join(args.due, VERDICTS), "a", encoding="utf-8") as fh:
+                fh.writelines(json.dumps(v, ensure_ascii=False) + "\n" for v in book[known:])
         path = os.path.join(args.due, name + ".md")
         with open(path, "x", encoding="utf-8") as fh:       # never over one already written
             fh.write(text)
