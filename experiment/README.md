@@ -9,6 +9,7 @@ no production model is changed by it.
 pip install -r requirements.txt -r experiment/requirements.txt   # pyarrow, for two free files
 python3 -m collect.run --out DIR                   # injuries, starters, prices (collect/README.md)
 python3 -m experiment.capture --out DIR --slot morning           # or late; --pilot for a trial
+python3 -m experiment.review --out DIR             # the case against each pick, before it starts
 python3 -m experiment.settle --out DIR
 python3 -m experiment.report --out DIR
 python3 -m experiment.parity nfl                   # do the frozen models still match the research?
@@ -17,6 +18,7 @@ python3 -m experiment.parity nfl                   # do the frozen models still 
 | File in DIR | One row per | Never |
 | --- | --- | --- |
 | `predictions.jsonl` | game and slot, about 3 KB | edited, or written after the start |
+| `reviews.jsonl` | prediction and forecaster (the ensemble, and production) | written after the start, or able to change a prediction |
 | `results.jsonl` | finished or called-off game | joined back into a prediction |
 | `closing.jsonl` | finished game's opening and closing prices | read by anything that predicts |
 | `experiment_runs.jsonl` | run and sport: games seen, written, missed | |
@@ -29,6 +31,24 @@ python3 -m experiment.parity nfl                   # do the frozen models still 
   production side. `capture.py`, `settle.py`, `report.py`, `parity.py`: as above.
 - `frozen/`: every weight, tree, rating and cut-off. A test pins their fingerprints.
 - `research/`: how they were made.
+
+## The reviewer
+
+`review.py` argues against each pick. It is rules, not a language model. For
+each it writes the strongest argument against, every other objection, what is
+unknown, how the answer moves with one input group set level, and what would
+change it. **It never edits a prediction and never makes one surer.**
+
+An objection is called material for two reasons only: picks like it fell short
+of their stated chance on past seasons, or an input is missing or contradicted
+by something known now. On the evidence that means the model standing 5 or more
+points above the market, an NBA club's first five games, an unverified starting
+quarterback, a missing input, or tonight's NBA list turning the pick over. The
+rest is listed as untested. `research/README.md` has the measurements.
+
+`python3 -m experiment.review --out DIR --report` says whether each warning would
+have improved accuracy, calibration or return. It gives no answer before 500
+flagged picks.
 
 ## What it costs
 

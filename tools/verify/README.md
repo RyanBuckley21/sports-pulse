@@ -1456,3 +1456,33 @@ Sabotaged 44 ways, each caught (failures; an unchanged copy fails 0):
 | a verdict early; from one half; across two versions; despite overconfidence | 1 / 1 / 1 / 1 |
 | an unreadable NBA box read as empty; regulars judged on one game, or their absences miscounted | 1 / 1 / 1 |
 | a what-if that turns both quarterbacks round | 1 |
+
+```bash
+python3 -m tools.verify.test_review           # from the repo root
+```
+
+**`test_review`** (added 2026-12-22, 65 checks) pins the independent reviewer in
+`experiment/review.py`: it leaves the prediction alone, agreement earns nothing,
+only a measured shortfall or a missing or contradicted fact is material, no
+review is written after the start, and a warning is not judged on fewer than 500
+flagged picks. Fixture: `review_fixture.json`, five real rows. Sabotaged 34
+ways; 32 caught (failures; an unchanged copy fails 0). The other two remove a
+check that a later one repeats, so nothing changes:
+
+| Broken | Failures |
+| --- | --- |
+| the market line at 6 points, or at 4 | 3 / 1 |
+| the NBA's fifth game counted early; NFL's early games called material | 1 / 1 |
+| an unverified starter, or a missing input, not material | 1 / 1 |
+| a man already missing counted again; a doubt read as an absence; an absence helping his own side | 1 / 1 / 2 |
+| a ruled-out man never material, or always | 1 / 1 |
+| silence from the injury list not called unknown; college quarterbacks not either | 2 / 1 |
+| another man's listing pinned on the starter | 1 |
+| objections under a point kept; the smallest leads; an untested one leads | 1 / 1 / 1 |
+| levelling rest also levels the running game | 1 |
+| a review after the start, twice, or of a pilot counted | 2 / 1 / 2 / 1 |
+| an objection lowers the stated chance | 2 |
+| a verdict on ten picks; every warning earns its place; skipping changes nothing | 1 / 1 / 1 |
+| the no-bet price taken from the model; the wrong history quoted | 1 / 1 |
+| an unnamed starter not mentioned; a review with no pick | 1 / 1 |
+| no other model is an objection; "prefers the other side" said always | 1 / 1 |

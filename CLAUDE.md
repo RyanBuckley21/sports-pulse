@@ -62,6 +62,7 @@ python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count su
 python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (production since 09-26) + the walk-forward, paired harness
 python3 -m tools.verify.test_collect             # collectors: what was known when, unknown is not healthy, one outage is a row
 python3 -m tools.verify.test_experiment         # forward test: frozen files and numbers, no look-ahead, written once and before the start, pilots apart, no verdict early
+python3 -m tools.verify.test_review             # the reviewer: never edits a pick, what is material and what is only listed, nothing after the start, no verdict before 500 flags
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
@@ -1113,6 +1114,17 @@ the site**, spends no credit, and does not change a production weight.
 - **cfbfastR stopped naming passers in 2026** (1.3% of pass plays, 98-100% in
   every season from 2014). Anything that reads college quarterbacks from that
   file reads noise.
+
+**The reviewer (`experiment/review.py`)** argues against each of those picks
+before the game, by rule, with no AI call. It cannot change a prediction. What
+past seasons say about warnings, and it is not what intuition says:
+
+- **The model 5+ points above the market is the one warning that holds**: said
+  63.0% / 64.3% / 68.0%, won 52.0% / 51.3% / 57.3% (NFL 700, NBA 2,624, college
+  1,453). Those picks won what the market said.
+- **Models disagreeing means nothing measurable, and neither does agreeing.**
+  Never show agreement as confidence.
+- **Early season matters in the NBA only** (first five games, 3.7 points).
 
 Open on it:
 - **It has only been run by hand.** The schedule is a workflow on `main`,
