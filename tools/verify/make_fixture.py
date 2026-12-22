@@ -345,13 +345,19 @@ def _picks():
       late     the unverified quarterback and the line taken down
       bet      EDIT: morning with WAS at -185 in the game, the snapshot and the
                confirmed quote, the one case where a single is a BET
-    and morning's board, for the boost. The model is the fixture's own: the
+      afternoon
+               EDIT: morning's own prices on a page built at 2 PM ET, hours after
+               their fifteen minutes, with four games left
+    and each board, for the boost: `boosts` is decision_log's answer to the five
+    reference promos, to a 5% boost nothing is worth, and to a five-leg one. The model is the fixture's own: the
     weekly refit rewrites the live file.
 
     `record` is what decision_log.py writes down for the same cards, so run.js
     can hold every drawn card to it. `report` follows the one BET on: settled with
     the real final (ATL 22, WAS 21) and printed by learning_report.py."""
     import yaml
+    import bet_board
+    import boost_log
     import decision_log
     import learning_report
     import nfl_winprob
@@ -361,10 +367,12 @@ def _picks():
         fx = json.load(fh)
     with open(os.path.join(REPO, "config.yaml")) as fh:
         config = yaml.safe_load(fh)
-    live, out = nfl_winprob.current_model, {}
+    live, out, promos = nfl_winprob.current_model, {}, boost_log.REFERENCE_PROMOS
     nfl_winprob.current_model = lambda path=None: fx["model"]
+    boost_log.REFERENCE_PROMOS = promos + [("b5-3leg-300", {"boost_pct": 5, "min_legs": 3, "min_total_american": 300}),
+                                           ("b50-5leg-300", {"boost_pct": 50, "min_legs": 5, "min_total_american": 300})]
     try:
-        for name in ("morning", "late", "bet"):
+        for name in ("morning", "late", "bet", "afternoon"):
             part = json.loads(json.dumps(fx["late" if name == "late" else "morning"]))
             for g in part["games"]:
                 g["factors"] = prediction_cards.factors(dict(part["entities"][str(g["id"])], caution_notes=g.get("caution_notes")), config)
@@ -373,11 +381,15 @@ def _picks():
             if name == "bet":
                 next(s for s in part["snapshots"] if s["prices"]["draftkings"]["home"] == -249)["prices"]["draftkings"]["home"] = -185
                 next(l for l in part["legs"] if l["side"] == "WAS")["shop"]["draftkings"] = -185
+            if name == "afternoon":
+                part["now"] = "2026-12-20T19:00:00+00:00"
             data = {"generated_at": part["now"], "insights": {"games": part["games"], "bets": {"legs": part["legs"]}}}
             now = datetime.datetime.fromisoformat(part["now"])
             data["insights"]["picks"] = prediction_cards.build(data, part["snapshots"], fx["ledger"], config, now)
             rows, _ = decision_log.capture(data, [], now, decision_log._iso(now + datetime.timedelta(minutes=1)))
-            out[name] = {"now": part["now"], "legs": part["legs"], "picks": data["insights"]["picks"],
+            # The same games as bet_board lists them, so the two tabs can be compared.
+            board = bet_board.build({str(g["id"]): dict(part["entities"][str(g["id"])], **dict(g, gamePk=g["id"])) for g in part["games"]}, config, fx["ledger"])
+            out[name] = {"now": part["now"], "legs": part["legs"], "rows": {k: board[k] for k in ("straight", "parlay")}, "picks": data["insights"]["picks"],
                          "boosts": [r for r in rows if r["type"] == "boost"],
                          "record": {r["key"].replace("|", ":", 1): {
                              "views": {v: r["sides"][k]["abbr"] if k else None for v, k in r["views"].items()}, "unclear": r["unclear"],
@@ -391,7 +403,7 @@ def _picks():
                 out[name]["graded"] = {k: bet["side"][k] for k in ("side", "american", "outcome", "profit")}
                 out[name]["report"] = learning_report.build([], rows, [], [], learning_report.load_register(), config, now + datetime.timedelta(days=2))[0]
     finally:
-        nfl_winprob.current_model = live
+        nfl_winprob.current_model, boost_log.REFERENCE_PROMOS = live, promos
     return out
 
 

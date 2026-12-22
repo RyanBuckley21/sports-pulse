@@ -27,7 +27,18 @@ the NFL model stood five or more points above it, it said 63.6% and won 48.2%
   3. positive value against BOTH Pinnacle and the average of the other books,
      after ALLOWANCE is taken off each one's chance;
   4. no starter nobody can vouch for.
-UNAVAILABLE is not NO BET: it means the question cannot be answered yet.
+
+WHAT THE THREE WORDS MEAN (owner, 2026-12-22). One definition, for singles,
+boosts, the page, the record and the reports:
+  BET          everything the rule needs is verified, and it is all satisfied
+  NO BET       everything the rule needs is verified, and it was not enough
+  UNAVAILABLE  something it needs is missing, expired, contradictory or unverified
+"Verified" is the 15 minutes above, for the passes too. Until that day a pass
+needed no current price: all 76 sides recorded first were NO BET, and not one had
+been checked. 44 stood on other books' prices three hours old, and for 32
+DraftKings had moved since those were read. The day's one paid price check is
+about 5 AM Eastern, so a verified answer lasts about ten minutes and the card then
+says when it was last checked and what the answer was.
 
 DISPLAY ONLY. It reads finished scores and prices. Nothing here reaches a score,
 the ledger or grading, and no AI is called."""
@@ -35,6 +46,7 @@ the ledger or grading, and no AI is called."""
 import datetime
 import hashlib
 import json
+import zoneinfo
 
 import bet_board
 import espn_odds
@@ -72,10 +84,17 @@ OTHER_SIDE = {"nfl": (.412, 531)}
 
 # THE RULES ABOVE, BY DATE. Written on every logged decision, so a record made
 # under one rule is never read as the record of another. Change it with ANY
-# change to what earns BET, NO BET or UNAVAILABLE, or to ALLOWANCE.
+# change to what earns a BET, or to ALLOWANCE.
 RULE = "2026-12-22"
+# HOW EVERYTHING ELSE IS NAMED. 1 is the first day's rows, which carry no number:
+# NO BET there needed no current price. 2 is the definitions at the top. Apart
+# from RULE because not one BET differs between them (test_prediction_cards runs
+# both on every kind of card), so a rule on trial keeps its count.
+LABELS = 2
 
 CONSENSUS_MAX_AGE = datetime.timedelta(hours=30)
+MINUTES = int(line_shop.QUOTE_TTL.total_seconds() // 60)
+EASTERN = zoneinfo.ZoneInfo("America/New_York")
 UTC = datetime.timezone.utc
 SPORT_WORDS = {"nfl": "NFL", "nba": "NBA", "cfb": "college"}
 
@@ -199,16 +218,30 @@ def club(sport, team):
 
 # --------------------------------------------------------------------- chances
 
+def _recent(snapshot, now):
+    seen = line_shop._instant((snapshot or {}).get("captured_at"))
+    return bool(seen and datetime.timedelta(0) <= now - seen <= CONSENSUS_MAX_AGE)
+
+
+def gap(snapshot, odds, now):
+    """Why there is no average to compare with, as a code. The three have
+    different cures: a check, a new check, and another book."""
+    if not _recent(snapshot, now):
+        return "no_comparison"
+    dk = (snapshot.get("prices") or {}).get("draftkings") or {}
+    return "prices_disagree" if (dk.get("home"), dk.get("away")) != (odds.get("home_ml"), odds.get("away_ml")) else "one_other_book"
+
+
 def consensus(snapshot, odds, now):
     """The average no-vig chance over the books in the day's paid snapshot, or
-    None. ONLY WHILE DRAFTKINGS' OWN PRICE HAS NOT MOVED SINCE: a chance from
+    None (`gap` says why). ONLY WHILE DRAFTKINGS' OWN PRICE HAS NOT MOVED SINCE: a chance from
     before a quarterback was ruled out, set against the price from after it,
     would print a large value that is not there."""
     if not snapshot or not odds:
         return None
-    seen, prices = line_shop._instant(snapshot.get("captured_at")), snapshot.get("prices") or {}
+    prices = snapshot.get("prices") or {}
     dk = prices.get("draftkings") or {}
-    if not seen or not datetime.timedelta(0) <= now - seen <= CONSENSUS_MAX_AGE:
+    if not _recent(snapshot, now):
         return None
     if (dk.get("home"), dk.get("away")) != (odds.get("home_ml"), odds.get("away_ml")):
         return None
@@ -216,7 +249,9 @@ def consensus(snapshot, odds, now):
                            for book, p in prices.items() if book != "draftkings") if f]
     if len(fair) < 2:
         return None
-    return {"home": sum(fair) / len(fair), "books": len(fair), "seen_at": snapshot["captured_at"]}
+    pinnacle = prices.get("pinnacle") or {}
+    return {"home": sum(fair) / len(fair), "books": len(fair), "seen_at": snapshot["captured_at"],
+            "pinnacle": (parlay_boost.no_vig(pinnacle.get("home"), pinnacle.get("away")) or (None,))[0]}
 
 
 def history(table, sport, chance):
@@ -246,7 +281,7 @@ def _model_record(sport, chance):
         return None
     since, n, _, won = row
     low = min(int(chance * 10), 8) * 10
-    return "When the win model said {}, it won {} ({:,} games since {}).".format(
+    return "When the Win Model said {}, it won {} ({:,} games since {}).".format(
         "{}–{}%".format(low, low + 10) if low < 80 else "80% or more", _pct(won), n, since)
 
 
@@ -268,20 +303,14 @@ def _worth(chance, decimal):
 PRODUCTION = {"allowance": ALLOWANCE, "band": tuple(line_shop.EDGE_BAND), "pinnacle": True}
 
 
-def bet(card, key, shop, rule=None):
-    """BET, NO BET or UNAVAILABLE for one side, and the reason in one line.
-    Everything it reads is kept on the decision row, so the same call on the row
-    gives the same answer later."""
-    rule = dict(PRODUCTION, **(rule or {}))
-    side, market, allowance = card["sides"][key], card["market"], rule["allowance"]
-    if card["unverified"]:
-        return verdict("UNAVAILABLE", card["unverified"]["reason"], card["unverified"]["why"][0])
-    if side["american"] is None or market is None:
-        return (verdict("UNAVAILABLE", "line_off", "The book has taken the line down.") if card["line_off"]
-                else verdict("UNAVAILABLE", "no_price", "No two-sided price yet."))
-    need, chance = side["break_even"], side["market"]
-    if market["source"] == "book":
-        return verdict("NO BET", "no_second_book", "No current price from another book to test this one against.")
+def when(iso):
+    at = line_shop._instant(iso).astimezone(EASTERN)
+    return "{} {}, {}:{:02d} {} ET".format(at.strftime("%b"), at.day, at.hour % 12 or 12, at.minute, "AM" if at.hour < 12 else "PM")
+
+
+def judged(side, chance, pinnacle, rule):
+    """BET or NO BET, on numbers the caller vouches for."""
+    allowance, need = rule["allowance"], side["break_even"]
     raw, worth = _worth(chance, side["decimal"]), _worth(chance - allowance, side["decimal"])
     if raw <= 0:
         return verdict("NO BET", "price_too_short", "The price needs {:.1f}% and the market says {:.1f}%.".format(100 * need, 100 * chance))
@@ -289,12 +318,61 @@ def bet(card, key, shop, rule=None):
         return verdict("NO BET", "inside_allowance", "Worth {:+.1f}%, which is inside the {:.0f}-point error in the market’s number.".format(100 * raw, 100 * allowance))
     if not rule["band"][0] <= side["american"] <= rule["band"][1]:
         return verdict("NO BET", "outside_range", "Outside −250 to +100, where the market’s number has been checked.")
-    if not shop or shop.get("draftkings") != side["american"]:
-        return verdict("UNAVAILABLE", "price_not_confirmed", "It looked worth a bet when last checked. The price is not confirmed now.")
-    if rule["pinnacle"] and (shop.get("fair") is None or _worth(shop["fair"] - allowance, side["decimal"]) <= 0):
+    if rule["pinnacle"] and _worth(pinnacle - allowance, side["decimal"]) <= 0:
         return verdict("NO BET", "pinnacle_disagrees", "The average of the books says yes and Pinnacle does not.")
     return dict(verdict("BET", "bet", "Worth {:+.1f}% after a {:.0f}-point allowance.".format(100 * worth, 100 * allowance)),
-                expires_at=shop.get("expires_at"), after_allowance=round(worth, 4))
+                after_allowance=round(worth, 4))
+
+
+GAPS = {
+    "no_comparison": "No other book’s price has been checked in the last day.",
+    "prices_disagree": "DraftKings’ price is not the one the other books were checked against ({}).",
+    "one_other_book": "Fewer than two other books had a price to compare ({}).",
+}
+
+
+def lapsed(seen_at, then):
+    """What a checked answer becomes once its prices are too old. `then` is that
+    answer, kept as history and never as today's."""
+    return dict(verdict("UNAVAILABLE", "comparison_expired", "Prices were last compared {}. A comparison is good for {} minutes.".format(when(seen_at), MINUTES)),
+                then=dict(then, at=seen_at))
+
+
+def bet(card, key, shop, rule=None):
+    """BET, NO BET or UNAVAILABLE for one side, and the reason in one line.
+    Everything it reads is kept on the decision row, so the same call on the row
+    gives the same answer later.
+
+    EVERY INPUT IS VOUCHED FOR BEFORE ANY OF THEM IS JUDGED, so a pass is held to
+    a bet's standard. `shop` is line_shop's proof: DraftKings' price here is the
+    one checked beside the others, all within 15 minutes. `expires_at` is when the
+    answer stops being one, whichever it was, and `lapsed` what it then becomes."""
+    rule = dict(PRODUCTION, **(rule or {}))
+    side, market = card["sides"][key], card["market"]
+    if card["unverified"]:
+        return verdict("UNAVAILABLE", card["unverified"]["reason"], card["unverified"]["why"][0])
+    if side["american"] is None or market is None:
+        return (verdict("UNAVAILABLE", "line_off", "The book has taken the line down.") if card["line_off"]
+                else verdict("UNAVAILABLE", "no_price", "No two-sided price yet."))
+    if market["source"] == "book":
+        code = market.get("gap") or "no_second_book"
+        return verdict("UNAVAILABLE", code, GAPS.get(code, "No current price from another book to compare this one with.").format(
+            when(market["compared_at"]) if market.get("compared_at") else ""))
+    if not shop and market.get("current"):
+        return verdict("UNAVAILABLE", "price_not_confirmed", "The other books were just checked and DraftKings’ price could not be confirmed beside them.")
+    if not shop:
+        pinnacle = market.get("pinnacle")
+        if pinnacle is None and rule["pinnacle"]:
+            return verdict("UNAVAILABLE", "no_pinnacle", "No current price from Pinnacle, which has to agree.")
+        return lapsed(market["seen_at"], judged(side, side["market"], pinnacle if key == "home" or pinnacle is None else 1 - pinnacle, rule))
+    if shop.get("draftkings") != side["american"]:
+        return verdict("UNAVAILABLE", "price_not_confirmed", "DraftKings’ price here is not the one just confirmed.")
+    if rule["pinnacle"] and shop.get("fair") is None:
+        return verdict("UNAVAILABLE", "no_pinnacle", "No current price from Pinnacle, which has to agree.")
+    if not shop.get("expires_at"):
+        return verdict("UNAVAILABLE", "price_not_confirmed", "Nothing says when this price was confirmed.")
+    answer = judged(side, side["market"], shop.get("fair"), rule)
+    return dict(answer, expires_at=shop["expires_at"], lapsed=lapsed(market["seen_at"], answer))
 
 
 # ------------------------------------------------------------------- the cases
@@ -310,11 +388,11 @@ def against(card, key):
         gap = side["model"] - side["market"]
         if side["model"] > .5 and gap >= nfl_winprob.DISAGREE_MIN - 1e-9 and sport in ABOVE_MARKET:
             said, won, n = ABOVE_MARKET[sport]
-            return "The market says {}. When the win model stood this far above it, the model said {} and won {} ({:,} games).".format(
+            return "The market says {}. When the Win Model stood this far above it, it said {} and won {} ({:,} games).".format(
                 _pct(side["market"]), _pct(said), _pct(won), n)
         if side["model"] < .5 <= side["market"]:
             right, n = OTHER_SIDE[sport]
-            return "Our win model picks {}, at {}. It has been right {} of the time against the market’s favorite ({:,} games).".format(
+            return "Our Win Model picks {}, at {}. It has been right {} of the time against the market’s favorite ({:,} games).".format(
                 other, _pct(1 - side["model"]), _pct(right), n)
     if side["out"]:
         return side["out"]
@@ -341,9 +419,12 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
     many = consensus(snapshot, odds, now) if fair else None
     market = None
     if many:
-        market = {"source": "books", "books": many["books"], "seen_at": many["seen_at"]}
+        market = {"source": "books", "books": many["books"], "seen_at": many["seen_at"], "pinnacle": many["pinnacle"],
+                  "current": now - line_shop._instant(many["seen_at"]) < line_shop.QUOTE_TTL}
     elif fair:
-        market = {"source": "book", "books": 1, "seen_at": odds.get("captured_at")}
+        why = gap(snapshot, odds, now)
+        market = {"source": "book", "books": 1, "seen_at": odds.get("captured_at"), "gap": why,
+                  "compared_at": None if why == "no_comparison" else snapshot["captured_at"]}
     home_fair = many["home"] if many else fair[0] if fair else None
 
     block = game.get("win_prob") or {}
@@ -413,21 +494,32 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
         if both:       # the served chance is one of the two readings: say which
             as_out = abs(both.get(home.get("abbr"), -1) - block["home"]) < 1e-3
             text += ", counting that quarterback as {}".format("out" if as_out else "playing")
-        votes.append({"who": "Win model", "side": model["side"], "text": text})
+        votes.append({"who": "Win Model", "side": model["side"], "text": text})
     if score_side:
         votes.append({"who": "Signal Score", "side": score_side, "text": "{:.0f}/100".format(score)})
     if home_fair is not None and home_fair != .5:
         key = "home" if home_fair > .5 else "away"
         votes.append({"who": "Market", "side": key, "text": _pct(max(home_fair, 1 - home_fair))})
     card["votes"] = votes
+    # OUR TWO MODELS ARE TWO MODELS (owner, 2026-12-22). They named different clubs
+    # in NE at NYJ and CIN at IND that day, and three tabs each printed one of them
+    # as "our model". Said in one sentence, the same on every tab. Not when the Win
+    # Model itself has two answers: that card already says the winner is unclear.
+    by = {v["who"]: v for v in votes}
+    win, lean = by.get("Win Model"), by.get("Signal Score")
+    card["split"] = None
+    if win and lean and win["side"] != lean["side"] and "model" not in card["unclear"]:
+        card["split"] = "Our two models disagree. Win Model: {}, {}. Signal Score: {}, {}.".format(
+            card["sides"][win["side"]]["abbr"], _pct(model["chance"]), card["sides"][lean["side"]]["abbr"], lean["text"])
     return card
 
 
 def versions(config):
     """What made these cards, so a record is never read under the wrong rules:
-    the betting rule, the win model's fit, and a digest of the score's settings."""
+    the betting rule, what its words mean, the win model's fit, and a digest of
+    the score's settings."""
     settings = json.dumps(config.get("betting_signals") or {}, sort_keys=True, default=str)
-    return {"rule": RULE, "win_model": (nfl_winprob.current_model() or {}).get("fitted_at"),
+    return {"rule": RULE, "labels": LABELS, "win_model": (nfl_winprob.current_model() or {}).get("fitted_at"),
             "signals": hashlib.sha256(settings.encode()).hexdigest()[:12]}
 
 

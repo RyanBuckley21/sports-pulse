@@ -594,6 +594,11 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
    print is part of the line, not a tooltip: phones have no hover. */
 .ba-model { margin: 8px 0; padding: 8px 0; border-top: 1px solid var(--border);
   font: 600 13px/1.4 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.gi-split { font: 600 12px/1.45 var(--font-body); color: var(--gold); margin: 6px 0; }
+.ba-who { font: 500 12px var(--font-body); color: var(--text-secondary); }
+.picks-says { font: 600 12px var(--font-body); color: var(--text-secondary); white-space: nowrap; }
+.picks-says[data-status="BET"] { color: var(--good); }
+.best-angle .picks-says { float: right; }
 .ba-model-label { color: var(--text-secondary); font-weight: 600; margin-right: 4px; }
 .ba-model-side { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ba-model-mkt { color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-left: 6px; }
@@ -634,6 +639,10 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-tickets-none { font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); overflow-wrap: anywhere; }
 .bet-ticket { padding: 12px 0; border-top: 1px solid var(--border); }
 .bet-ticket-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bet-authority a { color: var(--gold); }
+.bet-hypo { font: 600 12px var(--font-body); color: var(--text-secondary); border: 1px dashed var(--border); border-radius: 999px; padding: 1px 7px; margin-right: 3px; white-space: nowrap; }
+.bet-boost-says { font: 400 13px/1.5 var(--font-body); color: var(--text-secondary); margin: 8px 0 10px; }
+.bet-boost-says b { color: var(--text); font-weight: 600; }
 .bet-ticket-title { font: 600 14px var(--font-body); color: var(--text); }
 .bet-ticket-pays { font: 800 18px var(--font-head); color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bet-ticket-legs { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0; }
@@ -869,6 +878,9 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .pick-stat .is-pos { color: var(--good); }
 .pick-asof { font: 400 13px/1.4 var(--font-body); color: var(--text-secondary); margin: 10px 0 0; }
 .pick-asof.is-old { color: var(--warning); }
+.pick-split { font: 600 13px/1.45 var(--font-body); color: var(--gold); margin: 8px 0 0; max-width: 62ch; }
+.pick-then { font: 400 13px/1.45 var(--font-body); color: var(--text-secondary); margin: 6px 0 0; max-width: 62ch; }
+.pick-then b { color: var(--text); font-weight: 600; }
 .pick-against, .pick-alert { font: 400 14px/1.45 var(--font-body); margin: 12px 0 0; max-width: 62ch; }
 .pick-against { color: var(--text-secondary); }
 .pick-against b { color: var(--text); font-weight: 600; }

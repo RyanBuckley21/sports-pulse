@@ -227,7 +227,7 @@ def _leg(ent, threshold, table, max_break_even):
         # depend on which way a subtraction rounded.
         if over >= nfl_winprob.DISAGREE_MIN - 1e-9:
             notes.append(
-                "Model {:.0f}% vs market {:.0f}%: leans the market doesn't share "
+                "Win Model {:.0f}% vs market {:.0f}%: leans the market doesn't share "
                 "have won less often than priced".format(100 * model_prob, 100 * fair))
     return {
         "sport": sport,

@@ -345,10 +345,12 @@
       // -- the cost of the bet before any opinion about the game.
       (!sharp && typeof l.fair === "number" ? "<span>market " + Math.round(100 * l.fair) + "%</span>" : "") +
       (l.past_cap ? '<span class="bet-cap">past ' + capText + ' cap</span>' : "") +
+      picksSays(l) +
       "</div>" +
       '<div class="bet-record">' + esc(recordText(l.record)) + "</div>" +
       shopLine(shop) +
       (snapshotLines.get(key) || "") +
+      (splitOf(l) ? '<div class="bet-warn bet-split">' + esc(splitOf(l)) + "</div>" : "") +
       (notes.length
         ? '<div class="bet-notes">' + notes.map(function (n) {
             return '<div class="bet-warn">' + esc(n) + "</div>";
@@ -359,6 +361,16 @@
       (on ? "Remove " : "Add ") + esc(l.side) + ' to parlay">' + (on ? "✓" : "+") + "</button>" +
       "</li>"
     );
+  }
+
+  // PICKS DECIDES WHAT IS A BET (owner, 2026-12-22). Every side listed here as a
+  // possible one carries that tab's answer, and none of this file's own.
+  function picksSays(l) { return SP.picks ? SP.picks.tag(lastData, l.sport, l.id, l.side) : ""; }
+  function splitOf(l) { return SP.picks ? SP.picks.split(lastData, l.sport, l.id) : ""; }
+  function authority() {
+    return !SP.picks ? "" : esc(SP.picks.standing(lastData, function (c) {
+      return inView({ sport: c.sport, start_utc: c.start_utc });
+    }));
   }
 
   function fresh(s) {
@@ -417,6 +429,13 @@
     if (isFinite(next)) expiryTimer = setTimeout(expireQuotes, Math.min(2147483647, Math.max(1, next - now)));
   }
   document.addEventListener("visibilitychange", expireQuotes);
+  // Picks' answers run out on a page left open. Text only: no field, row or
+  // button is replaced (see onChange for why that matters).
+  document.addEventListener("picks:lapse", function () {
+    var line = lastRoot && lastRoot.querySelector(".bet-authority span"), says = lastRoot && lastRoot.querySelector(".bet-boost-says");
+    if (line) line.innerHTML = authority();
+    if (says) says.outerHTML = boostSays();
+  });
   var noEdges = "No current, verified price edges in this view.";
 
   function shopLine(s) {
@@ -454,8 +473,8 @@
       '<section class="bet-section bet-edges">' +
       '<h2 class="bet-h">Price edges <span class="bet-count">' + shown.length + "</span></h2>" +
       (shown.length
-        ? '<p class="bet-note">Estimated from ' + esc(ref) +
-          ' prices without a boost. Verify the quote at the book.</p>'
+        ? '<p class="bet-note">Hypothetical: ' + esc(ref) +
+          ' alone says so. Picks also needs the other books to agree.</p>'
         : '<p class="bet-note">' + noEdges + '</p>') +
       (shown.length
         ? '<ul class="bet-list">' + shown.map(function (e) {
@@ -466,7 +485,7 @@
               '<span class="bet-price">' + esc(a(e.best_american)) + "</span></div>" +
               '<div class="bet-facts"><span>at ' + esc(e.best_book) + "</span>" +
               "<span>" + esc(ref) + " chance " + (100 * e.fair).toFixed(1) + "%</span>" +
-              '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span>" +
+              '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span>" + picksSays(e) +
               "<span>" + esc(quoteDetails(e)) + "</span></div></div></li>";
           }).join("") + "</ul>"
         : "") +
@@ -585,12 +604,12 @@
     } else pickType = "all";
     return (
       '<section class="bet-picks">' +
-      '<h2 class="bet-h bet-picks-h">Model picks <span class="bet-count">' + count + "</span></h2>" +
+      '<h2 class="bet-h bet-picks-h">Signal Score picks <span class="bet-count">' + count + "</span></h2>" +
       gradedResults(board) + controls +
       (count
         ? section("straight", "Straight bets", sub.straight, straight) +
           section("parlay", "Parlay pieces", sub.parlay, parlay)
-        : '<div class="empty-state">No model picks in view.</div>') +
+        : '<div class="empty-state">No Signal Score picks in view.</div>') +
       "</section>"
     );
   }
@@ -688,6 +707,7 @@
   // Legs are favourites only (nothing past +100): the owner's rule for boosted
   // parlays. The chance is the market's; the model is not consulted.
   var LEG_MAX_DEC = 2.0;          // +100
+  var QUOTE_MS = 15 * 6e4;        // line_shop.QUOTE_TTL
   var EXTRA_LEGS = 2;
   var MAX_COMBOS = 1500000;
 
@@ -871,7 +891,7 @@
       ["Market", "the book’s own chance for a side: its two prices with the vig removed. Where prices were " +
         "shopped a row shows " + ref + "’s chance instead, the sharper estimate, and “worth” is what $1 at " +
         book + "’s price returns if that chance is right."],
-      ["Score", "the model’s Signal Score. It cannot see the price, so a high score is not value."],
+      ["Score", "the Signal Score. It cannot see the price, so a high score is not value."],
       ["Record at this price", "how the model’s graded picks did at similar prices (a ten-point band of " +
         "what the price needs). This history does not measure the edge on today’s price."],
       ["Price edges", "where " + book + " pays more than " + ref + "’s price says the side is worth (its two " +
@@ -879,7 +899,11 @@
         " prices from −250 to +100, where that chance was measured unbiased. Not yet proven here: each one " +
         "is logged and settled. Comparisons expire within 15 minutes. The minimum price gives positive " +
         "estimated value if the reference probability holds."],
-      ["Model picks", "the model’s side of each game it leans on, graded at the price it was offered. " +
+      ["Picks", "the only tab that recommends a bet. BET and NO BET mean every price behind the answer was checked in " +
+        "the last 15 minutes. UNAVAILABLE means something it needs is missing or too old, so nobody can say. Everything " +
+        "on this page is hypothetical, for working out prices."],
+      ["Signal Score picks", "the Signal Score’s side of each game it leans on, graded at the price it was offered. " +
+        "The Win Model on the Picks and Games tabs is a different model, for the NFL only, and can name the other club. " +
         "Parlay pieces are priced " + board.parlay_max + " or shorter, straight bets longer." +
         (board.singles_min == null ? "" : " At your singles line (" + board.singles_min + " or longer) " +
           "there is no measured edge: the model has not beaten the price.") +
@@ -910,7 +934,7 @@
   function ticketCard(kind, title, t, shared, opposed) {
     return (
       '<div class="bet-ticket" data-ticket="' + kind + '">' +
-      '<div class="bet-ticket-head"><span class="bet-ticket-title">' + esc(title) + "</span>" +
+      '<div class="bet-ticket-head"><span class="bet-ticket-title"><span class="bet-hypo">Hypothetical</span> ' + esc(title) + "</span>" +
       '<span class="bet-ticket-pays">pays ' + esc(t.pays) + "</span></div>" +
       '<div class="bet-ticket-legs">' + t.legs.map(function (l) {
         return '<span class="bet-ticket-leg">' + teamMark(l.sport, l.side) + teamName(l) + " " + esc(l.display) + "</span>";
@@ -934,6 +958,17 @@
         ": these two tickets can never both cash.</div>" : "") +
       "</div>"
     );
+  }
+
+  // PICKS' ANSWER TO THE SAME BOOST, above this page's own tickets. On 2026-12-22
+  // the two tabs answered one boost with NO BET and "worth +25.6%".
+  function boostSays() {
+    var day = sportFilter && sportFilter.indexOf("day:") === 0 ? sportFilter.slice(4) : null;
+    var a = SP.picks && SP.picks.boost(lastData, day);
+    if (!a || a.code === "no_terms") return "";
+    return '<div class="bet-boost-says"><span>' + SP.picks.pill(a.status) + " <b>Picks’ answer to this boost.</b> " +
+      esc(a.status === "BET" ? a.boost.ticket.legs.map(a.name).join(" + ") + ", worth " + pct(a.boost.ticket.ev, 1) + " per $1 after its checks." : a.line) +
+      "</span></div>";
   }
 
   function tickets(board) {
@@ -963,14 +998,14 @@
     // fine print: what the legs are and whose chance it is; which ticket to
     // take, and why, is in helpBox.
     return (
-      '<div class="bet-tickets">' +
+      '<div class="bet-tickets">' + boostSays() +
       (cards || '<div class="bet-tickets-none">' + esc(s.why ? s.why.charAt(0).toUpperCase() + s.why.slice(1) + "." : "") +
         (s.value && !s.growth ? " The closest is " + esc(s.value.legs.map(function (l) {
           return l.side + " " + l.display; }).join(" · ")) + ", worth " + pct(s.value.ev, 1) + " per $1." : "") +
         esc(wider) + "</div>") +
       '<div class="bet-tray-fine">From ' + s.eligible + " leg" + (s.eligible === 1 ? "" : "s") +
       " that fit: every priced side up to +100, never two from one game, chosen by the price alone. " +
-      "Chances are the market’s, about ±3.5 points a leg." +
+      "Chances are the book’s own, about ±3.5 points a leg, and not checked against other books." +
       (s.skipped.length ? " Tickets of " + s.skipped.join(" and ") + " legs were not searched (too many)." : "") +
       "</div></div>"
     );
@@ -1116,6 +1151,7 @@
     root.innerHTML =
       '<div class="bets">' +
       chips +
+      '<p class="bet-note bet-authority">A calculator, not advice. Only <a href="#/picks">Picks</a> recommends a bet. <span>' + authority() + "</span></p>" +
       '<details class="bet-review"><summary>Compare picks and ROI</summary><div>Loading replay…</div></details>' +
       boostSection(board) +
       edgesSection(board) +
@@ -1223,23 +1259,34 @@
   }
   document.addEventListener("change", onChange);
 
-  // FOR THE PICKS TAB: the best ticket under the saved terms from the legs
-  // `chance(leg)` will vouch for, at the chance it gives (null leaves a leg
-  // out), and the least the slip may pay.
-  function boostAfter(board, chance, day) {
+  // FOR THE PICKS TAB: what the saved terms can make of the day's legs.
+  // `judge(leg)` says {fair, sure, until}: the chance the betting rule allows it
+  // (for a leg nobody could check, the most it ever could), whether every input
+  // was checked, and when that runs out. Python's copy is decision_log.boost_answer.
+  //   ticket  the best ticket of checked legs, if it is worth its stake
+  //   hope    whether one would be with the unchecked legs at their best
+  function boostAfter(board, judge, day) {
     var saved = null;
     try { saved = window.localStorage.getItem(PROMO_DAY_KEY); } catch (err) { /* unknown day */ }
     var pct = num(promo.boost), out = { entered: pct != null && pct > 0, terms: promoSummary(), day: saved, ticket: null, least: null };
     if (!out.entered) return out;
-    out.ticket = suggest(sourceLegs(board).filter(function (l) {
+    var pool = sourceLegs(board).filter(function (l) {
       return live(l) && (!day || legDay(l) === day);
-    }).map(function (l) {
-      return Object.assign({}, l, { fair: chance(l) });
-    }).filter(function (l) { return l.fair != null; })).value;
+    }).map(function (l) { return Object.assign({}, l, judge(l)); });
+    function best(legs) { var t = suggest(legs).value; return t && t.ev > 0 ? t : null; }
+    var games = {};
+    pool.forEach(function (l) { games[l.sport + ":" + l.id] = true; });
+    out.need = Math.max(1, Math.floor(num(promo.legs) || 2));
+    out.games = Object.keys(games);
+    out.legs = pool.length;
+    out.unsure = pool.filter(function (l) { return !(l.sure && l.until > Date.now()); }).length;
+    out.ticket = best(pool.filter(function (l) { return l.sure; }));
+    out.hope = !!best(pool);
+    // When the first price read behind any leg runs out. NaN when one has no time.
+    out.readUntil = Math.min.apply(null, pool.map(function (l) { return Date.parse(l.price_captured_at || "") + QUOTE_MS; }));
     if (out.ticket) {
       out.least = toAmerican(1 / out.ticket.p);
-      // When the oldest leg's price was last read. NaN when any leg has none.
-      out.seen = Math.min.apply(null, out.ticket.legs.map(function (l) { return Date.parse(l.price_captured_at || ""); }));
+      out.until = Math.min.apply(null, out.ticket.legs.map(function (l) { return l.until; }));
     }
     return out;
   }

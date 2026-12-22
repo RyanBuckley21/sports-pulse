@@ -323,7 +323,7 @@ ok("no model on the game: no model chance and no note", plain["model_prob"] is N
 ok("  BUF's market chance on this capture is 0.7407", near(plain["fair"], 0.7407, 5e-4), plain["fair"])
 high = buf_row(0.82)
 ok("model 82% against market 74%: the row carries the caution, with both numbers",
-   any(n.startswith("Model 82% vs market 74%") for n in high["notes"]), high["notes"])
+   any(n.startswith("Win Model 82% vs market 74%") for n in high["notes"]), high["notes"])
 ok("  and the gap is recorded on the row", near(high["model_over_market"], 0.82 - plain["fair"], 1e-3))
 # The line itself, from the UNROUNDED market chance the row is built from.
 import parlay_boost  # noqa: E402
