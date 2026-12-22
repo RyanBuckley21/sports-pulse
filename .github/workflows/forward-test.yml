@@ -51,7 +51,11 @@ env:
   # Since 2026-12-22 also the rule that a finished verdict is read once and kept
   # (experiment/verdicts.py). Predictions, reviews, the plan and its numbers are
   # those of 8bd8f66: nothing that writes them changed.
-  CODE: df5c02e1967c0e79aac5a1eba0f75ecd2686727a
+  # And the same experiment over several seasons (experiment/versions.json): only
+  # numbers approved for a season are loaded, each row names what made it, and an
+  # unapproved change suspends the verdict. A finished game is asked about again
+  # for a week. Every prediction is the one df5c02e makes from the same inputs.
+  CODE: 8fe8f5ec7914a682f66e73cd596d7ac43f7e2c66
   DATA: claude/forward-test-data
 
 jobs:
