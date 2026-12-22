@@ -35,7 +35,7 @@ capture_training_data.py); there is deliberately no .env file and no dotenv
 dependency, because neither exists in this repo today.
 
 NO QB-AVAILABILITY OVERRIDE, and that is an explicit decision rather than an
-omission. fetchers/nfl.py carries one (get_starting_qb/qb_out) because
+omission. fetchers/nfl.py carries one (qb_status) because
 nflverse publishes a weekly injury report. College football has NO equivalent
 public injury feed at all -- there is no conference-wide mandated injury
 report, and CFBD publishes none -- so there is nothing to build the override

@@ -1153,7 +1153,15 @@ def collect_picks(store, config, min_score, all_markets, sport_key=DEFAULT_SPORT
                 "market": labels.get(m["bet_type"], m["bet_type"]),
                 "side": m["side"],
                 "score": m["score"],
-                "flags": m.get("flags") or [],
+                # "unverified_starter": the site showed this lean and withheld
+                # the bet (fetchers.nfl._reliability). It is graded like a
+                # past-cap lean, because dropping the games the model was least
+                # sure of would flatter the record; the flag is what lets them
+                # be read apart.
+                "flags": (m.get("flags") or []) + (
+                    [entry["reliability"].get("reason", "unverified_starter")]
+                    if (entry.get("reliability") or {}).get("level") == "reduced"
+                    else []),
                 # THE PRICE THIS PICK WOULD HAVE BEEN TAKEN AT, carried from the
                 # store's sticky `odds` block (see generate_insights) rather than
                 # fetched here -- by grading time ESPN has dropped the line, so a

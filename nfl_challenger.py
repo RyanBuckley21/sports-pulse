@@ -6,9 +6,12 @@ LINE = {"C", "T", "G", "OT", "OG", "OL"}
 DEFENSE = {"CB", "S", "LB", "DT", "DE", "DB", "DL", "OLB", "ILB"}
 
 
-def forecast(config, inputs, availability, form, schedule, injuries, week):
+def forecast(config, inputs, availability, form, schedule, injuries, week, starters=None):
     """Use only earlier weeks for team stats and starting QB identity.
     Injury designations are the current week's report, never the actual starter.
+    `starters` is {side: qb_id}, the man fetchers.nfl.qb_status found missing.
+    Without it the last man to start is assumed, which is the backup himself
+    from the second missed game on.
     All constants are research hypotheses, not optimized production weights.
     """
     threshold = config["betting_signals"]["nfl"]["standout_threshold"]
@@ -65,7 +68,7 @@ def forecast(config, inputs, availability, form, schedule, injuries, week):
         if availability.get(side + "_qb_out") and starts:
             # Proxy backup: most recent different starter who is not ruled out.
             # Regress his team's margin in his starts toward a -4 point penalty.
-            starter = max(starts)[1]
+            starter = (starters or {}).get(side) or max(starts)[1]
             backup = next(
                 (qb for _, qb, _ in sorted(starts, reverse=True) if qb != starter and qb not in missing),
                 None,

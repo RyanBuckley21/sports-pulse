@@ -924,6 +924,9 @@ def _carry_forward_games_store(entities, store, now_iso, game_date=None):
             # Rebuilt every run like betting_signals, never sticky: it holds
             # no price. See nfl_winprob.
             "win_prob": ent.get("win_prob"),
+            # Why the game was held back from the bet lists, if it was. Kept so
+            # its graded lean can be told apart later (collect_picks).
+            "reliability": ent.get("reliability"),
             "status": ent.get("status"),
             "template_version": GAME_PROMPT_VERSION,
             "generated_at": prev.get("generated_at", now_iso) if prev else now_iso,
@@ -1155,6 +1158,10 @@ def _build_games_section(entities, text_map):
             # games -- the reader cannot tell "the model saw nothing" from "the
             # model saw plenty and it costs -8000". See espn_odds.apply_bettability.
             "no_bet": ent.get("no_bet"),
+            # None, or why the numbers above are worth less than they look
+            # (NFL: a starting quarterback nobody can vouch for, with the win
+            # model's chance both ways). See fetchers.nfl._reliability.
+            "reliability": ent.get("reliability"),
             "betting_note": t.get("betting_note"),
             "summary": t.get("summary"),
             "story": t.get("story"),

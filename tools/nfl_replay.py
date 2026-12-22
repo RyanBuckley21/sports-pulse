@@ -28,14 +28,18 @@ def replay(folder, config):
     for season in range(2021, 2026):
         stats = load(nfl._team_stats_url(season))
         injuries = load(nfl._injuries_url(season))
+        reserve = [r for r in load(nfl._rosters_url(season)) if r["position"] == "QB"]
         sched = [g for g in games if int(g["season"]) == season]
+        players = load(nfl._player_stats_url(season))
+        nfl.get_player_stats = lambda *a: players      # from this folder, not the network
+        sched = nfl.correct_starters(sched, nfl.get_qb_games(None, season, stats), injuries, reserve)
         prior = nfl.build_prior_season_margin([g for g in games if int(g["season"]) == season - 1])
         for g in sched:
             if g["game_type"] != "REG" or not g["home_score"] or not g["away_score"]:
                 continue
             if not g["home_moneyline"] or not g["away_moneyline"]:
                 continue
-            e = nfl._build_one_game(config, g, sched, stats, injuries, prior)
+            e = nfl._build_one_game(config, g, sched, stats, injuries, prior, reserve)
             assert e["challengers"], g["game_id"]
             options = dict(e["challengers"], current=e["standout"])
             result = {}

@@ -209,7 +209,8 @@ def paper(board, games, rows, config, now, reports=()):
             home=g["home"]["abbr"],
             away=g["away"]["abbr"],
             selected=False,
-            reason="No priced lean",
+            reason="Held back: " + "; ".join(g["reliability"]["why"]) if g.get("reliability")
+            else "No priced lean",
             challengers=g.get("challengers"),
             matchup=g["away"]["abbr"] + " @ " + g["home"]["abbr"],
             odds=g.get("odds"),
