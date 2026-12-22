@@ -17,8 +17,15 @@ name: Refit NFL win probability
 #   * churn. A run that finds no new game leaves the file untouched and makes
 #     no commit, so the second cron entry below costs nothing when the first
 #     one worked.
-#   * touch anything else. It commits one file. The Signal Score, the ledger
-#     and the games store are not read or written here.
+#   * touch anything else. It commits the model and one line of a log. The
+#     Signal Score, the ledger and the games store are not read or written here.
+#
+# THE CALIBRATION WATCH (2026-12-22, nfl_calibration.py). Neither refusal above
+# asks whether the chances are still right: stretched by half they would pass.
+# Three checks now say each week what they WOULD have done, in one line of
+# data/nfl_calibration.jsonl. They run after the refit is written or refused and
+# cannot change it. A refused refit is watched too, which is why the commit step
+# runs after a failure and then leaves the model alone.
 #
 # Its own workflow, like the other committing jobs: `contents: write` is scoped
 # here, and deploy-pages.yml keeps `contents: read` (invariant 10). A push made
@@ -62,21 +69,29 @@ jobs:
 
       - name: Refit and re-grade
         id: refit
-        run: python3 nfl_winprob.py --fit
+        run: python3 nfl_winprob.py --fit --watch data/nfl_calibration.jsonl
 
       - name: Annotate a refused or failed refit
         if: failure() && steps.refit.outcome == 'failure'
         run: |
           echo "::warning title=NFL win-probability refit did not run to a new model::Last week's model stays in place. See the Refit step log: a REFUSED line means the new fit was worse than always-home or was built on fewer games than the current one."
 
-      - name: Commit the model
+      - name: Commit the model and the watch
+        if: ${{ !cancelled() }}
+        env:
+          REFIT: ${{ steps.refit.outcome }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/nfl_winprob.json
+          if [ "$REFIT" = success ]; then
+            git add data/nfl_winprob.json
+          fi
+          if [ -f data/nfl_calibration.jsonl ]; then
+            git add data/nfl_calibration.jsonl
+          fi
           if git diff --staged --quiet; then
-            echo "No new games -- the model is unchanged."
+            echo "Nothing to commit: no new games, or no new line."
             exit 0
           fi
           git commit -m "Refit NFL win probability for $(TZ=America/New_York date +%Y-%m-%d)"

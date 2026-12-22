@@ -251,7 +251,7 @@ change touches locally first anyway.
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35 and 00:10 | **Forward test.** Runs three frozen models and a rule-based reviewer from one pinned commit and writes their predictions and objections down before each game, beside what the live page said. Nothing on the site reads it. Tick `pilot` for a trial run that is never counted | only the branch `claude/forward-test-data` |
 | `record-picks.yml` | after each deploy, and 10:25, 12:25, 14:10, 16:05 | **Records the Picks tab.** Reads the published page back, writes down each card's decision before the game, settles finished games, and writes the learning reports (weekly on Tuesdays, monthly on the 2nd) | `data/decisions/`, `reports/learning/` (with `verdicts.jsonl`, each finished rule test once) |
 | `check-nba-builder.yml` | **manual only** | Read only. Builds one NBA slate against the live feed and prints it; commits nothing. For checking the builder before activation, or why a slate came out empty | none |
-| `refit-nfl-winprob.yml` | Tue + Wed 11:37 | **The learning step.** Refits the NFL win-probability model on every completed game since 2010, re-grades it walk-forward, and commits the weights with their scorecard. Refuses a fit that is no better than always-home; rewrites nothing in a week with no new games | `data/nfl_winprob.json` |
+| `refit-nfl-winprob.yml` | Tue + Wed 11:37 | **The learning step.** Refits the NFL win-probability model on every completed game since 2010, re-grades it walk-forward, and commits the weights with their scorecard. Refuses a fit that is no better than always-home; rewrites nothing in a week with no new games. Then writes down what three calibration checks would have said (`nfl_calibration.py`), which decide nothing | `data/nfl_winprob.json`, `data/nfl_calibration.jsonl` |
 | `capture-training-data.yml` | **manual only** while MLB is stood down (its six crons are commented out, to be restored with MLB) | MLB pre-game features and post-game outcomes | `data/training/` |
 | `deploy-pages.yml` | 14:00, on push to `main`, and after each daily run | Builds `data.json` and deploys Pages. Also hosts the "missed day" alarms. | nothing (`contents: read`) |
 | `fetch-logos.yml` | manual | Caches team logos into `assets/logos/`. Its `sports` input fetches one league alone (`nba`); blank runs all of them, which spends a CFBD call and installs Chromium for MLB | `assets/logos/` |
@@ -290,6 +290,7 @@ espn_odds.py             price capture, bettability filter, CLV
 nba_signals.py           NBA Signal Score: points margin per game, last season's as the cold-start fallback
 nba_backtest.py          NBA signal measurements, and `--fit` for the numbers config.yaml ships
 nfl_winprob.py           NFL win probability: price-blind, refit weekly from results, graded against the closing price
+nfl_calibration.py       watches each weekly refit: did the chances jump, are they still right? In observation: it decides nothing
 parlay_boost.py          boosted-parlay arithmetic: no-vig chance, promo terms, value of a profit boost
 espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ranges 2026-09-15)
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window

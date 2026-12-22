@@ -38,6 +38,7 @@ python3 -m tools.roi_dashboard                   # rebuild the Bets comparison d
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
+python3 -m tools.verify.test_nfl_calibration     # the refit's calibration watch: cannot reach the refit, no game graded by a version that had seen it, the lines, append-only
 python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat; missing, empty or stale statistics, roster or injury report: unverified, no bet
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
@@ -1331,6 +1332,24 @@ nothing, makes no AI call, and nothing on the site reads it.
   nothing, on purpose.
 - **A finished game is asked about again for a week.** A corrected score is a new
   row in `results.jsonl` (`type: correction`); readers take a game's last row.
+
+**The refit's calibration watch (`nfl_calibration.py`, 2026-12-22). In observation:
+it decides nothing.** The refit's own gate accepts a model whose every chance is
+stretched by half. After each refit, three checks add one line to
+`data/nfl_calibration.jsonl` saying what they would have done. The measurements are
+in the file's docstring; `tools/nfl_calibration_study.py` re-derives them.
+
+- **Only a jump would refuse.** This week's weights and last week's on the same
+  games: 0 of 206 real refits and 0 of 156,600 simulated ones moved that far.
+- **A bad record would only warn.** Refusing keeps last week's version, which has
+  the same record on all but 16 games. The rule first proposed (a 95% range, weekly)
+  would have refused valid refits in 15% of weeks, usually for 34 weeks at a time.
+- **Results are slow.** A model that becomes a quarter too sure is noticed within
+  two seasons one time in four. No check on results alone does better.
+- **Nothing may read the log to decide anything** without the owner. `JUMP` can be
+  proposed after 20 watched refits with no flag nobody can explain, and it then
+  needs a way to say "yes, that change was meant".
+- **Don't move a line because of what it flagged.** A new line is a new `VERSION`.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we
