@@ -62,6 +62,7 @@ python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count su
 python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (production since 09-26) + the walk-forward, paired harness
 python3 -m tools.verify.test_collect             # collectors: what was known when, unknown is not healthy, one outage is a row
 python3 -m tools.verify.test_forward_verdict    # forward test: a finished verdict is read once, on the first planned games, and cannot change quietly
+python3 -m tools.verify.test_forward_seasons    # forward test across seasons: approved versions, a refresh moves ratings only, an unapproved change suspends, corrected scores are new rows
 python3 -m tools.verify.test_experiment         # forward test: frozen files and numbers, no look-ahead, written once and before the start, pilots apart, no verdict early
 python3 -m tools.verify.test_review             # the reviewer: never edits a pick, what is material and what is only listed, nothing after the start, no verdict before 500 flags
 python3 -m tools.tokens.test_colorkit
@@ -1124,8 +1125,18 @@ and the market, written down before each game and never edited.
 the site**, spends no credit, and does not change a production weight.
 
 - **Never edit `experiment/frozen/` or the protocol's numbers.** A test pins
-  their fingerprints. A new season or a better idea is a `v2` with its own
-  record.
+  their fingerprints. A better idea is a new experiment with its own record.
+- **A new season needs an approved file, or it is not predicted** (owner,
+  2026-12-22). `experiment/versions.json` lists each season's files, settings and
+  code by fingerprint. `python3 -m experiment.refresh <sport> --write FILE` makes
+  the next one from the finished season: ratings only, never a weight or a
+  cut-off. `python3 -m experiment.seasons --check FILE` refuses anything else.
+  The owner approves it by adding it to the list. Due first for NBA, October 2027.
+- **An unapproved change suspends the verdict**; it is not a fail. Any edit to a
+  file in `seasons.METHOD` or `seasons.JUDGE` changes a fingerprint, and
+  `test_forward_seasons` fails until `versions.json` has it with a reason.
+- **A finished game is asked about again for a week.** A correction is a new row
+  in `results.jsonl`; readers take the last.
 - **No verdict before the planned number of games** (NFL 1,070, NBA 1,535,
   college 1,090). The weekly report is a progress report.
 - **And none after it but the one on file** (`experiment/verdicts.py`). A verdict
@@ -1135,10 +1146,9 @@ the site**, spends no credit, and does not change a production weight.
   of the time against 2.5%. The reviewer's 500-flag answers are kept the same
   way. Don't edit `experiment/review.py` for its page: its fingerprint is on
   every review.
-- **Open, owner's decision: as coded no challenger can pass.** Every planned
-  number spans a season, each season refits the ratings, and condition 5 fails
-  any sample with two sets of frozen numbers. The plan says "no unexplained
-  change". Settle it before the first season boundary.
+- ~~As coded no challenger can pass.~~ Condition 5 now reads "no unexplained
+  change of version", as the plan does. Each season is shown beside the
+  combined result; the conditions read the combined one.
 - **Why it exists.** On this season's 468 picks, replayed slate by slate at the
   price of the moment, the site's picks won 70.1% at prices that expect 73.0%
   (return -9.0% [-14.3, -3.8]). Always taking the market favourite won 78.6%

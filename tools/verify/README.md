@@ -1501,6 +1501,35 @@ fails here. Sabotaged 40 ways, each caught (failures; an unchanged copy fails 0)
 | it waits only for flagged games; trials and late rows in; its problem not shown | 1 / 1 / 1 |
 
 ```bash
+python3 -m tools.verify.test_forward_seasons  # from the repo root
+```
+
+**`test_forward_seasons`** (added 2026-12-22, 123 checks) pins one experiment over
+several seasons: each season's approved numbers are what is loaded and what each row
+names, an unexplained row suspends the verdict, a refresh moves ratings and nothing
+else, and a corrected score is a new row. The fixtures are the forward test's own
+(`forward_test_fixture.json`, real rows). Broken 61 ways, one line at a time, on
+copies, and run through this suite and the two above. Every one is caught by a check
+other than the fingerprint of the code itself, which any edit trips. An unchanged copy
+fails nothing.
+
+| Broken | Failures |
+| --- | --- |
+| condition 5 back to one set of numbers / any version will do / the season not asked for | 3 / 8 / 7 |
+| last season's file used when none is approved; its bytes, its season or its day not checked | 4 / 1 / 1 / 1 |
+| two versions in one season; other site settings; other code; right numbers under a wrong name | 1 each |
+| NBA seasons named like the NFL's; ratings given to a caller that names no season | 51 / 3 |
+| the stamp looked up, not taken from what was loaded; the method not named; an unapproved row not said | 2 / 1 / 1 |
+| never suspended, suspended only at the end, or not logged; a verdict already filed suspended too | 9 / 2 / 2 / 5 |
+| a row set aside still counted, or its game counted as covered | 2 / 2 |
+| seasons not shown, pooled in their own table, or not on file | 3 / 4 / 2 |
+| a refresh that moves a weight, a cut-off, a carry share or a penalty | 6 to 7 |
+| a refresh that skips a season, leaves a part empty or old, read later games, or was made by hand | 3 each |
+| ratings not centred, carried twice, on half a season or on games not yet played; one season's home edge | 4 each |
+| finished games never asked about again, or for ever; a repeat called a correction; a correction replacing the row | 1 to 3 |
+| a corrected winner not called material, or a corrected score called it; not listed; not waited for | 1 to 3 |
+
+```bash
 python3 -m tools.verify.test_review           # from the repo root
 ```
 

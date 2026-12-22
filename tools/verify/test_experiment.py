@@ -22,12 +22,22 @@ import tempfile
 from unittest import mock
 
 from collect import store
-from experiment import capture, cfb, feeds, model, nba, nfl, report, settle
+from experiment import capture, cfb, feeds, model, nba, nfl, report, seasons, settle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "experiment_fixture.json"), encoding="utf-8") as fh:
     FX = json.load(fh)
+THIS_SEASON = {"nfl": 2026, "nba": 2027, "cfb": 2026}
+LATER = datetime.datetime(2027, 3, 1, tzinfo=datetime.timezone.utc)      # long after every made-up game below
+APPROVED = {"versions": [{"id": "nba-v1", "sport": "nba", "season": 2027, "from": "2026-12-01", "config": "c",
+                          "files": {"frozen": {"name": "nba_v1.json", "fingerprint": "a"}}}],
+            "code_before_method": {}, "set_aside": [],
+            "approved": {"method": [{"fingerprint": "m"}], "evaluation": [{"fingerprint": seasons.evaluation()}], "refresh": [], "review": []}}
 passed = failed = 0
+
+
+def frozen(sport):
+    return feeds.frozen(sport, THIS_SEASON[sport])
 
 
 def ok(name, cond, got=""):
@@ -55,7 +65,7 @@ def section(fn):
 
 def test_frozen_models():
     for sport, module in (("nfl", nfl), ("nba", nba), ("cfb", cfb)):
-        fz = feeds.frozen(sport)
+        fz = frozen(sport)
         for c in FX[sport]["cases"]:
             got = module.predict(fz, c["features"])
             for name, want in c["expected"].items():
@@ -77,7 +87,7 @@ def test_frozen_models():
 # ------------------------------------------------- 2. nothing from the future
 
 def test_no_look_ahead():
-    fz = feeds.frozen("nfl")
+    fz = frozen("nfl")
     rows = []
     for g in FX["nfl"]["schedule"]:
         m = float(g["home_score"]) - float(g["away_score"])
@@ -101,7 +111,7 @@ def test_no_look_ahead():
        all(known[g["game_id"]] == other[g["game_id"]] for g in changed if g["week"] == "3"))
 
     games = FX["nba"]["games"]
-    fz = feeds.frozen("nba")
+    fz = frozen("nba")
     day = games[-1]["slate_date"]
     today = [g for g in games if g["slate_date"] == day]
     honest = nba.features([g for g in games if g["slate_date"] < day], FX["nba"]["teams"], FX["nba"]["players"],
@@ -119,7 +129,7 @@ def test_no_look_ahead():
     one = [game(1, 0, "Ohio State", "Texas", 7.0), game(2, 7, "Texas", "Ohio State", -3.0)]
     two = [one[0], dict(one[1], margin=30.0)]
     tg = {(str(i), t): {"dropbacks": 30, "epa": .1} for i in (1, 2) for t in ("Ohio State", "Texas")}
-    fz = feeds.frozen("cfb")
+    fz = frozen("cfb")
     ok("college: a game's own score does not reach its features",
        cfb.features(one, tg, [], fz, one[1]["day"]) == cfb.features(two, tg, [], fz, one[1]["day"]))
 
@@ -143,27 +153,27 @@ def test_inputs():
     jax = [(q, n) for _, club, _, q, n, _ in passes if club == "JAX"]
     ok("NFL passers: one man took every Jacksonville dropback in week 15, and he is not Lawrence",
        len(jax) == 1 and jax[0][0] != "00-0036971", jax)
-    who = nfl.Passers(feeds.frozen("nfl")["qb"], 2026, passes)
+    who = nfl.Passers(frozen("nfl")["qb"], 2026, passes)
     healthy = who.side("JAX", 16, {"id": "00-0036971", "out": False, "last_id": jax[0][0]}, False)[0]
     out = who.side("JAX", 16, {"id": "00-0036971", "out": True, "last_id": jax[0][0]}, False)[0]
     ok("NFL: a starter ruled out is not the man who is rated",
        near(healthy, who.rating("00-0036971", 16)) and near(out, who.rating(jax[0][0], 16)) and healthy != out)
 
-    gone = nba.last_game_absence(FX["nba"]["players"], FX["nba"]["games"], feeds.frozen("nba"))
+    gone = nba.last_game_absence(FX["nba"]["players"], FX["nba"]["games"], frozen("nba"))
     played = [g for g in FX["nba"]["games"] if "BOS" in (g["home"], g["away"])]
     ok("NBA: the fixture holds Boston's first four games", len(played) == 4, len(played))
     two = sorted(played, key=lambda g: g["slate_date"])[:2]
     ok("NBA: absences need three games to know who is a regular",
-       "BOS" in gone and "BOS" not in nba.last_game_absence(FX["nba"]["players"], two, feeds.frozen("nba")), gone)
+       "BOS" in gone and "BOS" not in nba.last_game_absence(FX["nba"]["players"], two, frozen("nba")), gone)
     ids = [str(g["id"]) for g in sorted(played, key=lambda g: (g["slate_date"], g["id"]))]
     star = max((r for r in FX["nba"]["players"] if str(r["game_id"]) == ids[-1]), key=lambda r: float(r["minutes"] or 0))
     rest = [r for r in FX["nba"]["players"] if (str(r["game_id"]), r["athlete_id"]) != (ids[-1], star["athlete_id"])]
-    less = nba.last_game_absence(rest, FX["nba"]["games"], feeds.frozen("nba"))
-    squad = nba.regulars(FX["nba"]["players"], FX["nba"]["games"], feeds.frozen("nba"))["BOS"]
+    less = nba.last_game_absence(rest, FX["nba"]["games"], frozen("nba"))
+    squad = nba.regulars(FX["nba"]["players"], FX["nba"]["games"], frozen("nba"))["BOS"]
     ok("NBA: the regulars are listed by worth, and add up to the club's absence",
        near(sum(r["worth"] * (r["last"] - r["share"]) for r in squad), gone["BOS"], 1e-9)
        and [r["worth"] for r in squad] == sorted((r["worth"] for r in squad), reverse=True) and len(squad) >= 5, squad[:2])
-    him = [r for r in nba.regulars(rest, FX["nba"]["games"], feeds.frozen("nba"))["BOS"] if r["id"] == str(star["athlete_id"])][0]
+    him = [r for r in nba.regulars(rest, FX["nba"]["games"], frozen("nba"))["BOS"] if r["id"] == str(star["athlete_id"])][0]
     ok("NBA: a regular who missed the last of four games: share three quarters, not there last time",
        (him["share"], him["last"]) == (.75, False), him)
     ok("NBA: the man with most minutes missing the last game lowers his club", less["BOS"] < gone["BOS"], (less, gone))
@@ -274,7 +284,7 @@ class Feed:
         return self.live
 
 
-FACT = {"features": ROWS["nba"]["inputs"], "games": 28, "missing": [], "home": "LAL", "away": "IND", "phase": "REG",
+FACT = {"version": seasons.load("nba", 2027)[1], "features": ROWS["nba"]["inputs"], "games": 28, "missing": [], "home": "LAL", "away": "IND", "phase": "REG",
         "models": {k: v for k, v in ROWS["nba"]["models"].items() if k.startswith("nba")},
         "production": {"prob": None, "signal": {"side": "LAL", "score": 74, "published": True}}}
 
@@ -485,15 +495,16 @@ def test_the_live_site():
         return dict(r, live={"prob": live, "fitted_at": fitted, "config": "c" * 16})
     rows = [seen(i, .9 if i % 4 else .1, "2026-12-15" if i < 40 else "2026-12-22") for i in range(60)]
     plain = [dict(r, live=None) for r in rows]
-    text = "\n".join(report.sport_section("nba", rows))
-    ok("the report compares both with the live site, and lists its versions",
-       "nba_ensemble against live site" in text and "production_score against live site" in text
-       and "| 2026-12-15 | 40 | 40 |" in text and "| 2026-12-22 | 20 | 20 |" in text, text[-900:])
-    ok("  a perfect live site moves neither the verdict nor the conditions",
-       report.verdict("nba", rows) == report.verdict("nba", plain)
-       and report.conditions(rows, "nba_ensemble", "production_score")
-       == report.conditions(plain, "nba_ensemble", "production_score"))
-    ok("  rows written before it was logged still read", "Against the site" not in "\n".join(report.sport_section("nba", plain)))
+    with mock.patch.object(seasons, "registry", lambda: APPROVED):
+        text = "\n".join(report.sport_section("nba", rows, now=LATER))
+        ok("the report compares both with the live site, and lists its versions",
+           "nba_ensemble against live site" in text and "production_score against live site" in text
+           and "| 2026-12-15 | 40 | 40 |" in text and "| 2026-12-22 | 20 | 20 |" in text, text[-900:])
+        ok("  a perfect live site moves neither the verdict nor the conditions",
+           report.verdict("nba", rows, now=LATER) == report.verdict("nba", plain, now=LATER)
+           and report.conditions(rows, "nba_ensemble", "production_score")
+           == report.conditions(plain, "nba_ensemble", "production_score"))
+        ok("  rows written before it was logged still read", "Against the site" not in "\n".join(report.sport_section("nba", plain, now=LATER)))
 
 
 def test_a_game_the_site_holds_is_held_here():
@@ -517,14 +528,15 @@ def test_a_game_the_site_holds_is_held_here():
 def fake(i, prod, chal, won, ml=(-150, 130), day=None, pilot=False, slot="morning", closing=None, status="final", frozen="a"):
     price = capture.decision_price({"home_ml": ml[0], "away_ml": ml[1]}, "t") if ml else None
     side = "home" if chal > .5 else "away"
-    return {"type": "prediction", "sport": "nba", "id": str(i), "slot": slot, "pilot": pilot, "start": "2026-12-{:02d}".format(1 + i % 28),
+    return {"type": "prediction", "sport": "nba", "id": str(i), "slot": slot, "pilot": pilot, "start": "2026-12-{:02d}T00:00:00Z".format(1 + i % 28),
             "slate_date": day or "2026-12-{:02d}".format(1 + i % 28), "eligible": bool(price), "why_not": [] if price else ["no two-sided moneyline"],
-            "models": {"production_score": {"prob": prod}, "nba_ensemble": {"prob": chal}}, "version": {"code": str(i), "frozen": frozen},
+            "models": {"production_score": {"prob": prod}, "nba_ensemble": {"prob": chal}}, "version": {"code": str(i), "method": "m", "config": "c", "id": "nba-v1", "season": 2027, "frozen": frozen},
             "market": {"decision": price, "consensus": None}, "closing": closing,
             "rules": {"independent": {"side": side, "coverages": ["0.3"]}},
             "result": {"status": "void"} if status == "void" else {"status": "final", "winner": won} if won else None}
 
 
+@mock.patch.object(seasons, "registry", lambda: APPROVED)
 def test_report():
     rows = [fake(0, .6, .7, "home"), fake(1, .6, .7, "away"), fake(2, .4, .3, "away"), fake(3, .5001, .8, "home")]
     s = report.scores(rows, "nba_ensemble")
@@ -567,17 +579,17 @@ def test_report():
     def won(i):                 # three in four on every one of the 28 days
         return "home" if (i // 28) % 4 else "away"
     many = [fake(i, .55, .75, won(i), frozen="a") for i in range(plan["games"])]
-    ok("one game short: still no verdict", "No verdict" in report.verdict("nba", many[:-1]))
+    ok("one game short: still no verdict", "No verdict" in report.verdict("nba", many[:-1], now=LATER))
     ok("the planned number, and better throughout: it may be PROPOSED",
-       "only the owner can approve" in report.verdict("nba", many), report.verdict("nba", many))
+       "only the owner can approve" in report.verdict("nba", many, now=LATER), report.verdict("nba", many, now=LATER))
     worse = [fake(i, .75, .55, won(i)) for i in range(plan["games"])]
-    ok("the planned number, and worse: production stays", "Production stays" in report.verdict("nba", worse))
-    mixed = [dict(r, version={"frozen": "b"}) if i % 2 else r for i, r in enumerate(many)]
-    ok("two sets of frozen numbers cannot pass as one record", "one version" in report.verdict("nba", mixed), report.verdict("nba", mixed))
+    ok("the planned number, and worse: production stays", "Production stays" in report.verdict("nba", worse, now=LATER))
+    mixed = [dict(r, version=dict(r["version"], frozen="b")) if i % 2 else r for i, r in enumerate(many)]
+    ok("numbers nobody approved cannot pass as one record", "The verdict is suspended" in report.verdict("nba", mixed, now=LATER), report.verdict("nba", mixed, now=LATER))
     sure = [fake(i, .55, .92, won(i)) for i in range(plan["games"])]
-    ok("overconfidence is caught by its own condition", "far off" in report.verdict("nba", sure), report.verdict("nba", sure))
+    ok("overconfidence is caught by its own condition", "far off" in report.verdict("nba", sure, now=LATER), report.verdict("nba", sure, now=LATER))
     turned = [fake(i, .55, .75 if i % 28 < 14 else .45, won(i)) for i in range(plan["games"])]
-    ok("a gain from one half of the season only is caught", "both halves" in report.verdict("nba", turned), report.verdict("nba", turned))
+    ok("a gain from one half of the season only is caught", "both halves" in report.verdict("nba", turned, now=LATER), report.verdict("nba", turned, now=LATER))
 
 
 # ------------------------------------------------- 8. the plan and the record

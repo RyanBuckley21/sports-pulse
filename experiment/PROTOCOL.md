@@ -149,3 +149,32 @@ select anything.
   overdue. It is still predicted and logged.
 - **The reviewer** (`experiment/review.py`) writes its objections beside the
   predictions. It cannot change a row, a pick or the site.
+
+## Added on 2026-12-22, after 6 counted predictions and before any result
+
+Nothing above this line was changed. This says how two lines above work across
+seasons, because the code did not do what they say.
+
+- **"No unexplained change of version"** (condition 5) was coded as "one version".
+  The plan expects two to four seasons a verdict and new ratings each season, so
+  no challenger could ever have passed. Now a version is explained when it is on
+  the approved list for its season (`experiment/versions.json`), and nothing else
+  is.
+- **"Refitted by the same recipe as `v2`"** means the ratings, and only them:
+  what last season's games say about each club and player, the league's average
+  and its home edge. `experiment/refresh.py` is that recipe, reading finished
+  games only. The models' weights, trees and inputs, the penalties, the carry
+  shares, the cut-offs, the calibration, the site's settings and the frozen NFL
+  win model stay as they were on 2026-12-22 for the whole experiment. The model
+  judged at the end is the one that started.
+- **An unapproved change suspends the verdict.** Different numbers, settings or
+  code in any row, or a change to the code that judges: nothing is read until
+  the owner has looked. The owner then approves it (the numbers were the same),
+  sets that fingerprint aside whole (its games count as not covered), or starts a
+  new experiment (the method changed). Never game by game.
+- **A season with no approved version is not predicted.**
+- **Results are asked about for a week after the game**, and a correction is a
+  new row. A verdict waits that week. One already on file never changes: a later
+  correction marks it for a look.
+- **Each season is shown beside the combined result.** The five conditions still
+  read the combined one, at the planned numbers above.

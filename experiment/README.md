@@ -14,13 +14,16 @@ python3 -m experiment.settle --out DIR
 python3 -m experiment.report --out DIR             # look; --write PAGE is the weekly job, and writes a verdict that is due
 python3 -m experiment.verdicts --out DIR --reviewer              # was any warning worth having?
 python3 -m experiment.parity nfl                   # do the frozen models still match the research?
+python3 -m experiment.seasons                      # which version is approved for which season, and is it what is here?
+python3 -m experiment.refresh nba                  # what next season's file would be; --write makes it
+python3 -m experiment.settle --out DIR --recheck 400             # ask about old results again, by hand
 ```
 
 | File in DIR | One row per | Never |
 | --- | --- | --- |
 | `predictions.jsonl` | game and slot, about 3 KB | edited, or written after the start |
 | `reviews.jsonl` | prediction and forecaster (the ensemble, and production) | written after the start, or able to change a prediction |
-| `results.jsonl` | finished or called-off game | joined back into a prediction |
+| `results.jsonl` | finished or called-off game, and one more per later correction (the last row counts) | joined back into a prediction, or edited |
 | `closing.jsonl` | finished game's opening and closing prices | read by anything that predicts |
 | `experiment_runs.jsonl` | run and sport: games seen, written, missed | |
 | `verdicts.jsonl` | finished verdict: its words, figures, last game and a fingerprint of what it read | changed, removed or read a second time |
@@ -34,7 +37,7 @@ and 10.2% at one weekly look or another over the next year. 96% of those that
 passed at first failed a later look. No verdict had been near when it was found.
 
 `verdicts.py` reads the first planned number of games in the order they were
-played, waits for any earlier one still to finish (ten days at most, which is as
+played, waits for any that may still finish (ten days) or be corrected (seven, as
 long as `settle.py` asks), writes the answer down and prints that line from then
 on. The reviewer's warnings had the same fault past 500 flagged picks and are
 kept the same way.
@@ -49,13 +52,54 @@ commits for a while, and a verdict read again from the same games is the same.
 how its page is printed would have looked like a change to its rules. Its own
 `--report` still judges every pick so far. The job uses `verdicts.py` instead.
 
-**Open, and the owner's to decide: as written, no challenger can pass.** Every
-sport's planned number takes more than one season. Ratings are refitted each
-season, which makes a second set of frozen numbers, and condition 5 as coded
-(`report.conditions`) fails any sample with two. PROTOCOL.md says "no
-*unexplained* change of version". Whether a refit by the same recipe is an
-explained change has to be settled before the first season boundary, and before
-anyone has seen which way it would go. Nothing here decides it.
+## More than one season (2026-12-22)
+
+Every planned number takes more than one season. Four faults stood in the way,
+each reproduced before it was fixed:
+
+| Fault | What it did |
+| --- | --- |
+| Condition 5 asked for one set of frozen numbers | A challenger better in two seasons "did not pass", because of the refresh the plan itself calls for, and that was on file for good |
+| `feeds.frozen` read `<sport>_v1.json` whatever the date | Next season would have started from this season's ratings, under the same fingerprint, and nothing would have said so |
+| One wrong file for one game | "Did not pass", also final |
+| A game was never looked at after its first result | A score corrected the next day stayed wrong |
+
+**What is approved is `versions.json`**: for each sport and season the files by
+fingerprint, the site settings, and the code that predicts, judges, refreshes and
+reviews. `python3 -m experiment.seasons` prints the list and whether what is here
+is that. The loader takes the season, checks the bytes it parsed, and puts their
+fingerprint on the row, so a row cannot name a version that did not make it.
+
+**A new season** (NBA first, before October 2027):
+
+1. `python3 -m experiment.refresh nba --write experiment/frozen/nba_v2.json`, once
+   the season is over. It refuses before that.
+2. `python3 -m experiment.seasons --check experiment/frozen/nba_v2.json`. It
+   refuses a file that moved a weight, a cut-off, a penalty or an input.
+3. The owner approves it as a line in `versions.json`, and the pin in
+   `forward-test.yml` on `main` moves to that commit.
+
+Without step 3 the first game day of the season fails and predicts nothing.
+
+**An unexplained row suspends the verdict.** `seasons.py` says what ends that.
+
+**The refresh is the recipe that made v1.** Given the numbers the research had one
+season earlier and the season that followed, it makes the v1 file again:
+
+| League | Compared with v1 | Differ | What differs |
+| --- | --- | --- | --- |
+| NFL | 884 ratings, 32 Elo, 3,806 weights and tree values, 55 selection numbers | 0 | 30 more passers kept, all men who had thrown before. 2 returning men start from their older numbers |
+| NBA | 640 ratings, 64 recent ratings, 30 Elo, 1,164 player numbers, 5,049 weights and tree values, 55 selection numbers | 0 | Nothing |
+| College | 3,336 ratings, 143 Elo, 3,804 weights and tree values, 55 selection numbers | 0 | 7 of 51,237 passer numbers, none a real passer: one play with no name, and two plays the feed credits to a man called "incomplete" |
+
+"Differ" means by more than 0.000001. The season's home edge was worked out
+again and matches; the two rating settings (`lam`, `rho`) stay as v1 has them, as
+the plan fixes them, and were not searched for again.
+
+It moves ratings only. The narrow reading of "the same recipe" is deliberate: the
+research also refitted the models' weights each season, and a model refitted three
+times before its verdict would not be the one that was frozen. The cost is that
+NFL's would be judged, in about 2030, on weights fitted through 2025.
 
 ## Code
 
@@ -63,6 +107,8 @@ anyone has seen which way it would go. Nothing here decides it.
 - `nfl.py`, `nba.py`, `cfb.py`: inputs, each from games before the one predicted.
 - `feeds.py`: fetches the free files and runs the site's own builders for the
   production side. `capture.py`, `settle.py`, `report.py`, `parity.py`: as above.
+- `seasons.py`, `versions.json`: which numbers belong to which season.
+  `refresh.py`: a new season's ratings from the season before.
 - `frozen/`: every weight, tree, rating and cut-off. A test pins their fingerprints.
 - `research/`: how they were made.
 

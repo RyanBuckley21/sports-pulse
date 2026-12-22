@@ -22,7 +22,7 @@ import sys
 import espn_odds
 import parlay_boost
 from collect import store
-from experiment import capture, settle, verdicts
+from experiment import capture, seasons, settle, verdicts
 
 PRIMARY_SLOT = "morning"
 SEED, RESAMPLES = 17, 2000
@@ -229,41 +229,65 @@ def table(head, rows):
 
 def conditions(rows, challenger, production):
     """PROTOCOL.md's five promotion conditions, in its order: [(what, met)]."""
-    done = sorted(decided(rows), key=lambda r: (r["start"], r["id"]))
-    both = [r for r in done if challenger in chances(r) and production in chances(r)]
+    done, reg = sorted(decided(rows), key=lambda r: (r["start"], r["id"])), seasons.registry()
+    both = [r for r in done if challenger in chances(r) and production in chances(r) and not seasons.set_aside(r, reg)]
     gap, half = paired(both, challenger, production), len(both) // 2
     halves = [paired(h, challenger, production)["gap"] for h in (both[:half], both[half:])]
     off = [b for b in bands(both, challenger) if b[2] >= BAND_GAMES and abs(b[5]) > BAND_ERRORS]
-    versions = {tuple(sorted((k, v) for k, v in r["version"].items() if k != "code")) for r in rows}
     return [("log loss is better, whole range", bool(gap["interval"]) and gap["interval"][1] < 0),
             ("accuracy is no more than a point worse", gap["accuracy"] >= -.01),
             ("no stated-chance band is far off", not off),
             ("better in both halves", max(halves) < 0),
-            ("enough games covered, one version", len(both) >= MIN_COVERED * len(done) and len(versions) == 1)]
+            # The plan's words are "no unexplained change of version". Until
+            # 2026-12-22 this asked for ONE version, so the refresh the plan
+            # itself calls for between seasons would have failed every challenger.
+            ("enough games covered, no unexplained change of version",
+             len(both) >= MIN_COVERED * len(done) and not seasons.doubts(rows, reg))]
 
 
 def judge(rows, challenger, production):
     """The answer on exactly these rows, and the figures behind it. Words, not a
     recommendation. Nothing here changes a model."""
     failed = [what for what, met in conditions(rows, challenger, production) if not met]
-    gap = paired(decided(rows), challenger, production)
+    gap = paired([r for r in decided(rows) if not seasons.set_aside(r)], challenger, production)
     text = "The planned sample is in and the challenger did not pass ({}). Production stays.".format("; ".join(failed)) if failed else (
         "The planned sample is in and the challenger met every condition in PROTOCOL.md. "
         "It can be proposed; only the owner can approve it.")
     return {"text": text, "failed": failed, "challenger": challenger, "production": production, "gap": round(gap["gap"], 6),
-            "range": gap["interval"] and [round(v, 6) for v in gap["interval"]], "accuracy_gap": round(gap["accuracy"], 6)}
+            "range": gap["interval"] and [round(v, 6) for v in gap["interval"]], "accuracy_gap": round(gap["accuracy"], 6),
+            "seasons": [{k: s[k] for k in ("season", "version", "games", "gap", "accuracy_gap")} for s in by_season(rows, challenger, production)]}
+
+
+def by_season(rows, challenger, production):
+    """[figures], one per season: the parts of the combined result, on the same
+    games. Shown beside it so one strong season cannot hide a weak one. No
+    condition reads them: the plan sets its five on the whole sample."""
+    groups, reg = {}, seasons.registry()
+    for r in rows:
+        if not seasons.set_aside(r, reg):
+            groups.setdefault(seasons.season_of(r["sport"], r["slate_date"]), []).append(r)
+    out = []
+    for season, mine in sorted(groups.items()):
+        done = [r for r in decided(mine) if challenger in chances(r) and production in chances(r)]
+        g = paired(done, challenger, production)
+        v = seasons.approved(mine[0]["sport"], season, reg)
+        out.append({"season": season, "version": v and v["id"], "predicted": len(mine), "games": len(done),
+                    "gap": g and round(g["gap"], 6), "interval": g and g["interval"], "accuracy_gap": g and round(g["accuracy"], 6)})
+    return out
 
 
 def question(sport, rows):
     """The sport's one verdict, for verdicts.py to read once. `used` is all the
     five conditions look at, so a change to any of it is noticed."""
     a, b = PLAN[sport]["challenger"], PLAN[sport]["production"]
+    reg = seasons.registry()
     return verdicts.Question(
-        sport, PLAN[sport]["games"], rows, lambda r: bool(decided([r])) and a in r["models"] and b in r["models"],
+        sport, PLAN[sport]["games"], rows,
+        lambda r: bool(decided([r])) and a in r["models"] and b in r["models"] and not seasons.set_aside(r, reg),
         lambda r: [r["id"], r["start"], r["slate_date"], [(r["models"].get(m) or {}).get("prob") for m in (a, b)],
                    (r["result"] or {}).get("winner"),
                    {k: v for k, v in r["version"].items() if k != "code"}],
-        lambda some: judge(some, a, b))
+        lambda some: judge(some, a, b), lambda some: seasons.doubts(some, reg))
 
 
 def verdict(sport, rows, filed=(), now=None):
@@ -271,9 +295,11 @@ def verdict(sport, rows, filed=(), now=None):
     s, needed = verdicts.standing(question(sport, rows), filed, now), PLAN[sport]["games"]
     if s["state"] == "counting":
         return "{} of {} planned games. No verdict before then.".format(s["n"], needed)
+    if s["state"] == "suspended":
+        return "**The verdict is suspended.** Something changed that nobody approved: {}. It has to be looked into before anything is read. {} of {} planned games are in, and predictions go on being written.".format(
+            "; ".join(s["doubts"]), s["n"], needed)
     if s["state"] == "waiting":
-        return "The planned {} games are in. {} earlier game{} no result yet, so the verdict waits.".format(
-            needed, s["waiting"], " has" if s["waiting"] == 1 else "s have")
+        return "The planned {} games are in. {} of them may still finish or be corrected, so the verdict waits.".format(needed, s["waiting"])
     if s["state"] == "ready":
         return s["line"]["text"] + " (Not written down yet. The weekly report does that.)"
     line = s["line"]
@@ -311,6 +337,20 @@ def live_section(plan, rows, done):
         for v, m in sorted(versions.items())])
 
 
+def corrected_section(rows):
+    """Results the league changed after we wrote them down (settle.correction)."""
+    changed = [r for r in rows if r["result"] and r["result"].get("was")]
+    if not changed:
+        return []
+    material = [r for r in changed if r["result"]["material"]]
+    return ["### Results corrected since", "", "{} result{} changed after being recorded, and {} of those changed who won. The tables here use "
+            "the latest one. A verdict already on file does not move: it is marked for a look above.".format(
+                len(changed), "" if len(changed) == 1 else "s", len(material)), ""] + table(
+        ["Game", "Was", "Now", "Seen", "Changes the outcome"],
+        [["{} at {}, {}".format(r["away"], r["home"], r["slate_date"]) if "home" in r else r["id"], settle.ending(r["result"]["was"]),
+          settle.ending(r["result"]), r["result"]["settled_at"][:10], "yes" if r["result"]["material"] else "no"] for r in changed])
+
+
 def sport_section(sport, rows, filed=(), now=None):
     plan, done = PLAN[sport], decided(rows)
     out = ["## " + sport.upper(), "", verdict(sport, rows, filed, now), ""]
@@ -323,6 +363,18 @@ def sport_section(sport, rows, filed=(), now=None):
             held[why] = held.get(why, 0) + 1
     if held:
         out += ["Held out of selection: " + "; ".join("{} ({})".format(k, v) for k, v in sorted(held.items())) + ".", ""]
+    parts = by_season(rows, plan["challenger"], plan["production"])
+    if parts:
+        whole = paired([r for r in done if not seasons.set_aside(r)], plan["challenger"], plan["production"])
+        four = lambda v: "{:+.4f}".format(v)                                  # noqa: E731
+        out += ["### Season by season", "", "Each season runs on the version approved for it: the same models, with ratings "
+                "refreshed from the season before. The conditions read the combined line.", ""]
+        out += table(["Season", "Version", "Predicted", "Finished", "Log loss gap, challenger less production", "95% range", "Accuracy gap"], [
+            [p["season"], p["version"] or "none approved", p["predicted"], p["games"], "n/a" if p["gap"] is None else four(p["gap"]),
+             "n/a" if p["gap"] is None else span(p["interval"], four), pct(p["accuracy_gap"], True)] for p in parts] + [
+            ["**Combined**", "", sum(p["predicted"] for p in parts), whole["n"] if whole else 0, four(whole["gap"]) if whole else "n/a",
+             span(whole["interval"], four) if whole else "n/a", pct(whole and whole["accuracy"], True)]])
+    out += corrected_section(rows)
     names = [plan["production"], plan["challenger"]] + plan["also"] + ["market now", "market, all books",
                                                                        "market at close"]
     core = [r for r in done if all(n in chances(r) for n in names[:2] + ["market now"])]
@@ -377,14 +429,13 @@ def report(out, now=None):
     failed = [r for r in runs if not r["ok"]]
     lines += ["{} capture runs, {} failed. {} games had already started when a run looked and are missing "
               "from that slot.".format(len(runs), len(failed), len(set(late))), ""]
-    versions = {}
-    for r in everything:
-        if not r["pilot"]:
-            versions.setdefault(r["sport"], set()).add(tuple(sorted((k, v) for k, v in r["version"].items() if k != "code")))
-    for sport, v in sorted(versions.items()):
-        if len(v) > 1:
-            lines += ["**{}: {} different sets of frozen numbers appear in this record. They must not be "
-                      "pooled.**".format(sport.upper(), len(v)), ""]
+    lines += ["## Approved versions", "", "A season is predicted only on numbers approved for it (experiment/versions.json).", ""]
+    counted = [r for r in everything if not r["pilot"]]
+    lines += table(["Sport", "Season", "Version", "Frozen numbers", "Rows on it"], [
+        [v["sport"].upper(), v["season"], v["id"], v["files"]["frozen"]["fingerprint"],
+         sum(r["sport"] == v["sport"] and r["version"].get("frozen") == v["files"]["frozen"]["fingerprint"] for r in counted)]
+        for v in seasons.registry()["versions"]])
+    lines += ["**Not approved:** {}.\n".format(w) for w in seasons.doubts(counted)]
     rows, filed = load(out), verdicts.load(out)
     for sport in PLAN:
         mine = [r for r in rows if r["sport"] == sport]

@@ -139,7 +139,11 @@ def rating_rows(games, tg):
 
 
 def elo_before(games, start):
-    """{game id: home minus away, before the game, no home term}."""
+    return elo_after(games, start)[0]
+
+
+def elo_after(games, start):
+    """({game id: home minus away, before the game, no home term}, {club: now})."""
     elo, seen, out = dict(start), set(), {}
     elo.setdefault(FCS, 1150.0)
     for g in games:
@@ -158,7 +162,7 @@ def elo_before(games, start):
         elo[h] += k * (won - p)
         elo[a] -= k * (won - p)
         elo[FCS] = 1150.0
-    return out
+    return out, elo
 
 
 def conference_strength(games, rows, state, day):

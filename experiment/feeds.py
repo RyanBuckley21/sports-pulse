@@ -17,7 +17,7 @@ import requests
 import nfl_winprob
 import slate_clock
 from collect import sources
-from experiment import cfb, nba, nfl
+from experiment import cfb, nba, nfl, seasons
 from fetchers import cfb as site_cfb
 from fetchers import nba as site_nba
 from fetchers import nfl as site_nfl
@@ -33,9 +33,10 @@ MAIN_CONFIG = "https://raw.githubusercontent.com/RyanBuckley21/sports-pulse/main
 TIMEOUT = 90
 
 
-def frozen(sport):
-    with open(os.path.join(HERE, "frozen", "{}_v1.json".format(sport)), encoding="utf-8") as fh:
-        return json.load(fh)
+def frozen(sport, season=None):
+    """That season's approved numbers (seasons.py). Without a season, only what
+    every season shares: the models and the cut-offs, no rating."""
+    return seasons.load(sport, season)[0] if season else seasons.shared(sport)
 
 
 def blob(session, url):
@@ -52,8 +53,10 @@ def parquet(session, url, columns):
     return table.to_pylist()
 
 
-def facts(feats, models, played, production=None, missing=(), **extra):
-    return dict({"features": feats, "models": models, "games": played, "production": production or {},
+def facts(stamp, feats, models, played, production=None, missing=(), **extra):
+    """`stamp` is what seasons.load read these numbers from, so the version a row
+    names is the one that made it and not one looked up beside it."""
+    return dict({"version": stamp, "features": feats, "models": models, "games": played, "production": production or {},
                  "missing": sorted(set(missing))}, **extra)
 
 
@@ -119,7 +122,8 @@ def nfl_features(tables, fz, games, season, week, starters="known", turn=None):
 
 def nfl_games(session, config, day):
     season = site_nfl.season_for_date(day)
-    tables, fz = nfl_tables(session, season), frozen("nfl")
+    fz, stamp = seasons.load("nfl", season)
+    tables = nfl_tables(session, season)
     schedule, games = tables["schedule"], tables["team_games"]
     today = [g for g in schedule if g["gameday"] == day]
     if not today:
@@ -143,7 +147,7 @@ def nfl_games(session, config, day):
         played = min(sum(1 for x in schedule if t in (x["home_team"], x["away_team"]) and x["home_score"])
                      for t in (g["home_team"], g["away_team"]))
         out[g["espn"]] = facts(
-            feats[g["game_id"]], nfl.predict(fz, feats[g["game_id"]]), played,
+            stamp, feats[g["game_id"]], nfl.predict(fz, feats[g["game_id"]]), played,
             production={"prob": prob, "signal": signal(entity, config, "nfl"),
                         "starters": entity.get("probables"), "notes": entity.get("caution_notes")},
             missing=["plays of a finished {} game".format(t) for t in behind]
@@ -189,7 +193,7 @@ def nba_games(session, config, day):
     teams, players = nba_tables(session, season, decided)
     have = {(str(r["game_id"]), r["team_abbreviation"]) for r in teams} & {
         (str(r["game_id"]), r["team_abbreviation"]) for r in players}
-    fz = frozen("nba")
+    fz, stamp = seasons.load("nba", season)
     feats = nba.features(decided, teams, players, fz, today, season, day)
     squad = nba.regulars(players, decided, fz)
     site, _, _ = site_nba.build_game_entities(naming_every_side(config, "nba"), day, {}, session=session)
@@ -200,7 +204,7 @@ def nba_games(session, config, day):
                   if t in (x["home"], x["away"]) and (str(x["id"]), t) not in have]
         entity = site.get(gid) or site.get(g["id"]) or {}
         out[gid] = facts(
-            feats[gid], nba.predict(fz, feats[gid]), feats[gid]["games"],
+            stamp, feats[gid], nba.predict(fz, feats[gid]), feats[gid]["games"],
             production={"prob": None, "signal": signal(entity, config, "nba")},
             missing=["the box score of a finished {} game".format(t) for t in behind]
             + ([] if entity else ["the site's own prediction"]),
@@ -224,12 +228,13 @@ def cfb_tables(session, season):
 
 
 def cfb_games(session, config, day):
-    schedule, phase, games, passes = cfb_tables(session, site_cfb.season_for_date(day))
+    season = site_cfb.season_for_date(day)
+    schedule, phase, games, passes = cfb_tables(session, season)
     when = datetime.date.fromisoformat(day)
     today = [g for g in schedule if g["day"] == when and cfb.FCS not in (g["home"], g["away"])]
     if not today:
         return {}
-    fz = frozen("cfb")
+    fz, stamp = seasons.load("cfb", season)
     feats = cfb.features(schedule, games, passes, fz, when)
     # The site's own builder, on the team form main's daily job already bought
     # and committed. This job must never spend a CollegeFootballData call
@@ -246,7 +251,7 @@ def cfb_games(session, config, day):
         entity = site.get(g["id"]) or {}
         f = feats[g["id"]]
         out[g["id"]] = facts(
-            f, cfb.predict(fz, f), f["games"],
+            stamp, f, cfb.predict(fz, f), f["games"],
             production={"prob": None, "signal": signal(entity, config, "cfb")},
             missing=["plays of a finished {} game".format(t) for t in behind]
             + ([] if entity else ["the site's own prediction"]),

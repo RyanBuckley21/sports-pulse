@@ -94,12 +94,8 @@ def last_game_absence(player_rows, decided, frozen):
             for club, rows in regulars(player_rows, decided, frozen).items()}
 
 
-def regulars(player_rows, decided, frozen):
-    """{club: [{id, name, worth, share, last}]}: every man who averages 12+
-    minutes when he plays. `worth` is what a night of him adds, in game-score
-    points over a replacement; `share` the part of the last ten games he was
-    there for; `last` whether he played the last one."""
-    base = frozen["league_gs_per_min"] - .08
+def scored(player_rows):
+    """({(game id, club): {athlete id: (minutes, game score)}}, {id: name})."""
     by_game, names = {}, {}
     for r in player_rows:
         names[str(r["athlete_id"])] = r.get("athlete_display_name")
@@ -108,6 +104,16 @@ def regulars(player_rows, decided, frozen):
         score = sum(w * (_num(r.get(c)) or 0.0) for c, w in _SCORE) - .4 * (fta - ftm)
         by_game.setdefault((str(r["game_id"]), r["team_abbreviation"]), {})[
             str(r["athlete_id"])] = (minutes, score)
+    return by_game, names
+
+
+def regulars(player_rows, decided, frozen):
+    """{club: [{id, name, worth, share, last}]}: every man who averages 12+
+    minutes when he plays. `worth` is what a night of him adds, in game-score
+    points over a replacement; `share` the part of the last ten games he was
+    there for; `last` whether he played the last one."""
+    base = frozen["league_gs_per_min"] - .08
+    by_game, names = scored(player_rows)
     total, recent = {}, {}
     for g in sorted(decided, key=lambda g: (g["slate_date"], g["id"])):
         for club in (g["home"], g["away"]):

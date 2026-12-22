@@ -28,12 +28,24 @@ import tempfile
 from unittest import mock
 
 from collect import store
-from experiment import capture, report, review, settle, verdicts
+from experiment import capture, report, review, seasons, settle, verdicts
 
 NEEDED, FLAGGED = 56, 40
 FIRST = datetime.datetime(2027, 1, 4, 0, 30, tzinfo=datetime.timezone.utc)      # one minute apart, 8 a day
 PLAN = dict(report.PLAN, nba=dict(report.PLAN["nba"], games=NEEDED))
+# What the owner has approved, for these worlds: nba-v1 on numbers "a", then
+# nba-v2 on "b" for the season after. The real list is test_forward_seasons'.
+FILES = {"a": {"frozen": {"name": "nba_v1.json", "fingerprint": "a"}}, "b": {"frozen": {"name": "nba_v2.json", "fingerprint": "b"}}}
+APPROVED = {"versions": [{"id": "nba-v1", "sport": "nba", "season": 2027, "from": "2026-12-22", "config": "c", "files": FILES["a"]},
+                         {"id": "nba-v2", "sport": "nba", "season": 2028, "from": "2027-08-01", "config": "c", "files": FILES["b"]}],
+            "code_before_method": {}, "set_aside": [],
+            "approved": {"method": [{"fingerprint": "m"}], "evaluation": [{"fingerprint": seasons.evaluation()}], "refresh": [], "review": [{"fingerprint": "r"}]}}
 passed = failed = 0
+
+
+def made_by(numbers="a", season=2027, **over):
+    """A row's version: which season's numbers, and the code that used them."""
+    return dict({"code": "x", "method": "m", "config": "c", "id": "nba-v{}".format(season - 2026), "season": season, "frozen": numbers}, **over)
 
 
 def ok(name, cond, got=""):
@@ -48,7 +60,8 @@ def ok(name, cond, got=""):
 def section(fn):
     """A crash is one named failure, so it cannot hide the checks after it."""
     try:
-        with mock.patch.object(report, "PLAN", PLAN), mock.patch.object(review, "PLAN_FLAGGED", FLAGGED):
+        with mock.patch.object(report, "PLAN", PLAN), mock.patch.object(review, "PLAN_FLAGGED", FLAGGED), \
+             mock.patch.object(seasons, "registry", lambda: APPROVED):
             fn()
     except Exception as exc:  # noqa: BLE001
         ok("{} ran to the end".format(fn.__name__), False, "{}: {}".format(type(exc).__name__, exc))
@@ -65,7 +78,7 @@ def game(i, chal=.75, prod=.55, **over):
     start, price = store.stamp(day(i)), capture.decision_price({"home_ml": -150, "away_ml": 130}, "t")
     row = {"type": "prediction", "key": "nba|{:05d}|morning".format(i), "sport": "nba", "id": "{:05d}".format(i), "slot": "morning",
            "pilot": False, "start": start, "slate_date": start[:10], "eligible": True, "why_not": [],
-           "models": {"production_score": {"prob": prod}, "nba_ensemble": {"prob": chal}}, "version": {"code": str(i), "frozen": "a"},
+           "models": {"production_score": {"prob": prod}, "nba_ensemble": {"prob": chal}}, "version": made_by(code=str(i)),
            "market": {"decision": price, "consensus": None}, "rules": {}}
     return dict(row, **over)
 
@@ -131,7 +144,8 @@ def world(n=0):
         yield World(d).add([game(i) for i in range(n)], [end(i) for i in range(n)])
 
 
-def after(i, days=1):
+def after(i, days=settle.RECHECK_DAYS + 1):
+    """When game i can no longer be corrected. test_it_waits asks sooner."""
     return day(i) + datetime.timedelta(days=days)
 
 
@@ -194,20 +208,22 @@ def test_read_once():
 def test_it_waits_for_earlier_games():
     with world() as w:
         n = NEEDED + 1
-        w.add([game(i) for i in range(n)], [end(i) for i in range(n) if i != 20])
+        w.add([game(i) for i in range(n)], [end(i) for i in range(n) if i != 50])
         page = w.week(after(n))
-        ok("an earlier game with no result yet: the verdict waits", "1 earlier game has no result yet, so the verdict waits." in page and w.bytes() == b"", top(page))
-        w.add([], [end(20)])
-        page = w.week(after(n, 2))
+        ok("an earlier game with no result yet: the verdict waits", "1 of them may still finish or be corrected, so the verdict waits." in page and w.bytes() == b"", top(page))
+        w.add([], [end(50)])
+        page = w.week(after(n))
         ok("  and when it is in, the first 56 are the first 56 played", w.lines()[0]["until"][1] == "00055" and w.lines()[0]["rows"] == 56, w.lines())
     with world() as w:
         w.add([game(i) for i in range(n)], [end(i) for i in range(n) if i != 20])
-        page = w.week(day(20) + datetime.timedelta(days=settle.GIVE_UP_DAYS, minutes=1))
+        page = w.week(after(n))                      # game 20 is past its ten days
         ok("a game nobody will ask about again is not waited for", len(w.lines()) == 1 and w.lines()[0]["until"][1] == "00056" and
            (w.lines()[0]["games"], w.lines()[0]["rows"]) == (56, 57), (top(page), w.lines()))
-    with world(NEEDED) as w:
+    with world(NEEDED) as w:                     # the last of the 56 can be corrected for a week
         w.add([game(NEEDED)])
-        w.week(after(NEEDED))
+        page = w.week(day(55) + datetime.timedelta(days=settle.RECHECK_DAYS, minutes=-1))
+        ok("a result that can still be corrected is waited for", "1 of them may still finish or be corrected" in page and w.bytes() == b"", top(page))
+        w.week(day(55) + datetime.timedelta(days=settle.RECHECK_DAYS))
         ok("a later game still to finish does not hold it up", len(w.lines()) == 1, w.lines())
     with world() as w:
         w.add([game(i) for i in range(n + 1)], [called_off(i) if i == 9 else end(i, "tie") if i == 30 else end(i) for i in range(n + 1)])
@@ -224,11 +240,11 @@ def test_it_waits_for_earlier_games():
         w.add([dict(game(i), id=k[4:]) for i, k in flip.items()], [dict(end(i), key=k) for i, k in flip.items()])
         ok("the first 56 are the first played, not the first numbered", PASS in top(w.week(after(200))) and w.lines()[0]["until"] == [store.stamp(day(55)), "89945"], w.lines())
     with world() as w:
-        w.add([game(i, version={"frozen": "a" if i < NEEDED else "b"}) for i in range(NEEDED * 2)], [end(i) for i in range(NEEDED * 2)])
+        w.add([game(i, version=made_by("a" if i < NEEDED else "b")) for i in range(NEEDED * 2)], [end(i) for i in range(NEEDED * 2)])
         ok("new frozen numbers after the planned games do not undo it", PASS in top(w.week(after(200))), w.lines())
     with world() as w:
-        w.add([game(i, version={"frozen": "a" if i < NEEDED - 1 else "b"}) for i in range(NEEDED)], [end(i) for i in range(NEEDED)])
-        ok("  and inside them they still fail it", "one version" in top(w.week(after(200))), w.lines())
+        w.add([game(i, version=made_by("a" if i < NEEDED - 1 else "b")) for i in range(NEEDED)], [end(i) for i in range(NEEDED)])
+        ok("  and inside them nothing is read at all", "The verdict is suspended." in top(w.week(after(200))) and w.bytes() == b"", w.lines())
 
 
 # --------------------------------------------- 3. nothing changes it quietly
@@ -255,7 +271,7 @@ def test_it_cannot_change_quietly():
         page = w.week(now)
         ok("a correction that would not matter is named too, and called that", "Read again they would say: the same." in page and w.bytes() == before, page[:1200])
     for name, over in (("a stated chance", {"models": {"production_score": {"prob": .55}, "nba_ensemble": {"prob": .751}}}),
-                       ("its day", {"slate_date": "2027-01-09"}), ("its frozen numbers", {"version": {"frozen": "b"}})):
+                       ("its day", {"slate_date": "2027-01-09"}), ("its frozen numbers", {"version": made_by("b")})):
         with world(NEEDED * 2) as w:
             said, before = top(w.week(now)), w.bytes()
             rewrite(os.path.join(w.out, capture.FILE), lambda rows: [dict(r, **over) if r["id"] == "00007" else r for r in rows])
@@ -322,7 +338,7 @@ def reviews(w, n, turn):
         ends.append(end(i, "home" if won else "away"))
         rows.append({"type": "review", "key": "nba|{:05d}|morning|nba_ensemble".format(i), "prediction": "nba|{:05d}|morning".format(i),
                      "forecaster": "nba_ensemble", "sport": "nba", "pilot": False, "slot": "morning", "side": "home", "pick": "H", "chance": .75,
-                     "objections": [{"code": "market", "material": True}] if flagged else []})
+                     "rules": "r", "objections": [{"code": "market", "material": True}] if flagged else []})
     w.add(games, ends)
     store.append(os.path.join(w.out, review.FILE), rows)
 
@@ -351,16 +367,16 @@ def test_the_reviewer():
         ok("before that, how far along it is", "20 of {} needed".format(FLAGGED) in verdicts.reviewer_page(w.out, after(30)), verdicts.reviewer_page(w.out, after(30))[-500:])
     with world() as w:
         reviews(w, 90, FLAGGED)
-        rewrite(os.path.join(w.out, settle.FILE), lambda rows: [r for r in rows if r["key"] != "nba|00002"])
-        ok("it waits for an earlier pick, flagged or not", "1 earlier still to finish" in verdicts.reviewer_page(w.out, day(2) + datetime.timedelta(days=9)))
+        rewrite(os.path.join(w.out, settle.FILE), lambda rows: [r for r in rows if r["key"] != "nba|00047"])
+        ok("it waits for an earlier pick, flagged or not", "1 may still finish or be corrected" in verdicts.reviewer_page(w.out, day(58) + datetime.timedelta(days=7)))
     with world() as w:
         reviews(w, 90, FLAGGED)
         extra = [game(5, key="nba|00005|late", slot="late"), game(400, start=store.stamp(day(6)), pilot=True)]
         w.add(extra)
         store.append(os.path.join(w.out, review.FILE), [
             {"type": "review", "key": g["key"] + "|nba_ensemble", "prediction": g["key"], "forecaster": "nba_ensemble", "sport": "nba", "pilot": g["pilot"],
-             "slot": g["slot"], "side": "home", "pick": "H", "chance": .75, "objections": [{"code": "market", "material": True}]} for g in extra])
-        w.week(day(12) + datetime.timedelta(hours=1))
+             "slot": g["slot"], "rules": "r", "side": "home", "pick": "H", "chance": .75, "objections": [{"code": "market", "material": True}]} for g in extra])
+        w.week(after(58))
         ok("a trial or a late review is not counted, and not waited for", [v["until"][1] for v in w.lines() if v["id"].startswith("review|")] == ["00058"], w.lines())
     with world() as w:
         ok("with nothing finished the page says so", "No counted, finished picks yet." in verdicts.reviewer_page(w.out))
@@ -373,7 +389,9 @@ def test_the_rules_are_untouched():
     here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     ok("review.py is the file whose fingerprint is on every review already written",
        capture.digest(os.path.join(here, "experiment", "review.py")) == "b4379d979f7152e0")
-    ok("the plan was not edited", capture.digest(os.path.join(here, "experiment", "PROTOCOL.md")) == "91b31eb1b1f161f7")
+    with open(os.path.join(here, "experiment", "PROTOCOL.md"), "rb") as fh:
+        plan = fh.read()
+    ok("the plan was added to and not edited", seasons.digest(plan[:7580]) == "91b31eb1b1f161f7", len(plan))
 
 
 def test_the_job_refuses_an_edit():

@@ -16,7 +16,6 @@ one."""
 
 import argparse
 import datetime
-import hashlib
 import json
 import os
 import subprocess
@@ -30,10 +29,10 @@ import parlay_boost
 import slate_clock
 from collect import run as collector
 from collect import sources, store
-from experiment import feeds, model
+from experiment import feeds, model, seasons
 
 EXPERIMENT = "2026-12"
-SCHEMA = 2                           # 2 adds `live` (2026-12-22, before the first counted row)
+SCHEMA = 3                           # 2 adds `live` (2026-12-22, before the first counted row); 3, the season's version
 SLOTS = ("morning", "late")
 # When each slot may be written, UTC. GitHub starts jobs late and twice
 # (CLAUDE.md, "Lessons"), so a run asks the clock which slot it is, never which
@@ -210,7 +209,7 @@ def prediction(sport, event, fact, quote, snapshot, avail, selection, now, stamp
     if curve is not None:
         models["production_score"] = {"prob": round(curve, 6), "basis": "Signal Score, read through a fitted curve"}
     why_not = ([] if price else ["no two-sided moneyline"]) + list(fact["missing"])
-    return dict(stamp, type="prediction", key="{}|{}|{}".format(sport, event["id"], stamp["slot"]),
+    return dict(stamp, version=dict(stamp["version"], **fact["version"]), type="prediction", key="{}|{}|{}".format(sport, event["id"], stamp["slot"]),
                 predicted_at=store.stamp(now), sport=sport, id=event["id"], start=event["start"],
                 slate_date=event["slate_date"], home=home, away=fact["away"], neutral=event["neutral"],
                 phase=fact["phase"], games=fact["games"], models=models, signal=signal,
@@ -231,25 +230,18 @@ def slot_at(now):
     return next((s for s, (first, last) in WINDOWS.items() if first <= t < last), None)
 
 
-def digest(path):
-    with open(path, "rb") as fh:
-        return hashlib.sha256(fh.read()).hexdigest()[:16]
+digest = seasons.file_digest
 
 
-def version(sport):
-    """Exactly what made a row: the code, the frozen numbers, the site's own
-    settings. Any change to one of them is visible in the record."""
+def version():
+    """The code and the site's settings behind a row. The season's version and its
+    frozen numbers are added from the build itself (feeds.facts)."""
     try:
         code = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
                               cwd=os.path.dirname(feeds.HERE)).stdout.strip()[:12]
     except (OSError, subprocess.CalledProcessError):
         code = None
-    folder = os.path.join(feeds.HERE, "frozen")
-    out = {"code": code, "frozen": digest(os.path.join(folder, sport + "_v1.json")),
-           "config": digest(os.path.join(os.path.dirname(feeds.HERE), "config.yaml"))}
-    if sport == "nfl":
-        out["nfl_winprob"] = digest(os.path.join(folder, "nfl_winprob.json"))
-    return out
+    return {"code": code, "method": seasons.method(), "config": digest(os.path.join(seasons.ROOT, "config.yaml"))}
 
 
 def upcoming(events, day):
@@ -299,9 +291,11 @@ def capture(out, slot, pilot=False, config=None, clock=None, feed=None, sports=N
             quotes, now = sources.odds(events), clock()
             todo, started = upcoming(events, day)
             have = {r["key"] for r in store.read(path)}
-            selection = feed.frozen(sport)["selection"]
+            # Only on a day with games: a season nobody has approved yet is no
+            # failure in August. Its first game day is.
+            selection = feed.frozen(sport, seasons.season_of(sport, day))["selection"] if todo else None
             stamp = {"schema": SCHEMA, "experiment": EXPERIMENT, "slot": slot, "pilot": pilot,
-                     "version": version(sport)}
+                     "version": version()}
             rows, unknown = [], []
             for game in todo:
                 if "{}|{}|{}".format(sport, game["id"], slot) in have or game["at"] <= now:
@@ -314,6 +308,11 @@ def capture(out, slot, pilot=False, config=None, clock=None, feed=None, sports=N
                                        availability(out, sport, fact["home"], fact["away"], now),
                                        selection, now, stamp, published(live, sport, day, fact, selection, now)))
             store.append(path, rows)
+            # Written all the same: a row is the evidence. The verdict is what stops.
+            strange = seasons.doubts(rows)
+            if strange:
+                run["unapproved"] = strange
+                print("::warning title=Forward test version::{}: {}".format(sport, "; ".join(strange)))
             run.update(ok=True, games=len(todo) + len(started), written=len(rows),
                        started=[g["id"] for g in started if "{}|{}|{}".format(sport, g["id"], slot) not in have],
                        unknown=unknown, eligible=sum(r["eligible"] for r in rows),

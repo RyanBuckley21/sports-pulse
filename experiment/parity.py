@@ -19,14 +19,14 @@ import datetime
 import os
 import sys
 
-from experiment import cfb, feeds, nba, nfl
+from experiment import cfb, feeds, nba, nfl, seasons
 from fetchers import nba as site_nba
 
 TOLERANCE, ALLOWED = .001, .02
 
 
 def nfl_rows(session, season, every):
-    fz, tables = feeds.frozen("nfl"), feeds.nfl_tables(session, season)
+    fz, tables = feeds.frozen("nfl", season), feeds.nfl_tables(session, season)
     for week in range(1, 23)[::every]:
         games = [g for g in tables["schedule"] if g["week"] == str(week) and g["home_score"]]
         if games:
@@ -37,7 +37,7 @@ def nfl_rows(session, season, every):
 
 
 def nba_rows(session, season, every):
-    fz = feeds.frozen("nba")
+    fz = feeds.frozen("nba", season)
     decided = [g for g in site_nba.fetch_season_games(session, season) if site_nba._decided(g)]
     teams, players = feeds.nba_tables(session, season, decided)
     for day in sorted({g["slate_date"] for g in decided})[::every]:
@@ -47,7 +47,7 @@ def nba_rows(session, season, every):
 
 
 def cfb_rows(session, season, every):
-    fz = feeds.frozen("cfb")
+    fz = feeds.frozen("cfb", season)
     schedule, _, games, passes = feeds.cfb_tables(session, season)
     for day in sorted({g["day"] for g in schedule if g["margin"] is not None})[::every]:
         # The research read this season's passer names as they came: 1.3% of
@@ -67,7 +67,7 @@ def main(argv=None):
     path = os.path.join(feeds.HERE, "research", "expected_{}.csv".format(args.sport))
     with open(path, encoding="utf-8") as fh:
         want = {r["id"]: r for r in csv.DictReader(fh)}
-    season, gaps, begun = feeds.frozen(args.sport)["season"], {}, datetime.datetime.now()
+    season, gaps, begun = min(v["season"] for v in seasons.registry()["versions"] if v["sport"] == args.sport), {}, datetime.datetime.now()
     for gid, got in ROWS[args.sport](feeds.session(), season, args.every):
         for name in want.get(gid, {}):
             if name != "id" and want[gid][name]:
