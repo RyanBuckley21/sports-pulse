@@ -421,9 +421,10 @@
 
     noBet: function (nb) {
       if (!nb || !nb.display) return "";  // "OFF", "UNVERIFIED" or a signed price
-      if (nb.reason === "unverified_starter") {
+      if (nb.reason === "unverified_starter" || nb.reason === "missing_statistics") {
         return '<div class="no-bet"><span class="nb-tag">No bet</span><div class="nb-body">' +
-          '<div class="nb-line">Held back until the starting quarterback is known</div>' +
+          '<div class="nb-line">Held back until ' +
+          (nb.reason === "missing_statistics" ? "the team statistics are back" : "the starting quarterback is known") + "</div>" +
           '<div class="nb-why">' + esc((nb.why || []).join("; ")) + "</div></div></div>";
       }
       return (

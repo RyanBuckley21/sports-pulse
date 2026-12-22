@@ -119,6 +119,32 @@ fails 0 / 0:
   J8  the page drops the no-bet line                0 / 4
   J9  the Bets tab does not name it                 0 / 1
   J10 the two chances swapped                       0 / 3
+
+A file that answers 404, or nothing (added 2026-12-22, phase four), failures of
+200 here. An unchanged copy fails 0:
+  F1  an empty file is believed                    25
+  F2  a page of HTML is believed                    8
+  F3  a file that stops short is believed          14
+  F4  an outage costs the slate                    the suite stops (KeyError)
+  F5  week 1 counts as missing                      1
+  F6  a club that lists nobody is a broken report   5
+  F7  a club missing from the roster not noticed    1
+  F8  a missing report never matters for a man
+      who played last week                         17
+  F9  nor for one who sat                           3
+  F10 held from the moment the file is gone         2
+  F11 held only on the day itself                   1
+  F12 a report that stopped updating is believed    2
+  F13 statuses asked of a Thursday morning          1
+  F14 asked the day before                          2
+  F15 inactive last week not carried                2
+  F16 all three gone: the schedule is believed      3
+  F17 a lost report reads as a benching             1
+  F18 the eligible card says nothing                7
+  F19 missing team statistics not noticed           4
+  F20 one week behind counts as missing             3
+  F21 the log says nothing                         16
+  F22 the statistics' own reason is lost            4
 """
 
 import contextlib
@@ -202,14 +228,18 @@ class Response:
             raise requests.HTTPError(str(self.status_code))
 
 
-def build(tables, gameday, fail=(), config=CONFIG):
-    """(entities, printed text) from the live builder on `gameday`."""
+def build(tables, gameday, fail=(), config=CONFIG, today=None):
+    """(entities, printed text) from the live builder for `gameday`, run on that
+    day unless `today` says otherwise. A game after the capture (2026-12-22) is
+    built three days ahead: its injury report had not been written yet."""
+    if today is None and gameday > "2026-12-22":
+        today = (datetime.date.fromisoformat(gameday) - datetime.timedelta(days=3)).isoformat()
     session, real = Session(tables, fail), requests.Session
     log = io.StringIO()
     requests.Session = lambda: session
     try:
         with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
-            entities, _, _ = nfl.build_game_entities(config, gameday, {})
+            entities, _, _ = nfl.build_game_entities(config, today or gameday, {})
     except Exception as exc:  # noqa: BLE001 -- a lost slate is a failed check, not a crash
         return {}, "RAISED {}: {}".format(type(exc).__name__, exc)
     finally:
@@ -218,7 +248,25 @@ def build(tables, gameday, fail=(), config=CONFIG):
 
 
 def case(key):
-    return {k: rows(v) for k, v in FIXTURE["cases"][key].items()}
+    """One club's season. EDIT: the capture is trimmed to that club, and a club
+    missing from the roster, or a game nobody has a status for, is how a broken
+    file looks. So every opponent gets one healthy quarterback on its roster and
+    one lineman with a status, in the weeks it had none. The schedule names
+    neither. The cases captured without team statistics get a row a week for a
+    club that does not exist: the file is there, and says nothing about anyone."""
+    tables = {k: rows(v) for k, v in FIXTURE["cases"][key].items()}
+    man = {"rosters": dict(tables["rosters"][0], gsis_id="00-0000000", full_name="Trimmed Away", status="ACT"),
+           "injuries": dict(tables["injuries"][0], gsis_id="00-0000001", full_name="Trimmed Lineman",
+                            position="G", report_status="Questionable")}
+    for name, row in man.items():
+        have = {(r["team"], r["week"]) for r in tables[name]}
+        tables[name] += [dict(row, team=t, week=g["week"]) for g in tables["games"]
+                         for t in (g["home_team"], g["away_team"])
+                         if g["home_score"] and t != key[5:] and (t, g["week"]) not in have]
+    if "stats" not in tables:
+        tables["stats"] = [{"season": g["season"], "week": g["week"], "team": "ZZZ", "attempts": "1"}
+                           for g in tables["games"] if g["home_score"]]
+    return tables
 
 
 def starters(tables, team, week, **kw):
@@ -691,11 +739,152 @@ def test_an_unread_roster_is_not_a_clean_bill_of_health():
     ok("  no bet, and the log says so", (game.get("no_bet") or {}).get("reason") == "unverified_starter"
        and "roster" in log, log[-300:])
     ne = case("2026_NE")
-    ok("  this week's report still settles it: NE, week 13, Maye Out",
-       game_of(ne, "NE", 13, **down)[0]["reliability"] is None)
+    ok("  this week's report still settles it: NE, week 14, Maye Out",
+       game_of(ne, "NE", 14, **down)[0]["reliability"] is None)
     ok("  and a club whose starter played last week is left alone", game_of(ne, "NE", 9, **down)[0]["reliability"] is None)
-    ok("  a roster that lists nobody is not an unread one",
-       game_of(dict(phi, rosters=None), "PHI", 11)[0]["reliability"] is None)
+
+
+def test_a_file_that_is_not_there_is_not_good_news():
+    """The reviewer's second case, 2026-12-22: a roster that failed to connect
+    held its games back, but the same file answering 404 or 200 with nothing in
+    it left them eligible, unwarned, on a changed prediction: NE 48.94% to
+    60.52%, DAL 66.84% to 55.76%, and the same hole behind the injury report."""
+    def short(tables, name, week):
+        """The file is there and lacks the last week played."""
+        last = max(int(g["week"]) for g in tables["games"] if g["home_score"] and int(g["week"]) < week)
+        return [r for r in tables[name] if int(r["week"]) < last]
+
+    html = [{"<!DOCTYPE html>": "<html><head>"}]
+    states = (("404", None, "unavailable"), ("empty", [], "empty"), ("not the file", html, "unreadable"),
+              ("stops short", short, "ends at week "), ("outage", "fail", "unavailable"))
+    lost = (("injuries",), ("rosters",), ("injuries", "rosters"))
+    word = {"injuries": "injury report ", "rosters": "roster "}
+    for key, club, week, home, full in (("2026_NE", "NE", 13, "NE", 0.4894), ("2026_NE", "NE", 14, "NE", 0.4407),
+                                        ("2026_NE", "NE", 12, "LAC", 0.625), ("2026_JAX", "JAX", 16, "DAL", 0.6684)):
+        tables = case(key)
+        whole, _ = game_of(tables, club, week)
+        ok("{} week {}, every file read: {} {}, eligible".format(club, week, home, full),
+           ((whole.get("win_prob") or {}).get("home"), whole.get("reliability")) == (full, None), whole.get("win_prob"))
+        for names in lost:
+            seen = set()
+            for label, value, said in states:
+                broken, fail = dict(tables), names if value == "fail" else ()
+                for n in names if value != "fail" else ():
+                    broken[n] = short(tables, n, week) if value is short else value
+                game, log = game_of(broken, club, week, fail=fail)
+                notes, prob = " ".join(game.get("caution_notes") or []), (game.get("win_prob") or {}).get("home")
+                held = (game.get("no_bet") or {}).get("reason") == "unverified_starter"
+                if prob != full and not (held and "Starter unverified" not in notes and "unverified" in notes):
+                    ok("  {} {}: the prediction moved to {} WITHOUT a warning".format("+".join(names), label, prob),
+                       False, notes)
+                # get_qb_reserve keeps quarterbacks only, so a page of HTML is
+                # already nobody by the time it is judged.
+                named = {n: "empty" if (n, label) == ("rosters", "not the file") else said for n in names}
+                seen.add((prob, held, all(word[n] + named[n] in notes or "({}".format(named[n]) in notes
+                                          for n in names),
+                          log.count("::warning::nfl: ") >= len(names)))
+            # BUF at NE is held for Buffalo: its statistics are trimmed away, so
+            # without a roster nothing shows that Allen played week 12.
+            want_held = "injuries" in names or week == 13
+            got = {x[1:] for x in seen}
+            ok("  {} lost, five ways: one answer, {}, and the card and the log name the file".format(
+                " and ".join(names), "held back" if want_held else "eligible on the report still in hand"),
+               len(seen) == 1 and got == {(want_held, True, True)}, seen)
+    held, seen = [], 0
+    for key in FIXTURE["cases"]:
+        tables = case(key)
+        for g in tables["games"]:
+            seen += 1
+            game, _ = game_of(tables, key[5:], int(g["week"]))
+            held += [(key, g["week"], game.get("reliability"))] * (game.get("reliability") is not None)
+    ok("and with every file read, no game of these fifteen seasons is held back", not held and seen > 180, (seen, held))
+    ne = case("2026_NE")
+
+    # THE ROSTER IN HAND IS STILL READ: it had the man inactive last week, so the
+    # prediction stays where it was, held back.
+    for key, club, week, home, full in (("2026_NE", "NE", 14, "NE", 0.4407), ("2026_JAX", "JAX", 16, "DAL", 0.6684)):
+        game, _ = game_of(dict(case(key), injuries=None), club, week)
+        ok("no injury report, inactive last week by the roster: {} stays {}".format(home, full),
+           (game.get("win_prob") or {}).get("home") == full and game.get("no_bet"), game.get("win_prob"))
+    active = dict(ne, injuries=None, rosters=[dict(r, status="ACT") for r in ne["rosters"]])
+    game, _ = game_of(active, "NE", 14, today="2026-12-07")
+    ok("  a man the roster calls active who did not play may be benched or hurt: unverified, never 'replaced' "
+       "(EDIT: every roster status set to ACT)",
+       (game.get("probables") or {}).get("home") == UNVERIFIED and game.get("no_bet"), game.get("probables"))
+
+    # HELD BACK ONLY WHERE SOMETHING IS HIDDEN.
+    gone = dict(ne, injuries=None)
+    for today, held in (("2026-11-05", False), ("2026-11-06", False), ("2026-11-07", True), ("2026-11-08", True)):
+        game, _ = game_of(gone, "NE", 9, today=today)
+        ok("no injury report, starter played last week, game on 11-08, run on {}: held {}".format(today[5:], held),
+           bool(game.get("no_bet")) is held and (game.get("win_prob") or {}).get("home") == 0.5374, game.get("no_bet"))
+        ok("  and the card says the report is missing either way",
+           "injury report" in " ".join(game.get("caution_notes") or []), game.get("caution_notes"))
+    game, _ = game_of(gone, "NE", 9, today="2026-11-08")
+    ok("  held, it gives the model's answer each way and adjusts neither",
+       ((game.get("reliability") or {}).get("if_playing") or {}).get("NE") == 0.5374 and ((game.get("reliability") or {}).get("if_out") or {}).get("NE") == 0.4207,
+       game.get("reliability"))
+    game, _ = game_of(dict(ne, rosters=[]), "NE", 9)
+    ok("no roster, starter played last week: eligible, and the card says what would not show",
+       game.get("no_bet") is None and "injured reserve this week would not show" in " ".join(game.get("caution_notes") or []),
+       game.get("caution_notes"))
+    only = [r for r in ne["rosters"] if r["team"] != "NE"]
+    quiet = dict(ne, rosters=only, injuries=[r for r in ne["injuries"] if r["week"] != "16"])
+    game, log = game_of(quiet, "NE", 14)
+    ok("one club missing from the roster is that club's gap, and the log names it",
+       "nothing for NE" in log and "No roster could be read (incomplete" in " ".join(game.get("caution_notes")),
+       (game.get("caution_notes"), log[-200:]))
+
+    # LEGITIMATELY EMPTY.
+    def nobody(tables, week, teams=()):
+        return dict(tables, injuries=[r for r in tables["injuries"]
+                                      if not (r["week"] == str(week) and (not teams or r["team"] in teams))])
+    game, log = game_of(nobody(ne, 9, ("NE",)), "NE", 9)
+    ok("a club that lists nobody in a week others report has nobody hurt",
+       (game.get("reliability"), game.get("caution_notes")) == (None, None) and "::warning::" not in log, game.get("caution_notes"))
+    empty = dict(ne, injuries=None, rosters=None, players=None, stats=None)
+    game, log = game_of(empty, "NE", 1)
+    ok("week 1: nothing has been played, so nothing is missing",
+       (game.get("reliability"), game.get("caution_notes"), game.get("no_bet")) == (None, None, None)
+       and "::warning::" not in log, (game.get("caution_notes"), log[-200:]))
+
+    # A REPORT THAT STOPPED UPDATING: last week's rows, none for this one.
+    for week, day, held in ((9, "Sunday", True), (10, "Monday", True)):
+        when = next(g for g in ne["games"] if g["week"] == str(week))
+        weekday = datetime.date.fromisoformat(when["gameday"]).strftime("%A")
+        game, _ = game_of(nobody(ne, week), "NE", week)
+        ok("the day of a {} game with no status for either club: held".format(weekday),
+           (game.get("no_bet") or {}).get("reason") == "unverified_starter", game.get("no_bet"))
+        before = (datetime.date.fromisoformat(when["gameday"]) - datetime.timedelta(days=1)).isoformat()
+        ok("  the day before, they are not due: eligible",
+           game_of(nobody(ne, week), "NE", week, today=before)[0].get("no_bet") is None)
+    thursday = dict(ne, games=[dict(g, gameday="2026-11-05") if g["week"] == "9" else g for g in ne["games"]])
+    ok("  nor on the morning of a Thursday game (EDIT: week 9 moved to its Thursday)",
+       game_of(nobody(thursday, 9), "NE", 9)[0].get("no_bet") is None)
+
+    # ALL THREE GONE: nothing would show that the schedule names a man who sat.
+    jax = case("2026_JAX")
+    game, _ = game_of(dict(jax, injuries=None, rosters=None, players=None), "JAX", 16)
+    note = " ".join(game.get("caution_notes") or [])
+    ok("no statistics, no report, no roster: the schedule's Lawrence is not believed",
+       (game.get("probables") or {}).get("away") == UNVERIFIED and game.get("no_bet") and "could not be read" in note, (game.get("probables"), note))
+    ok("  and it says what the schedule claims", "the schedule says Trevor Lawrence started week 15" in note, note)
+
+
+def test_missing_team_statistics_hold_every_game():
+    """Season form is five of the model's seven inputs' worth of the score. With
+    the file gone both models run on points margins alone, and said nothing."""
+    ne = case("2026_NE")
+    for label, tables, kw in (("404", dict(ne, stats=None), {}), ("empty", dict(ne, stats=[]), {}),
+                              ("outage", ne, {"fail": ("stats",)}),
+                              ("three weeks old", dict(ne, stats=[r for r in ne["stats"] if int(r["week"]) < 6]), {})):
+        game, log = game_of(tables, "NE", 9, **kw)
+        ok("team statistics {}: held back, and the reason is its own".format(label),
+           ((game.get("no_bet") or {}).get("reason"), (game.get("reliability") or {}).get("why"))
+           == ("missing_statistics", ["Team statistics unavailable"]) and "team statistics" in log,
+           (game.get("no_bet"), log[-200:]))
+    late = dict(ne, stats=[r for r in ne["stats"] if int(r["week"]) < 8])
+    ok("  one week behind is what a Monday looks like: eligible", game_of(late, "NE", 9)[0].get("no_bet") is None)
 
 
 def test_an_unverified_game_is_on_no_bet_list():
@@ -796,6 +985,7 @@ def main():
                test_the_schedule_names_men_who_did_not_play,
                test_missing_statistics_are_not_evidence_that_he_played,
                test_an_unread_roster_is_not_a_clean_bill_of_health,
+               test_a_file_that_is_not_there_is_not_good_news, test_missing_team_statistics_hold_every_game,
                test_an_unverified_game_is_on_no_bet_list, test_which_word_is_the_official_one,
                test_empty_and_failed_inputs):
         fn()

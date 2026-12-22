@@ -1854,8 +1854,26 @@ async function nflStarterChecks(browser, base) {
   says("roster unavailable", "Starters: MIA Starter unverified vs BUF Starter TBD",
        ["Malik Willis missed the last game", "roster unavailable"]);
   ok("  no bet there either", card("roster unavailable").bet.startsWith("No bet"), card("roster unavailable").bet);
+  // A FILE THAT ANSWERS WITH NOTHING. It used to read as "nobody is hurt": no
+  // warning, and a prediction moved by up to twelve points.
+  says("injury report 404", "Starters: JAX Starter unverified vs DAL Starter TBD",
+       ["Trevor Lawrence missed the last game", "no current injury report", "injury report unavailable",
+        "inactive in week 15, carried forward (no injury report to read)"]);
+  ok("  still Dallas 67%, marked down, no bet", card("injury report 404").model.includes("DAL 67%")
+     && card("injury report 404").warn.startsWith("Reduced reliability.") && card("injury report 404").bet.startsWith("No bet"),
+     card("injury report 404").model + card("injury report 404").bet);
+  says("injury report empty", "Starters: GB Starter TBD vs NE Starter unverified",
+       ["to say whether Drake Maye is fit to play", "injury report empty"]);
+  says("roster empty", "Projected starters: MIN Starter TBD vs NE Tommy DeVito",
+       ["No roster could be read (empty): a quarterback moved to injured reserve this week would not show."]);
+  ok("  the report in hand rules Maye out, so the game stays eligible", card("roster empty").warn === ""
+     && !card("roster empty").bet.includes("Held back"), card("roster empty").bet);
+  ok("team statistics empty: its own reason, and no bet",
+     card("team statistics empty").warn === "Reduced reliability. Team statistics unavailable."
+     && card("team statistics empty").bet === "No betHeld back until the team statistics are backTeam statistics unavailable"
+     && card("team statistics empty").angle === "", card("team statistics empty").warn + card("team statistics empty").bet);
   ok("cards with every file read carry no such warning",
-     Object.keys(cards).filter((k) => card(k).warn !== "").length === 4, Object.keys(cards).filter((k) => card(k).warn !== "").join());
+     Object.keys(cards).filter((k) => card(k).warn !== "").length === 7, Object.keys(cards).filter((k) => card(k).warn !== "").join());
 
   // THE RULE ITSELF, over every card drawn above.
   const clash = drawn.filter((c) => c.notes.some((n) => {
