@@ -23,6 +23,24 @@
       "adopt_if": "Over the first 100 different bets: the value gained at the closing price is above zero for the whole range, both halves agree, and the units are above today's rule. Then it is put to the owner.",
       "reject_if": "Any of those fails at 100, or fewer than 100 have come by 2027-12-31.",
       "undo": "Set ALLOWANCE in prediction_cards.py back to .02 under a new RULE date. The record keeps the two apart by that date."
+    },
+    {
+      "id": "no-allowance-2",
+      "title": "Bet whenever the price beats the market's chance at all",
+      "registered": "2026-12-22",
+      "against": "2026-12-22",
+      "rule": {"allowance": 0.0},
+      "problem": "The page may be turning down good prices. It asks for 2 points more than the market's chance before it says BET, and has never yet said it.",
+      "evidence": "None that it helps. On 13 game days to 2026-12-22, 0 of 101 sides between -250 and +100 were worth more than their price with no allowance either. The best was 1.7% short.",
+      "uncertainty": "0 in 101 allows a true rate of up to 3 in 100. Two weeks, one book, one look a day.",
+      "change": "The 2-point allowance becomes 0. Everything else stays: two books, the price range, Pinnacle's agreement, a price confirmed in the last 15 minutes. Any smaller allowance bets on a part of these games, so one test covers them all.",
+      "expected": {"accuracy": "None. It does not change who is picked to win.", "calibration": "None. It does not change a chance.", "profitability": "Unknown, and probably nothing: at the rate seen, a different bet is rarer than one every four days."},
+      "risks": "The market's number is only known to about 2 points, so some of these bets would be mistakes in the average, not value. More bets also means larger swings.",
+      "test": "Beside what the page really recommended, on the same games, from the day after it was registered. One bet a game under each rule: the first page it says BET on, at a price the page had verified and a reader could have had. The same side at the same price counts as no difference, so a bet the page already made is never a gain. Judged by value at the closing price, days as clusters, once, at the planned number.",
+      "plan": {"bets": 100, "days": 20, "by": "2027-12-31"},
+      "adopt_if": "Over the first 100 different bets: the value gained at the closing price is above zero for the whole range at the bar for the first test in line (under a 1 in 40 chance of passing by luck, fixed now whatever else is registered later), both halves agree, the units are above the page's own, and nine in ten of the different bets have a closing price. Then it is put to the owner.",
+      "reject_if": "Any of those fails at 100, or fewer than 100 have come by 2027-12-31.",
+      "undo": "Set ALLOWANCE in prediction_cards.py back to .02 under a new RULE date. The record keeps the two apart by that date."
     }
   ],
   "hypotheses": [
@@ -31,7 +49,7 @@
     {"id": "nba-70s", "title": "Raise the NBA score needed for a pick from 70 to 80", "state": "Continue monitoring", "evidence": "The 70–79 band was 17.8 points under the market on 26 live picks [−36.3, +1.1], but 73.5% right over the held-out season.", "next": "Re-read at 100 live picks in the band."},
     {"id": "qb-weight", "title": "Refit the Signal Score's 0.30 cut for a missing quarterback", "state": "Continue monitoring", "evidence": "Never fitted. It treats a man out five weeks like one out one week.", "next": "A versioned test, only if the owner asks for it."},
     {"id": "past-cap", "title": "Leave picks past the price limit out of the graded record", "state": "Continue monitoring", "evidence": "They are in the headline and printed apart. This changes what is counted, not what is picked.", "next": "Owner's choice."},
-    {"id": "allowance", "title": "The 2-point allowance on the market's chance is the right size", "state": "Insufficient evidence", "evidence": "Set from 16,421 past sides. On 13 game days to 2026-12-22, 0 of 101 sides in range beat the market's chance at all at DraftKings, so its size has not yet decided anything.", "next": "The rule under test below (no-allowance) answers it for every smaller size at once."},
+    {"id": "allowance", "title": "The 2-point allowance on the market's chance is the right size", "state": "Insufficient evidence", "evidence": "Set from 16,421 past sides. On 13 game days to 2026-12-22, 0 of 101 sides in range beat the market's chance at all at DraftKings, so its size has not yet decided anything.", "next": "The rule under test below (no-allowance-2) answers it for every smaller size at once."},
     {"id": "follow-model", "title": "Bet where the NFL model stands well above the market", "state": "Rejected hypothesis", "evidence": "930 games: the model said 63.6% and won 48.2%.", "next": "None."},
     {"id": "moneyline-rules", "title": "A simple moneyline rule beats closing prices", "state": "Rejected hypothesis", "evidence": "Favorites, home underdogs, spread disagreement and line moves, 2006–2026: none clears zero.", "next": "None. Retrospective searches are closed (2026-12-22)."},
     {"id": "second-account", "title": "A second sportsbook account finds edges DraftKings does not", "state": "Insufficient evidence", "evidence": "To 2026-12-21, 15 sides at ten books against 2 at DraftKings. Of the 9 settled that only another book had, 4 won (−25% [−82, +31]).", "next": "100 settled sides. The survey runs at no extra cost."}

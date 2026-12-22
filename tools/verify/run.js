@@ -935,6 +935,8 @@ async function betsChecks(browser, base) {
   await p.click(".bet-review > summary");
   await p.waitForSelector(".roi-lab .pending");
   ok("forward models awaiting results do not report a zero return", !(await p.$(".model td")));
+  ok("the comparison says its returns are simulated, at prices no other book confirmed", await p.$eval(".roi-lab", el =>
+    el.textContent.includes("Simulated returns, not a reason to bet") && el.textContent.includes("No other book confirmed these prices")));
   await p.selectOption(".roi-lab .which", {index: 1});
   ok("mobile comparison keeps ROI and uncertainty visible without horizontal scrolling",
     await p.$eval(".roi-lab", el => el.querySelector(".model [data-label=ROI] .neg").textContent === "-5.00%" &&
@@ -1948,15 +1950,18 @@ async function picksChecks(browser, base) {
      /^A calculator, not advice\. Only Picks recommends a bet\. Picks recommends Commanders −185 right now\.$/.test(top) && !!(await p.$('.bet-authority a[href="#/picks"]')), top);
   ok("  every row carries the answer Picks gives that side", says.length >= 3 && says.every((x) => !answers[x[0]] || answers[x[0]] === x[1]) &&
      says.some((x) => x[1] === "BET") && says.some((x) => x[1] === "NO BET"), JSON.stringify(says));
-  const boostBox = text(await p.$eval(".bet-boost-says", (x) => x.textContent)), hypo = await p.$$eval(".bet-ticket-title", (n) => n.map((x) => x.textContent));
+  // Said when it is missing, not a crash that hides every check after it.
+  const boostSays = async () => text(await p.$$eval(".bet-boost-says", (n) => n.map((x) => x.textContent).join()));
+  ok("  Picks' own answer to the boost is there, above them", (await boostSays()).length > 20, await boostSays());
+  const boostBox = await boostSays(), hypo = await p.$$eval(".bet-ticket-title", (n) => n.map((x) => x.textContent));
   ok("  ITS TICKETS ARE LABELLED HYPOTHETICAL, under what Picks says to the same boost",
      /^BET Picks’ answer to this boost\. .+ \+ .+ \+ .+, worth \+\d+\.\d% per \$1 after its checks\.$/.test(boostBox) && hypo.length === 2 && hypo.every((x) => /^Hypothetical/.test(x)), boostBox + " / " + hypo.join());
-  const clear = () => p.$eval(".bet-boost-says", (n) => n.querySelector(".pick-pill").getBoundingClientRect().bottom <= n.querySelector(".pick-pill + span").getBoundingClientRect().top);
+  const clear = () => p.$$eval(".bet-boost-says", (all) => all.length === 1 && all.every((n) => n.querySelector(".pick-pill").getBoundingClientRect().bottom <= n.querySelector(".pick-pill + span").getBoundingClientRect().top));
   ok("  with the answer on its own line, over none of the words below it", await clear());
   await p.clock.runFor(16 * 60e3); await p.waitForTimeout(80);
   says = await rowsSay(); top = text(await p.$eval(".bet-authority", (x) => x.textContent));
   ok("  LEFT OPEN PAST THE PRICES, every one of them lapses there too", says.length >= 3 && says.every((x) => x[1] === "UNAVAILABLE") &&
-     /Picks has no current answer: prices were last compared 5:0\d AM ET\.$/.test(top) && /^UNAVAILABLE/.test(text(await p.$eval(".bet-boost-says", (x) => x.textContent))), top + JSON.stringify(says));
+     /Picks has no current answer: prices were last compared 5:0\d AM ET\.$/.test(top) && /^UNAVAILABLE/.test(await boostSays()), top + JSON.stringify(says));
   await close(p);
 
   // ---- TWO MODELS, TWO NAMES. EDIT: the Signal Score on the Jets, as on 2026-12-22.

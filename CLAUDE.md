@@ -57,7 +57,7 @@ python3 -m tools.verify.test_mlb_odds            # MLB price join (names, double
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
-python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order, a drafted test registered before its games and suspended if it changes, a proposed rule beside the one in use, over its own days only and read once, nothing reads them
+python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order, a drafted test registered before its games and suspended if it changes, a proposed rule beside what the page really recommended, at verified prices, over its own days only, at a bar fixed when it begins, read once; calibration as said against happened; nothing reads them
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -1050,6 +1050,25 @@ page back (a rebuild a minute later can say something else) and appends to
 - **Five reference promos often name one ticket. It is one result** (`tickets`).
 - **`prediction_cards.RULE` is the betting rule's version.** Change the rule or
   `ALLOWANCE` and `test_learning_report` fails until RULE has a new date.
+- **Money needs a price somebody could have had** (`learning_report.offer`). A
+  return, evidence for a betting rule, or a bet in a test needs a page that could
+  answer for that side: UNAVAILABLE is a forecast and nothing else. The first cut
+  priced lists of picks off unconfirmed numbers, and with 100 UNAVAILABLE games it
+  wrote itself a betting test, passed it and put it to the owner (his reviewer,
+  2026-12-22). No return is printed for published picks without a verified price,
+  which is all 401 of them so far.
+- **A new rule is set beside what the page really recommended** (`against`,
+  `recommended`), on any page of the game. Same side, same price: exactly zero. New,
+  removed, changed side, other price, unchanged and unverified are counted apart.
+- **Calibration is said against happened** (`calibrated`), never the gap to the
+  market. It looks at the favored side, home teams and each band, because misses
+  cancel. "No miss shown" is not a yes. Accuracy, calibration and performance
+  against the market are three findings in three places.
+- **A test's bar is its `place` in line, written on its registration** (`bar`). It
+  used to be set when the test was read, by however many others had begun since.
+- **A new paper test is not evidence**: question 9 still says NO CHANGE JUSTIFIED.
+- **`withdraw` only on the day of registering.** `no-allowance` was withdrawn that
+  way and replaced by `no-allowance-2`: same question, same plan, mended code.
 - **The reports change nothing**, and a test checks that nothing reads them. A
   pattern has to clear a bar raised for the number of groups looked at and point
   the same way in both halves of its history. Steps and states:
@@ -1061,7 +1080,7 @@ page back (a rebuild a minute later can say something else) and appends to
   closing price, from `claude/forward-test-data`), and what it paid.
 - **Another rule is tested by running it beside this one**, never by a search
   over old games: `proposals` in `learning/register.json`, ten fields each,
-  replayed by `prediction_cards.judged(..., rule)` on the same rows from the day
+  replayed by `prediction_cards.judged(..., rule)` on the same pages from the day
   after it is registered to its last day (`in_test`), read once at its planned
   number. The owner decides.
 - **A finished test stays finished** (`verdicts.jsonl`, beside the reports). The
@@ -1085,10 +1104,31 @@ page back (a rebuild a minute later can say something else) and appends to
   open test**, never an edited row, and `test_learning_report` fails until it has
   one. A test counts from the day after the report first saw it, whatever date it
   carries.
+- **Nothing a later test does may reach one on file.** Its bar (`place`) and the
+  published-pick cut-offs it reads (`cutoffs`) are in its own row, which is sealed.
+  Twelve more tests, or new cut-offs in config.yaml, leave its games, bar and
+  verdict as they were. Adopting another betting rule ends a test beside the old
+  one with no verdict (`against`): it is never scored against the new one.
 - **Leaving picks out is judged in wins against their prices**, not in money:
   leaving out anything at all saves the vig.
 - **`learning_report.due` decides what to write**, not the workflow. The file is
   the record that a report was written; a missed Tuesday is made up on Wednesday.
+
+Open on the learning process (reported to the owner, not changed):
+
+- **The weekly NFL refit does not check calibration.** `nfl_winprob.refusal` asks
+  for log loss better than always-home. Measured on 3,107 walk-forward games: a fit
+  stretched to say 69.1% where it wins 63.1% passes. The live one is not like that
+  (said 63.8%, won 63.1%, −0.7 [−2.5, +1.0]), though home teams come out 2.0 points
+  too high [−3.6, −0.3].
+- **The forward test's calibration condition is weak** (no band of 100 games off by
+  2.6 standard errors). In simulation a model 2.7 points too sure passes 65% of the
+  time at the NFL's planned number and 54% at the NBA's; 5 points too sure, 10% and
+  2%. The protocol is fixed, so the learning report prints each forecaster's
+  calibration beside it instead.
+- **Other pages still price picks at the last price seen**: `signal_report`'s "At
+  the price" lines, the Bets tab's score bands and its model comparison. They are
+  records of the leans, not returns anyone could have had.
 
 **The grading review of 2026-12-22** (owner: "an independent review ... identified
 five potential grading defects"; the attached script never reached the session).

@@ -1435,7 +1435,7 @@ record had counted 80 to 90% only (223 games, not 238).
 
 ## The Picks tab's record (2026-12-22)
 
-`test_decision_log` (106 checks) runs the real cards of 2026-12-20 through
+`test_decision_log` (110 checks) runs the real cards of 2026-12-20 through
 `decision_log.py` and grades them with that day's real final scores. Broken 64
 ways, one line at a time, on a copy:
 
@@ -1465,13 +1465,13 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (155 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (257 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
 five days. A proposed rule worth nothing must almost never reach the owner.
 
-Broken 73 ways: the bar not raised for the number of groups or of rules, one half
+Broken 73 ways, and 48 more for the corrections below: the bar not raised for the number of groups, one half
 of the history ignored, a floor dropped, a day's games counted as separate draws,
 1.96 whatever the days, passes mixed with bets, a wrong winner without a price
 left out, the closing price joined to the wrong side, a proposal read before its
@@ -1512,9 +1512,44 @@ next does not register it again. Leaving out fair picks must almost never look l
 a gain (at most 9 of 150). `registrations.jsonl` in the repository is held to the
 code that judges it, so an edit there fails until each open test has a new id.
 
+**Corrections to the learning process** (the owner's reviewer and the audit that
+followed, 2026-12-22). The reviewer's three cases are pinned, on the real Sunday page
+repeated over other days with made-up scores: 360 UNAVAILABLE games that win four in
+five and beat the close, 120 bets the page itself made, and a chance of 72% that came
+true 60% of the time. Broken 61 ways:
+
+| Broken | What fails |
+| --- | --- |
+| a list's pick bet on without a verified price, outside the price range, with no winner named, or before it had the score | 1 to 2 (the first stops the suite) |
+| published picks given a return at the ledger's price | 1 |
+| a winning forecast written up as a bet | 2 |
+| an unverified game counted as compared, or as a decision to pass | 6 to 7 |
+| the page's own bet worth nothing, or not looked for, or only on the day's page | 2 to 6 |
+| the same bet worked out as new, or another price called the same | 3 to 10 |
+| a bet from earlier that week offered again / a game bet on before the test let in | 1 to 2 |
+| a changed side called new, a pending bet dropped, unchanged games in the evidence | 1 to 10 |
+| calibration answered by the market, or "no miss" called a yes | 2 to 7 |
+| the bands, or home teams, not looked at / each look given its own one in twenty | 1 each |
+| a range narrower than luck, a yes on a wide range, a verdict on a few games | 1 to 2 |
+| a later test moving an earlier one's bar / every test given the first one's | 1 to 5 |
+| missing closing prices ignored / a new paper test called evidence | 2 each |
+| a losing test withdrawn, a late withdrawal not mentioned, a withdrawn test still running or holding its place | 1 each |
+| the fingerprint missing who could have had the price, how a bet is graded, what the page recommended, or the numbers / moving with a comment | 2 to 3 |
+| pass reasons sharing no bar / a change drafted on results, on 99 bets, or at an unraised bar | 1 each |
+| a game held back given a return on the Bets comparison | 1 (`test_roi_lab`) |
+| **nothing later reaches a test on file:** every bar moved by every test, a published pick's cut-offs read from today's settings or not written down, a filed row edited by hand | 1 to 3 |
+| a test run on beside a rule no longer in use, or a list test stopped by it | 1 each |
+| a finished verdict printed beside other words, its id used again, or new cut-offs read as results that changed | 1 each |
+| a change's before and after offered as proof | 1 |
+| an unchecked leg given less, or more, than the rule could ever give it | 2 each (`test_decision_log`) |
+
+Two first passed: published picks' return at the ledger's price, and a later test
+moving an earlier bar. So did one from the older list, a finished test reported as no
+change. All three have checks now.
+
 ## Three words, one voice, two models (2026-12-22)
 
-Broken 55 ways, one line at a time, on copies: 35 in Python, 20 in the page. A
+Broken 56 ways, one line at a time, on copies: 35 in Python, 21 in the page. A
 control copy with one comment changed fails nothing.
 
 | Broken | What fails |
@@ -1530,11 +1565,11 @@ control copy with one comment changed fails nothing.
 | the two models' disagreement unsaid on Picks, Bets or Games; said when they agree; said when the Win Model has two answers | 1 to 2 |
 | "Model pick" or "Model picks" back on Games or Bets | 1 to 4 |
 | a question dropped, answered from the wrong figures, or answered yes or no on a handful | 1 each |
-| NO CHANGE JUSTIFIED while a test needs looking into | 5 |
+| NO CHANGE JUSTIFIED while a finished test waits for the owner | 1 |
 | "nothing was missing" said of an empty record | 1 |
 | a changed test running on, or keeping its verdict / its judging code changed | 1 to 5 |
-| a rule entered today scored on last month / a removed test lowering the bar | 1 each |
-| a draft for a pattern short of its bar, sized for the whole effect, too rare to finish, or paying less than the margin | 1 to 2 |
+| a rule entered today scored on last month / a removed test not named | 1 each |
+| a draft for a pattern short of its bar, sized for the whole effect, too rare to finish, or resting on a few bets | 1 to 2 |
 | leaving picks out judged in money / another league's picks let in | 2 each |
 | a test begun by a monthly report, begun twice, or not written down | 1 to 2 |
 | a score corrected to no winner still counted | 1 |

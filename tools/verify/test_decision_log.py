@@ -26,7 +26,9 @@ SABOTAGE: see tools/verify/README.md, "The Picks tab's record".
 
 import copy
 import datetime
+import itertools
 import json
+import math
 import os
 import sys
 import tempfile
@@ -517,6 +519,48 @@ ok("NO CHECKED LEGS IS NOT NO BET: five promos were called that on 2026-12-22 wi
 ok("nothing worth its stake even at the unchecked legs' best: NO BET", said_["dear"] == {("NO BET", "no_ticket_worth_it")}, said_["dear"])
 ok("...unless a game that day has no price to read at all", said_["dark"] == {("UNAVAILABLE", "legs_unverified")}, said_["dark"])
 ok("...or the prices themselves have run out", {(r["status"], r["code"]) for r in tickets_on(dear, NOON, dl._iso(NOON)).values()} == {("UNAVAILABLE", "legs_unverified")})
+
+
+# THE REVIEWER'S PASS PAGE (2026-12-22), as they wrote it: every comparison gone but
+# three clubs', and what is left priced six points too short. Two promos could still
+# be saved by a leg nobody checked and three could not. Every ticket is tried here
+# without the site's own search, so the two cannot share a mistake.
+def their_page(strip):
+    def change(data):
+        for l in board(data)["legs"]:
+            if strip and l["side"] not in ("ATL", "NYG", "CIN"):
+                l.pop("shop", None)
+            if l.get("shop"):
+                l["shop"]["fair"] = l["fair"] - .06
+    return change
+
+
+def most_possible(data, promo):
+    """The best any ticket could be worth: a checked leg at the lowest of its
+    chances, an unchecked one at the book's own, each less the allowance."""
+    cards_, legs = {(c["sport"], str(c["id"])): c for c in data["insights"]["picks"]["cards"]}, []
+    for l in board(data)["legs"]:
+        card = cards_[l["sport"], str(l["id"])]
+        if dl._day(dl.instant(card["start_utc"])) != "2026-12-20" or not promo.get("leg_floor_american", -10**9) <= l["american"] <= 100:
+            continue
+        side = next(x for x in card["sides"].values() if x["abbr"] == l["side"])
+        chance = min([l["fair"]] + ([l["shop"]["fair"], side["market"]] if l.get("shop") else []))
+        legs.append((card["id"], 1 + (l["american"] / 100 if l["american"] > 0 else 100 / -l["american"]), chance - data["insights"]["picks"]["allowance"]))
+    best = -1
+    for size in range(promo["min_legs"], len(legs) + 1):
+        for t in itertools.combinations(legs, size):
+            pays, chance = math.prod(x[1] for x in t), math.prod(x[2] for x in t)
+            if len({x[0] for x in t}) == size and pays - 1 >= promo["min_total_american"] / 100 - 1e-9:
+                best = max(best, chance * (1 + (pays - 1) * (1 + promo["boost_pct"] / 100)) - 1)
+    return best
+
+
+for label, strip, want in (("NO BET WITH LEGS UNCHECKED ONLY WHERE NONE OF THEM COULD SAVE A TICKET", True, ["NO BET"] * 3 + ["UNAVAILABLE"] * 2),
+                           ("...and with every leg checked and too short, NO BET throughout", False, ["NO BET"] * 5)):
+    said__, most = tickets_on(their_page(strip)), {p: most_possible(page(change=their_page(strip)), m) for p, m in boost_log.REFERENCE_PROMOS}
+    ok(label, sorted(r["status"] for r in said__.values()) == want and all((most[p] > 0) == (r["status"] == "UNAVAILABLE") for p, r in said__.items()), most)
+    raw_ = list(said__.values())
+    ok("...no ticket is graded from it, as nobody was told to take one", dl.tickets(raw_ + dl.settle(raw_, answer(), day2)) == [])
 few = tickets_on(two_games)
 ok("two games cannot fill three legs, whatever the prices: NO BET for the 3-leg promos and not for the 2-leg one",
    {p: r["code"] for p, r in few.items()} == {p: "too_few_games" if m["min_legs"] > 2 else few["b50-2leg-100"]["code"] for p, m in boost_log.REFERENCE_PROMOS}

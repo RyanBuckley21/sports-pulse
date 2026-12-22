@@ -478,6 +478,18 @@ def _call(row, view, result):
     return _graded(row, key, result), None
 
 
+def _pick(row):
+    return row["views"]["value"] or row["views"]["likely"] or "home"
+
+
+def day_page(primary, group, slate):
+    """THE FIRST PAGE THAT DAY WITH CURRENT PRICES. Nearly always the primary
+    decision's own. Not when a deploy went up between 5 AM and the price check:
+    that page could not answer and the next one did."""
+    day = [r for r in group if _is_primary_page(instant(r["built_at"]), slate)]
+    return next((r for r in [primary] + day if shown(r, _pick(r)) != "UNAVAILABLE"), primary)
+
+
 def games(rows):
     """One entry per game and day it was set for. `status` is what counts for it:
       BET          the first page that recommended it, and that price
@@ -487,7 +499,8 @@ def games(rows):
     (by the definitions, `reading`, whatever word the row printed)
       None         no page was read on the day of the game (audit() lists it)
     `likely` and `model` are the winners those views named, or None, and then
-    `abstained` says why."""
+    `abstained` says why. `pages` is every row the game had for that day, in order,
+    and `basis` the one with current prices (`day_page`)."""
     have, by, last, out = results(rows), collections.OrderedDict(), {}, []
     for row in rows:
         if row["type"] == "decision":
@@ -501,21 +514,15 @@ def games(rows):
         if moved and not primary and not bet:
             continue            # history only: the new day speaks for the game
         game = {"key": key, "sport": group[-1]["sport"], "slate": slate, "home": group[-1]["home"], "away": group[-1]["away"],
-                "result": result, "primary": primary, "versions_seen": len(group), "last": group[-1], "moved": moved,
+                "result": result, "primary": primary, "versions_seen": len(group), "last": group[-1], "moved": moved, "pages": group,
                 "status": None, "side": None, "basis": None, "likely": None, "model": None, "abstained": {}}
         if primary:
             for view in ("likely", "model"):
                 game[view], why = _call(primary, view, result)
                 if why:
                     game["abstained"][view] = why
-            # THE FIRST ANSWER THAT DAY WITH CURRENT PRICES. Nearly always the
-            # primary decision's own. Not when a deploy went up between 5 AM and the
-            # price check: that page could not answer and the next one did.
-            def pick(row):
-                return row["views"]["value"] or row["views"]["likely"] or "home"
-            day = [r for r in group if _is_primary_page(instant(r["built_at"]), slate)]
-            basis = game["basis"] = next((r for r in [primary] + day if shown(r, pick(r)) != "UNAVAILABLE"), primary)
-            key_ = pick(basis)
+            basis = game["basis"] = day_page(primary, group, slate)
+            key_ = _pick(basis)
             game["side"] = _graded(basis, key_, result)
             game["status"], game["side"]["code"] = reading(basis, key_)
             # What it said when the prices were last good, for a report on what the
