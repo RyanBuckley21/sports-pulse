@@ -58,12 +58,27 @@ one.
 | Source | Cost | Use it? | Evidence |
 | --- | --- | --- | --- |
 | **The Odds API** (today's) | Free, then $30 | **Yes** | Refreshed every 60 seconds before a game. Has DraftKings, Pinnacle and 8 more. Its terms allow storing and showing the data |
-| **ESPN's DraftKings price** | Free | **Yes, for DraftKings only** | Same as the paid feed in 98% of 536 same-minute pairs, never more than 1.3 points apart. A browser may read it. No published terms or promise it will stay |
+| **ESPN's DraftKings price** | Free | **Yes, for DraftKings only** | Same as the paid feed in 98% of 536 pairs read within 10 seconds of each other, never more than 1.3 points apart ([how close in time](#how-close-in-time-espn-and-the-paid-feed-were)). A browser may read it. No published terms or promise it will stay |
 | **Kalshi** | Free to read | **No** | Its developer agreement (3.1) allows the data only for your own trading there: no storing, no sharing without written permission |
 | **Pinnacle's own feed** | – | **No** | Closed to the public since July 23, 2025 |
 | **SharpAPI** | Free, or $399 | **No** | Free plan has DraftKings and FanDuel only. Pinnacle needs the $399 plan |
 | **Polymarket** | Free to read | **Not now** | A browser may read it, but I could not read its full terms |
 | **OddsPapi** | Free, 250 a month | **Maybe, as a backup** | Says it includes Pinnacle. That is its own claim; not tested, terms not read |
+
+### How close in time ESPN and the paid feed were
+
+Corrected December 22. The first version of this page called the pairs "same-minute". Its
+script only required that they came from the same run, within four minutes.
+
+- **The two reads: 2 seconds apart at the median, 10 at most.** So "same-minute" holds for
+  the moment we looked.
+- **It does not hold for the prices themselves.** The paid feed stamps each book's price.
+  That stamp was 35 seconds old at the median and 230 at most, and inside a minute for 402
+  of 536. ESPN gives no stamp at all.
+- **ESPN did keep up.** A price that has not moved agrees with itself, so the harder test is
+  the 241 times a game's price had moved since our last look. ESPN was on the new price 235
+  times and on the old one never.
+- **Close to a start there is almost nothing:** 8 pairs within 3 hours, 6 of them identical.
 
 **More books would not help.** The same table by book: 0 of 303 at DraftKings, 1 of 305 at
 FanDuel, 0 at the other seven.
@@ -87,7 +102,8 @@ morning in five. That is what the 30 days would narrow.
   noon or 6 PM look like.
 - The nine books' prices move together, so 2,665 prices are far fewer separate chances.
 - The 13½ minutes and the 2-minute button are sums of measured steps, not measured runs.
-- ESPN's price was checked at the morning update only.
+- ESPN's price was compared 452 times overnight or at 5 AM and 84 times between noon and
+  6 PM, and only 8 times within 3 hours of a start.
 
 ## Two things to know
 

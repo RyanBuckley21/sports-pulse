@@ -9,7 +9,9 @@ or `agreement` finds fewer pairs and says how many it lost). Spends no credit.
 
   looks      how often any book's price beat BOTH references (Pinnacle's no-vig chance
              and the other books' average), before and after the 2-point margin
-  agreement  ESPN's free DraftKings price against the paid feed's, same minute
+  agreement  ESPN's free DraftKings price against the paid feed's: how far apart the
+             two were read, how old the paid price said it was, and whether ESPN had
+             kept up when the price had moved
   moves      how often DraftKings' price changes within an hour (NBA, hourly capture)
   credits    what other check times would cost, and how near a start they fall
 """
@@ -70,15 +72,23 @@ def looks(snapshots):
 
 
 def agreement(snapshots):
-    """[(sport, points apart)] for each snapshot whose games store was committed within
-    four minutes, and how many had none."""
+    """[{game, points apart, seconds between the two reads, age of the paid price when
+    ESPN was read, both prices, hours to the start}] and how many snapshots had no
+    ESPN price beside them.
+
+    A COMMIT TIME IS NOT A READING TIME. The four minutes only find the games store
+    that run committed. The gaps are measured from what each side stamped: ESPN's
+    block when it was read, our paid call when it was made, and the book's own
+    `last_update` in the paid feed. ESPN never says how old its price is. The first
+    version stopped at the commit and called the pairs "same minute" (found by the
+    owner's reviewer, 2026-12-22)."""
     git = lambda *a: subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True).stdout
     log = sorted((datetime.datetime.fromisoformat(when).astimezone(UTC), sha) for sha, when in
                  (line.split() for line in git("log", "--format=%H %cI", "--since=2026-12-02", "--", "data/insights.games.json").splitlines()))
     by_time, out, lost = collections.defaultdict(list), [], 0
     for s in snapshots:
         by_time[s["captured_at"]].append(s)
-    for when, group in by_time.items():
+    for when, group in sorted(by_time.items()):
         sha = next((h for w, h in log if datetime.timedelta(0) <= w - _at(when) <= datetime.timedelta(minutes=4)), None)
         store = {}
         stack = [json.loads(git("show", sha + ":data/insights.games.json"))] if sha else []
@@ -91,11 +101,28 @@ def agreement(snapshots):
                     stack.append(value)
         for s in group:
             free, paid = store.get(str(s["game"]["id"])) or {}, s["prices"].get("draftkings")
-            if not paid or not free.get("home_ml") or not free.get("away_ml"):
+            if not paid or not free.get("home_ml") or not free.get("away_ml") or not free.get("captured_at") or not paid.get("last_update"):
                 lost += 1
                 continue
-            out.append((s["sport"], max(abs(_need(free["home_ml"]) - _need(paid["home"])), abs(_need(free["away_ml"]) - _need(paid["away"])))))
+            out.append({"game": (s["sport"], str(s["game"]["id"])), "espn": (free["home_ml"], free["away_ml"]), "paid": (paid["home"], paid["away"]),
+                        "apart": max(abs(_need(free["home_ml"]) - _need(paid["home"])), abs(_need(free["away_ml"]) - _need(paid["away"]))),
+                        "between_reads": abs((_at(when) - _at(free["captured_at"])).total_seconds()),
+                        "paid_age": abs((_at(free["captured_at"]) - _at(paid["last_update"])).total_seconds()),
+                        "to_start": (_at(s["game"]["start_utc"]) - _at(when)).total_seconds() / 3600})
     return out, lost
+
+
+def followed(pairs):
+    """(times a game's paid price had moved since the last look, ESPN on the new one,
+    ESPN still on the old one). THE HARDER QUESTION: a price that has not moved
+    agrees with itself however stale either copy is."""
+    last, moved, new, old = {}, 0, 0, 0
+    for p in pairs:
+        before = last.get(p["game"])
+        if before and before["paid"] != p["paid"]:
+            moved, new, old = moved + 1, new + (p["espn"] == p["paid"]), old + (p["espn"] == before["paid"])
+        last[p["game"]] = p
+    return moved, new, old
 
 
 def moves(rows):
@@ -148,8 +175,15 @@ def main():
         print("  {:<12} {:>4} prices   worth more than they cost {:>2}   after the margin {:>2}".format(book, n, worth, clears))
     print("  {:<12} {:>4} prices   {:>26}   {:>19}".format("all", *(sum(r[i] for r in found.values()) for i in range(3))))
     pairs, lost = agreement(snapshots)
-    print("AGREEMENT: {} pairs, {} without one; identical {:.0%}, furthest apart {:.1f} points".format(
-        len(pairs), lost, sum(d == 0 for _, d in pairs) / len(pairs), 100 * max(d for _, d in pairs)))
+    print("AGREEMENT: {} pairs on {} games, {} without one; identical {:.0%}, furthest apart {:.1f} points".format(
+        len(pairs), len({p["game"] for p in pairs}), lost, sum(p["apart"] == 0 for p in pairs) / len(pairs), 100 * max(p["apart"] for p in pairs)))
+    print("  the two were read {:.0f} seconds apart at the median, {:.0f} at most".format(
+        statistics.median(p["between_reads"] for p in pairs), max(p["between_reads"] for p in pairs)))
+    print("  the paid price's own stamp was {:.0f} seconds old at the median, {:.0f} at most, and inside a minute for {} of {}".format(
+        statistics.median(p["paid_age"] for p in pairs), max(p["paid_age"] for p in pairs), sum(p["paid_age"] <= 60 for p in pairs), len(pairs)))
+    print("  the price had moved since the last look {} times: ESPN was on the new one {} times, the old one {}".format(*followed(pairs)))
+    near = [p for p in pairs if p["to_start"] <= 3]
+    print("  within 3 hours of the start: {} pairs, {} identical".format(len(near), sum(p["apart"] == 0 for p in near)))
     print("MOVES: DraftKings' NBA price an hour later")
     for left, moved in sorted(moves(nba).items()):
         print("  {:<8} hours before tip: {:>4} looks   changed {:.0%}   by 1+ point {:.0%}   by 2+ points {:.0%}".format(
