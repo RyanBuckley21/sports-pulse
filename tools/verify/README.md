@@ -1465,7 +1465,7 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (153 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (155 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
@@ -1514,7 +1514,7 @@ code that judges it, so an edit there fails until each open test has a new id.
 
 ## Three words, one voice, two models (2026-12-22)
 
-Broken 54 ways, one line at a time, on copies: 34 in Python, 20 in the page. A
+Broken 55 ways, one line at a time, on copies: 35 in Python, 20 in the page. A
 control copy with one comment changed fails nothing.
 
 | Broken | What fails |
@@ -1531,6 +1531,7 @@ control copy with one comment changed fails nothing.
 | "Model pick" or "Model picks" back on Games or Bets | 1 to 4 |
 | a question dropped, answered from the wrong figures, or answered yes or no on a handful | 1 each |
 | NO CHANGE JUSTIFIED while a test needs looking into | 5 |
+| "nothing was missing" said of an empty record | 1 |
 | a changed test running on, or keeping its verdict / its judging code changed | 1 to 5 |
 | a rule entered today scored on last month / a removed test lowering the bar | 1 each |
 | a draft for a pattern short of its bar, sized for the whole effect, too rare to finish, or paying less than the margin | 1 to 2 |

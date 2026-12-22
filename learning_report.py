@@ -972,7 +972,8 @@ def answers(when, within, offered, bets, passed, likely, ours, moved, unsure, un
         out.append(" ".join("“{}”: {} passes returned {} ({}).".format(r, len(i), pct(g[0], True), span(g)) for r, i, g in hit) if hit
                    else none + " " + (so_far if state == SAVES else "Nothing passed on with verified prices has paid beyond what luck explains." if settled else so_far))
 
-    # 7. what could not be judged
+    # 7. what could not be judged. An empty record is not a clean one.
+    empty = "" if unsure or passed or bets else "No decision from the Picks tab was on record yet, so nothing can be said."
     n, words = len(unsure), []
     if unsure:
         words.append("{} game{} ({} {}): {}.".format(n, "" if n == 1 else "s", len(within(unsure)), when.lower(), ", ".join(
@@ -983,7 +984,7 @@ def answers(when, within, offered, bets, passed, likely, ours, moved, unsure, un
     if passed or bets:
         dark = sum(i["close"] is None for i in bets + passed if i["outcome"] in ("won", "lost", "push"))
         words += ["{} finished bet{} or pass{} no closing price on file.".format(dark, "" if dark == 1 else "s", " has" if dark == 1 else "es have")] if dark else []
-    out.append(" ".join(words) or "None on file.")
+    out.append(" ".join(words) or empty or "None: every answer on file was verified.")
 
     # 8. what would have changed one
     then, late = [i["then"] for i in unsure if i["then"]], [i["close"] for i in unsure if i["close"] is not None]
@@ -997,7 +998,7 @@ def answers(when, within, offered, bets, passed, likely, ours, moved, unsure, un
     missed = [i["close"] for i in passed if i["close"] is not None]
     if missed:
         words.append("Knowing the closing price would have turned {} of {} verified passes, which nobody can know in time.".format(sum(c > 0 for c in missed), len(missed)))
-    out.append(" ".join(words) or ("Nothing on file says. No unanswered game had an earlier answer or a closing price to check against." if unsure else "Nothing was missing."))
+    out.append(" ".join(words) or ("Nothing on file says. No unanswered game had an earlier answer or a closing price to check against." if unsure else empty or "Nothing was missing."))
 
     # 9 and 10. what to do about it
     out.append("**NO CHANGE JUSTIFIED.** No pattern clears the bar for a test, and no test has finished." if not change else "{} listed under “What to do”. None of it is in use.".format(len(change)))

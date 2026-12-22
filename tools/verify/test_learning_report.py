@@ -491,6 +491,10 @@ dark = [{"day": "2026-12-22", "code": "comparison_expired", "then": t, "close": 
 ok("missing information: what it might have changed, from the last answer and the closing price", "1 of the 2 unanswered games had been a BET" in say(8, unsure=dark) and "1 of 2 unanswered games were worth taking" in say(8, unsure=dark)
    and lr.missing(dark, lambda x: x[:1]) == [["The comparison was over 15 minutes old", 1, 3, "1 of 2", "1 of 2"]] and "in 2 games our winner depended on it" in say(8, unclear=2), say(8, unsure=dark))
 
+ok("AN EMPTY RECORD IS NOT A CLEAN ONE: before the first decision, “nothing was missing” cannot be said", all("on record yet" in say(n) for n in (7, 8)), (say(7), say(8)))
+shown_ = [dict(lost_[0], close=.01)]
+ok("...and with verified answers on record, it can", say(7, bets=shown_).startswith("None: every answer on file was verified") and say(8, bets=shown_) == "Nothing was missing.", (say(7, bets=shown_), say(8, bets=shown_)))
+
 # WHAT THE PAGE ONCE CALLED NO BET AND COULD NOT KNOW (2026-12-22: 78 sides and 5
 # boosts). EDIT: the first day's rows as they were written, with no comparison.
 old_ = copy.deepcopy(T.first)
