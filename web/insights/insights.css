@@ -639,9 +639,11 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-tickets-none { font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); overflow-wrap: anywhere; }
 .bet-ticket { padding: 12px 0; border-top: 1px solid var(--border); }
 .bet-ticket-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bets .bet-authority { margin-top: 12px; }
 .bet-authority a { color: var(--gold); }
 .bet-hypo { font: 600 12px var(--font-body); color: var(--text-secondary); border: 1px dashed var(--border); border-radius: 999px; padding: 1px 7px; margin-right: 3px; white-space: nowrap; }
 .bet-boost-says { font: 400 13px/1.5 var(--font-body); color: var(--text-secondary); margin: 8px 0 10px; }
+.bet-boost-says .pick-pill { display: block; width: fit-content; margin: 14px 0 8px; }      /* its own line: inline, it covered the words below it */
 .bet-boost-says b { color: var(--text); font-weight: 600; }
 .bet-ticket-title { font: 600 14px var(--font-body); color: var(--text); }
 .bet-ticket-pays { font: 800 18px var(--font-head); color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }

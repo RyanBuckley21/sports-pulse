@@ -71,9 +71,13 @@
     var b = side.bet;
     return b.expires_at && !(Date.parse(b.expires_at) > Date.now()) && b.lapsed ? b.lapsed : b;
   }
-  // The answer it had while its prices were good, as history.
-  function thenLine(b) {
-    return b.then ? '<p class="pick-then">On the ' + esc(clock(b.then.at)) + " prices: <b>" + esc(b.then.status) + "</b>. " + esc(b.then.why) + "</p>" : "";
+  // The answer it had while its prices were good, as history. With none to show,
+  // what is missing: UNAVAILABLE never stands on a card without its reason (the
+  // starter alert is that reason where it is printed).
+  function thenLine(b, alerted) {
+    var words = b.then ? "On the " + esc(clock(b.then.at)) + " prices: <b>" + esc(b.then.status) + "</b>. " + esc(b.then.why)
+      : b.status === "UNAVAILABLE" && !alerted ? esc(b.why) : "";
+    return words && '<p class="pick-then">' + words + "</p>";
   }
   function rank(c) {
     var s = c.sides[featured(c)];
@@ -189,7 +193,7 @@
       '<div class="pick-bet">' + pill(b) + '<dl class="pick-stats">' +
         stat("Price", s.american == null ? "—" : odds(s.american)) +
         stat("Needs", s.break_even == null ? "—" : pct(s.break_even)) +
-        stat("Value per $1", s.value == null ? "—" : signedPct(s.value), s.value > 0 ? "is-pos" : s.value < 0 ? "is-neg" : "") + "</dl></div>" + priceAge(c) + thenLine(b) +
+        stat("Value per $1", s.value == null ? "—" : signedPct(s.value), s.value > 0 ? "is-pos" : s.value < 0 ? "is-neg" : "") + "</dl></div>" + priceAge(c) + thenLine(b, c.unverified) +
       (c.unverified ? '<p class="pick-alert">' + esc(s.against) + "</p>"
         : '<p class="pick-against"><b>Against:</b> ' + esc(s.against || "No strong argument found.") + "</p>") +
       '<details class="pick-more"' + (open[id] ? " open" : "") + "><summary>Reasons, record and sources</summary>" + details(c, key, s, b) + "</details>" +

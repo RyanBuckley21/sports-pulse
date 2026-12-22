@@ -966,7 +966,7 @@
     var day = sportFilter && sportFilter.indexOf("day:") === 0 ? sportFilter.slice(4) : null;
     var a = SP.picks && SP.picks.boost(lastData, day);
     if (!a || a.code === "no_terms") return "";
-    return '<div class="bet-boost-says"><span>' + SP.picks.pill(a.status) + " <b>Picks’ answer to this boost.</b> " +
+    return '<div class="bet-boost-says">' + SP.picks.pill(a.status) + " <span><b>Picks’ answer to this boost.</b> " +
       esc(a.status === "BET" ? a.boost.ticket.legs.map(a.name).join(" + ") + ", worth " + pct(a.boost.ticket.ev, 1) + " per $1 after its checks." : a.line) +
       "</span></div>";
   }

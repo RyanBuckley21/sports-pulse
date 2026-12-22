@@ -1386,7 +1386,7 @@ history and keeping started games failed all five new browser checks.
 ## The Picks tab (2026-12-22)
 
 `test_prediction_cards` (89 checks) pins what the cards say; the browser group
-`picks` (55) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
+`picks` (58) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
 real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:
 
@@ -1514,7 +1514,7 @@ code that judges it, so an edit there fails until each open test has a new id.
 
 ## Three words, one voice, two models (2026-12-22)
 
-Broken 52 ways, one line at a time, on copies: 34 in Python, 18 in the page. A
+Broken 54 ways, one line at a time, on copies: 34 in Python, 20 in the page. A
 control copy with one comment changed fails nothing.
 
 | Broken | What fails |
@@ -1523,6 +1523,7 @@ control copy with one comment changed fails nothing.
 | a boost says NO BET with legs unchecked, on old prices, or with a game nobody could read | 1 each |
 | NO BET never lapses, in Python or on the page / nothing lapses | 1 to 2 |
 | the last answer not kept, or "nothing qualifies" said when nothing could be checked | 1 each |
+| UNAVAILABLE on a card with no reason beside it / Picks' badge drawn over the words below it on Bets | 1 to 2 |
 | an unchecked leg on the ticket / the ticket never expiring / too few games ignored | 1 to 3 |
 | the first day's misnamed rows not listed, or not mentioned in the report | 1 each |
 | Bets without Picks' word on its rows, over its boost, or in its first line; its tickets not called hypothetical; rows left stale | 1 each |

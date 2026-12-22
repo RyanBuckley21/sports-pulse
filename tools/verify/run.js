@@ -1805,7 +1805,7 @@ async function picksChecks(browser, base) {
   const cards = (p) => p.$$eval(".pick-card", (n) => n.map((c) => {
     const t = (q) => { const x = c.querySelector(q); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
     return { side: c.getAttribute("data-side"), id: c.getAttribute("data-pick"), title: t("h3"), big: t(".pick-big"), who: t(".pick-who"),
-             second: t(".pick-second"), asof: t(".pick-asof"), old: !!c.querySelector(".pick-asof.is-old"), pill: t(".pick-pill"), stats: t(".pick-stats"), against: t(".pick-against"), alert: t(".pick-alert"), all: c.textContent.replace(/\s+/g, " ") };
+             second: t(".pick-second"), asof: t(".pick-asof"), old: !!c.querySelector(".pick-asof.is-old"), pill: t(".pick-pill"), stats: t(".pick-stats"), against: t(".pick-against"), alert: t(".pick-alert"), why: t(".pick-then") || t(".pick-alert"), all: c.textContent.replace(/\s+/g, " ") };
   }));
   // roi.json is written by the deploy and is not in the source tree; Bets says
   // so in its own words. Everything else is a problem.
@@ -1831,6 +1831,8 @@ async function picksChecks(browser, base) {
   // nobody has said whether -930 is a bet. It used to read NO BET.
   ok("  AND ONE NOBODY COULD CHECK IS UNAVAILABLE, not a pass: Packers to win, 87%",
      c[0].title === "Packers to win" && c[0].pill === "UNAVAILABLE" && /Price ?−930/.test(c[0].stats) && /not the one the other books were checked against/.test(c[0].all), JSON.stringify(c[0]));
+  ok("  UNAVAILABLE NEVER STANDS WITHOUT ITS REASON on the face of a card, and a call that stands needs none",
+     /^DraftKings’ price is not the one the other books were checked against/.test(c[0].why) && c.every((x) => !!x.why === (x.pill === "UNAVAILABLE")), JSON.stringify(c.map((x) => [x.pill, x.why])));
   const nba = by(c, "MIA");
   ok("  an NBA chance is named as the market's, with none of our own",
      nba.title === "Heat to win" && nba.who === "The market’s chance. We have none of our own for the NBA", nba.who);
@@ -1949,6 +1951,8 @@ async function picksChecks(browser, base) {
   const boostBox = text(await p.$eval(".bet-boost-says", (x) => x.textContent)), hypo = await p.$$eval(".bet-ticket-title", (n) => n.map((x) => x.textContent));
   ok("  ITS TICKETS ARE LABELLED HYPOTHETICAL, under what Picks says to the same boost",
      /^BET Picks’ answer to this boost\. .+ \+ .+ \+ .+, worth \+\d+\.\d% per \$1 after its checks\.$/.test(boostBox) && hypo.length === 2 && hypo.every((x) => /^Hypothetical/.test(x)), boostBox + " / " + hypo.join());
+  const clear = () => p.$eval(".bet-boost-says", (n) => n.querySelector(".pick-pill").getBoundingClientRect().bottom <= n.querySelector(".pick-pill + span").getBoundingClientRect().top);
+  ok("  with the answer on its own line, over none of the words below it", await clear());
   await p.clock.runFor(16 * 60e3); await p.waitForTimeout(80);
   says = await rowsSay(); top = text(await p.$eval(".bet-authority", (x) => x.textContent));
   ok("  LEFT OPEN PAST THE PRICES, every one of them lapses there too", says.length >= 3 && says.every((x) => x[1] === "UNAVAILABLE") &&
@@ -1991,6 +1995,7 @@ async function picksChecks(browser, base) {
 
   // ---- no answer yet
   p = await open("late"); c = await cards(p);
+  ok("every one of these says why too, by the starter alert or the price", c.length === 3 && c.every((x) => x.pill !== "UNAVAILABLE" || x.why), JSON.stringify(c.map((x) => [x.side, x.pill, x.why])));
   let j = c.find((x) => /JAX/.test(x.id));
   ok("an unverified starter: the market's chance, our two answers, and no bet either way",
      j.big === "64%" && j.who === "The market’s chance" && /47–59%, depending on the quarterback/.test(j.second) && j.pill === "UNAVAILABLE" && /JAX starting quarterback unverified/.test(j.alert), JSON.stringify(j));
