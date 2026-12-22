@@ -1439,12 +1439,12 @@ ways (failures of 56; an unchanged copy fails 0):
 python3 -m tools.verify.test_experiment       # from the repo root
 ```
 
-**`test_experiment`** (added 2026-12-22, 128 checks) pins the forward test in
+**`test_experiment`** (added 2026-12-22, 139 checks) pins the forward test in
 `experiment/`: the frozen files by fingerprint, nine real games against the
 research's own numbers, no result reaching a prediction, one row per game and
 slot written before the start, pilots never counted, and no verdict before the
 planned number of games. Fixture: `experiment_fixture.json`, captured live.
-Sabotaged 44 ways, each caught (failures; an unchanged copy fails 0):
+Sabotaged 55 ways, each caught (failures; an unchanged copy fails 0):
 
 | Broken | Failures |
 | --- | --- |
@@ -1466,3 +1466,8 @@ Sabotaged 44 ways, each caught (failures; an unchanged copy fails 0):
 | a verdict early; from one half; across two versions; despite overconfidence | 1 / 1 / 1 / 1 |
 | an unreadable NBA box read as empty; regulars judged on one game, or their absences miscounted | 1 / 1 / 1 |
 | a what-if that turns both quarterbacks round | 1 |
+| the live page keyed by its UTC day; a game with no start time read | 2 / 1 |
+| a game the site holds back not held out | 1 |
+| the page being down stops the capture; "not on the page" left out | 3 / 1 |
+| the live chance among the models; its weights or its hold not logged | 1 / 1 / 1 |
+| the live chance in place of the frozen one; its versions or its table lost | 2 / 1 / 1 |

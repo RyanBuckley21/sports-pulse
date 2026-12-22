@@ -1138,11 +1138,12 @@ the site**, spends no credit, and does not change a production weight.
   every season from 2014). Anything that reads college quarterbacks from that
   file reads noise.
 
-Open on it:
-- **It has only been run by hand.** The schedule is a workflow on `main`,
-  prepared on `claude/forward-test-workflow` and not merged.
-- **`refit-nfl-winprob.yml` keeps changing the site's NFL weights weekly**, so
-  the site drifts from the frozen copy tested here. Pausing it is the owner's call.
+- **The weekly NFL refit stays on (owner, 2026-12-22), and is tracked.** Each
+  prediction row's `live` block is what the public page said at that moment: its
+  chance, score and pick, when it was built, when its weights were fitted. The
+  report compares the challenger and the frozen copy with it on the same games.
+  It is secondary: the promotion conditions read the frozen copy alone.
+- **A game the site holds back is held out here**, for the site's own reason.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we

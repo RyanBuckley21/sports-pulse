@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import tempfile
+from unittest import mock
 
 from collect import store
 from experiment import capture, cfb, feeds, model, nba, nfl, report, settle
@@ -255,8 +256,8 @@ class Session:
 
 class Feed:
     """experiment.feeds, serving the fixture."""
-    def __init__(self, events, build=None, snaps=()):
-        self.events, self.snaps = events, snaps
+    def __init__(self, events, build=None, snaps=(), live=None):
+        self.events, self.snaps, self.live = events, snaps, live
         self.SPORTS = {"nba": build or (lambda s, c, day: {"1": FACT, "2": FACT, "3": FACT})}
 
     def session(self):
@@ -266,6 +267,11 @@ class Feed:
 
     def line_prices(self, session):
         return list(self.snaps)
+
+    def live_site(self, session):
+        if self.live is None:
+            raise ValueError("the page is down")
+        return self.live
 
 
 FACT = {"features": ROWS["nba"]["inputs"], "games": 28, "missing": [], "home": "LAL", "away": "IND", "phase": "REG",
@@ -429,6 +435,83 @@ def test_settling():
         ok("an outage settles nothing and says so", rows == [] and len(bad) == 1, bad)
 
 
+def test_the_live_site():
+    """The site's NFL weights are refitted every week, so its own page is a
+    benchmark that moves. It is written beside the frozen one, never over it."""
+    soon = "2026-12-23T00:00Z"
+    game = {"sport": "nba", "start_utc": "2026-12-23T00:00:00Z", "away": {"abbr": "IND"}, "home": {"abbr": "LAL"},
+            "betting_signals": {"moneyline": {"side": "LAL", "score": 74}}, "best_angle": {"side": "LAL", "score": 74}}
+    other = dict(game, start_utc="2026-12-24T00:00:00Z")
+
+    class Page:
+        def get(self, url, **_):
+            body = {feeds.SITE: json.dumps({"generated_at": "2026-12-22T10:11:00Z", "insights": {"games": [
+                        other, game, {"sport": "epl", "start_utc": None}]}}),
+                    feeds.MAIN_CONFIG: "a: 1", feeds.MAIN + "nfl_winprob.json": "{}"}[url]
+            return type("Answer", (), {"content": body.encode(), "raise_for_status": lambda s: None})()
+    page = feeds.live_site(Page())
+    ok("live site: games are keyed by their Eastern day", ("nba", "2026-12-22", "IND", "LAL") in page["games"]
+       and ("nba", "2026-12-23", "IND", "LAL") in page["games"] and len(page["games"]) == 2, list(page["games"]))
+    ok("  with when it was built and which settings and weights made it",
+       page["built_at"] == "2026-12-22T10:11:00Z" and len(page["config"]) == len(page["nfl_winprob"]) == 16
+       and page["config"] != page["nfl_winprob"], page)
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as e, tempfile.TemporaryDirectory() as f:
+        r, rows = quiet(run, d, [event("1", soon)], live=page)
+        down, without = quiet(run, e, [event("1", soon)])
+        _, empty = quiet(run, f, [event("1", soon)], live=dict(page, games={}))
+    one, sel = rows[0], feeds.frozen("nba")["selection"]
+    ok("what the page said is written, with its version",
+       one["live"] == {"built_at": "2026-12-22T10:11:00Z", "config": page["config"], "fitted_at": None,
+                       "prob": round(capture.production_probability(game["betting_signals"]["moneyline"], "LAL", sel), 6),
+                       "basis": "Signal Score, read through a fitted curve", "signal": {"side": "LAL", "score": 74},
+                       "pick": "LAL", "held": None, "reduced": None}, one["live"])
+    same = {k: v for k, v in one.items() if k != "live"} == {k: v for k, v in without[0].items() if k != "live"}
+    ok("  and changes nothing else in the row: no model, no rule, not whether it counts", same)
+    ok("the page is down: predicted all the same, and the row says so",
+       down["ok"] and down["live"] == "ValueError: the page is down" and without[0]["live"] == {"missing": down["live"]}, down)
+    ok("not on the page is said, with the page's own time", empty[0]["live"]["missing"] == "not on the page"
+       and empty[0]["live"]["built_at"] == "2026-12-22T10:11:00Z", empty[0]["live"])
+    nfl_page = dict(page, games={("nfl", "2026-12-27", "JAX", "DAL"): {
+        "win_prob": {"home": .5299, "fitted_at": "2026-12-15"}, "no_bet": {"reason": "unverified_starter"},
+        "reliability": {"why": ["JAX starting quarterback unverified"]}}})
+    got = capture.published(nfl_page, "nfl", "2026-12-27", {"home": "DAL", "away": "JAX"}, sel, NOW)
+    ok("NFL: the site's own win model, the day it was fitted, and that the site held it back",
+       (got["prob"], got["fitted_at"], got["nfl_winprob"], got["held"], got["reduced"], got["pick"])
+       == (.5299, "2026-12-15", page["nfl_winprob"], "unverified_starter", ["JAX starting quarterback unverified"], None), got)
+
+    # In the report: beside the frozen comparison, and no part of the verdict.
+    def seen(i, live, fitted):
+        r = fake(i, .55, .75, "home" if i % 4 else "away")
+        return dict(r, live={"prob": live, "fitted_at": fitted, "config": "c" * 16})
+    rows = [seen(i, .9 if i % 4 else .1, "2026-12-15" if i < 40 else "2026-12-22") for i in range(60)]
+    plain = [dict(r, live=None) for r in rows]
+    text = "\n".join(report.sport_section("nba", rows))
+    ok("the report compares both with the live site, and lists its versions",
+       "nba_ensemble against live site" in text and "production_score against live site" in text
+       and "| 2026-12-15 | 40 | 40 |" in text and "| 2026-12-22 | 20 | 20 |" in text, text[-900:])
+    ok("  a perfect live site moves neither the verdict nor the conditions",
+       report.verdict("nba", rows) == report.verdict("nba", plain)
+       and report.conditions(rows, "nba_ensemble", "production_score")
+       == report.conditions(plain, "nba_ensemble", "production_score"))
+    ok("  rows written before it was logged still read", "Against the site" not in "\n".join(report.sport_section("nba", plain)))
+
+
+def test_a_game_the_site_holds_is_held_here():
+    """The site's builder knows a report that stopped updating from a quiet one
+    (fetchers.nfl._believable). Whatever it says is wrong goes on the row."""
+    game = {"game_id": "g", "espn": "1", "week": "16", "gameday": "2026-12-27", "home_team": "DAL", "away_team": "JAX",
+            "home_score": "", "game_type": "REG"}
+    held = {}
+    for label, reliability in (("held", {"level": "reduced", "why": ["Team statistics unavailable"]}), ("clear", None)):
+        with mock.patch.object(feeds, "nfl_tables", lambda *a: {"schedule": [game], "team_games": {}}), \
+             mock.patch.object(feeds, "nfl_features", lambda *a, **k: ({"g": {}}, {}, {("g", "home"): False, ("g", "away"): False})), \
+             mock.patch.object(feeds.nfl, "predict", lambda *a: {"nfl_ensemble": {"prob": .5}}), \
+             mock.patch.object(feeds.site_nfl, "build_game_entities", lambda *a: ({"g": {"reliability": reliability}}, {}, [])):
+            held[label] = feeds.nfl_games(None, {"betting_signals": {"nfl": {}}}, "2026-12-27")["1"]["missing"]
+    ok("a game the site holds back is held out here, for the site's reason",
+       held == {"held": ["Team statistics unavailable"], "clear": []}, held)
+
+
 # ------------------------------------------------------------ 7. the report
 
 def fake(i, prod, chal, won, ml=(-150, 130), day=None, pilot=False, slot="morning", closing=None, status="final", frozen="a"):
@@ -524,7 +607,7 @@ def test_the_plan_is_the_code():
 
 if __name__ == "__main__":
     for t in (test_frozen_models, test_no_look_ahead, test_inputs, test_capture, test_slots, test_what_was_known, test_rules,
-              test_settling, test_report, test_the_plan_is_the_code):
+              test_settling, test_the_live_site, test_a_game_the_site_holds_is_held_here, test_report, test_the_plan_is_the_code):
         section(t)
     print("{} checks pass, {} failed".format(passed, failed))
     sys.exit(1 if failed else 0)

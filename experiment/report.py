@@ -35,6 +35,7 @@ MIN_BETS = 300                     # no word about betting value on fewer
 BANDS = (.5, .6, .7, .8, .9, 1.01)
 BAND_GAMES, BAND_ERRORS = 100, 2.6
 MIN_COVERED = .95
+LIVE = "live site"                 # what the page said, refits and all
 
 
 def american(break_even):
@@ -111,6 +112,8 @@ def chances(row):
         out["market, all books"] = row["market"]["consensus"]["fair_home"]
     if row["closing"] is not None:
         out["market at close"] = row["closing"]
+    if (row.get("live") or {}).get("prob") is not None:
+        out[LIVE] = row["live"]["prob"]
     return out
 
 
@@ -248,6 +251,34 @@ def verdict(sport, rows):
            "It can be proposed; only the owner can approve it."
 
 
+def live_section(plan, rows, done):
+    """Both the challenger and the frozen copy against the site as it changes.
+    Added 2026-12-22, before the first counted prediction, and secondary: the
+    promotion conditions read the frozen copy alone, because a benchmark that
+    is refitted weekly cannot hold a five-condition test still."""
+    seen = [r for r in rows if (r.get("live") or {}).get("prob") is not None]
+    if not seen:
+        return []
+    body = []
+    for a, b in ((plan["challenger"], LIVE), (plan["production"], LIVE), (LIVE, "market now")):
+        g = paired(done, a, b)
+        if g:
+            body.append(["{} against {}".format(a, b), g["n"], "{:+.4f}".format(g["gap"]),
+                         span(g["interval"], lambda v: "{:+.4f}".format(v)), pct(g["accuracy"], True)])
+    versions = {}
+    for r in seen:
+        key = r["live"].get("fitted_at") or "settings " + r["live"]["config"][:8]
+        versions.setdefault(key, []).append(r)
+    out = ["### Against the site as it changes", "", "Production here is the frozen copy. The live site is refitted "
+           "weekly; this is what its page said when each row was written. {} of {} games were on it.".format(
+               len(seen), len(rows)), ""]
+    out += table(["Same games", "Games", "Log loss gap (below 0 is better)", "95% range", "Accuracy gap"], body) if body else []
+    return out + table(["Live version", "Games", "Finished", "Right"], [
+        [v, len(m), len(decided(m)), pct(mean([(r["live"]["prob"] > .5) == (r["result"]["winner"] == "home")
+                                               for r in decided(m)]) if decided(m) else None)]
+        for v, m in sorted(versions.items())])
+
+
 def sport_section(sport, rows):
     plan, done = PLAN[sport], decided(rows)
     out = ["## " + sport.upper(), "", verdict(sport, rows), ""]
@@ -284,6 +315,7 @@ def sport_section(sport, rows):
                 for n in names[:2] + ["market now"] for lo, hi, k, said, won, off in bands(core, n)]
         out += ["### Did the stated chance hold?", ""] + table(
             ["Forecaster", "Sure of its side", "Games", "Said", "Won", "Standard errors off"], body)
+    out += live_section(plan, rows, done)
     body = []
     for rule in capture.STRATEGIES:
         for cap in CAPS:

@@ -7,6 +7,7 @@ No Odds API call, no CollegeFootballData call (invariants 9 and 14)."""
 import copy
 import csv
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -14,6 +15,7 @@ import os
 import requests
 
 import nfl_winprob
+import slate_clock
 from collect import sources
 from experiment import cfb, nba, nfl
 from fetchers import cfb as site_cfb
@@ -25,6 +27,9 @@ NFLVERSE = "https://github.com/nflverse/nflverse-data/releases/download/"
 SDV = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/"
 CFB_SCHEDULE = "https://raw.githubusercontent.com/sportsdataverse/cfbfastR-data/main/schedules/csv/cfb_schedules_{}.csv"
 MAIN = "https://raw.githubusercontent.com/RyanBuckley21/sports-pulse/main/data/"
+# What a reader sees right now, and the settings on main that made it.
+SITE = "https://ryanbuckley21.github.io/sports-pulse/data.json"
+MAIN_CONFIG = "https://raw.githubusercontent.com/RyanBuckley21/sports-pulse/main/config.yaml"
 TIMEOUT = 90
 
 
@@ -143,6 +148,10 @@ def nfl_games(session, config, day):
                         "starters": entity.get("probables"), "notes": entity.get("caution_notes")},
             missing=["plays of a finished {} game".format(t) for t in behind]
             + ([doubt[g["game_id"]]] if g["game_id"] in doubt else [])
+            # What the site itself would hold back: a file that stops short, or
+            # a report that is due and not there (fetchers.nfl._believable). A
+            # 404 or an empty file never gets this far, sources.get_csv raises.
+            + ((entity.get("reliability") or {}).get("why") or [])
             + ([] if entity else ["the site's own prediction"]),
             home=g["home_team"], away=g["away_team"], phase=g["game_type"],
             what_if={side: {"starter_now": "out" if sits[g["game_id"], side] else "in",
@@ -249,6 +258,26 @@ def cfb_games(session, config, day):
 def line_prices(session):
     text = blob(session, MAIN + "line_prices.jsonl").decode("utf-8")
     return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def live_site(session):
+    """What the site is publishing now: {"built_at", "games": {(sport, Eastern
+    date, away, home): entry}, "config", "nfl_winprob"}, the last two being the
+    fingerprints of main's settings and of the weights its weekly refit wrote.
+
+    This is the EVOLVING production model. The frozen one ("production") is
+    rebuilt here from pinned code and weights, so the two can be compared on the
+    same games: a challenger that beats the frozen copy and not this one has
+    beaten a model nobody uses any more."""
+    page = json.loads(blob(session, SITE))
+    games = {}
+    for g in (page.get("insights") or {}).get("games") or ():
+        if g.get("start_utc"):
+            day = slate_clock.eastern_date(datetime.datetime.fromisoformat(g["start_utc"].replace("Z", "+00:00")))
+            games[g["sport"], day, (g.get("away") or {}).get("abbr"), (g.get("home") or {}).get("abbr")] = g
+    return {"built_at": page["generated_at"], "games": games,
+            "config": hashlib.sha256(blob(session, MAIN_CONFIG)).hexdigest()[:16],
+            "nfl_winprob": hashlib.sha256(blob(session, MAIN + "nfl_winprob.json")).hexdigest()[:16]}
 
 
 SPORTS = {"nfl": nfl_games, "nba": nba_games, "cfb": cfb_games}

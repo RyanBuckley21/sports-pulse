@@ -128,3 +128,24 @@ tracked.
 - Bowl games turn on opt-outs, and no free source holds them.
 - A season boundary needs new ratings. They are refitted by the same recipe as
   `v2` and the report refuses to pool them silently.
+
+## Added on 2026-12-22, before the first counted prediction
+
+Nothing above this line was changed, and nothing below it can promote, demote or
+select anything.
+
+- **The live site is logged beside the frozen one.** "Production" in the tables
+  above is a frozen copy, but the real site refits its NFL weights every week and
+  keeps doing so. Each row's `live` block holds what the public page said at that
+  moment: its chance, score and pick, when the page was built, the date its
+  weights were fitted, and the fingerprints of its settings. The report compares
+  the challenger and the frozen copy with it on the same games. It is secondary
+  and descriptive: the five conditions still read the frozen copy, because a
+  benchmark that changes weekly cannot be tested once at a planned number. If a
+  challenger passes against the frozen copy and trails the live site, it is not
+  ready to be proposed, and the proposal must say so.
+- **A game the site holds back is held out here too**, with the site's reason: an
+  injury report, roster or statistics file that is missing, stops short or is
+  overdue. It is still predicted and logged.
+- **The reviewer** (`experiment/review.py`) writes its objections beside the
+  predictions. It cannot change a row, a pick or the site.
