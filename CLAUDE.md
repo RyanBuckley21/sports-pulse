@@ -1078,9 +1078,24 @@ same answer to 45,000 made-up prices.
   average of the other books, even with no allowance. The best was 1.7% short.
   Loosening the rule would not change that.
 
-Open on it: `docs/backlog.md` has the gap assessment and the backlog. The job has
-never run in Actions; it starts when the Picks tab is merged. **Check its first
-run**: `N cards, N rows added, N primary`, and a `Record picks` commit.
+Open on it: `docs/backlog.md` has the gap assessment and the backlog. **First run checked
+2026-12-22** (51067556931, one minute after the deploy): 38 cards, 43 rows, 6
+primary, and `weekly-2026-12-22.md`. All 120 cards drawn on the live site matched
+their rows. A second run added nothing. Found that day, all display or labels,
+none changed, the owner's call:
+
+- **A boost says NO BET when it means "cannot tell".** Ten minutes after the
+  morning capture the second book's prices lapse, no leg is allowed, and the box
+  reads "No ticket that fits is worth its stake". On 12-22 the same prices were
+  worth +11.7% to +15.3% at 5:08 AM. `boosts` records it as `no_ticket_worth_it`
+  with `legs_allowed: 0`, which is how to tell the two apart. A single with no
+  second book reads NO BET too (32 of 76 sides), against README's own definition
+  of UNAVAILABLE.
+- **Bets names a ticket for the boost Picks says NO BET to.** Bets has no second
+  book and no allowance in its arithmetic.
+- **"Model picks" on Bets are the Signal Score's; "Our model's picks" on Picks are
+  the win model's.** In NE at NYJ and CIN at IND they were opposite sides. The card
+  says so one tap down.
 
 **Two NFL inputs repaired (2026-12-22, from the owner-requested audit).** Both
 ran green for weeks, because the backtests graded one thing and the site served
@@ -1219,7 +1234,7 @@ Open on it:
 - **19 wrong rows since 2015 stay wrong**, all games where both men threw.
 
 **`forward-test.yml` (activated 2026-12-22) is the forward test's only file on
-`main`.** Its code is on `claude/independent-reviewer` at the commit named in the
+`main`.** Its code is on `claude/forward-test-verdict` at the commit named in the
 workflow (`CODE`), its record on the branch `claude/forward-test-data`. Five runs
 a day write three frozen models' predictions, the reviewer's objections and what
 each free source said, before the games. It never commits to `main`, buys
@@ -1234,6 +1249,15 @@ nothing, makes no AI call, and nothing on the site reads it.
   counted. A game is written once per slot, so never put one in `live/`.
 - **No verdict before NFL 1,070, NBA 1,535 and college 1,090 games.** The Tuesday
   report on the data branch is progress, not evidence.
+- **A finished verdict is read once and kept** (`experiment/verdicts.py` on that
+  branch, `live/verdicts.jsonl` on the data branch). Read weekly from every game
+  so far, a challenger no better than production passes 10.2% of the time against
+  2.5% (1,000 simulated records). A correction is named beside a verdict and
+  never changes it. The commit step already refuses a changed or removed line.
+- **Open, owner's decision: as coded no challenger can pass.** Every planned
+  number spans a season, each season refits the ratings, and the fifth condition
+  fails any sample with two sets of frozen numbers. The plan says "no unexplained
+  change". Settle it before the first season boundary.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we
