@@ -1,0 +1,14 @@
+{"changed":112,"error":null,"listed":112,"ok":true,"scope":"nba","seen_at":"2026-12-22T05:51:39Z","source":"espn_injuries","source_updated":null}
+{"changed":217,"error":null,"listed":217,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"espn_injuries","source_updated":null}
+{"changed":30,"error":null,"listed":30,"ok":true,"scope":"nba","seen_at":"2026-12-22T05:51:39Z","source":"espn_depth","source_updated":null}
+{"changed":32,"error":null,"listed":32,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"nflverse_schedule","source_updated":null}
+{"changed":0,"error":null,"listed":0,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"nflverse_injuries","source_updated":"2026-12-21T17:01:24Z"}
+{"changed":0,"error":null,"listed":0,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"nflverse_rosters","source_updated":"2026-12-21T17:02:46Z"}
+{"changed":448,"error":null,"listed":448,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"nflverse_player_stats","source_updated":"2026-12-22T05:32:36Z"}
+{"changed":32,"error":null,"listed":32,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"espn_depth","source_updated":null}
+{"changed":16,"error":null,"listed":16,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"espn_odds","source_updated":null}
+{"changed":16,"error":null,"listed":16,"ok":true,"scope":"cfb","seen_at":"2026-12-22T05:51:39Z","source":"espn_odds","source_updated":null}
+{"changed":0,"error":null,"listed":0,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"espn_game_roster","source_updated":null}
+{"changed":20,"error":null,"listed":20,"ok":true,"scope":"nba","seen_at":"2026-12-22T05:51:39Z","source":"espn_core_odds","source_updated":null}
+{"changed":13,"error":null,"listed":13,"ok":true,"scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"espn_core_odds","source_updated":null}
+{"changed":2,"error":null,"listed":2,"ok":true,"scope":"cfb","seen_at":"2026-12-22T05:51:39Z","source":"espn_core_odds","source_updated":null}
