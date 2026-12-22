@@ -55,7 +55,7 @@ env:
   # numbers approved for a season are loaded, each row names what made it, and an
   # unapproved change suspends the verdict. A finished game is asked about again
   # for a week. Every prediction is the one df5c02e makes from the same inputs.
-  CODE: 8fe8f5ec7914a682f66e73cd596d7ac43f7e2c66
+  CODE: 5b61cd9b48a8c048e99bf44101e25fe5e57d38ad
   DATA: claude/forward-test-data
 
 jobs:

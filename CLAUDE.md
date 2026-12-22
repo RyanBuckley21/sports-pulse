@@ -1261,8 +1261,9 @@ nothing, makes no AI call, and nothing on the site reads it.
   anything else, and each row names what made it. A seasonal refresh moves ratings
   only, never a weight or a cut-off. An unapproved change suspends the verdict.
 - **Due before each season's first game: the next approved file, and `CODE` moved to
-  the commit that has it.** NBA first, October 2027. Without it that sport's run
-  fails and predicts nothing, on purpose.
+  the commit that has it.** College in late August 2027, the NFL in early
+  September, the NBA in October. Without it that sport's run fails and predicts
+  nothing, on purpose.
 - **A finished game is asked about again for a week.** A corrected score is a new
   row in `results.jsonl` (`type: correction`); readers take a game's last row.
 
