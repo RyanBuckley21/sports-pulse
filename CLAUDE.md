@@ -38,7 +38,7 @@ python3 -m tools.roi_dashboard                   # rebuild the Bets comparison d
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
-python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat
+python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat; missing statistics or roster: starter unverified, no bet
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
 python3 -m tools.verify.test_epl_grading         # draw rules: wins double_chance, loses match_result
@@ -1028,11 +1028,40 @@ the club's leading passer in that game (59 rows fixed since 2015, none broken).
 - **It is a truer input, not a better forecast.** Ten of 3,106 games change;
   log loss +0.0004 [−0.0001, +0.0009], so the quarterback row above reads 63.1%
   and 0.6429 on corrected starters. The Signal Score's picks do not move.
-- It reads `stats_player_week` (~8MB, free, already used by Who's Hot). If that
-  fails, the schedule's word stands and the log carries a `::warning::`.
+- It reads `stats_player_week` (~8MB, free, already used by Who's Hot). A game
+  counts as settled only when its player rows add up to the club's attempts in
+  the team file, as they do in 5,968 of 5,968 team-games since 2016.
 - The weekly refit and both NFL backtests read the same corrected rows.
 
+**Missing evidence is not evidence that he played (2026-12-22, found by the
+owner's reviewer).** Without week 15's player statistics that release believed
+the schedule again: Lawrence projected, no warning, Dallas 66.84% → 55.76%. Now
+a finished game that the statistics cannot settle, whose named starter was
+documented absent (Out, Doubtful, inactive or on reserve), names nobody. Such a
+man sat out 22 of 22 times since 2016.
+
+- **The card says "Starter unverified"**, gives both claims and how old each
+  source is, says "Reduced reliability" and shows the win model's own answer
+  with him out and with him playing. No probability is adjusted: in the 13 such
+  cases since played he missed the next game 7 times and came back 6.
+- **No bet.** The pick is withheld, and `bet_board.build` keeps both sides off
+  every list (leans, `legs`, so boosted tickets and price edges too) and names
+  the game in `held`. The lean is still graded, flagged `unverified_starter` in
+  the ledger row, for the reason past-cap leans are.
+- **This week's official report settles it**, and so do the statistics.
+- **An unread roster file is treated the same way**: a starter who missed the
+  last game is unverified, not benched (484 of 5,472 team-weeks; he sat in 423
+  of the 464 played). It would hold 6 of this week's 16 games, so a day with
+  many "held back" games means that file is down.
+- Missing the last game's statistics everywhere would hold 14 of 5,470
+  team-weeks. No starter in 6,600 past rows changed, so no measured number did.
+
 Open on it:
+- **A schedule row that is wrong with no absence on record still stands** when
+  the statistics are missing (37 of 5,862 since 2016; Seattle's weeks 3 to 6).
+  Nothing in hand can tell which rows those are.
+- **An injury report that 404s in mid-season reads as "nobody is hurt".** The
+  fetch treats a 404 as a season not yet started. Never seen; not changed.
 - **`data/nfl_winprob.json` was fitted on the old quarterback flag.** The next
   Tuesday refit with new games replaces it. Its weight barely moves (0.53 to
   0.55 on the same games).

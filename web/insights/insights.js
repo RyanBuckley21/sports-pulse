@@ -83,9 +83,11 @@
   // directly above the line ruling him out.
   function probablesLine(pr, away, home) {
     if (!pr) return "";
+    // "unverified" (2026-12-22): the sources disagree about who played last
+    // week. That is not the same as knowing he is out, so it says so.
     var sides = [[pr.away, away], [pr.home, home]];
     if (sides.some(function (s) { return s[0] && s[0].status; })) {
-      var named = sides.filter(function (s) { return s[0] && s[0].name && s[0].status !== "unknown"; });
+      var named = sides.filter(function (s) { return s[0] && s[0].name && s[0].status !== "unknown" && s[0].status !== "unverified"; });
       var kinds = named.map(function (s) { return s[0].status; })
         .filter(function (k, i, all) { return all.indexOf(k) === i; });
       var one = kinds.length === 1 ? kinds[0] : null;
@@ -93,8 +95,10 @@
         (one ? esc(one.charAt(0).toUpperCase() + one.slice(1)) + " starters: " : "Starters: ") +
         sides.map(function (s) {
           var known = named.indexOf(s) >= 0;
-          return '<span class="gi-starter" data-status="' + esc(known ? s[0].status : "unknown") + '">' +
-            (s[1] && s[1].abbr ? esc(s[1].abbr) + " " : "") + (known ? esc(s[0].name) : "Starter TBD") +
+          var doubt = s[0] && s[0].status === "unverified";
+          return '<span class="gi-starter" data-status="' + esc(known || doubt ? s[0].status : "unknown") + '">' +
+            (s[1] && s[1].abbr ? esc(s[1].abbr) + " " : "") +
+            (known ? esc(s[0].name) : doubt ? "Starter unverified" : "Starter TBD") +
             (known && !one ? " (" + esc(s[0].status) + ")" : "") + "</span>";
         }).join(" vs ") + "</div>";
     }
@@ -392,6 +396,22 @@
         "</div>";
     },
 
+    // The numbers on this card rest on something nobody could verify. The two
+    // chances are the model's own, each way; neither is an adjustment.
+    reliability: function (r, away, home) {
+      if (!r || r.level !== "reduced") return "";
+      var side = function (c) {
+        var a = (away || {}).abbr, h = (home || {}).abbr;
+        var top = c[h] >= c[a] ? h : a;
+        return esc(top) + " " + Math.round(100 * c[top]) + "%";
+      };
+      return '<div class="avail-notes gi-reliability" role="note"><div class="avail-note">' +
+        "<strong>Reduced reliability.</strong> " + esc((r.why || []).join("; ")) + "." +
+        (r.if_out && r.if_playing
+          ? " Model: " + side(r.if_out) + " if he is out, " + side(r.if_playing) + " if he plays." : "") +
+        "</div></div>";
+    },
+
     cautions: function (notes) {
       if (!notes || !notes.length) return "";
       return '<div class="avail-notes" role="note">' + notes.map(function (n) {
@@ -400,7 +420,12 @@
     },
 
     noBet: function (nb) {
-      if (!nb || !nb.display) return "";  // display is "OFF" or a signed price
+      if (!nb || !nb.display) return "";  // "OFF", "UNVERIFIED" or a signed price
+      if (nb.reason === "unverified_starter") {
+        return '<div class="no-bet"><span class="nb-tag">No bet</span><div class="nb-body">' +
+          '<div class="nb-line">Held back until the starting quarterback is known</div>' +
+          '<div class="nb-why">' + esc((nb.why || []).join("; ")) + "</div></div></div>";
+      }
       return (
         '<div class="no-bet">' +
         '<span class="nb-tag">No bet</span>' +
@@ -670,6 +695,7 @@
         Cards.categoryStrip(ui.signal_categories) +
         Cards.pulseScore(g.pulse) +
         section("Key Signals", Cards.keySignals(g.signals)) +
+        Cards.reliability(g.reliability, away, home) +
         Cards.modelPick(g.model_pick) +
         Cards.cautions(g.caution_notes) +
         Cards.bestAngle(g.best_angle, away, home, g.price) +

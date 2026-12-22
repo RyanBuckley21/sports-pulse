@@ -44,6 +44,7 @@ Still out of scope here: CFB, and every NFL bet type other than moneyline.
 """
 
 import csv
+import email.utils
 import datetime
 import io
 import math
@@ -119,7 +120,7 @@ def _num(v):
         return None
 
 
-def _get_csv(session, url, required=True):
+def _get_csv(session, url, required=True, times=None, name=None):
     """GET a CSV over plain requests, parsed via csv.DictReader.
 
     Returns [] (not an error) for a 404 when `required=False` -- the one
@@ -129,12 +130,27 @@ def _get_csv(session, url, required=True):
     normal early-season or preseason state, not a fetch failure. The
     schedules fetch never expects this (games.csv always exists) and stays
     required=True, matching fetchers/mlb.py's convention of raising on a
-    genuinely unexpected response rather than degrading silently."""
+    genuinely unexpected response rather than degrading silently.
+
+    `times`, when a dict is passed, gets {name: when} for the note a card
+    prints when two sources disagree: "updated" with the file's own
+    Last-Modified, or "read" with this moment where the host sends none
+    (raw.githubusercontent.com, so the schedule)."""
     resp = session.get(url, timeout=REQUEST_TIMEOUT)
     if resp.status_code == 404 and not required:
         return []
     resp.raise_for_status()
+    if times is not None:
+        times[name] = _file_time(resp)
     return list(csv.DictReader(io.StringIO(resp.text)))
+
+
+def _file_time(resp):
+    stamp = (getattr(resp, "headers", None) or {}).get("Last-Modified")
+    try:
+        return "updated " + slate_clock.eastern_stamp(email.utils.parsedate_to_datetime(stamp))
+    except (TypeError, ValueError):
+        return "read " + slate_clock.eastern_stamp(datetime.datetime.now(datetime.timezone.utc))
 
 
 def season_for_date(game_date):
@@ -191,17 +207,17 @@ def get_games_on_date(session, game_date):
     return [r for r in get_schedule(session, season) if r.get("gameday") == game_date]
 
 
-def get_team_stats(session, season):
+def get_team_stats(session, season, times=None):
     """Every (team, week) row of that season's nflfastR-derived team stats
     (EPA/play, turnovers, etc. -- see build_team_form), or [] if the season
     has no completed weeks yet."""
-    return _get_csv(session, _team_stats_url(season), required=False)
+    return _get_csv(session, _team_stats_url(season), required=False, times=times, name="team statistics")
 
 
-def get_injuries(session, season):
+def get_injuries(session, season, times=None):
     """Every (player, week) injury-report row for that season (practice
     participation + game status), or [] if none published yet."""
-    return _get_csv(session, _injuries_url(season), required=False)
+    return _get_csv(session, _injuries_url(season), required=False, times=times, name="injury report")
 
 
 # The first season whose roster statuses can be read as of the week they name.
@@ -211,7 +227,7 @@ def get_injuries(session, season):
 RESERVE_FIRST_SEASON = 2016
 
 
-def get_qb_reserve(session, season):
+def get_qb_reserve(session, season, times=None):
     """Every quarterback's weekly roster row for that season (team, week,
     status), or [] before RESERVE_FIRST_SEASON or when none is published.
 
@@ -224,16 +240,16 @@ def get_qb_reserve(session, season):
     is not worth losing over it."""
     if int(season) < RESERVE_FIRST_SEASON:
         return []
-    return [r for r in _get_csv(session, _rosters_url(season), required=False)
+    return [r for r in _get_csv(session, _rosters_url(season), required=False, times=times, name="roster")
             if r.get("position") == "QB"]
 
 
-def get_player_stats(session, season):
+def get_player_stats(session, season, times=None):
     """Every (player, game) stat row for that season, or [] if the season has
     no completed games yet. One fetch (~8MB for a full season, ~19k rows)
     covers every player and every week -- see the Who's Hot section below for
     why that single bulk file removes the candidate-pool seeding MLB needs."""
-    return _get_csv(session, _player_stats_url(season), required=False)
+    return _get_csv(session, _player_stats_url(season), required=False, times=times, name="player statistics")
 
 
 # --------------------------------------------------------------------------- #
@@ -578,9 +594,13 @@ def _qb_starts(schedule_rows, team, before_week):
         if row.get("game_type") != "REG" or week is None or week >= before_week:
             continue
         for side in ("away", "home"):
-            if row.get(side + "_team") == team and row.get(side + "_qb_id"):
+            if row.get(side + "_team") != team:
+                continue
+            if row.get(side + "_qb_conflict"):
+                starts.append((week, None, None))      # played, by nobody knows whom
+            elif row.get(side + "_qb_id"):
                 starts.append((week, row[side + "_qb_id"], row.get(side + "_qb_name")))
-                break
+            break
     return sorted(starts, key=lambda t: t[0])
 
 
@@ -606,34 +626,94 @@ def _qb_starts(schedule_rows, team, before_week):
 # card names the right man in 94.1% of 5,170 team-games of 2016-2026, and
 # NOBODY the rule below rules out has started: 0 of 506.
 #
+# WHEN THE STATISTICS ARE NOT THERE (2026-12-22, reported by the owner's
+# reviewer on this very game: without week 15's rows the card went back to
+# Lawrence, lost its warning, and moved Dallas from 66.84% to 55.76%). Missing
+# evidence was being read as proof that he played. The rows that can settle a
+# game are missing on any morning nflverse posts the schedule first, so:
+#
+#   * A game counts as settled only when its player rows add up to the club's
+#     own attempts in the team file. They do in 5,968 of 5,968 team-games of
+#     2016-2026, so a half-published week is seen for what it is.
+#   * Where it is not settled, and the schedule names a man who was documented
+#     absent that week (Out or Doubtful on the report, inactive or on reserve on
+#     the roster), the schedule is NOT believed: nobody is named. It has named
+#     such a man 22 times since 2016 and he sat out all 22. Everyone else it
+#     names stands; those rows are wrong 37 times in 5,862 (0.6%), and nothing
+#     in hand can tell which.
+#
+# Replayed over 5,470 team-weeks of 2016-2026 with the last game's statistics
+# removed and this week's statuses not out yet: the quarterback flag the models
+# read then differs from the full data's 3 times, against 9 when the schedule is
+# believed. (The 3 are men named wrongly with no absence on record.)
+#
+# THAT IS NOT THE SAME AS KNOWING. Of the 13 such cases since played, the absent
+# man missed the next game 7 times and came back 6. So no probability is
+# adjusted, because 13 games support no number. The model gives its own answer
+# for the last documented state, qb_status marks it `doubt` until this week's
+# official report settles it, and _reliability shows the model's answer both
+# ways and holds the game back from every bet list.
+#
 # It is a repair to a false fact, not a better forecast. It moves the win
 # model's inputs in 10 of 3,106 games of 2015-2026, and its log loss there by
 # +0.0004 [-0.0001, +0.0009]: slightly worse, on ten games.
-def get_qb_games(session, season):
+def get_qb_games(session, season, team_stats, times=None):
     """{(week, team): {player_id: (name, dropbacks)}} for every quarterback who
-    threw or was sacked, or {} for a season with no games yet."""
-    out = {}
-    for row in get_player_stats(session, season):
-        if row.get("position") != "QB":
-            continue
-        dropbacks = (_num(row.get("attempts")) or 0) + (_num(row.get("sacks_suffered")) or 0)
-        if dropbacks > 0:
-            out.setdefault((_row_week(row), row.get("team")), {})[row.get("player_id")] = (
+    threw or was sacked, for the games whose player rows are COMPLETE: their
+    attempts add up to the club's in `team_stats`. A game with no team row, or
+    with rows still to come, is left out, never half read."""
+    out, thrown = {}, {}
+    for row in get_player_stats(session, season, times):
+        key = (_row_week(row), row.get("team"))
+        attempts = _num(row.get("attempts")) or 0
+        thrown[key] = thrown.get(key, 0) + attempts
+        dropbacks = attempts + (_num(row.get("sacks_suffered")) or 0)
+        if row.get("position") == "QB" and dropbacks > 0:
+            out.setdefault(key, {})[row.get("player_id")] = (
                 row.get("player_display_name") or row.get("player_name"), dropbacks)
-    return out
+    whole = {(_row_week(r), r.get("team")): _num(r.get("attempts")) for r in team_stats or []}
+    return {k: v for k, v in out.items() if k in whole and whole[k] == thrown[k]}
 
 
-def correct_starters(schedule_rows, qb_games):
+# What says a man was absent from a game ALREADY PLAYED, for a schedule row that
+# names him. Of the 22 since 2016: Out 8, Doubtful 4, and 10 found only on the
+# roster (6 on reserve, 4 inactive). Questionable alone is not one: 143 played.
+_ABSENT_REPORT, _ABSENT_ROSTER = ("Out", "Doubtful"), ("INA", "RES")
+
+
+def _documented_absence(injury_rows, reserve_rows, qb, team, week):
+    """Why the record says this man did not play in `week`, or None."""
+    report = (_qb_rows(injury_rows, qb, team).get(week) or {}).get("report_status")
+    if report in _ABSENT_REPORT:
+        return "{} on that week's injury report".format(report)
+    roster = (_qb_rows(reserve_rows, qb, team).get(week) or {}).get("status")
+    if roster in _ABSENT_ROSTER:
+        return "inactive on that week's roster" if roster == "INA" else "on the reserve list that week"
+    return None
+
+
+def correct_starters(schedule_rows, qb_games, injury_rows=(), reserve_rows=()):
     """One season's schedule with those rows put right; the rows passed in are
-    not changed. A game missing from `qb_games`, played or not, keeps the
-    schedule's word."""
+    not changed. Where `qb_games` cannot settle a game, the schedule's word
+    stands unless the man it names was documented absent: then the row names
+    nobody and carries `<side>_qb_conflict`, saying what disagreed. An unplayed
+    game is never a conflict; its report is about whether he WILL play."""
     out = []
     for row in schedule_rows:
         for side in ("away", "home"):
-            played = qb_games.get((_row_week(row), row.get(side + "_team"))) or {}
-            if row.get(side + "_qb_id") and played and row[side + "_qb_id"] not in played:
-                qb = max(played, key=lambda i: (played[i][1], i))
-                row = dict(row, **{side + "_qb_id": qb, side + "_qb_name": played[qb][0]})
+            qb, team, week = row.get(side + "_qb_id"), row.get(side + "_team"), _row_week(row)
+            if not qb:
+                continue
+            played = qb_games.get((week, team)) or {}
+            if played:
+                if qb not in played:
+                    qb = max(played, key=lambda i: (played[i][1], i))
+                    row = dict(row, **{side + "_qb_id": qb, side + "_qb_name": played[qb][0]})
+            elif row.get("home_score") not in (None, ""):
+                why = _documented_absence(injury_rows, reserve_rows, qb, team, week)
+                if why:
+                    row = dict(row, **{side + "_qb_id": "", side + "_qb_name": "", side + "_qb_conflict": {
+                        "week": week, "id": qb, "name": row.get(side + "_qb_name"), "why": why}})
         out.append(row)
     return out
 
@@ -739,37 +819,49 @@ def _still_out(injury_rows, reports, team, week):
 
 
 def qb_status(schedule_rows, injury_rows, reserve_rows, team, week):
-    """{"id", "name", "out", "last_id", "last_name", "reserve", "carried"} for
-    this team's starting quarterback ahead of `week`; the last two say why he
-    is out when this week's report does not: `reserve` is the week of the
-    roster that says so, `carried` the week of the "Out" still standing. Every
-    value is None/False in week 1, when nobody has started. See the block above
-    for the rule."""
+    """{"id", "name", "out", "last_id", "last_name", "reserve", "carried",
+    "doubt"} for this team's starting quarterback ahead of `week`. `reserve` and
+    `carried` say why he is out when this week's report does not: the week of
+    the roster that says so, the week of the "Out" still standing. Every value
+    is None/False in week 1, when nobody has started. See the block above.
+
+    `doubt` is None, or says why his availability is UNVERIFIED, whatever `out`
+    says: "conflict" when nobody can say who played the last game
+    (correct_starters), "roster" when he missed it and the roster file that
+    would say whether he is on reserve could not be read (`reserve_rows` None;
+    an empty list is a file that lists nobody). This week's official report
+    settles it."""
     starts = _qb_starts(schedule_rows, team, week)
-    if not starts:
+    known = [s for s in starts if s[1]]
+    if not known:
         return {"id": None, "name": None, "out": False, "last_id": None, "last_name": None,
-                "reserve": None, "carried": None}
-    names = {qb: name for _, qb, name in starts}
-    last_start = {qb: wk for wk, qb, _ in starts}
+                "reserve": None, "carried": None, "doubt": "conflict" if starts else None}
+    names = {qb: name for _, qb, name in known}
+    last_start = {qb: wk for wk, qb, _ in known}
     count = {}
-    for _, qb, _ in starts:
+    for _, qb, _ in known:
         count[qb] = count.get(qb, 0) + 1
-    last = starts[-1][1]
+    last = starts[-1][1]                    # None when that game is in conflict
     starter = max(count, key=lambda qb: (count[qb], -last_start[qb]))
     if 2 * count[starter] < len(starts):
-        starter = last
+        starter = known[-1][1]
     if starter != last:
         reports = _qb_rows(injury_rows, starter, team)
         roster = _qb_rows(reserve_rows, starter, team)
         final_week = max(_row_week(r) or 0 for r in schedule_rows if r.get("game_type") == "REG")
-        for missed, _, _ in starts:
+        for missed, played, _ in starts:
             if missed <= last_start[starter] or missed == final_week:
+                continue
+            if played is None:              # he may have played it himself
                 continue
             hurt = ((reports.get(missed) or {}).get("report_status") in _MISSED_HURT
                     or (roster.get(missed) or {}).get("status") in ("INA", "RES")
                     or _on_reserve(reports, roster, missed) is not None)
             if not hurt:
-                starter = last
+                # Without the roster this is not a benching, it is a man we
+                # cannot see: `doubt` below.
+                if reserve_rows is not None:
+                    starter = known[-1][1]
                 break
     reports = _qb_rows(injury_rows, starter, team)
     listed = qb_out(reports.values(), starter, week)
@@ -778,9 +870,21 @@ def qb_status(schedule_rows, injury_rows, reserve_rows, team, week):
     # has already answered it.
     carried = (_still_out(injury_rows, reports, team, week)
                if not listed and reserve is None and starter != last else None)
+    # A man on reserve leaves the report, so its silence about him settles
+    # nothing while the roster is unread.
+    published = any(r.get("team") == team and r.get("report_status") and _row_week(r) == week
+                    for r in injury_rows or [])
+    settled = listed or reserve is not None or (
+        published and (reserve_rows is not None or week in reports))
+    doubt = None
+    if not settled and last is None:
+        doubt = "conflict"
+    elif not settled and reserve_rows is None and starter != last and carried is None:
+        doubt = "roster"
     return {"id": starter, "name": names[starter],
             "out": listed or reserve is not None or carried is not None,
-            "last_id": last, "last_name": names[last], "reserve": reserve, "carried": carried}
+            "last_id": last, "last_name": names.get(last), "reserve": reserve, "carried": carried,
+            "doubt": doubt}
 
 
 # WHO THE CARD SAYS WILL START (2026-12-22). Until then the card printed
@@ -801,12 +905,19 @@ def qb_status(schedule_rows, injury_rows, reserve_rows, team, week):
 #              starters (seen 2026-12-22, a week ahead, Will Howard for PIT
 #              among them), but its past rows are filled in afterwards, so how
 #              often it is right beforehand cannot be measured yet.
+#   unverified the sources in hand disagree, or the one that would settle it
+#              is missing (qb_status's `doubt`). Nobody is named, the card prints
+#              what disagreed and when each source was updated, and the game is
+#              held back from every bet list (_reliability).
 STARTER_PROJECTED, STARTER_CONFIRMED, STARTER_UNKNOWN = "projected", "confirmed", "unknown"
+STARTER_UNVERIFIED = "unverified"
 
 
 def qb_expected(injury_rows, reserve_rows, status, team, week):
     """{"name", "status"} for the card's starters line, from qb_status. Never a
     man the same inputs rule out for `week`: see the block above."""
+    if status["doubt"]:
+        return {"name": None, "status": STARTER_UNVERIFIED}
     qb, name = status["id"], status["name"]
     if status["out"]:
         qb, name = status["last_id"], status["last_name"]
@@ -899,6 +1010,52 @@ def _reserve_note(who, listed_week, week):
         listed_week, week)
 
 
+def _doubt_note(status, team, schedule_rows, times):
+    """What disagrees about this club's quarterback and how old each source is,
+    or None."""
+    if not status["doubt"]:
+        return None
+    if status["doubt"] == "conflict":
+        found = [r[s + "_qb_conflict"] for r in schedule_rows for s in ("away", "home")
+                 if r.get(s + "_team") == team and r.get(s + "_qb_conflict")]
+        clash = max(found, key=lambda c: c["week"])
+        said = ("the schedule says {name} started week {week}, but he was {why}, and the player "
+                "statistics that would settle it are not complete").format(**clash)
+        used = ("schedule", "injury report", "roster", "player statistics")
+    else:
+        said = ("{} missed the last game, no report says he is back, and the roster file that lists "
+                "injured reserve could not be read").format(status["name"])
+        used = ("injury report", "roster")
+    return "{} starter unverified: {}. Sources: {}.".format(team, said, "; ".join(
+        "{} {}".format(n, (times or {}).get(n) or "unavailable") for n in used))
+
+
+def _reliability(config, inputs, availability, doubts, home, away):
+    """None, or why this game's numbers are worth less than they look:
+    {"level": "reduced", "why": [...], "if_out", "if_playing"}. The two chances
+    are the win model's own, with the unverified man out and playing: a range
+    for the reader, not an adjustment. Only given when one side is in doubt.
+
+    Which of the two is the headline is whatever the last document says: out
+    after a carried "Out", playing when nothing says so. With the roster unread
+    neither is the safe answer (484 such team-weeks of 2016-2026: the full data
+    calls him out in 210, replaced in 274), which is why both are shown."""
+    if not doubts:
+        return None
+    out = {"level": "reduced", "teams": sorted(doubts),
+           "why": ["{} starting quarterback unverified".format(t) for t in sorted(doubts)]}
+    if len(doubts) == 1:
+        try:
+            import nfl_winprob
+            side = "home_qb_out" if home in doubts else "away_qb_out"
+            for key, value in (("if_out", True), ("if_playing", False)):
+                block = nfl_winprob.game_block(inputs, dict(availability, **{side: value}))
+                out[key] = {home: block["home"], away: block["away"]}
+        except Exception:  # noqa: BLE001 -- the range is an extra; the flag is not
+            out.pop("if_out", None)
+    return out
+
+
 def qb_caution_notes(injury_rows, status, team, week, reserve_rows=None):
     """The card's quarterback lines for one team: its starter's (why he is
     out, or what he is carrying), then the man who started in his place. Both
@@ -914,7 +1071,7 @@ def qb_caution_notes(injury_rows, status, team, week, reserve_rows=None):
     elif status["carried"] is not None:
         notes[0] = who + "Out in week {}, carried forward (no official week {} status yet)".format(
             status["carried"], week)
-    if status["out"] and status["last_id"] != status["id"]:
+    if status["out"] and status["last_id"] and status["last_id"] != status["id"]:
         # He may be on reserve too, and then no report mentions him: Minshew,
         # KC, 2025 week 17. The card says "Starter TBD", so it says why.
         reports = _qb_rows(injury_rows, status["last_id"], team)
@@ -1023,7 +1180,8 @@ def _team_ref(abbr):
     return {"abbr": meta.get("abbr") or abbr, "name": abbr, "color": meta.get("color")}
 
 
-def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None, reserve=None):
+def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None, reserve=(),
+                    times=None):
     import nfl_signals
 
     away, home = g["away_team"], g["home_team"]
@@ -1075,8 +1233,11 @@ def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None
             g.get("game_id"), type(exc).__name__, str(exc)[:100]), file=sys.stderr)
         win_prob = None
     # Display only -- see qb_availability_note. Never reaches score_game.
-    caution_notes = (qb_caution_notes(injuries, away_qb, away, week, reserve)
-                     + qb_caution_notes(injuries, home_qb, home, week, reserve))
+    caution_notes = [n for status, team in ((away_qb, away), (home_qb, home))
+                     for n in [_doubt_note(status, team, schedule, times)]
+                     + qb_caution_notes(injuries, status, team, week, reserve) if n]
+    reliability = _reliability(config, inputs, availability,
+                               {t for s, t in ((away_qb, away), (home_qb, home)) if s["doubt"]}, home, away)
     standout_threshold = ((config.get("betting_signals") or {}).get("nfl") or {}).get("standout_threshold", 50)
     standout = nfl_signals.top_market(betting, standout_threshold)
 
@@ -1087,10 +1248,21 @@ def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None
     if standout:
         standout = {**standout, "market": market_labels.get(standout.get("bet_type"), standout.get("bet_type"))}
 
+    # NO BET ON A QUARTERBACK NOBODY CAN VOUCH FOR. The lean and its score stay
+    # on the card; the pick goes, and bet_board leaves both sides of the game
+    # off every list, so neither a boosted ticket nor a price edge can use it.
+    # The next run that can settle it puts the game back.
+    no_bet = None
+    if reliability:
+        no_bet = {"reason": "unverified_starter", "display": "UNVERIFIED",
+                  "side": (standout or {}).get("side"), "score": (standout or {}).get("score"),
+                  "why": reliability["why"]}
+        standout = None
+
     # Never a man the caution notes above rule out -- see qb_expected. None
     # (no line at all) only while nobody on either side has started a game.
     probables = None
-    if away_qb["id"] or home_qb["id"]:
+    if away_qb["id"] or home_qb["id"] or reliability:
         probables = {"away": qb_expected(injuries, reserve, away_qb, away, week),
                      "home": qb_expected(injuries, reserve, home_qb, home, week)}
 
@@ -1140,6 +1312,8 @@ def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None
         "betting_signals": betting,
         "standout": standout,
         "best_angle": standout,
+        "no_bet": no_bet,
+        "reliability": reliability,
         "caution_notes": caution_notes or None,
         "signal_scores": signal_scores,
         "compare": None,   # no insights_ui.nfl.compare_sets config -- degrades to no table, same as a missing sport block does today
@@ -1185,6 +1359,7 @@ def build_game_entities(config, game_date, boxscore_cache, team_entities=None):
     session = requests.Session()
     season = season_for_date(game_date)
     all_rows = get_schedule(session)
+    times = {}
     schedule = [r for r in all_rows if r.get("season") == str(season)]
     if not schedule:
         return {}, {}, []
@@ -1229,23 +1404,27 @@ def build_game_entities(config, game_date, boxscore_cache, team_entities=None):
     if not games:
         return {}, {}, []
 
-    team_stats = get_team_stats(session, season)
-    injuries = get_injuries(session, season)
+    times["schedule"] = _file_time(None)
+    team_stats = get_team_stats(session, season, times)
+    injuries = get_injuries(session, season, times)
     # Isolated, unlike the two fetches above: without it a quarterback on
     # injured reserve goes unseen, which is how every game was built until
     # 2026-12-22. Losing the slate would cost more, so it says so and goes on.
     try:
-        reserve = get_qb_reserve(session, season)
+        reserve = get_qb_reserve(session, season, times)
     except Exception as exc:  # noqa: BLE001
-        reserve = []
-        print("::warning::nfl: roster file unavailable ({}: {}) -- quarterbacks on injured "
-              "reserve will read as healthy this run".format(type(exc).__name__, str(exc)[:120]))
-    # Isolated for the same reason: without it the schedule's word stands.
+        reserve = None
+        print("::warning::nfl: roster file unavailable ({}: {}) -- a quarterback who missed the "
+              "last game reads as unverified this run".format(type(exc).__name__, str(exc)[:120]))
+    # Isolated for the same reason. Without it the schedule's word stands only
+    # where nothing contradicts it -- see correct_starters.
     try:
-        schedule = correct_starters(schedule, get_qb_games(session, season))
+        qb_games = get_qb_games(session, season, team_stats, times)
     except Exception as exc:  # noqa: BLE001
+        qb_games = {}
         print("::warning::nfl: player statistics unavailable ({}: {}) -- starters are the "
               "schedule's own, unchecked this run".format(type(exc).__name__, str(exc)[:120]))
+    schedule = correct_starters(schedule, qb_games, injuries, reserve or ())
 
     # Last season's margins, from the SAME games.csv already in hand -- no
     # extra request -- and for EVERY week.
@@ -1289,7 +1468,7 @@ def build_game_entities(config, game_date, boxscore_cache, team_entities=None):
     for g in games:
         try:
             entities[g["game_id"]] = _build_one_game(
-                config, g, schedule, team_stats, injuries, prior_margin, reserve)
+                config, g, schedule, team_stats, injuries, prior_margin, reserve, times)
         except Exception as e:  # noqa: BLE001 -- one bad game must not cost the slate
             print("insights(games): nfl game {} ({} @ {}) failed to build ({}: {}); skipped"
                   .format(g.get("game_id"), g.get("away_team"), g.get("home_team"),

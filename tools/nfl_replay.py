@@ -30,6 +30,9 @@ def replay(folder, config):
         injuries = load(nfl._injuries_url(season))
         reserve = [r for r in load(nfl._rosters_url(season)) if r["position"] == "QB"]
         sched = [g for g in games if int(g["season"]) == season]
+        players = load(nfl._player_stats_url(season))
+        nfl.get_player_stats = lambda *a: players      # from this folder, not the network
+        sched = nfl.correct_starters(sched, nfl.get_qb_games(None, season, stats), injuries, reserve)
         prior = nfl.build_prior_season_margin([g for g in games if int(g["season"]) == season - 1])
         for g in sched:
             if g["game_type"] != "REG" or not g["home_score"] or not g["away_score"]:

@@ -68,6 +68,18 @@ def eastern_date(when=None):
         return when.astimezone(_FALLBACK).date().isoformat()
 
 
+def eastern_stamp(when):
+    """'Dec 21, 12:01 PM ET' for a tz-aware instant: how old a source is, for a
+    reader."""
+    try:
+        from zoneinfo import ZoneInfo
+        local = when.astimezone(ZoneInfo(_ZONE))
+    except Exception:  # no tzdata available
+        local = when.astimezone(_FALLBACK)
+    return "{} {}, {}:{:02d} {} ET".format(local.strftime("%b"), local.day, local.hour % 12 or 12,
+                                          local.minute, "AM" if local.hour < 12 else "PM")
+
+
 def yesterday():
     """The slate date one day back -- what a grading run means by "yesterday"."""
     return (eastern_now().date() - datetime.timedelta(days=1)).isoformat()

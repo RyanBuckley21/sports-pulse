@@ -388,7 +388,7 @@ def collect(seasons, session=None, config=None):
             team_stats = nfl.get_team_stats(session, season)
             injuries = nfl.get_injuries(session, season)
             reserve = nfl.get_qb_reserve(session, season)
-            sched = nfl.correct_starters(sched, nfl.get_qb_games(session, season))
+            sched = nfl.correct_starters(sched, nfl.get_qb_games(session, season, team_stats), injuries, reserve)
         except Exception as exc:  # noqa: BLE001 -- a season not yet published
             print("nfl-winprob: season {} skipped ({}: {})".format(
                 season, type(exc).__name__, str(exc)[:100]), file=sys.stderr)
