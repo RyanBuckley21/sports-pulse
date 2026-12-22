@@ -272,6 +272,7 @@ espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ra
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
+collect/                 free, timestamped logs of injuries, starters, reserve lists, inactives, prices and closing prices (read by nothing yet; see collect/README.md)
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
 team_meta.py             abbreviations + brand colours (legibility-lifted)

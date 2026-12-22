@@ -60,6 +60,7 @@ python3 -m tools.verify.test_boost_log           # boost-ticket log: today's gam
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
 python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (production since 09-26) + the walk-forward, paired harness
+python3 -m tools.verify.test_collect             # collectors: what was known when, unknown is not healthy, one outage is a row
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
@@ -1073,6 +1074,20 @@ Open on it:
   afterwards (and see above), so it cannot be backtested. Log it before
   trusting it.
 - **19 wrong rows since 2015 stay wrong**, all games where both men threw.
+
+**Collected facts (`collect/`, 2026-12-22).** Free, timestamped, append-only
+logs of what cannot be rebuilt later: injuries, designations, reserve lists,
+named starters, inactives, depth charts, prices, closing prices, the owner's own
+promos. **Nothing on the site or in any model reads them.** `collect/README.md`
+says how far to trust each source. Three rules: a fact is dated by when it was
+seen, never by its source's date; a source that has gone quiet is unknown, not
+healthy (`store.known_at` returns None); a correction is a new row.
+
+Open on it:
+- **It runs only by hand.** A schedule needs a workflow on `main`.
+- **No college injuries or bowl opt-outs**: no free source holds them.
+- **NFL inactives need a run in the 100 minutes before kickoff.**
+- **`promos.jsonl` shows the owner's offers to anyone** if pushed here.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we
