@@ -591,7 +591,11 @@ UNVERIFIED = {"name": None, "status": "unverified"}
 def test_missing_statistics_are_not_evidence_that_he_played():
     """The reviewer's case, 2026-12-22: take away week 15's player statistics
     and the schedule's Lawrence came back, unwarned, moving Dallas from 66.84%
-    to 55.76%."""
+    to 55.76%.
+
+    Those two are this FIXTURE's numbers: it is trimmed to Jacksonville's own
+    games, so Dallas's season form is not in it. On that night's full files the
+    same failure moved Dallas from 53.0% to 41.3%, which changes the pick."""
     jax = case("2026_JAX")
     whole, _ = game_of(jax, "JAX", 16)
     ok("with the statistics: Ewers, Dallas 66.84%, nothing in doubt",
