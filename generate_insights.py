@@ -32,6 +32,7 @@ import bet_board
 import boost_log
 import line_shop
 import espn_odds
+import prediction_cards
 import signal_report  # read-only: the ledger reader bet_board judges picks by
 import slate_clock
 
@@ -686,7 +687,7 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
     _write_back(data, insight_map)
     data["insights"] = _build_players_section(entities, insight_map, generated_at)
     if game_entities:
-        data["insights"]["games"] = _build_games_section(game_entities, game_text)
+        data["insights"]["games"] = _build_games_section(game_entities, game_text, config)
         # THE BETS TAB, built from the same entities the Games tab renders.
         # Isolated like a sport builder: it is a reader of finished scores and
         # prices, so a bug in it must cost the tab, never the build. A missing
@@ -713,6 +714,16 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
                   "state this run, everything else is unaffected".format(detail))
             if os.environ.get("GITHUB_ACTIONS"):
                 print("::warning title=Bets board skipped::{}".format(detail))
+            traceback.print_exc()
+        # THE PICKS TAB: one card per game, from the games section and the board
+        # above. Isolated for the same reason as the board: display only.
+        try:
+            data["insights"]["picks"] = prediction_cards.build(data, line_shop.load(), signal_report.load_ledger(), config)
+        except Exception as exc:  # noqa: BLE001 -- display-only section
+            detail = "{}: {}".format(type(exc).__name__, str(exc)[:200])
+            print("insights(picks): cards FAILED ({}); the Picks tab shows its empty state this run".format(detail))
+            if os.environ.get("GITHUB_ACTIONS"):
+                print("::warning title=Prediction cards skipped::{}".format(detail))
             traceback.print_exc()
     # Teams: already ranked and card-ready out of the builder, and carrying no AI
     # text at all, so there is no text_map to merge and no _build_*_section pass
@@ -1086,7 +1097,17 @@ def _model_pick(ent):
         return None
 
 
-def _build_games_section(entities, text_map):
+def _factors(ent, config):
+    """What moves this game, in words, for the Picks card. Display only, so a
+    failure costs the card its reasons and nothing else."""
+    try:
+        return prediction_cards.factors(ent, config or {})
+    except Exception as exc:  # noqa: BLE001
+        print("insights(cards): no factors for {} ({}: {})".format(ent.get("gamePk"), type(exc).__name__, str(exc)[:100]))
+        return []
+
+
+def _build_games_section(entities, text_map, config=None):
     """Card-ready game insights for the UI, ranked by Best Angle score (highest
     first, no cap). Returns a bare list assigned to data["insights"]["games"] --
     mirroring data["insights"]["players"] (also a bare list, pulse-sorted).
@@ -1162,6 +1183,10 @@ def _build_games_section(entities, text_map):
             # (NFL: a starting quarterback nobody can vouch for, with the win
             # model's chance both ways). See fetchers.nfl._reliability.
             "reliability": ent.get("reliability"),
+            "factors": _factors(ent, config),
+            # Regular season, bowl or playoff: decision_log.py records it, so a
+            # record can be read by phase. The page does not print it.
+            "season_phase": ent.get("season_phase"),
             "betting_note": t.get("betting_note"),
             "summary": t.get("summary"),
             "story": t.get("story"),

@@ -1450,6 +1450,7 @@ def _build_one_game(config, g, form, margins, prior_margin=None, season_margin=N
         "start_utc": slate_clock.utc_iso(g.get("start_date")),
         "venue": g.get("venue"),
         "probables": None,   # no starter feed for CFB -- see module docstring
+        "inputs": inputs,      # what the score read; prediction_cards.factors puts it in words
         "signals": _display_signals(away_ref["abbr"], home_ref["abbr"], away_form, home_form,
                                     season_margin.get(away), season_margin.get(home),
                                     prior_margin.get(away), prior_margin.get(home)),

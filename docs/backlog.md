@@ -1,0 +1,70 @@
+# Decision tracking: what exists, and the backlog
+
+Set 2026-12-22. Retrospective research is closed: nothing here is a reason for a
+new historical search, a new model or a changed weight. Fix defects as they
+appear. Everything else waits here.
+
+## Gap assessment
+
+**Already there before 2026-12-22**
+
+| Need | Where |
+| --- | --- |
+| Signal Score picks, graded at their price, append-only | `signal_report.py`, `data/signal_report_history.jsonl` |
+| Closing-line movement from the first sighting | `odds_first_seen`, `clv_first` |
+| Reference boost tickets and their legs | `boost_log.py` |
+| Price edges, and what eight other books would have offered | `line_shop.py` |
+| Shadow models and paper decisions, passes included | `roi_lab.py`, `tools/paper_tracking.py` |
+| Real wagers, offers and passes, private and off this repository | `tools/wager_log.py`, `docs/wagers.md` |
+| Frozen challengers, the reviewer, collected facts | `experiment/`, `collect/`, on `claude/forward-test-data` |
+
+**Connected or built with the Picks tab**
+
+| Need | Where |
+| --- | --- |
+| What every card said, before the game, with versions, reasons and expiry | `decision_log.py`, `data/decisions/` |
+| One primary decision a game, so repeated looks cannot inflate a record | the first page built from 5 AM Eastern on game day |
+| Wins, losses, ties, games called off or moved, corrected scores | `decision_log.settle`, `profit` |
+| Passes graded apart, by the rule that passed, and judged by the closing price too | `decision_log.games`, `learning_report.passes` |
+| A bet only with proof a reader could take it, and for how long | `decision_log.offered`, `minutes` |
+| Good decisions told apart from good results | `learning_report.quality`, `comparable` |
+| Another rule beside the one in use, same games and prices, over its own days, read once | `learning/register.json`, `learning_report.trial`, `verdicts.jsonl` |
+| Missing, duplicate, contradictory and late records listed | `decision_log.audit` |
+| Weekly and monthly reports, written once and made up when missed | `learning_report.due`, `learning/` |
+| A betting rule cannot change without a new date | `test_learning_report` |
+
+**Still missing**
+
+| Gap | Why, and what it would take |
+| --- | --- |
+| Sportsbook terms for postponed games | Not verified, so such a bet is void and counted apart. Needs DraftKings' written rules for each league |
+| The reader's own boost on the record | The terms live in the browser, and this site has nowhere private to send them. Reference promos stand in |
+| Payout of a ticket with a leg given back | The book re-prices it. Counted as "reduced" |
+| The reviewer's objections on each decision row | Kept apart on purpose while it is on trial. The report reads both by game |
+| Fitted answers to "which filter is too tight" | Needs 100 settled passes for a reason, over 20 days |
+
+## Backlog
+
+Limits that are known and small. In rough order of use to a reader.
+
+1. **A BET can be seen for 5 to 9 minutes, about 5:10 AM Eastern.** One paid
+   capture a day, good for 15 minutes, 6 of them spent publishing. No later page
+   can say BET. Needs a second capture (about 3 credits a day) or a free second
+   book. On 13 game days no price would have qualified at any hour measured.
+2. **Prices go stale by the afternoon.** The page is built four times, the last
+   about 11 AM Eastern. A morning DraftKings NBA price still stood two hours
+   later in 54% of games, four hours later in 39% and at tip in 8% (98 games,
+   2026-12-07 to 12-21). ESPN lets a browser read its scoreboard directly, so the
+   page could check DraftKings' price when it is opened, at no cost. It would
+   rarely turn an answer into BET: 0 of 78 sides qualified on the day replayed.
+   An afternoon price capture costs about 3 credits a day.
+3. **No alarm if the recorder stops.** The report lists games with no decision,
+   which shows it within a week.
+4. **NBA playoffs and play-in are not handled.** Due before mid-April 2027.
+5. **NBA and college have no win chance of their own.** The forward test may give one.
+6. **No college injury or opt-out source is free.**
+7. **The 0.30 quarterback cut was never fitted** (`learning/register.json`).
+8. **37 of 5,862 past schedule rows name the wrong starter with nothing on record
+   to show it.** They matter only when a game's player statistics are missing.
+9. **`MARKET_HISTORY` and `MODEL_HISTORY` are frozen counts.** Re-run
+   `experiment/research/card_history.py` after a season.

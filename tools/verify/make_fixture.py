@@ -338,6 +338,63 @@ def _nfl_cards():
     return out
 
 
+def _picks():
+    """The Picks tab's block for run.js's `picks` group, built by the REAL
+    prediction_cards.build from real games (prediction_cards_fixture.json):
+      morning  the 12 games of 2026-12-20, where nothing qualifies
+      late     the unverified quarterback and the line taken down
+      bet      EDIT: morning with WAS at -185 in the game, the snapshot and the
+               confirmed quote, the one case where a single is a BET
+    and morning's board, for the boost. The model is the fixture's own: the
+    weekly refit rewrites the live file.
+
+    `record` is what decision_log.py writes down for the same cards, so run.js
+    can hold every drawn card to it. `report` follows the one BET on: settled with
+    the real final (ATL 22, WAS 21) and printed by learning_report.py."""
+    import yaml
+    import decision_log
+    import learning_report
+    import nfl_winprob
+    import prediction_cards
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "prediction_cards_fixture.json"), encoding="utf-8") as fh:
+        fx = json.load(fh)
+    with open(os.path.join(REPO, "config.yaml")) as fh:
+        config = yaml.safe_load(fh)
+    live, out = nfl_winprob.current_model, {}
+    nfl_winprob.current_model = lambda path=None: fx["model"]
+    try:
+        for name in ("morning", "late", "bet"):
+            part = json.loads(json.dumps(fx["late" if name == "late" else "morning"]))
+            for g in part["games"]:
+                g["factors"] = prediction_cards.factors(dict(part["entities"][str(g["id"])], caution_notes=g.get("caution_notes")), config)
+                if name == "bet" and g["home"]["abbr"] == "WAS":
+                    g["odds"]["home_ml"] = -185
+            if name == "bet":
+                next(s for s in part["snapshots"] if s["prices"]["draftkings"]["home"] == -249)["prices"]["draftkings"]["home"] = -185
+                next(l for l in part["legs"] if l["side"] == "WAS")["shop"]["draftkings"] = -185
+            data = {"generated_at": part["now"], "insights": {"games": part["games"], "bets": {"legs": part["legs"]}}}
+            now = datetime.datetime.fromisoformat(part["now"])
+            data["insights"]["picks"] = prediction_cards.build(data, part["snapshots"], fx["ledger"], config, now)
+            rows, _ = decision_log.capture(data, [], now, decision_log._iso(now + datetime.timedelta(minutes=1)))
+            out[name] = {"now": part["now"], "legs": part["legs"], "picks": data["insights"]["picks"],
+                         "boosts": [r for r in rows if r["type"] == "boost"],
+                         "record": {r["key"].replace("|", ":", 1): {
+                             "views": {v: r["sides"][k]["abbr"] if k else None for v, k in r["views"].items()}, "unclear": r["unclear"],
+                             "sides": {s["abbr"]: {"status": decision_log.shown(r, k), "american": s["american"]} for k, s in r["sides"].items()}}
+                             for r in rows if r["type"] == "decision"}}
+            if name == "bet":
+                with open(os.path.join(here, "decision_log_fixture.json"), encoding="utf-8") as fh:
+                    final = json.load(fh)["results"]
+                rows += decision_log.settle(rows, lambda sport, slate, gid: final.get(sport + "|" + gid), now + datetime.timedelta(days=1))
+                bet = next(g for g in decision_log.games(rows) if g["status"] == "BET")
+                out[name]["graded"] = {k: bet["side"][k] for k in ("side", "american", "outcome", "profit")}
+                out[name]["report"] = learning_report.build([], rows, [], [], learning_report.load_register(), config, now + datetime.timedelta(days=2))[0]
+    finally:
+        nfl_winprob.current_model = live
+    return out
+
+
 def build():
     with open(MOCK) as fh:
         mock = json.load(fh)
@@ -365,6 +422,7 @@ def build():
         },
         # Read by run.js alone; the app ignores keys it does not know.
         "verify_nfl_cards": _nfl_cards(),
+        "verify_picks": _picks(),
     }
 
     with open(OUT, "w") as fh:

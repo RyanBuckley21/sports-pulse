@@ -1411,6 +1411,7 @@ def _build_one_game(config, g, schedule, team_stats, injuries, prior_margin=None
         "challengers": challengers,
         "season_phase": "regular" if g.get("game_type") == "REG" else "postseason",
         "win_prob": win_prob,
+        "inputs": inputs,      # what the score read; prediction_cards.factors puts it in words
         "gamePk": g["game_id"],  # generic "id" field name, reused across sports -- see generate_insights._build_games_section
         "sport": "nfl",
         # nflverse's schedule has no in-progress state (it is only ever
