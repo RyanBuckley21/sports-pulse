@@ -1036,7 +1036,9 @@ the club's leading passer in that game (59 rows fixed since 2015, none broken).
 
 **Missing evidence is not evidence that he played (2026-12-22, found by the
 owner's reviewer).** Without week 15's player statistics that release believed
-the schedule again: Lawrence projected, no warning, Dallas 66.84% → 55.76%. Now
+the schedule again: Lawrence projected, no warning, Dallas 66.84% → 55.76%
+(the trimmed fixture's numbers; on that night's full files 53.0% → 41.3%, which
+flips the pick). Now
 a finished game that the statistics cannot settle, whose named starter was
 documented absent (Out, Doubtful, inactive or on reserve), names nobody. Such a
 man sat out 22 of 22 times since 2016.
