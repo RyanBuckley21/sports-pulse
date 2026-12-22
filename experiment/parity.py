@@ -31,7 +31,7 @@ def nfl_rows(session, season, every):
         games = [g for g in tables["schedule"] if g["week"] == str(week) and g["home_score"]]
         if games:
             # The research read the schedule's starters uncorrected.
-            feats, _ = feeds.nfl_features(tables, fz, games, season, week, starters="schedule")
+            feats, _, _ = feeds.nfl_features(tables, fz, games, season, week, starters="schedule")
             for gid, f in feats.items():
                 yield gid, nfl.predict(fz, f)
 

@@ -90,9 +90,19 @@ def last_game_absence(player_rows, decided, frozen):
     against its last ten}. A regular (12+ minutes) who sat the last game counts
     as likely to sit the next. It is an inference from box scores: tonight's
     injury report is logged beside the prediction, never read by this model."""
+    return {club: sum(r["worth"] * ((1.0 if r["last"] else 0.0) - r["share"]) for r in rows)
+            for club, rows in regulars(player_rows, decided, frozen).items()}
+
+
+def regulars(player_rows, decided, frozen):
+    """{club: [{id, name, worth, share, last}]}: every man who averages 12+
+    minutes when he plays. `worth` is what a night of him adds, in game-score
+    points over a replacement; `share` the part of the last ten games he was
+    there for; `last` whether he played the last one."""
     base = frozen["league_gs_per_min"] - .08
-    by_game = {}
+    by_game, names = {}, {}
     for r in player_rows:
+        names[str(r["athlete_id"])] = r.get("athlete_display_name")
         minutes = _num(r.get("minutes")) or 0.0
         ftm, fta = _num(r.get("free_throws_made")) or 0, _num(r.get("free_throws_attempted")) or 0
         score = sum(w * (_num(r.get(c)) or 0.0) for c, w in _SCORE) - .4 * (fta - ftm)
@@ -113,17 +123,18 @@ def last_game_absence(player_rows, decided, frozen):
     for club, rec in recent.items():
         if len(rec) < 3:                 # too few games to know who is a regular
             continue
-        value = 0.0
+        out[club] = []
         for a in set().union(*rec):
             minutes = [r[a] for r in rec if a in r]
-            mpg, share = sum(minutes) / len(minutes), sum(minutes) / len(rec)
+            mpg = sum(minutes) / len(minutes)
             if mpg < 12:
                 continue
             m0, g0 = frozen["players"].get(a, (0.0, 0.0))
             m1, g1 = total.get(a, (0.0, 0.0))
             v = (g1 + .5 * g0 + 400 * base) / (m1 + .5 * m0 + 400) - base
-            value += v * ((mpg if a in rec[-1] else 0.0) - share)
-        out[club] = value
+            out[club].append({"id": a, "name": names.get(a), "worth": v * mpg, "share": len(minutes) / len(rec),
+                              "last": a in rec[-1]})
+        out[club].sort(key=lambda r: (-r["worth"], r["id"]))
     return out
 
 

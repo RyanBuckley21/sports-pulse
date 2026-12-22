@@ -92,17 +92,24 @@ def nfl_tables(session, season):
             "quarterbacks": quarterbacks, "known": known}
 
 
-def nfl_features(tables, fz, games, season, week, starters="known"):
-    """({game_id: features}, {game_id: why a starter is unverified})."""
+def nfl_features(tables, fz, games, season, week, starters="known", turn=None):
+    """({game_id: features}, {game_id: why a starter is unverified},
+    {(game_id, side): is that side's starter taken as out}).
+
+    turn  "home" or "away": answer as if that side's starter were the other way
+          round, out if he is in and in if he is out."""
     statuses, doubt = {}, {}
     for g in games:
         for side in ("home", "away"):
             s = site_nfl.qb_status(tables[starters], tables["injuries"], tables["quarterbacks"], g[side + "_team"], week)
+            if side == turn:
+                s = dict(s, out=not s["out"])
             statuses[g["game_id"], side] = (
                 s, bool(s["last_id"]) and site_nfl.qb_out(tables["injuries"], s["last_id"], week))
             if s["doubt"]:
                 doubt[g["game_id"]] = "{} starting quarterback unverified".format(g[side + "_team"])
-    return nfl.features(tables, fz, games, season, week, statuses), doubt
+    return nfl.features(tables, fz, games, season, week, statuses), doubt, {
+        k: bool(s["out"]) for k, (s, _) in statuses.items()}
 
 
 def nfl_games(session, config, day):
@@ -112,7 +119,9 @@ def nfl_games(session, config, day):
     today = [g for g in schedule if g["gameday"] == day]
     if not today:
         return {}
-    feats, doubt = nfl_features(tables, fz, today, season, int(today[0]["week"]))
+    week = int(today[0]["week"])
+    feats, doubt, sits = nfl_features(tables, fz, today, season, week)
+    turned = {side: nfl_features(tables, fz, today, season, week, turn=side)[0] for side in ("home", "away")}
     # The site's own builder, on the weights frozen with this experiment: main
     # refits data/nfl_winprob.json every week, and a benchmark that moves is
     # not one.
@@ -135,7 +144,10 @@ def nfl_games(session, config, day):
             missing=["plays of a finished {} game".format(t) for t in behind]
             + ([doubt[g["game_id"]]] if g["game_id"] in doubt else [])
             + ([] if entity else ["the site's own prediction"]),
-            home=g["home_team"], away=g["away_team"], phase=g["game_type"])
+            home=g["home_team"], away=g["away_team"], phase=g["game_type"],
+            what_if={side: {"starter_now": "out" if sits[g["game_id"], side] else "in",
+                            "prob_if_not": round(nfl.predict(fz, f[g["game_id"]])["nfl_ensemble"]["prob"], 6)}
+                     for side, f in turned.items()})
     return out
 
 
@@ -144,7 +156,7 @@ def nfl_games(session, config, day):
 NBA_TEAM = ("game_id season_type team_abbreviation opponent_team_abbreviation team_score field_goals_made "
             "field_goals_attempted three_point_field_goals_made three_point_field_goals_attempted "
             "free_throws_made free_throws_attempted offensive_rebounds defensive_rebounds turnovers").split()
-NBA_PLAYER = ("game_id season_type team_abbreviation athlete_id minutes points field_goals_made "
+NBA_PLAYER = ("game_id season_type team_abbreviation athlete_id athlete_display_name minutes points field_goals_made "
               "field_goals_attempted free_throws_made free_throws_attempted offensive_rebounds "
               "defensive_rebounds steals assists blocks fouls turnovers").split()
 
@@ -170,6 +182,7 @@ def nba_games(session, config, day):
         (str(r["game_id"]), r["team_abbreviation"]) for r in players}
     fz = frozen("nba")
     feats = nba.features(decided, teams, players, fz, today, season, day)
+    squad = nba.regulars(players, decided, fz)
     site, _, _ = site_nba.build_game_entities(naming_every_side(config, "nba"), day, {}, session=session)
     out = {}
     for g in today:
@@ -182,7 +195,9 @@ def nba_games(session, config, day):
             production={"prob": None, "signal": signal(entity, config, "nba")},
             missing=["the box score of a finished {} game".format(t) for t in behind]
             + ([] if entity else ["the site's own prediction"]),
-            home=g["home"], away=g["away"], phase="REG")
+            home=g["home"], away=g["away"], phase="REG",
+            what_if={side: [dict(r, worth=round(r["worth"], 3), share=round(r["share"], 2))
+                            for r in squad.get(g[side], [])] for side in ("home", "away")})
     return out
 
 

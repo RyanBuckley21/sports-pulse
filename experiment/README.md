@@ -37,6 +37,10 @@ and the college form the daily job already committed, and it refuses to run wher
 a CollegeFootballData call could be spent. A run takes under a minute. A row is
 about 3 KB: near 50 KB on a weeknight, 350 KB on a full college Saturday, 15 MB a year.
 
+A row also carries `what_if`: the NFL ensemble's answer with each starting
+quarterback the other way round, and every NBA regular's worth, so a later
+reader can ask what an absence was worth without rebuilding the day.
+
 ## Things found while building it
 
 - **The college feed stopped naming passers in 2026**: 1.3% of pass plays, after

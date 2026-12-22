@@ -1429,12 +1429,12 @@ ways (failures of 56; an unchanged copy fails 0):
 python3 -m tools.verify.test_experiment       # from the repo root
 ```
 
-**`test_experiment`** (added 2026-12-22, 125 checks) pins the forward test in
+**`test_experiment`** (added 2026-12-22, 127 checks) pins the forward test in
 `experiment/`: the frozen files by fingerprint, nine real games against the
 research's own numbers, no result reaching a prediction, one row per game and
 slot written before the start, pilots never counted, and no verdict before the
 planned number of games. Fixture: `experiment_fixture.json`, captured live.
-Sabotaged 42 ways, each caught (failures; an unchanged copy fails 0):
+Sabotaged 44 ways, each caught (failures; an unchanged copy fails 0):
 
 | Broken | Failures |
 | --- | --- |
@@ -1454,4 +1454,5 @@ Sabotaged 42 ways, each caught (failures; an unchanged copy fails 0):
 | the opening price, or a last quote, called the close; its move signed backwards | 1 / 1 / 1 |
 | a tie counted as a loss; a voided game as a bet; a cap that drops underdogs | 1 / 1 / 1 |
 | a verdict early; from one half; across two versions; despite overconfidence | 1 / 1 / 1 / 1 |
-| an unreadable NBA box read as empty; regulars judged on one game | 1 / 1 |
+| an unreadable NBA box read as empty; regulars judged on one game, or their absences miscounted | 1 / 1 / 1 |
+| a what-if that turns both quarterbacks round | 1 |

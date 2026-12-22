@@ -100,8 +100,8 @@ def availability(folder, sport, home, away, now):
         return None
     out = {}
     for side, club in (("home", home), ("away", away)):
-        rows = [f for f in known.values() if ALIAS.get(f["team"], f["team"]) == club]
-        out[side] = sorted([f["player"], f["position"], f["status"], f["source_time"]] for f in rows)
+        out[side] = sorted([f["player"], f["position"], f["status"], f["source_time"], key.split("|")[-1]]
+                           for key, f in known.items() if ALIAS.get(f["team"], f["team"]) == club)
     return out
 
 
@@ -190,7 +190,7 @@ def prediction(sport, event, fact, quote, snapshot, avail, selection, now, stamp
                 slate_date=event["slate_date"], home=home, away=fact["away"], neutral=event["neutral"],
                 phase=fact["phase"], games=fact["games"], models=models, signal=signal,
                 market={"decision": price, "consensus": consensus(snapshot, now)},
-                availability=avail, starters=fact["production"].get("starters"),
+                availability=avail, what_if=fact.get("what_if"), starters=fact["production"].get("starters"),
                 notes=fact["production"].get("notes"),
                 inputs={k: (round(v, 5) if isinstance(v, float) else v) for k, v in fact["features"].items()},
                 eligible=not why_not, why_not=why_not,

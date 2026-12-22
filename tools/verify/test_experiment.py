@@ -158,6 +158,10 @@ def test_inputs():
     star = max((r for r in FX["nba"]["players"] if str(r["game_id"]) == ids[-1]), key=lambda r: float(r["minutes"] or 0))
     rest = [r for r in FX["nba"]["players"] if (str(r["game_id"]), r["athlete_id"]) != (ids[-1], star["athlete_id"])]
     less = nba.last_game_absence(rest, FX["nba"]["games"], feeds.frozen("nba"))
+    squad = nba.regulars(FX["nba"]["players"], FX["nba"]["games"], feeds.frozen("nba"))["BOS"]
+    ok("NBA: the regulars are listed by worth, and add up to the club's absence",
+       near(sum(r["worth"] * (r["last"] - r["share"]) for r in squad), gone["BOS"], 1e-9)
+       and [r["worth"] for r in squad] == sorted((r["worth"] for r in squad), reverse=True) and len(squad) >= 5, squad[:2])
     ok("NBA: the man with most minutes missing the last game lowers his club", less["BOS"] < gone["BOS"], (less, gone))
     broken = [dict(r, field_goals_attempted=None) if r["team_abbreviation"] == "BOS" else r for r in FX["nba"]["teams"]]
     ok("NBA: an unreadable box is no box, never a zero",
@@ -168,12 +172,16 @@ def test_inputs():
         "id": "x", "last_id": None, "out": False, "doubt": "conflict" if club == "JAX" else None}
     feeds.nfl.features = lambda *a: {}
     try:
-        _, doubt = feeds.nfl_features({"known": [], "injuries": [], "quarterbacks": []}, {}, [
+        _, doubt, sits = feeds.nfl_features({"known": [], "injuries": [], "quarterbacks": []}, {}, [
             {"game_id": "g", "home_team": "DAL", "away_team": "JAX"}, {"game_id": "h", "home_team": "SEA", "away_team": "LA"}], 2026, 16)
+        _, _, turned = feeds.nfl_features({"known": [], "injuries": [], "quarterbacks": []}, {}, [
+            {"game_id": "g", "home_team": "DAL", "away_team": "JAX"}], 2026, 16, turn="away")
     finally:
         feeds.site_nfl.qb_status, feeds.nfl.features = status, build
     ok("NFL: a game whose starter the evidence cannot settle is held out by name",
        doubt == {"g": "JAX starting quarterback unverified"}, doubt)
+    ok("NFL: the what-if turns one side's starter round and leaves the other",
+       (sits["g", "home"], sits["g", "away"], turned["g", "home"], turned["g", "away"]) == (False, False, False, True), turned)
 
     config = {"betting_signals": {"cfb": {"min_threshold": 40}}}
     ok("naming every side leaves the site's own settings alone",
@@ -356,7 +364,7 @@ def test_what_was_known():
         store.append(os.path.join(d, store.RUNS), [store.run_row("2026-12-22T13:00:00Z", "espn_injuries", "nfl", True, 1, 1)])
         got = capture.availability(d, "nfl", "LA", "SEA", NOW)
         ok("injuries: joined across the two spellings of a club, and only what was seen by then",
-           got == {"home": [["A. Man", "QB", "Out", "x"]], "away": []}, got)
+           got == {"home": [["A. Man", "QB", "Out", "x", "1"]], "away": []}, got)
         ok("injuries: a source quiet for two days is unknown",
            capture.availability(d, "nfl", "LA", "SEA", NOW + datetime.timedelta(days=2)) is None)
         ok("injuries: college is always unknown", capture.availability(d, "cfb", "LA", "SEA", NOW) is None)
