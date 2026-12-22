@@ -17,6 +17,14 @@ PLAY = ("game_id pos_team def_pos_team EPA success rush pass yards_gained down d
         "passer_player_name").split()
 MARGIN_CAP = 35          # a 63-point win says no more than a 35-point one
 FCS = "FCS"              # every lower-division opponent is one club
+# THE FEED STOPPED NAMING PASSERS (found 2026-12-22). It named the man on 98 to
+# 100% of pass plays in every season 2014-2025 and on 1.3% in 2026, so Ohio
+# State's quarterback had 3 dropbacks for the year and "the starter changed" was
+# noise. Nothing failed: a season with a few names still gives an answer. Below
+# this share the three passer inputs are UNKNOWN, which the models were trained
+# to meet (every club before its first game). The gap between 1.3% and 98% is
+# why the exact floor does not matter.
+NAMED_FLOOR = .5
 
 
 def _num(value):
@@ -112,6 +120,7 @@ def team_games(plays):
         out[key] = {m: g[m].value for m in METRICS if m not in ("pts", "fin")}
         d = drives.get(key)
         out[key]["fin"] = sum(d.values()) / len(d) if d else None
+        out[key]["dropbacks"] = g["pepa"].n
     return out, [k + tuple(v) for k, v in passers.items()]
 
 
@@ -216,7 +225,13 @@ class Passers:
                 float((self.last_year.get(club) or {}).get(lead, 0) >= 100))
 
 
-def features(games, tg, passes, frozen, day):
+def named_share(tg, passes):
+    """The share of pass plays whose passer the feed names, or None."""
+    total = sum(r["dropbacks"] for r in tg.values())
+    return sum(p[3] for p in passes) / total if total else None
+
+
+def features(games, tg, passes, frozen, day, named_floor=NAMED_FLOOR):
     """{game id: features} for the games of `games` played on `day`."""
     todays = [g for g in games if g["day"] == day and FCS not in (g["home"], g["away"])]
     if not todays:
@@ -227,6 +242,7 @@ def features(games, tg, passes, frozen, day):
     before = elo_before([g for g in games if g["day"] <= day], frozen["elo"])
     conf = conference_strength(games, rows, frozen["ratings"]["pts"], day)
     passers = Passers(frozen["passers"], season, games, passes)
+    known = (named_share(tg, passes) or 0.0) >= named_floor
 
     def rest(club):
         past = [g["t"] for g in games if club in (g["home"], g["away"]) and g["t"] < t]
@@ -237,7 +253,7 @@ def features(games, tg, passes, frozen, day):
     out = {}
     for g in todays:
         f = model.gaps(rated, g["home"], g["away"])
-        hq, aq = passers.side(g["home_team"], t), passers.side(g["away_team"], t)
+        hq, aq = (passers.side(g[s + "_team"], t) if known else (None, 0.0, None) for s in ("home", "away"))
         f.update(elo=before[g["id"]] / 25.0, nh=g["nh"],
                  rest=float(max(-7, min(7, rest(g["home"]) - rest(g["away"])))),
                  conf=minus(conf.get(g["home_conference"]), conf.get(g["away_conference"])),

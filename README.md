@@ -273,6 +273,7 @@ slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward wi
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
 collect/                 free, timestamped logs of injuries, starters, reserve lists, inactives, prices and closing prices (read by nothing yet; see collect/README.md)
+experiment/              the forward test: frozen models' predictions written before each game (read by nothing on the site; see experiment/PROTOCOL.md)
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
 team_meta.py             abbreviations + brand colours (legibility-lifted)

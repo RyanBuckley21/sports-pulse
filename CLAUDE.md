@@ -61,6 +61,7 @@ python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury 
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
 python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (production since 09-26) + the walk-forward, paired harness
 python3 -m tools.verify.test_collect             # collectors: what was known when, unknown is not healthy, one outage is a row
+python3 -m tools.verify.test_experiment         # forward test: frozen files and numbers, no look-ahead, written once and before the start, pilots apart, no verdict early
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
@@ -1090,6 +1091,34 @@ Open on it:
 - **No college injuries or bowl opt-outs**: no free source holds them.
 - **NFL inactives need a run in the 100 minutes before kickoff.**
 - **`promos.jsonl` shows the owner's offers to anyone** if pushed here.
+
+**The forward test (`experiment/`, 2026-12-22).** Three frozen models a sport
+and the market, written down before each game and never edited.
+`experiment/PROTOCOL.md` is the plan and was fixed first. **It feeds nothing on
+the site**, spends no credit, and does not change a production weight.
+
+- **Never edit `experiment/frozen/` or the protocol's numbers.** A test pins
+  their fingerprints. A new season or a better idea is a `v2` with its own
+  record.
+- **No verdict before the planned number of games** (NFL 1,070, NBA 1,535,
+  college 1,090). The weekly report is a progress report.
+- **Why it exists.** On this season's 468 picks, replayed slate by slate at the
+  price of the moment, the site's picks won 70.1% at prices that expect 73.0%
+  (return -9.0% [-14.3, -3.8]). Always taking the market favourite won 78.6%
+  (-4.3% [-8.7, -0.0]) and the ensemble 78.6% (-2.5% [-7.6, +2.0]). That is
+  looking back, with a recipe chosen after seeing the season.
+- **Across 504 combinations of rule, price limit and coverage, none had a
+  return whose range cleared zero**, and accuracy tracked price almost exactly
+  (0.98 to 0.996). Raising the hit rate by taking shorter favourites is not skill.
+- **cfbfastR stopped naming passers in 2026** (1.3% of pass plays, 98-100% in
+  every season from 2014). Anything that reads college quarterbacks from that
+  file reads noise.
+
+Open on it:
+- **It has only been run by hand.** The schedule is a workflow on `main`,
+  prepared on `claude/forward-test-workflow` and not merged.
+- **`refit-nfl-winprob.yml` keeps changing the site's NFL weights weekly**, so
+  the site drifts from the frozen copy tested here. Pausing it is the owner's call.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we

@@ -1424,3 +1424,34 @@ ways (failures of 56; an unchanged copy fails 0):
 | inactives read after kickoff | 1 |
 | a close written on every run | 1 |
 | one feed stops the rest | 4 |
+
+```bash
+python3 -m tools.verify.test_experiment       # from the repo root
+```
+
+**`test_experiment`** (added 2026-12-22, 125 checks) pins the forward test in
+`experiment/`: the frozen files by fingerprint, nine real games against the
+research's own numbers, no result reaching a prediction, one row per game and
+slot written before the start, pilots never counted, and no verdict before the
+planned number of games. Fixture: `experiment_fixture.json`, captured live.
+Sabotaged 42 ways, each caught (failures; an unchanged copy fails 0):
+
+| Broken | Failures |
+| --- | --- |
+| a rating reads the day it predicts; Elo reads its own score; NBA is handed tonight's finals | 2 / 1 / 1 |
+| a frozen number edited / a model's link changed / the published plan edited | 1 / 3 / 1 |
+| two named dropbacks count as knowing the quarterback | 1 |
+| a starter ruled out is still the one rated; an unsettled starter not held out | 1 / 1 |
+| a game predicted after it began, or a second time; a live game listed as upcoming | 1 / 2 / 1 |
+| a game that could not be built is dropped silently | 1 |
+| a game with no price, or held out, can be chosen | 1 / 2 |
+| no injury answer reads as nobody hurt; a club's two spellings do not join | 2 / 1 |
+| a pulled line, or a snapshot from after the prediction, is a price | 1 / 1 |
+| a rule's cut, its spread or its early-season factor ignored | 2 / 1 / 1 |
+| a paid college call possible; the site's own settings changed | 1 / 2 |
+| a postponed, moved or unfinished game settled; a game settled twice | 1 / 1 / 3 / 1 |
+| a pilot row or the late slot counted as the record | 1 / 1 |
+| the opening price, or a last quote, called the close; its move signed backwards | 1 / 1 / 1 |
+| a tie counted as a loss; a voided game as a bet; a cap that drops underdogs | 1 / 1 / 1 |
+| a verdict early; from one half; across two versions; despite overconfidence | 1 / 1 / 1 / 1 |
+| an unreadable NBA box read as empty; regulars judged on one game | 1 / 1 |

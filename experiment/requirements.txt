@@ -1,0 +1,2 @@
+# Only the forward-test job needs this; the site does not (requirements.txt).
+pyarrow==27.0.0
