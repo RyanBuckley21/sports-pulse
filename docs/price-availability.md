@@ -83,6 +83,19 @@ script only required that they came from the same run, within four minutes.
 **More books would not help.** The same table by book: 0 of 303 at DraftKings, 1 of 305 at
 FanDuel, 0 at the other seven.
 
+## What was built (options B and C, switched off)
+
+Approved December 22, built on `claude/price-checks`. `line_shop.extra_checks.active` in
+`config.yaml` turns both on, and is false.
+
+- **Noon and 6 PM ET**, for each sport with a game still to start that day and a
+  DraftKings price between −250 and +100 to find. Its credits come after the 150 in
+  reserve and every morning still to come.
+- **"Check prices now"**, a link on Picks to GitHub, where only the owner can start it. It
+  may spend only what no scheduled check needs.
+- **A 30-day study**, its plan and arithmetic fixed first: `learning/price_checks.json`.
+  Scheduled checks stop by themselves when it ends.
+
 ## Before paying
 
 Set now, before any result:
@@ -109,10 +122,8 @@ morning in five. That is what the 30 days would narrow.
 
 - **Kalshi.** To test it I began downloading its price history, then read the agreement,
   stopped, and deleted what I had. No Kalshi number is used here or stored anywhere.
-- **Our own price log is public.** The Odds API's terms allow storing and showing its data
-  but not offering it as "downloadable files" meant as a source of raw data for others.
-  `data/line_prices.jsonl` sits in a public repository. It is there to keep our record
-  honest, not as a data product, but it is worth asking them.
+- **Our own price log is public.** Probably allowed and not certainly:
+  [what the terms say, what to ask, and where else it could live](odds-data-storage.md).
 
 ## Where this comes from
 

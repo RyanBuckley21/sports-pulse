@@ -175,9 +175,13 @@ def said(row):
 def news(before, row):
     """Whether this page is a new decision. New words are. So is an answer that is
     verified now and was not on the last page: a bet that had run out on one page
-    and is live on the next has only now been offered."""
+    and is live on the next has only now been offered. So is a BET that a NEW PAID
+    CHECK stands behind (2026-12-22): the same words, and another quarter of an hour in
+    which somebody could take it. It is another row and never another bet (`games`)."""
+    def stood_on(r, k):
+        return (r["sides"][k].get("shop") or {}).get("captured_at")
     return said(before) != said(row) or any(
-        shown(row, k) in ("BET", "NO BET") and shown(before, k) != shown(row, k) for k in KEYS)
+        shown(row, k) in ("BET", "NO BET") and shown(before, k) != shown(row, k) or shown(row, k) == "BET" and stood_on(before, k) != stood_on(row, k) for k in KEYS)
 
 
 def offered(published_at, expires_at):
@@ -237,6 +241,33 @@ def _is_primary_page(built, slate):
     return _day(built) == slate and local.hour >= PRIMARY_FROM
 
 
+def looks(data, rows, existing, now, published_at):
+    """One row for each paid price check, the first time a page that carries it is read:
+    what the page then said of every game. A card that said nothing new leaves no row of
+    its own, so without this nobody could tell "checked at noon, still no bet" from
+    "nobody looked at noon". `rows` are this page's cards as decision rows.
+
+    A CHECK WHOSE PAGE WAS NEVER READ IS `missed`: a later one for the same sport has
+    replaced its prices, and what it said is gone. It is written down as that, listed by
+    `audit`, and never filled in."""
+    checks = (data["insights"].get("price_checks") or {}).get("checks") or []
+    done, newest = {r["check"] for r in existing if r["type"] == "look"}, {}
+    for c in checks:
+        newest[c["sport"]] = max(newest.get(c["sport"], ""), c["captured_at"])
+    out = []
+    for c in checks:
+        if c["id"] in done:
+            continue
+        missed = c["captured_at"] != newest[c["sport"]]
+        if missed and not done:
+            continue            # from before this was kept: not a page anybody failed to read
+        out.append({"type": "look", "schema": SCHEMA, "check": c["id"], "sport": c["sport"], "window": c["window"], "trigger": c["trigger"],
+                    "captured_at": c["captured_at"], "seen_at": _iso(now), "built_at": data["insights"]["picks"].get("built_at"), "published_at": published_at,
+                    "missed": missed,
+                    "answers": {} if missed else {r["id"]: {k: list(reading(r, k)) for k in KEYS} for r in rows if r["sport"] == c["sport"]}})
+    return out
+
+
 def capture(data, existing, now, published_at=None):
     """(new rows, notes). Only games still to start, and only what changed."""
     block = (data.get("insights") or {}).get("picks")
@@ -251,7 +282,7 @@ def capture(data, existing, now, published_at=None):
             last[row["key"]] = row
             if row["primary"]:
                 primaries.add((row["key"], row["slate"]))
-    new, undated = [], []
+    new, undated, page = [], [], []
     for card in block["cards"]:
         start, built = instant(card.get("start_utc")), instant(card.get("built_at"))
         if start is None or built is None:
@@ -263,13 +294,17 @@ def capture(data, existing, now, published_at=None):
         before = last.get(row["key"])
         if before and built < instant(before["built_at"]):
             continue            # an older copy of the page, out of a cache
+        page.append(row)
         row["primary"] = (row["key"], row["slate"]) not in primaries and _is_primary_page(built, row["slate"])
         if row["primary"] or before is None or news(before, row):
             new.append(row)
     new += boosts(data, existing, now, published_at)
+    read = looks(data, page, existing, now, published_at) if page or not block["cards"] else []
     notes = ["{} card{}, {} row{} added, {} primary".format(
         len(block["cards"]), "" if len(block["cards"]) == 1 else "s", len(new), "" if len(new) == 1 else "s",
         sum(bool(r.get("primary")) for r in new))]
+    new += read
+    notes += ["price check {} {}".format(r["check"], "WAS NEVER ON A PAGE THAT WAS READ" if r["missed"] else "on record") for r in read]
     if undated:
         notes.append("NOT RECORDED, no start time: " + ", ".join(undated))
     return new, notes
@@ -617,6 +652,10 @@ def audit(rows, ledger, now):
             seen["result", row["key"], row["slate"]] += 1
         elif row["type"] == "boost":
             seen["boost " + row["status"], row["promo_id"], row["slate"]] += 1
+        elif row["type"] == "look":
+            seen["look", row["check"], _day(instant(row["captured_at"]))] += 1
+            if row["missed"]:
+                out.append(("check_lost", "{}: the {} price check was replaced before its page was read. What it said is not on record".format(row["check"], row["window"])))
         elif row["type"] == "correction":
             out.append(("corrected", "{}: {} is now {}".format(row["key"], _score(row["was"]), _score(row))))
     out += [("duplicate", "{} has {} {} rows for {}".format(key, n, kind, slate)) for (kind, key, slate), n in seen.items() if n > 1]

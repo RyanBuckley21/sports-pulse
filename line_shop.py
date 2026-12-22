@@ -306,29 +306,40 @@ def capture(data, existing, client, config, now=None):
                                                [cfg["reference"]] + cfg["books"] + cfg["survey"])
         left = left_after if left_after is not None else left - (used or 1)
         received = datetime.datetime.now(datetime.timezone.utc) if live else now
-        stamp = received.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        games = board_games(data, sport, received)
-        pairs, unjoined = join(sport, events, games)
-        for event, game in pairs:
-            out.append({
-                "type": "snapshot", "schema": SCHEMA, "sport": sport, "capture_date": today,
-                "captured_at": stamp, "reference": cfg["reference"],
-                "game": {"id": str(game.get("id")), "home": (game.get("home") or {}).get("abbr"),
-                         "away": (game.get("away") or {}).get("abbr"),
-                         "start_utc": game.get("start_utc"),
-                         "game_date": _eastern_day(game.get("start_utc"))},
-                "event": {k: event.get(k) for k in ("id", "commence_time", "home_team", "away_team")},
-                "prices": book_prices(event, cfg["books"] + cfg["survey"], cfg["reference"]),
-            })
-        missed = [g for g in games if all(g is not pg for _, pg in pairs)]
-        out.append({"type": "run", "schema": SCHEMA, "sport": sport, "capture_date": today,
-                    "captured_at": stamp, "events": len(events), "joined": len(pairs),
-                    "games_unjoined": ["{} @ {}".format((g.get("away") or {}).get("abbr"),
-                                                        (g.get("home") or {}).get("abbr")) for g in missed],
-                    "credits_used": used, "credits_left": left})
+        rows = priced_rows(data, sport, events, used, left, received, today, cfg)
+        out += rows
+        joined, missed = rows[-1]["joined"], rows[-1]["games_unjoined"]
         notes.append("{}: {} events, {} of {} board games joined, {} credit{} used, {} left".format(
-            sport, len(events), len(pairs), len(games), used, "" if used == 1 else "s", left))
+            sport, len(events), joined, joined + len(missed), used, "" if used == 1 else "s", left))
     return out, notes
+
+
+def priced_rows(data, sport, events, used, left, received, today, cfg):
+    """One paid answer as rows: a snapshot for each of our games it names, then the
+    run row. price_checks.py writes its own checks with this too, so a noon price is
+    recorded exactly as a morning one is."""
+    stamp = received.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    games = board_games(data, sport, received)
+    pairs, _ = join(sport, events, games)
+    out = []
+    for event, game in pairs:
+        out.append({
+            "type": "snapshot", "schema": SCHEMA, "sport": sport, "capture_date": today,
+            "captured_at": stamp, "reference": cfg["reference"],
+            "game": {"id": str(game.get("id")), "home": (game.get("home") or {}).get("abbr"),
+                     "away": (game.get("away") or {}).get("abbr"),
+                     "start_utc": game.get("start_utc"),
+                     "game_date": _eastern_day(game.get("start_utc"))},
+            "event": {k: event.get(k) for k in ("id", "commence_time", "home_team", "away_team")},
+            "prices": book_prices(event, cfg["books"] + cfg["survey"], cfg["reference"]),
+        })
+    missed = [g for g in games if all(g is not pg for _, pg in pairs)]
+    out.append({"type": "run", "schema": SCHEMA, "sport": sport, "capture_date": today,
+                "captured_at": stamp, "events": len(events), "joined": len(pairs),
+                "games_unjoined": ["{} @ {}".format((g.get("away") or {}).get("abbr"),
+                                                    (g.get("home") or {}).get("abbr")) for g in missed],
+                "credits_used": used, "credits_left": left})
+    return out
 
 
 class OddsClient:
@@ -742,6 +753,8 @@ def main(argv=None):
     if args.publish:
         if args.capture or args.settle or args.replay or args.report:
             parser.error("--publish is an offline operation and must run alone")
+        import price_checks
+        rows = price_checks.for_page()
         with open(args.data) as fh:
             data = json.load(fh)
         board = data.get("insights", {}).get("bets")
@@ -754,6 +767,7 @@ def main(argv=None):
             import signal_report
             if (data.get("insights") or {}).get("games"):
                 data["insights"]["picks"] = prediction_cards.build(data, rows, signal_report.load_ledger(), config)
+                data["insights"]["price_checks"] = price_checks.page()
         except Exception as exc:  # noqa: BLE001
             print("::warning title=Prediction cards not repriced::{}: {}".format(type(exc).__name__, str(exc)[:200]))
         with open(args.publish, "w") as fh:

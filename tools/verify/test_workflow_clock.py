@@ -115,14 +115,14 @@ ok("the crons read are PyYAML's parse of every workflow file", not mismatch, mis
 ok("  and so is the workflow_dispatch trigger", not dispatch_mismatch, dispatch_mismatch)
 driven = wc.driven_workflows()
 ok("the driven set: every scheduled, dispatchable workflow but the clock itself",
-   sorted(driven) == ["capture-nba-prices.yml", "daily-stats-and-grade.yml",
+   sorted(driven) == ["capture-nba-prices.yml", "check-prices.yml", "daily-stats-and-grade.yml",
                       "deploy-pages.yml", "forward-test.yml", "record-picks.yml", "refit-nfl-winprob.yml"], sorted(driven))
 ok("  capture-training-data's commented-out crons are not a schedule (MLB is stood down)",
    "capture-training-data.yml" not in driven
    and wc.cron_entries(open(os.path.join(wf_dir, "capture-training-data.yml")).read()) == [])
 
 # The sections below replay the real runs of 2026-12-06, captured before
-# forward-test.yml and record-picks.yml existed, so they read the four workflows those runs are of.
+# forward-test.yml, record-picks.yml and check-prices.yml existed, so they read the four workflows those runs are of.
 driven = {name: crons for name, crons in driven.items() if name in RUNS}
 
 # 2. Cron semantics.

@@ -1,0 +1,30 @@
+name: Check prices now
+
+# THE OWNER'S BUTTON. The Picks tab links to this workflow's page on GitHub, where "Run
+# workflow" appears only to somebody signed in who may write to this repository. The
+# page holds no key and no token, because a public page cannot keep one.
+#
+# OWNER ONLY, ASKED AGAIN HERE. Write access is not ownership, so both names must be the
+# repository's owner: `actor` started the run, and `triggering_actor` is whoever pressed
+# "Re-run" on it. For anybody else the job does not start and its secret is never read.
+#
+# WHAT IT MAY SPEND (price_checks.budget): only what is left after the 150 in reserve
+# and every scheduled check still to come. It says what it did on the run's own page.
+# Up to three credits. The page should be up in about two minutes (an estimate: the parts
+# took 35 and 45 to 85 seconds on 2026-12-22), so it tells the owner three.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write            # data/price_checks.jsonl
+  actions: write             # starts the deploy and the recorder
+
+jobs:
+  owner:
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    uses: ./.github/workflows/price-check.yml
+    with:
+      trigger: manual
+    secrets:
+      ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}

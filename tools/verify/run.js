@@ -2044,6 +2044,34 @@ async function picksChecks(browser, base) {
      /\| 1 \| 0–1–0 \| 0 \/ 0 \| −1\.0 \| −100\.0% \| — \| Too few to judge \|/.test(line), c[0].stats + " -> " + JSON.stringify(won) + " -> " + line);
   await close(p);
 
+  // ---- "Check prices now": the owner's link (price_checks.page_block)
+  const PRICES = { active: true, url: "https://github.com/ryanbuckley21/sports-pulse/actions/workflows/check-prices-now.yml", next: "2026-12-20T17:00:00Z", spare: 71, most: 3, checks: [] };
+  const AFTER = "2026-12-20T14:00:00Z";       // hours after the 5 AM comparison ran out
+  const button = async (o) => {
+    const q = await open("morning", Object.assign({ at: AFTER, edit: (i) => { i.price_checks = Object.assign({}, PRICES, o.block); } }, o));
+    if (o.view !== "") await view(q, o.view || "value");
+    const got = await q.evaluate(() => { const b = document.querySelector(".pick-check"), a = b && b.querySelector("a");
+      return { all: b ? b.textContent.replace(/\s+/g, " ").trim() : null, href: a && a.href, rel: a && a.rel, target: a && a.target, high: a ? a.getBoundingClientRect().height : 0, wide: document.documentElement.scrollWidth > window.innerWidth }; });
+    await close(q);
+    return got;
+  };
+  let btn = await button({ width: 320 });
+  ok("CHECK PRICES NOW: with no current answer there is a link to the owner's own page on GitHub, big enough to tap, on a 320px phone",
+     btn.href === PRICES.url && /noopener/.test(btn.rel) && btn.target === "_blank" && btn.high >= 44 && !btn.wide, JSON.stringify(btn));
+  ok("  it says who may, what to do, how many are left and when the next one runs",
+     btn.all === "Check prices now" + "Owner only. Opens GitHub: tap Run workflow, then reload this page in about 3 minutes. Credits left for 23 more. Next scheduled check: 12:00 PM ET.", btn.all);
+  ok("  while an answer is current there is nothing to press", (await button({ at: sets.morning.now })).all === null);
+  ok("  switched off there is no button, and none on a page from before it", (await button({ block: { active: false, url: null } })).all === null && (await button({ block: { active: undefined } })).all === null);
+  btn = await button({ block: { spare: 2 } });
+  ok("  with too few credits to spare there is a sentence and no link", btn.href === null && /^No credits to spare/.test(btn.all), JSON.stringify(btn));
+  ok("  it is beside the betting answer, not on the likely winners", (await button({ view: "" })).all === null);
+  ok("  an address that is not GitHub's is not a link", (await button({ block: { url: "javascript:window.pwned=1//https://github.com/" } })).all === null);
+  p = await open("morning", { at: AFTER, edit: (i) => { i.price_checks = PRICES; } });
+  const asked = []; p.on("request", (r) => asked.push(r.url()));
+  await view(p, "value");
+  ok("  the page itself asks nobody for a price", asked.every((u) => u.startsWith(base)), asked.join(","));
+  await close(p);
+
   // ---- narrow, empty and hostile
   p = await open("morning", { width: 320 });
   const wide = [];

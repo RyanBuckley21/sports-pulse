@@ -47,6 +47,19 @@ at most one a week. Its sample size, last day and conditions are fixed first.
 Most weeks it says **NO CHANGE JUSTIFIED**, and that is an answer. It says so even
 in a week when a test begins: a new test is a question, not evidence.
 
+**These tests see one price check a day**, the one they were registered under. Pages that
+rest on a noon, 6 PM or asked-for check are left out of them (`learning_report.one_look`):
+more looks find more bets whatever the rule.
+
+## The price check study
+
+`price_checks.json` is the plan for a different question: whether checking at noon and
+6 PM as well makes better decisions, or only more of them. It has its own code
+(`price_study.py`), its own registration (`data/price_study.jsonl`) and its own reports
+(`reports/price-checks/`). It runs 30 days from the day after the owner switches it on.
+Fewer than 3 added bets means stop. Three or more means the owner looks at the list.
+Neither shows a profit.
+
 ## What may be counted as money
 
 **Only a price somebody could have had.** A return, evidence for a betting rule, or

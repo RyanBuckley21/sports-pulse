@@ -66,12 +66,14 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "473 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "496 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
 python3 signal_report.py --sport mlb --date YYYY-MM-DD --no-record  # read-only grading look
 python3 signal_report.py --date D --rev <sha> --no-record           # grade from a past store
+python3 -m tools.verify.test_price_checks       # noon, 6 PM and "Check prices now": off as shipped, reserve then mornings then schedule then the owner, never twice, the morning's file untouched, no key on the page, a check whose page nobody read fails its own job
+python3 -m tools.verify.test_price_study        # the 30-day study: plan and arithmetic fixed first, one recommendation one bet, morning only against all three on the same games, the owner's own apart, no verdict early, 3 bets a review; later checks kept out of the registered rule tests
 python3 -m tools.price_availability            # what fresher prices would cost and find, from our own records (read-only, offline)
 python3 -m tools.moneyline_rules --nfl --paths  # the 2026-12-07 search for a positive-ROI moneyline rule (read-only; --nfl fetches nflverse)
 ```
@@ -192,6 +194,13 @@ days later in an append-only file. Most have a test. Don't weaken them.
     `deploy-pages.yml`, which runs on every push) it would buy prices nobody
     commits. Ad-hoc probing from a session spends the same credits: the
     2026-12-03 build spent 2, then worked from the fixture.
+    **Later checks have their own file and their own rules (2026-12-22,
+    `price_checks.py`), and are off.** They write `data/price_checks.jsonl` and never
+    `data/line_prices.jsonl`: the forward test reads that one from `main`, and its
+    "one look a day" would have changed without a word of it changing. Order of
+    claim on a credit: the 150, then every morning to come, then noon and 6 PM,
+    then the owner's button. The key is also in `price-check.yml` (one step) and
+    passed to it by `check-prices.yml` and `check-prices-now.yml`; nowhere else.
 
 ## Conventions the owner expects
 
@@ -1026,6 +1035,41 @@ Open on it:
 - `MARKET_HISTORY`, `MODEL_HISTORY` and the rest are frozen counts. Re-run
   `experiment/research/card_history.py` after a season, and after any refit that
   moves the win model.
+
+**Later price checks and their 30-day study (2026-12-22, `price_checks.py`,
+`price_study.py`; owner-approved, BUILT AND SWITCHED OFF).** Noon and 6 PM Eastern and a
+"Check prices now" link, on the free plan. To start: set
+`line_shop.extra_checks.active: true`. The next run writes the first day (tomorrow) to
+`data/price_study.jsonl`, and scheduled checks stop by themselves 30 days later.
+
+- **There is no evidence that it helps.** 0 of 2,665 in-range prices cleared the betting
+  rule on 15 mornings. The plan says when to stop, and stopping is the likely end.
+- **The plan and the arithmetic are digested** (`price_study.method`). Editing any
+  function it lists, `prediction_cards.PRODUCTION` or `learning/price_checks.json`
+  suspends the study and stops the buying. Before its first day, file a correction
+  (`python3 price_study.py --register` adds a row); after it, that is a new study.
+- **Two workflows on purpose.** The clock takes any run since a slot as that slot's run,
+  so a tap at 12:01 would have cancelled noon. For the same reason a SKIPPED run no
+  longer stands for its slot (`workflow_clock._counts`).
+- **The job checks out `main`, never its own commit**: a queued run otherwise misses
+  the rows of the one before it and buys twice.
+- **A dispatch with the job's token wakes nothing**, so the job starts the deploy, then
+  the recorder, then checks its own row is there (`--recorded`) and is red if not.
+- **`look` rows** in `data/decisions/`: what a page said of every game at each paid
+  check, or `missed`. `news()` also writes a row when a BET rests on a newer check.
+  One bet a game still (`games`).
+- **`learning_report.one_look`** keeps these pages out of the registered rule tests.
+
+Open on it:
+- **None of it has run in Actions.** After switching on: the first run writes `begin` and
+  buys nothing; the next day read the noon run's summary, and that the recorder has a
+  `look` row for it.
+- **When the free credits return is not documented** and has not been seen. A week of
+  mornings is held back near each month's end (`COVER_DAYS`).
+- **The raw log may be outside the provider's terms**: `docs/odds-data-storage.md`.
+  Ask them before switching this on.
+- The price-edge record (`line_shop.py --report`) still counts mornings only.
+- ESPN is read every 2 minutes for an hour after a BET. It has no published terms.
 
 **The Picks tab's record and the learning reports (2026-12-22, `decision_log.py`,
 `learning_report.py`, `record-picks.yml`).** Owner: learn from bets AND passes,

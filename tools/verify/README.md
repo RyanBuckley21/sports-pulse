@@ -1582,6 +1582,58 @@ Three first passed: a pass counted though DraftKings had moved, a Win Model with
 answers called a disagreement, and one rule registered under two names. Each has a
 check now.
 
+## The later price checks (2026-12-22)
+
+`test_price_checks` (89 checks) and the browser's `picks` group. The day is the real
+Sunday of December 20 (`price_day.py`). Nobody has ever checked at noon or 6 PM, so a
+later check is that morning's answer with the time and the named prices changed.
+
+Broken one at a time, with the checks that failed:
+
+| Broken | Failed |
+| --- | --- |
+| switched off still buys; scheduled checks outlive the study; bought before it begins | 1 each |
+| the reserve, the mornings or the later checks are not set aside | 2, 4, 3 |
+| the set-aside stops at the month's end; today's bought morning counted again | 1, 2 |
+| a manual check takes what is promised, or buys part of what it can | 1 each |
+| a scheduled check ignores the mornings, or the reserve between purchases; an unread balance buys | 1 each |
+| a game about to start, tomorrow's game, any price, an old price; no reason kept | 1, 4, 1, 1, 3 |
+| the same window, league or tap twice; a tap beside noon | 1, 1, 2, 1 |
+| runs do not queue; a run starts from the old commit | 1 each |
+| one failure loses the rest, or is quiet | 1, 2 |
+| the window never closes; no noon in summer; no 6 PM in winter; a skipped run stands for its slot | 1 each |
+| anybody may press; a re-run counts as the owner's; a person starts the scheduled one; a tap filed as scheduled | 1 each |
+| the key in every step, or in the deploy; the page starts the job itself | 1 each |
+| the morning's file takes the later rows, or is committed; the page or the deploy reads the morning's alone | 1, 1, 1, 2 |
+| a fault in the block costs the cards; the job does not look for its record; an empty answer is not published | 1 each |
+| a lost check is not said, not audited, or counts as recorded; no look kept; a repeated bet leaves no row | 3, 1, 1, 9, 2 |
+| a deploy from yesterday will do; a cancelled one is a failure | 1 each |
+| a worse price is not the end; an unread one is; held counts the wrong look; followed twice; another game's price | 2, 1, 2, 1, 1 |
+| the button: drawn while an answer is current, while off, with no credits, on every view, to any address, too small, or without "Owner only" | 1 each |
+| CONTROL: a comment, in each language | 0 |
+
+Two first passed and have a check now: the reserve was only compared with our own count
+of credits, never with the provider's, and the key could have been given to every step.
+
+## The price availability study (2026-12-22)
+
+`test_price_study` (59 checks). The closing prices, and the 30-day totals the verdict is
+asked about, are set by hand and said to be where they are used.
+
+| Broken | Failed |
+| --- | --- |
+| a changed plan or changed arithmetic is not noticed; a suspended study still buys, or shows its result | 1, 3, 1, 1 |
+| it counts the day it was switched on, or a day not over | 3, 1 |
+| a bet belongs to the last window; a bet from before the study counts | 2, 1 |
+| what the morning found too was missed; games only one could see are compared | 1 each |
+| a manual bet, price or credit is in the schedule | 2, 1, 1 |
+| a check nobody read is a pass, or counts as kept | 1 each |
+| a verdict before the last day; the third bet asks for nothing | 3, 1 |
+| three bets are enough whatever they were worth; too few checks is fair; a review reads as a profit | 1 each |
+| a finished report is written again; the plan filed again after it began; the first filing rules, not the last | 1 each |
+| the later checks, or only the asked-for ones, reach the registered rule test; it, or the search for new ones, is given the whole record | 3, 1, 1, 1 |
+| CONTROL: a comment | 0 |
+
 ## From the drawn card to the report (2026-12-22)
 
 In the browser suite's `picks` group. `decision_log.py` reads `data.json`, not the

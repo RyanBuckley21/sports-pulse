@@ -1107,6 +1107,18 @@ def needed(items, place):
     return max(MIN_N, math.ceil(((reach(bar(place), MIN_N) + .84) * wide / (abs(middle) / 2)) ** 2))
 
 
+def one_look(rows):
+    """The record without the pages a noon, 6 PM or asked-for price check stands behind
+    (2026-12-22). THE TESTS OF BETTING RULES GET THESE AND NO OTHERS. They were registered
+    when prices were checked once a day, and say so. A second and third look finds more
+    bets whatever the rule, and the owner's button is pressed when something looks good:
+    either would have changed what is being tested without changing a word of it.
+    price_study.py is where the later checks are judged. Every other table here counts
+    every page, because a reader could have taken any of them."""
+    later = {(r["sport"], r["captured_at"]) for r in rows if r["type"] == "look" and r["window"] != "morning"}
+    return [r for r in rows if r["type"] != "decision" or not later & {(r["key"].split("|")[0], (s.get("shop") or {}).get("captured_at")) for s in r["sides"].values()}]
+
+
 def changes(tab, config, shut):
     """[{id, title, change, problem, rule or picks, items}]: every betting change these
     reports may propose, each run over the pages on record EXACTLY AS ITS TEST WILL
@@ -1428,6 +1440,7 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
     picks = [i for i in ledger_picks(ledger, config, shut) if i["day"] <= until]
     offered = [i for i in picks if i["offered"]]
     tab = [g for g in decision_log.games(decisions) if g["slate"] <= until]
+    once = [g for g in decision_log.games(one_look(decisions)) if g["slate"] <= until]
     bets, passed = sides(tab, "BET", shut), sides(tab, "NO BET", shut)
     problems = decision_log.audit(decisions, ledger, now)
     started = min((r["slate"] for r in decisions if r["type"] == "decision"), default=None)
@@ -1437,7 +1450,7 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
     every = [(where, key, items) for where, base in sources.items() for key, items in groups(base).items()]
     # Money is looked at apart, on what each change would have done at verified
     # prices. Both kinds of looking raise the one bar.
-    tried_out = changes(tab, config, shut)
+    tried_out = changes(once, config, shut)
     looked = len(every) + len(tried_out)
     found = [(where, key, items, judge(items, looked), spread(items, gap)) for where, key, items in every]
     judged_ = sorted((f for f in found if f[3] != STATES[0] and f[4]), key=lambda f: f[4][3])
@@ -1509,7 +1522,7 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
         run, place = dict(proposal, registered=max(proposal["registered"], row["from"])), row.get("place", 1)
         wants = run.get("picks") or {}
         base, then = listed(row, wants)
-        items = (trial(tab, run, shut, until) if not wants else trial_bets(tab, run, shut, until, then) if wants["do"] == "bet" else trial_picks(base, run, shut, until))
+        items = (trial(once, run, shut, until) if not wants else trial_bets(once, run, shut, until, then) if wants["do"] == "bet" else trial_picks(base, run, shut, until))
         state, words, figures = verdict(items, run, place, until)
         # AN UNEXPECTED CHANGE STOPS THE TEST, before anything it says is kept.
         touched = tampered(row, proposal)

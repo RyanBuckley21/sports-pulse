@@ -33,6 +33,7 @@ import boost_log
 import line_shop
 import espn_odds
 import prediction_cards
+import price_checks
 import signal_report  # read-only: the ledger reader bet_board judges picks by
 import slate_clock
 
@@ -707,7 +708,9 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
             # Every book's price for these games, from line_shop.py's committed
             # snapshots (no request here): the best price per row, and the
             # sides whose best price beats the sharp reference's chance.
-            line_shop.attach(data["insights"]["bets"], line_shop.load(), config)
+            # The noon, 6 PM and asked-for checks are read here and nowhere else
+            # but the page: price_checks.py says why.
+            line_shop.attach(data["insights"]["bets"], price_checks.for_page(), config)
         except Exception as exc:  # noqa: BLE001 -- display-only section
             detail = "{}: {}".format(type(exc).__name__, str(exc)[:200])
             print("insights(bets): board FAILED ({}); the Bets tab shows its empty "
@@ -718,7 +721,9 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
         # THE PICKS TAB: one card per game, from the games section and the board
         # above. Isolated for the same reason as the board: display only.
         try:
-            data["insights"]["picks"] = prediction_cards.build(data, line_shop.load(), signal_report.load_ledger(), config)
+            data["insights"]["picks"] = prediction_cards.build(data, price_checks.for_page(), signal_report.load_ledger(), config)
+            # After the cards, so that a fault here cannot cost them.
+            data["insights"]["price_checks"] = price_checks.page()
         except Exception as exc:  # noqa: BLE001 -- display-only section
             detail = "{}: {}".format(type(exc).__name__, str(exc)[:200])
             print("insights(picks): cards FAILED ({}); the Picks tab shows its empty state this run".format(detail))

@@ -67,7 +67,7 @@ readers = [os.path.relpath(p, REPO) for ext in ("py", "js", "yml", "html", "yaml
            if any(w in open(p, encoding="utf-8", errors="ignore").read() for w in ("learning_report", "learning/register"))]
 ok("only its tests, their fixture and its scheduled job name it",
    set(readers) <= {"learning_report.py", "tools/verify/test_learning_report.py", "tools/verify/test_decision_log.py", "tools/verify/make_fixture.py",
-                      ".github/workflows/record-picks.yml"}, sorted(set(readers)))
+                      "price_study.py", "tools/verify/test_price_study.py", ".github/workflows/record-picks.yml"}, sorted(set(readers)))
 R = lr.load_register()
 ok("every idea is in one of the seven states, and names what is known and what comes next",
    all(h["state"] in lr.STATES and h["evidence"] and h["next"] for h in R["hypotheses"]) and len({h["id"] for h in R["hypotheses"]}) == len(R["hypotheses"]))
