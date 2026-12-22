@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import boost_log
 import cfb_challenger
@@ -136,6 +137,132 @@ class Replay(unittest.TestCase):
         self.assertFalse(
             next(lab.paper(board, [game], [prior] * 45, CONFIG, NOW + timedelta(minutes=20)))["selected"]
         )
+
+    def test_reasons_name_the_gate(self):
+        q = dict(in_band=True, expires_at=(NOW + timedelta(minutes=5)).isoformat(), draftkings=-120)
+        lean, odds = dict(american=-120), dict(moneyline_off=False)
+        gap = lab.quote_gap
+        self.assertIsNone(gap(q, lean, odds, NOW))
+        self.assertEqual(gap(dict(q, in_band=False), lean, odds, NOW), "Outside reference range")
+        self.assertEqual(gap(q, lean, dict(moneyline_off=True), NOW), "Line pulled")
+        for stale in (None, dict(q, expires_at=NOW.isoformat()), dict(q, draftkings=-125)):
+            self.assertEqual(gap(stale, lean, odds, NOW), "No fresh pair")
+
+    def test_one_observation_a_day(self):
+        """A usable observation is logged once per Eastern day; an unusable one does not count."""
+        import bet_board
+
+        def data(at, **changed):
+            odds = dict(home_ml=-120, away_ml=105, captured_at=at.isoformat(), provider="Draft Kings")
+            game = dict(sport="nba", id="g", start_utc="2026-12-03T21:00:00Z", home=dict(abbr="H"),
+                        away=dict(abbr="A"), season_phase="regular", odds=dict(odds, **changed))
+            return dict(insights=dict(bets=bet_board.build({"g": dict(game, gamePk="g")}, CONFIG, []), games=[game]))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "paper"
+
+            def run(hours, **changed):
+                at = NOW + timedelta(hours=hours)
+                lab.capture(data(at, **changed), CONFIG, [], [], at, path)
+                return len(path.read_text().splitlines())
+
+            self.assertEqual(run(0, moneyline_off=True), 1)
+            self.assertEqual(run(1), 2)  # the first usable one is still wanted
+            self.assertEqual(run(2), 2)
+            self.assertEqual(run(3), 2)
+            self.assertEqual(run(24), 3)  # a new Eastern day
+            self.assertEqual(run(25), 3)
+
+    def test_one_feed_down_keeps_the_other_sports(self):
+        """Through the real resolver: a college outage must not lose the NBA result."""
+        import contextlib
+        import io
+
+        from tools import paper_tracking as tracking
+
+        adapters = lab.signal_report.SPORT_ADAPTERS
+        asked = []
+
+        def down(session, config, date):
+            asked.append(date)
+            raise OSError("feed down")
+
+        nba = dict(fetch_slate=lambda s, c, d: {"1": {}}, observed_facts=lambda e: {"result": "H"},
+                   is_called_off=lambda e: False)
+        games = [dict(sport=s, id=i, start=START) for s, i in (("cfb", "7"), ("cfb", "8"), ("nba", "1"))]
+        log = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            adapters, nba=nba, cfb=dict(nba, fetch_slate=down)
+        ), contextlib.redirect_stdout(log):
+            path = Path(tmp) / "results"
+            tracking.settle(games, "2026-12-02", boost_log.adapter_resolver(None, {}), path)
+            self.assertEqual([(r["sport"], r["home_result"]) for r in tracking.read(path)], [("nba", "won")])
+            self.assertEqual(len(asked), 1)  # not re-asked per game
+            self.assertIn("cfb results for 2026-12-01 unreadable (OSError: feed down)", log.getvalue())
+            # Left open, so the next run settles them once the feed is back.
+            with patch.dict(adapters, cfb=dict(nba, fetch_slate=lambda s, c, d: {"7": {}, "8": {}})):
+                tracking.settle(games, "2026-12-02", boost_log.adapter_resolver(None, {}), path)
+            self.assertEqual(len(tracking.read(path)), 3)
+
+    def test_nba_summaries_ready_before_the_daily_run(self):
+        """The archive has a slot after the 4 AM Eastern hold and before the daily run, summer and winter."""
+        import slate_clock
+        import workflow_clock as wc
+
+        driven = wc.driven_workflows()
+        for day in ("2026-12-22", "2027-04-05"):
+            daily = lab.instant(day + "T10:00:00+00:00")
+            slot = wc.latest_due(driven["capture-nba-prices.yml"], daily)
+            self.assertEqual(wc.latest_due(driven["daily-stats-and-grade.yml"], daily), daily)
+            self.assertFalse(slate_clock.grading_hold(slot), slot)
+            self.assertEqual(slate_clock.eastern_date(slot), day)
+            self.assertGreaterEqual(daily - slot, timedelta(minutes=20))
+
+    def test_nba_summaries_wait_for_late_games(self):
+        import contextlib
+        import io
+
+        import slate_clock
+        from tools import capture_nba_replay as replay
+
+        out = io.StringIO()
+        with patch.object(sys, "argv", ["x"]), patch.object(slate_clock, "grading_hold", lambda: True), \
+                patch.object(replay.nba, "fetch_events_through", side_effect=AssertionError("fetched")), \
+                contextlib.redirect_stdout(out):
+            replay.main()
+        self.assertIn("held until 4 AM Eastern", out.getvalue())
+
+    def test_missing_summary_is_announced(self):
+        import contextlib
+        import io
+
+        game = dict(id="1", home="A", away="B", slate_date="2026-12-20", completed=True, home_score=90,
+                    away_score=100, neutral_site=False, season_year=2027)
+        box = dict(possessions=99.0, adjusted=-10, paint_home=40, paint_away=50)
+        for saved, warned in ((dict(game, **box), False), (dict(game), True)):
+            out = io.StringIO()
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out), \
+                    patch.object(nba_challenger, "DATA", Path(tmp)):
+                (Path(tmp) / "nba_replay_2027.json").write_text(json.dumps(dict(games=[saved], prior={})))
+                nba_challenger.attach(CONFIG, "2026-12-21", [game], {})
+            self.assertEqual("no box-score summary (1)" in out.getvalue(), warned)
+
+    def test_qb_rule_backtest_scores_production(self):
+        """tools/nfl_qb_rule's lean IS the shipped score with a QB out, and its veto drops only own-QB picks."""
+        from tools import nfl_qb_rule as rule
+
+        weights = set(CONFIG["betting_signals"]["nfl"]["bet_types"]["moneyline"])
+        for i in range(-6, 7):
+            inp = nfl_signals.build_inputs("A", "H", -0.1, 0.02 * i, 0.03, 0.01 * i, 0.3, -0.2 * i, 1, 2, 7, 7)
+            for home, away in ((True, False), (False, True), (True, True)):
+                live = nfl_signals.score_game(CONFIG, "nfl", inp, dict(home_qb_out=home, away_qb_out=away))
+                mine = rule.lean(CONFIG, inp, weights - {"off_epa"}, 0.3 * (away - home))
+                self.assertEqual(rule.signal_core.round_half_up(100 * abs(mine)), live["moneyline"]["score"])
+        row = dict(lean=dict(current=0.7), dec=dict(home=1.8, away=2.1), out=dict(home=True, away=False),
+                   won=1, fair=0.54, home="H", away="A")
+        rows = [row, dict(row, out=dict(home=False, away=True))]
+        self.assertEqual([p["own_out"] for p in rule.bets(rows, "current", CONFIG)], [True, False])
+        self.assertEqual([p["own_out"] for p in rule.bets(rows, "current", CONFIG, veto=True)], [False])
 
     def test_future_reports(self):
         report = dict(sport="nfl", id="1", home="H", away="A", source="test", captured_at=START)

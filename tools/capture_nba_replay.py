@@ -68,6 +68,13 @@ def main():
     if automatic:
         import slate_clock
 
+        # NOT BEFORE 04:00 EASTERN (2026-12-22). `through` is written once per
+        # day, so a run at 00:20 with a West Coast game still in the 4th quarter
+        # marked the night done without it, and the next runs returned early.
+        # One missing box score switches off three shadow models for the slate.
+        if slate_clock.grading_hold():
+            print("NBA summaries: held until 4 AM Eastern (late games may be unfinished)")
+            return
         today = datetime.date.fromisoformat(slate_clock.eastern_date())
         args.through = today - datetime.timedelta(days=1)
         if args.through.month not in (10, 11, 12, 1, 2, 3, 4, 5, 6):

@@ -68,6 +68,7 @@ python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "
 python3 generate_stats.py && git checkout -- data/
 python3 signal_report.py --sport mlb --date YYYY-MM-DD --no-record  # read-only grading look
 python3 signal_report.py --date D --rev <sha> --no-record           # grade from a past store
+python3 -m tools.nfl_qb_rule CACHE_DIR           # the 2026-12-22 backtest of the QB-out rule (read-only; fetches nflverse once)
 python3 -m tools.moneyline_rules --nfl --paths  # the 2026-12-07 search for a positive-ROI moneyline rule (read-only; --nfl fetches nflverse)
 ```
 
@@ -718,6 +719,39 @@ and records decisions including passes. Keep `data/paper_decisions.jsonl`,
 replays separate from forward results. Testing many variants can produce
 a lucky winner. Require independent forward evidence before promotion.
 See `SPORTS_PULSE_REVIEW.md` for the comparisons and uncertainty.
+
+**Paper-tracking fixes (2026-12-22), from a review of the betting logic:**
+- **One feed down no longer blocks every sport.** All three settlers (paper,
+  boost log, line shop) save after their whole loop, so one sport's error
+  discarded the others' results on every run. `boost_log.adapter_resolver` now
+  catches a slate it cannot read, leaves that sport's games open and warns.
+- **NBA box scores have their own slot, 09:20 UTC.** The net, garbage and paint
+  models need last night's summaries before the 10:00 run freezes the day's
+  comparison. No cron entry fell between 11:20 PM and 8:20 AM Eastern, and on
+  8 of the 23 mornings 11-29..12-21 no late run filled the gap.
+  `capture_nba_replay` also holds until 4 AM Eastern: a 00:20 run could mark
+  the night done with a West Coast game unfinished. A missing summary now warns.
+- **A pass names its gate.** "Outside reference range" (Pinnacle's price is
+  outside −250..+100) and "Line pulled" were both logged as "No fresh pair".
+- **One usable observation per game per Eastern day.** Repeats were 78% of the
+  file; `compare_forward` gives the same answer on the 12-21 log without them.
+- **Still true: the paper rule will almost never pick.** It needs a 3% modelled
+  return (2 of 283 replayed picks) and a DraftKings price better than
+  Pinnacle's chance (0 of the 66 graded leans with a snapshot). The gates were
+  left alone. Do not read its empty record as a result either way.
+- **Open:** a wrong cron order fails `test_roi_lab`, but if the 09:20 slot
+  itself fails, those three models still miss that day (with a warning).
+
+**A quarterback out: the rule was backtested and kept (2026-12-22,
+`tools/nfl_qb_rule.py`).** The score drops offence for both clubs and moves
+0.30, so turnovers and defence can carry a club without its own starter: the
+live WAS +170 and MIN +164, both lost. Rules and test were fixed before
+looking, trained on 2010-2017 and tested on 2018 on. No replacement score
+beats it (each interval spans zero, each was worse in training). Own-QB-out
+picks win less often than priced in both periods, but 12 picks in 17 seasons
+gives −16.2pp [−44.2, +14.9]. What is worth knowing: on the 130 test games the
+score is barely better than a coin (log loss 0.690 against 0.693; the price
+0.618).
 
 **The owner's betting constraints, measured (2026-11-10).** Singles: nothing
 shorter than −150. Parlays: only with a DraftKings profit boost, whose terms
@@ -1411,7 +1445,8 @@ Open, in rough priority:
     **Check the first run's log line** (`N events, N pre-game, N priced`) and
     that a `Capture NBA prices` commit appears on a game day. Zero priced on a
     day with evening games means the feed's shape differs from the fixture.
-  - **The hourly cadence is not measured** (16 entries, 13:20-04:20 UTC). After
+  - **The hourly cadence is not measured** (16 entries, 13:20-04:20 UTC, plus
+    09:20 since 2026-12-22 for the box scores). After
     two weeks, re-derive it from the file: `run` rows give arrival times,
     `price` rows give how early a line appears and how often it moves.
     **Until 2026-12-06 GitHub ran only 1 to 4 of the 16 a day**, so the file so

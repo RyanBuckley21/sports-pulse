@@ -190,6 +190,38 @@ def metrics(rows):
     )
 
 
+def quote_gap(q, lean, odds, now):
+    """Why this lean's price cannot be judged against the reference, or None.
+
+    Three different answers that were all logged as "No fresh pair" until
+    2026-12-22, which hid the commonest one: of the seven NBA and
+    NFL leans at the 12-21 capture, four had a confirmed DraftKings-Pinnacle
+    pair and were stopped because Pinnacle's own price was outside
+    line_shop.EDGE_BAND."""
+    if odds.get("moneyline_off"):
+        return "Line pulled"
+    if not q or instant(q["expires_at"]) <= now or q["draftkings"] != lean["american"]:
+        return "No fresh pair"
+    if not q["in_band"]:
+        return "Outside reference range"
+    return None
+
+
+def usable_quote(r):
+    """A logged observation compare_forward can grade on: a DraftKings price
+    for both sides, read within the last QUOTE_TTL and before the start."""
+    odds = r.get("odds") or {}
+    at, captured = instant(r["at"]), instant(odds.get("captured_at"))
+    return bool(
+        captured
+        and at - line_shop.QUOTE_TTL < captured <= at < instant(r["start"])
+        and not odds.get("moneyline_off")
+        and odds.get("home_ml")
+        and odds.get("away_ml")
+        and (odds.get("provider") or "").lower().replace(" ", "") == "draftkings"
+    )
+
+
 def paper(board, games, rows, config, now, reports=()):
     """Capture both quotes and all passes. No qualifying price without a fresh pair."""
     leans = {(l["sport"], str(l["id"])): l for l in board["straight"] + board["parlay"]}
@@ -232,13 +264,10 @@ def paper(board, games, rows, config, now, reports=()):
             )
             q = l.get("shop")
             odds = g.get("odds") or {}
-            if (
-                q
-                and q["in_band"]
-                and instant(q["expires_at"]) > now
-                and q["draftkings"] == l["american"]
-                and not odds.get("moneyline_off")
-            ):
+            gap = quote_gap(q, l, odds, now)
+            if gap:
+                out["reason"] = gap
+            else:
                 other = odds.get("away_ml" if l["at_home"] else "home_ml")
                 row = sample(
                     sport,
@@ -267,6 +296,18 @@ def capture(data, config, history, snapshots, now, path=LOG):
     old = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     seen = {(r["version"], r["sport"], r["id"], r["at"]) for r in old}
     picked = {(r["version"], r["sport"], r["id"]) for r in old if r["selected"]}
+    # ONE USABLE OBSERVATION PER GAME PER EASTERN DAY (2026-12-22). Every run
+    # used to log every game again: 247 rows and 196 KB in the first day, about
+    # 6 MB a month, and nothing reads the repeats -- compare_forward freezes the
+    # first usable quote of the game's day, `movement` starts from the first
+    # quote ever. Runs keep logging a game until one observation is usable, and
+    # a paper pick is always written.
+    today = slate_clock.eastern_date(now)
+    logged = {
+        (r["version"], r["sport"], r["id"])
+        for r in old
+        if slate_clock.eastern_date(instant(r["at"])) == today and usable_quote(r)
+    }
     first = {}
     for r in old:
         if r.get("odds") and not r["odds"].get("moneyline_off"):
@@ -294,6 +335,8 @@ def capture(data, config, history, snapshots, now, path=LOG):
             ):
                 continue
             r.update(selected=False, reason="Already selected")
+        elif key in logged and not r["selected"]:
+            continue
         batch.append(json.dumps(r, sort_keys=True) + "\n")
         if r["selected"]:
             picked.add(key)
@@ -312,17 +355,11 @@ def compare_forward(decisions, results, outcomes):
             continue
         key = r["sport"], r["id"]
         odds = r.get("odds") or {}
-        at, start = instant(r["at"]), instant(r["start"])
-        captured = instant(odds.get("captured_at"))
+        start = instant(r["start"])
         if (
             key in seen
-            or not captured
-            or not at - line_shop.QUOTE_TTL < captured <= at < start
-            or slate_clock.eastern_date(at) != slate_clock.eastern_date(start)
-            or odds.get("moneyline_off")
-            or not odds.get("home_ml")
-            or not odds.get("away_ml")
-            or (odds.get("provider") or "").lower().replace(" ", "") != "draftkings"
+            or not usable_quote(r)
+            or slate_clock.eastern_date(instant(r["at"])) != slate_clock.eastern_date(start)
         ):
             continue
         seen.add(key)

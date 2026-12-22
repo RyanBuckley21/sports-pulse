@@ -28,6 +28,8 @@ The closing-line replay rebuilds the current score from [nflverse schedules](htt
 
 The 2026 movement study uses the last fresh same-day snapshot at least 30 minutes before kickoff. It compares proportional no-vig probabilities with the first archived quote. The 18 picks that moved against the selection by at least two percentage points lost 6.46 units. This is a small descriptive result, with no attribution to specific news events.
 
+What the score should do when a starter is out was tested separately on 241 such games (`python3 -m tools.nfl_qb_rule CACHE_DIR`). No alternative cleared the test set beforehand, so the rule stands.
+
 ### NBA
 
 The [ESPN summary archive](../data/nba_replay_2027.json) covers 414 completed, counted games. The replay joins 230 to a DraftKings quote change recorded after 8 am Eastern and by the cutoff. The feed stores changes, so the last recorded price could be stale. A withdrawn or incomplete pair is excluded. The unpriced 2025–26 check covers 1,230 games. The current rule won 417/535 and the rest/travel rule won 385/473. At the newer priced 15-minute cutoff, all six challengers underperformed, and all paired intervals included zero. The result persisted at 60 minutes.

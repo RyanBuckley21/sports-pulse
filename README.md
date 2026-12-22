@@ -168,6 +168,7 @@ python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record   # NBA's rec
 python3 roi_lab.py                   # offline strategy replay
 python3 -m tools.roi_dashboard       # rebuild the Bets comparison
 python3 line_shop.py --report        # how the logged price edges have done, and the 8-book survey's count (no request, no credit)
+python3 -m tools.nfl_qb_rule CACHE_DIR           # backtest what the NFL score does when a starting QB is out (rule kept)
 python3 -m tools.moneyline_rules --nfl --paths   # re-run the 2026-12-07 search for a moneyline rule that beats the vig (none does)
 python3 boost_log.py --report        # the logged boost tickets against the range their prices imply, and their legs
 python3 workflow_clock.py --list     # which workflows the clock drives, and their cron lines
@@ -282,6 +283,7 @@ fetchers/                mlb, nfl, cfb, epl, nba (+ archived worldcup)
 *_backtest.py            standalone calibration/backtests (never touch the live ledger)
 nfl_odds_backtest.py     NFL picks vs the closing line, and at the owner's price bands
 tools/devig_calibration.py  how well a no-vig price predicts NFL results, by price band
+tools/nfl_qb_rule.py        pre-set alternatives to the NFL QB-out rule, tested 2018-2026: none adopted
 tools/moneyline_rules.py    pre-set moneyline rules (NFL closing lines 2006-26, the store's price paths): none beats the vig
 cfb_opponent_backtest.py CFB: opponent-adjusted form vs raw, walk-forward (run via cfb-backtest.yml)
 mlb_estimate_calibration.py  implied_total vs actual runs

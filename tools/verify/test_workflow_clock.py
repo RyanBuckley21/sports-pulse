@@ -240,7 +240,7 @@ done = set()
 wc.tick(fake, driven, morning, done, log.append)
 first = list(fake.sent)
 wc.tick(fake, driven, morning + datetime.timedelta(minutes=3), done, log.append)
-ok("10:05 on 12-07: the daily update and the NBA capture's 04:20 slot dispatched once",
+ok("10:05 on 12-07: the daily update and the NBA capture's 09:20 slot dispatched once",
    sorted(first) == ["capture-nba-prices.yml", "daily-stats-and-grade.yml"], first)
 ok("  a second tick on the same stale run list dispatches nothing again", fake.sent == first, fake.sent)
 fake = Fake(RUNS, fail_list={"capture-nba-prices.yml"})
