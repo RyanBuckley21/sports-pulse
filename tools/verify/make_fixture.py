@@ -297,6 +297,12 @@ NFL_CARDS = {
     "back from injury": ("2021_CHI", "CHI", 14),
     "schedule named a man who sat": ("2026_JAX", "JAX", 16),
     "nobody has started": ("2026_NE", "NE", 1),
+    # The reviewer's case, 2026-12-22: the same game with week 15's player
+    # statistics late, half published and gone; then the roster file gone.
+    "statistics delayed": ("2026_JAX", "JAX", 16, "delayed"),
+    "statistics partial": ("2026_JAX", "JAX", 16, "partial"),
+    "statistics unavailable": ("2026_JAX", "JAX", 16, "players"),
+    "roster unavailable": ("2026_MIA", "MIA", 11, "rosters"),
 }
 
 
@@ -308,11 +314,17 @@ def _nfl_cards():
     import generate_insights
     from tools.verify import test_nfl_live_inputs as nfl_cases
     out = {}
-    for name, (key, team, week) in NFL_CARDS.items():
-        tables = nfl_cases.case(key)
+    for name, (key, team, week, *missing) in NFL_CARDS.items():
+        tables, fail = nfl_cases.case(key), ()
+        if missing == ["delayed"]:
+            tables = nfl_cases.without(tables, week - 1)
+        elif missing == ["partial"]:
+            tables = nfl_cases.halved(tables, week - 1)
+        elif missing:
+            fail = missing
         game = next(g for g in tables["games"] if g["week"] == str(week)
                     and team in (g["home_team"], g["away_team"]))
-        entities, _ = nfl_cases.build(tables, game["gameday"])
+        entities, _ = nfl_cases.build(tables, game["gameday"], fail=fail)
         entity = dict(entities[game["game_id"]], gamePk=name)
         out[name] = generate_insights._build_games_section({name: entity}, {})[0]
     return out

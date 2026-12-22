@@ -1552,6 +1552,10 @@ async function betsDayChecks(browser, base) {
   await p.route("**/data.json*", async (route) => {
     const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
     const b = data.insights.bets;
+    // EDIT: two games held back over an unverified quarterback, one a day away
+    // and one already started (bet_board.build writes them).
+    b.held = [["JAX", "DAL", 26], ["MIA", "BUF", -1]].map((h) => ({ sport: "nfl", id: h[0], away: h[0], home: h[1],
+      start_utc: new Date(now + h[2] * 3600e3).toISOString(), why: [h[0] + " starting quarterback unverified"] }));
     // A start belongs to a GAME: the lean's game id carries it to both of
     // that game's sides among the legs (TOR's opponent CIN, CAR's CLE...).
     const when = {};
@@ -1579,6 +1583,7 @@ async function betsDayChecks(browser, base) {
      chips[0][1] === (A === day(now) ? "Today" : "Tomorrow"), chips[0][1]);
   ok("the tab opens on the soonest day", (await pressed()) === "day:" + A, await pressed());
   ok("  showing only that day's games: CAR, CWS, TOR", (await sides()) === "CAR,CWS,TOR", await sides());
+  ok("  with no word of a game held back on another day", !(await p.$("#insightsRoot .bet-held")));
   const pSet = async (field, value) => {
     await p.fill('.bet-promo-input[data-promo="' + field + '"]', value);
     await p.press('.bet-promo-input[data-promo="' + field + '"]', "Enter");
@@ -1591,6 +1596,9 @@ async function betsDayChecks(browser, base) {
      /pays \+468/.test(k) && /worth \+20\.9% per \$1/.test(k), k);
   await p.click('.bet-filter[data-bet-sport="day:' + B + '"]'); await p.waitForTimeout(80);
   ok("the next day's chip shows BUF and BAY", (await sides()) === "BAY,BUF", await sides());
+  const held = async () => (await p.$$eval("#insightsRoot .bet-held", (n) => n.map((x) => x.textContent))).join("|");
+  ok("  and names the game held back that day, with the reason, not the one that has started",
+     (await held()) === "Held back: JAX @ DAL (JAX starting quarterback unverified). No bet until it is settled.", await held());
   // A list with nothing in view is left out (2026-12-10), not printed as
   // "None on this board": day B's picks are both parlay pieces.
   const subs = await p.$$eval("#insightsRoot .bet-picks .bet-sub", (n) => n.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
@@ -1785,13 +1793,17 @@ async function nflStarterChecks(browser, base) {
     return p.$$eval("#insightsRoot .insight-card", (n) => n.map((c) => {
       const t = (q) => { const x = c.querySelector(q); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
       return { teams: t(".gi-teams"), when: t(".gi-when"), line: t(".gi-probables"),
+               warn: t(".gi-reliability"), bet: t(".no-bet"), angle: t(".best-angle"), model: t(".ba-model"),
                notes: [...c.querySelectorAll(".avail-note")].map((x) => x.textContent) };
     }));
   };
   const drawn = await load();
   const card = (name) => {
     const g = cards[name];
-    return drawn.find((d) => d.when === g.start && d.teams.startsWith(g.away.abbr)) || { line: "NOT DRAWN", notes: [] };
+    // Four cards are one game with a different file missing: matched in order.
+    const same = (d) => d.when === g.start && d.teams.startsWith(g.away.abbr);
+    const twins = Object.keys(cards).filter((k) => same({ when: cards[k].start, teams: cards[k].away.abbr }));
+    return drawn.filter(same)[twins.indexOf(name)] || { line: "NOT DRAWN", notes: [] };
   };
   const says = (name, line, why) => {
     const c = card(name);
@@ -1824,6 +1836,26 @@ async function nflStarterChecks(browser, base) {
   says("back from injury", "Projected starters: CHI Justin Fields vs GB Aaron Rodgers");
   ok("nobody has started: no starters line at all", card("nobody has started").line === "",
      card("nobody has started").line);
+
+  // A FILE IS MISSING AND THE SOURCES DISAGREE. The reviewer read "Projected
+  // starters: JAX Trevor Lawrence" and Dallas 56%, with no warning at all.
+  for (const [name, stats] of [["statistics delayed", "updated Dec 21, 5:02 AM ET"],
+    ["statistics partial", "updated Dec 21, 5:02 AM ET"], ["statistics unavailable", "unavailable"]]) {
+    says(name, "Starters: JAX Starter unverified vs DAL Starter TBD",
+         ["the schedule says Trevor Lawrence started week 15", "he was Out on that week's injury report",
+          "injury report updated Dec 21, 12:01 PM ET", "player statistics " + stats]);
+    const c = card(name);
+    ok("  the prediction is marked down in words, with the model's answer each way",
+       c.warn === "Reduced reliability. JAX starting quarterback unverified. Model: DAL 67% if he is out, DAL 56% if he plays.", c.warn);
+    ok("  the model line still reads Dallas 67%, not 56%", c.model.includes("DAL 67%"), c.model);
+    ok("  and it says no bet, with no Best Angle", c.angle === "" &&
+       c.bet === "No betHeld back until the starting quarterback is knownJAX starting quarterback unverified", c.bet);
+  }
+  says("roster unavailable", "Starters: MIA Starter unverified vs BUF Starter TBD",
+       ["Malik Willis missed the last game", "roster unavailable"]);
+  ok("  no bet there either", card("roster unavailable").bet.startsWith("No bet"), card("roster unavailable").bet);
+  ok("cards with every file read carry no such warning",
+     Object.keys(cards).filter((k) => card(k).warn !== "").length === 4, Object.keys(cards).filter((k) => card(k).warn !== "").join());
 
   // THE RULE ITSELF, over every card drawn above.
   const clash = drawn.filter((c) => c.notes.some((n) => {

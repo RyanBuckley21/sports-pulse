@@ -88,11 +88,43 @@ The schedule naming men who sat (added the same night), failures of 99:
   C9  the man who threw least is named                1
 The tables above were run before it; four of their examples then moved to games
 that still fit them once the starters were right.
+
+Missing statistics and an unread roster (added 2026-12-22, after a reviewer took
+week 15's player rows away and the schedule's Lawrence came back), failures of
+156 here / 59 in run.js's `nfl starters` and `bets by day`. An unchanged copy
+fails 0 / 0:
+  D1  the schedule is believed                     34 / 16
+  D2  half-published rows count as complete        10 / 5
+  D3  a missing team row counts as complete         5 / 0
+  D4  only the report counts, not the roster        2 / 0
+  D5  Questionable is an absence                    1 / 0
+  D6  Doubtful is not                               1 / 0
+  D7  an unplayed game can conflict                 1 / 0
+  D8  any week's report                             8 / 2
+  D9  this week's report never settles it           5 / 0
+  D10 in doubt, and still named                     6 / 5
+  D11 the pick is not withheld                      1 / 0
+  D12 no flag on the game                           9 / 4
+  D13 his known absence dropped with the doubt      5 / 3
+  D14 an unread roster read as an empty one         8 / 4
+  D15 with it unread, a miss is a benching          8 / 4
+  D16 the source times left out                     6 / 4
+  D17 a held game stays on the board                3 / 0
+  D18 the graded row not marked                     1 / 0
+  D19 the paper trader does not say why             1 / 0
+  D20 a failed player file loses the slate          8 / no page
+  D21 the card section loses the flag               1 / 4
+  J6  the page draws unverified as TBD              0 / 4
+  J7  the page drops the warning                    0 / 4
+  J8  the page drops the no-bet line                0 / 4
+  J9  the Bets tab does not name it                 0 / 1
+  J10 the two chances swapped                       0 / 3
 """
 
 import contextlib
 import copy
 import csv
+import datetime
 import io
 import json
 import os
@@ -143,13 +175,19 @@ class Session:
                            ("stats_player", "players")):
             if part in url:
                 if name in self.fail:
-                    raise requests.ConnectionError("roster release unavailable")
-                return Response(self.tables.get(name))
+                    raise requests.ConnectionError(name + " unavailable")
+                return Response(self.tables.get(name), LAST_MODIFIED.get(name))
         raise requests.ConnectionError("offline: " + url)
 
 
+# As served on 2026-12-22. The schedule's host sends no such header.
+LAST_MODIFIED = {"injuries": "Mon, 21 Dec 2026 17:01:24 GMT", "players": "Mon, 21 Dec 2026 10:02:36 GMT",
+                 "rosters": "Mon, 21 Dec 2026 12:02:11 GMT"}
+
+
 class Response:
-    def __init__(self, data):
+    def __init__(self, data, modified=None):
+        self.headers = {"Last-Modified": modified} if modified else {}
         self.status_code = 404 if data is None else 200
         self.text = ""
         if data:
@@ -164,14 +202,14 @@ class Response:
             raise requests.HTTPError(str(self.status_code))
 
 
-def build(tables, gameday, fail=()):
+def build(tables, gameday, fail=(), config=CONFIG):
     """(entities, printed text) from the live builder on `gameday`."""
     session, real = Session(tables, fail), requests.Session
     log = io.StringIO()
     requests.Session = lambda: session
     try:
         with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
-            entities, _, _ = nfl.build_game_entities(CONFIG, gameday, {})
+            entities, _, _ = nfl.build_game_entities(config, gameday, {})
     except Exception as exc:  # noqa: BLE001 -- a lost slate is a failed check, not a crash
         return {}, "RAISED {}: {}".format(type(exc).__name__, exc)
     finally:
@@ -486,7 +524,7 @@ def test_the_schedule_names_men_who_did_not_play():
     jax, sea, ne, phi = (case("2026_" + t) for t in ("JAX", "SEA", "NE", "PHI"))
 
     def fixed(tables, club):
-        games = nfl.correct_starters(tables["games"], nfl.get_qb_games(Session(tables), 2026))
+        games = nfl.correct_starters(tables["games"], nfl.get_qb_games(Session(tables), 2026, tables["stats"]))
         return {int(g["week"]): g[("home" if g["home_team"] == club else "away") + "_qb_name"] for g in games}
     ok("the schedule as captured names Lawrence for week 15",
        next(g for g in jax["games"] if g["week"] == "15")["away_qb_name"] == "Trevor Lawrence")
@@ -501,11 +539,11 @@ def test_the_schedule_names_men_who_did_not_play():
     ok("  so the week 7 card names Darnold", look(sea, "SEA", 7)[:2] == (False, "Sam Darnold"))
     passer = next(r for r in sea["players"] if r["position"] == "WR")
     ok("  a receiver's one pass does not make him a quarterback",
-       passer["player_id"] not in nfl.get_qb_games(Session(sea), 2026)[(int(passer["week"]), "SEA")])
+       passer["player_id"] not in nfl.get_qb_games(Session(sea), 2026, sea["stats"])[(int(passer["week"]), "SEA")])
     ok("BOTH MEN THREW: the schedule's word stands (PHI, weeks 3, 14, 15)",
        [fixed(phi, "PHI")[w] for w in (3, 14, 15)] == ["Jalen Hurts", "Joe Milton III", "Joe Milton III"])
     ok("  a backup who never dropped back is not a passer (Morton, NE, week 12)",
-       [name for name, _ in nfl.get_qb_games(Session(ne), 2026)[(12, "NE")].values()] == ["Tommy DeVito"])
+       [name for name, _ in nfl.get_qb_games(Session(ne), 2026, ne["stats"])[(12, "NE")].values()] == ["Tommy DeVito"])
     # EDIT: week 15's starter overwritten with Hurts, who was on reserve.
     swapped = copy.deepcopy(phi)
     next(g for g in swapped["games"] if g["week"] == "15")["home_qb_id"] = "00-0036389"
@@ -518,16 +556,188 @@ def test_the_schedule_names_men_who_did_not_play():
               nfl_winprob.collect([2026], session=Session(sea), config=CONFIG)}
     ok("the weekly refit is graded on the same starters: week 9, SEA without Darnold",
        graded.get(9) == -1, graded)
-    # EDIT: the week-15 player rows removed, as on a morning when nflverse has
-    # published the schedule and not the statistics.
-    late = dict(jax, players=[r for r in jax["players"] if r["week"] != "15"])
-    ok("no player rows for a game yet: the schedule's word stands", fixed(late, "JAX")[15] == "Trevor Lawrence")
-    ok("  and a man who by that word PLAYED through his Out is not carried",
-       look(late, "JAX", 16)[:2] == (False, "Trevor Lawrence"), look(late, "JAX", 16))
     out, named, _ = look(jax, "JAX", 15, fail=("players",))
     _, log = build(jax, "2026-12-20", fail=("players",))
     ok("NO PLAYER FILE: the slate still builds", (out, named) == (True, None), (out, named))
     ok("  and the log says the starters went unchecked", "unchecked" in log, log[-300:])
+
+
+def without(tables, week):
+    """EDIT: `week`'s player rows removed, as on a morning when nflverse has
+    published the schedule and not the statistics."""
+    return dict(tables, players=[r for r in tables["players"] if r["week"] != str(week)])
+
+
+def halved(tables, week):
+    """EDIT: `week`'s attempts cut to a third, a game published before it was
+    all counted, and by a man who was not the passer in the end."""
+    out = copy.deepcopy(tables)
+    for r in out["players"]:
+        if r["week"] == str(week):
+            r["attempts"] = str(int(r["attempts"]) // 3)
+    return out
+
+
+def game_of(tables, team, week, **kw):
+    game = next(g for g in tables["games"]
+                if g["week"] == str(week) and team in (g["home_team"], g["away_team"]))
+    entities, log = build(tables, game["gameday"], **kw)
+    return entities.get(game["game_id"]) or {}, log
+
+
+UNVERIFIED = {"name": None, "status": "unverified"}
+
+
+def test_missing_statistics_are_not_evidence_that_he_played():
+    """The reviewer's case, 2026-12-22: take away week 15's player statistics
+    and the schedule's Lawrence came back, unwarned, moving Dallas from 66.84%
+    to 55.76%."""
+    jax = case("2026_JAX")
+    whole, _ = game_of(jax, "JAX", 16)
+    ok("with the statistics: Ewers, Dallas 66.84%, nothing in doubt",
+       (starters(jax, "JAX", 16)["JAX"]["name"], whole["win_prob"]["home"], whole["reliability"])
+       == ("Quinn Ewers", 0.6684, None), (whole["win_prob"], whole["reliability"]))
+    for label, tables, kw in (
+            ("DELAYED (week 15 not published)", without(jax, 15), {}),
+            ("PARTIAL (rows short of the club's attempts)", halved(jax, 15), {}),
+            ("PARTIAL (the club's own row not published)",
+             dict(jax, stats=[r for r in jax["stats"] if r["week"] != "15"]), {}),
+            ("UNAVAILABLE (no such file)", dict(jax, players=None), {}),
+            ("UNAVAILABLE (outage)", jax, {"fail": ("players",)})):
+        game, log = game_of(tables, "JAX", 16, **kw)
+        block = (starters(tables, "JAX", 16, **kw) or {}).get("JAX")
+        note = next((n for n in game.get("caution_notes") or [] if "unverified" in n), "")
+        ok(label + ": the starter is unverified, and nobody is named", block == UNVERIFIED, block)
+        ok("  the prediction does not move", (game.get("win_prob") or {}).get("home") == 0.6684,
+           game.get("win_prob"))
+        ok("  it is flagged as less reliable, with the model's own answer each way",
+           game.get("reliability") == {"level": "reduced", "teams": ["JAX"],
+                                       "why": ["JAX starting quarterback unverified"],
+                                       "if_out": {"DAL": 0.6684, "JAX": 0.3316},
+                                       "if_playing": {"DAL": 0.5576, "JAX": 0.4424}}, game.get("reliability"))
+        ok("  the note gives both claims",
+           "the schedule says Trevor Lawrence started week 15" in note
+           and "he was Out on that week's injury report" in note, note)
+        stats = "unavailable" if label.startswith("UNAV") else "updated Dec 21, 5:02 AM ET"
+        ok("  and how old each source is",
+           "injury report updated Dec 21, 12:01 PM ET; roster updated Dec 21, 7:02 AM ET; player statistics "
+           + stats in note and "schedule read " in note, note)
+        ok("  and no bet", (game.get("no_bet") or {}).get("reason") == "unverified_starter"
+           and game.get("standout") is None, game.get("no_bet"))
+
+    # WHAT SETTLES IT. EDIT: week 16's report, written for these two checks.
+    def report(status):
+        filler = next(r for r in jax["injuries"] if r["position"] != "QB" and r["report_status"])
+        lawrence = next(r for r in jax["injuries"] if r["full_name"] == "Trevor Lawrence" and r["week"] == "15")
+        new = [dict(filler, week="16")] + ([dict(lawrence, week="16", report_status=status)] if status else [])
+        return dict(without(jax, 15), injuries=jax["injuries"] + new)
+    game, _ = game_of(report("Out"), "JAX", 16)
+    ok("THIS WEEK'S REPORT SETTLES IT: Out again is a known absence, not a doubt",
+       game["reliability"] is None
+       and starters(report("Out"), "JAX", 16)["JAX"] == {"name": None, "status": "unknown"}
+       and game["win_prob"]["home"] == 0.6684, (game["reliability"], game["probables"]))
+    game, _ = game_of(report(None), "JAX", 16)
+    ok("  and a published report without him is the word that he is back",
+       game["reliability"] is None and game["win_prob"]["home"] == 0.5576
+       and starters(report(None), "JAX", 16)["JAX"]["name"] == "Trevor Lawrence", game["probables"])
+
+    # WHAT IS NOT A CONFLICT.
+    held, seen = [], 0
+    for key in ("2026_NE", "2026_MIA", "2026_BAL"):
+        tables, club = case(key), key[5:]
+        weeks = sorted(int(g["week"]) for g in tables["games"] if g["game_type"] == "REG")
+        for last, week in zip(weeks, weeks[1:]):
+            seen += 1
+            held += [(key, week)] * bool(game_of(without(tables, last), club, week)[0]["reliability"])
+    ok("no statistics, but no documented absence either: the rest of these seasons is left alone",
+       not held and seen >= 45, (held, seen))
+    row = next(g for g in jax["games"] if g["week"] == "15")
+
+    def settle(game=row, injuries=(), reserve=()):
+        return nfl.correct_starters([game], {}, injuries, reserve)[0]
+    law = next(r for r in jax["injuries"] if r["full_name"] == "Trevor Lawrence" and r["week"] == "15")
+    man = {"season": "2026", "week": "15", "team": "JAX", "gsis_id": law["gsis_id"], "position": "QB",
+           "full_name": "Trevor Lawrence"}
+    for status, conflict in (("Out", True), ("Doubtful", True), ("Questionable", False), ("", False)):
+        got = settle(injuries=[dict(law, report_status=status)])
+        ok("  report status {!r}: conflict {}".format(status, conflict),
+           bool(got.get("away_qb_conflict")) is conflict and bool(got["away_qb_id"]) is not conflict, got)
+    for status, conflict in (("INA", True), ("RES", True), ("ACT", False)):
+        ok("  roster status {}: conflict {}".format(status, conflict),
+           bool(settle(reserve=[dict(man, status=status)]).get("away_qb_conflict")) is conflict)
+    ok("  another week's Out says nothing about this one",
+       not settle(injuries=[dict(law, week="14")]).get("away_qb_conflict"))
+    ok("  a game not yet played is a forecast, never a conflict",
+       not settle(dict(row, home_score="", away_score=""), [law]).get("away_qb_conflict"))
+    ok("  and the row passed in is left alone", row["away_qb_name"] == "Trevor Lawrence")
+
+
+def test_an_unread_roster_is_not_a_clean_bill_of_health():
+    """Hurts was on reserve from week 6, 2026, and on no report. With the
+    roster file down the rule read his absence as a benching."""
+    phi = case("2026_PHI")
+    down = {"fail": ("rosters",)}
+    ok("with the roster: Hurts is out, and Milton is projected",
+       starters(phi, "PHI", 11)["PHI"] == {"name": "Joe Milton III", "status": "projected"})
+    game, log = game_of(phi, "PHI", 11, **down)
+    ok("WITHOUT IT he is unverified, not benched", (starters(phi, "PHI", 11, **down) or {}).get("PHI") == UNVERIFIED,
+       game.get("probables"))
+    ok("  the note says which file is missing", any("roster unavailable" in n and "Jalen Hurts missed" in n
+                                                    for n in game.get("caution_notes") or []), game.get("caution_notes"))
+    ok("  no bet, and the log says so", (game.get("no_bet") or {}).get("reason") == "unverified_starter"
+       and "roster" in log, log[-300:])
+    ne = case("2026_NE")
+    ok("  this week's report still settles it: NE, week 13, Maye Out",
+       game_of(ne, "NE", 13, **down)[0]["reliability"] is None)
+    ok("  and a club whose starter played last week is left alone", game_of(ne, "NE", 9, **down)[0]["reliability"] is None)
+    ok("  a roster that lists nobody is not an unread one",
+       game_of(dict(phi, rosters=None), "PHI", 11)[0]["reliability"] is None)
+
+
+def test_an_unverified_game_is_on_no_bet_list():
+    """Every surface that recommends a bet, on a game with a strong lean: MIA @
+    BUF, 2026 week 11, Willis on reserve and the roster that says so unread.
+    EDIT: a price is added. The doubt is the same block whichever file caused it."""
+    import bet_board
+    import boost_log
+    import generate_insights
+    import roi_lab
+    import signal_report
+    mia, now = case("2026_MIA"), datetime.datetime(2026, 11, 20, 15, tzinfo=datetime.timezone.utc)
+    mia["games"] += rows(FIXTURE["prior_2025"]["games"])
+    got = {}
+    for label, fail in (("known", ()), ("doubt", ("rosters",))):
+        entity, _ = game_of(mia, "MIA", 11, fail=fail)
+        entity = dict(entity, gamePk="g", sport="nfl", start_utc="2026-11-22T18:00:00Z",
+                      odds={"home_ml": -205, "away_ml": 170, "provider": "DraftKings"})
+        board = bet_board.build({"g": entity}, CONFIG, [])
+        card = generate_insights._build_games_section({"g": entity}, {})[0]
+        store = generate_insights._carry_forward_games_store({"g": entity}, {}, "2026-11-20T15:00:00Z", "2026-11-22")
+        picks = signal_report.collect_picks(store, CONFIG, 0, False, "nfl")
+        got[label] = dict(entity=entity, board=board, card=card, legs=boost_log.board_legs(board, now),
+                          paper=next(roi_lab.paper(board, [dict(card, sport="nfl")], [], CONFIG, now)),
+                          pick=picks[0] if picks else {"flags": None})
+    known, doubt = got["known"], got["doubt"]
+    ok("with every file read the game is a pick, a lean and two legs",
+       known["card"]["best_angle"] and len(known["board"]["straight"] + known["board"]["parlay"]) == 1
+       and len(known["legs"]) == 2 and not known["board"]["held"], known["board"])
+    ok("IN DOUBT: no pick on the card", doubt["card"]["best_angle"] is None and doubt["card"]["no_bet"])
+    ok("  the score is still shown: the lean is withheld, not hidden",
+       doubt["entity"]["betting_signals"]["moneyline"]["score"] >= 50 and doubt["card"]["signal_scores"],
+       doubt["entity"]["betting_signals"])
+    ok("  no lean and no market leg, so no boosted ticket, single or price edge",
+       [doubt["board"][k] for k in ("straight", "parlay", "legs")] == [[], [], []] and doubt["legs"] == [],
+       doubt["board"])
+    ok("  it is named as held back, with the reason",
+       [(h["away"], h["home"], h["why"]) for h in doubt["board"]["held"]]
+       == [("MIA", "BUF", ["MIA starting quarterback unverified"])], doubt["board"]["held"])
+    ok("  not counted as a pick the book did not price", doubt["board"]["unpriced"] == 0)
+    ok("  the paper trader passes, and says why",
+       doubt["paper"]["selected"] is False and doubt["paper"]["reason"]
+       == "Held back: MIA starting quarterback unverified", doubt["paper"]["reason"])
+    ok("  the lean is still graded, and its row can be told apart",
+       known["pick"]["flags"] == ["away_qb_out"] and doubt["pick"]["flags"] == ["unverified_starter"],
+       (known["pick"]["flags"], doubt["pick"]["flags"]))
 
 
 def test_which_word_is_the_official_one():
@@ -579,7 +789,10 @@ def main():
                test_a_changed_quarterback_is_not_an_absence, test_the_playoffs,
                test_reports_that_conflict, test_before_this_weeks_statuses_are_out,
                test_the_card_never_starts_a_man_it_rules_out,
-               test_the_schedule_names_men_who_did_not_play, test_which_word_is_the_official_one,
+               test_the_schedule_names_men_who_did_not_play,
+               test_missing_statistics_are_not_evidence_that_he_played,
+               test_an_unread_roster_is_not_a_clean_bill_of_health,
+               test_an_unverified_game_is_on_no_bet_list, test_which_word_is_the_official_one,
                test_empty_and_failed_inputs):
         fn()
     if failures:

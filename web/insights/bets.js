@@ -656,6 +656,15 @@
     if (sportFilter && sportFilter.indexOf("day:") === 0) return legDay(l) === sportFilter.slice(4);
     return l.sport === sportFilter;
   }
+  // Games kept off every list above because a fact they turn on could not be
+  // verified (bet_board.build). Named, or a missing game is a mystery.
+  function heldNote(board) {
+    var rows = (board.held || []).filter(inView);
+    if (!rows.length) return "";
+    return '<p class="bet-note bet-held">Held back: ' + rows.map(function (h) {
+      return esc(h.away) + " @ " + esc(h.home) + " (" + esc((h.why || []).join("; ")) + ")";
+    }).join(", ") + ". No bet until it is settled.</p>";
+  }
   function shownLegs(board) {
     return sourceLegs(board).filter(inView);
   }
@@ -1109,6 +1118,7 @@
       tray(board) +
       gamesSection(board) +
       recordBox(board) +
+      heldNote(board) +
       (started || board.unpriced ? '<p class="bet-note bet-foot">' +
         (started ? started + " game" + (started === 1 ? " has" : "s have") +
           " started and " + (started === 1 ? "is" : "are") + " off the board. " : "") +

@@ -993,7 +993,7 @@ model line and was sabotaged three ways (1 / 1 / 4 failures).
 python3 -m tools.verify.test_nfl_live_inputs  # from the repo root
 ```
 
-**`test_nfl_live_inputs`** (added 2026-12-22, 99 checks) pins what the live NFL
+**`test_nfl_live_inputs`** (added 2026-12-22, 156 checks) pins what the live NFL
 builder hands its models. It exists because the site served something other than
 what the backtests graded, twice, with every run green:
 
@@ -1012,10 +1012,20 @@ what the backtests graded, twice, with every run green:
   a game Ewers played and Lock for four of Darnold's; `correct_starters` puts
   them right, leaves games where both men threw alone, and the weekly refit
   reads the same rows. No player file, no correction, no lost slate.
-- **A lost roster file costs the reserve list, not the slate**, and says so.
+- **Missing statistics are not evidence that he played.** The reviewer's case,
+  five ways (week not published, rows short of the club's attempts, no team row,
+  no file, outage): Lawrence is unverified, Dallas stays at 66.84%, the note gives
+  both claims and each source's age, and there is no bet. This week's report
+  settles it either way. Questionable, an unplayed game and a man with no
+  absence on record are not conflicts.
+- **A lost roster file costs the reserve list, not the slate**, and a starter who
+  missed the last game is then unverified, not benched.
+- **An unverified game is on no bet list**: not the card, the leans, the market
+  legs behind tickets and price edges, or the paper trader; its graded lean is
+  flagged.
 - **The card never starts a man it rules out.** A first missed game, or a backup
   who is out too, reads "Starter TBD". Swept over every game in the fixture, and
-  checked again on the rendered page by the browser group `nfl starters`, on eleven
+  checked again on the rendered page by the browser group `nfl starters`, on fifteen
   cards the live builder made (`make_fixture._nfl_cards`). Two of them are the
   cards the owner found.
 - **Official, practice and carried-forward words are told apart.**
@@ -1023,7 +1033,7 @@ what the backtests graded, twice, with every run green:
 Every case is a real club season run through the real builder, so the suite
 does not care how the rule is written: it ran unchanged against the old code
 (28 of its first 54 checks failed). Fixture: `nfl_live_inputs_fixture.json`,
-unedited nflverse rows. Sabotage-checked 46 ways, tables in the docstring.
+unedited nflverse rows. Sabotage-checked 72 ways, tables in the docstring.
 
 ```bash
 python3 -m tools.verify.test_nba_live         # from the repo root
