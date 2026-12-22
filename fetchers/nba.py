@@ -412,6 +412,7 @@ def build_one_game(config, event, season, prior):
         "venue": ((_comp(event).get("venue") or {}).get("fullName")),
         "probables": None,
         "signals": signals,
+        "inputs": inputs,      # what the score read; prediction_cards.factors puts it in words
         "pulse": None,
         "betting_signals": betting,
         "standout": standout,

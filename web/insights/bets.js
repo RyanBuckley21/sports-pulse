@@ -131,8 +131,14 @@
       }
     } catch (err) { /* no storage: the form starts blank */ }
   })();
+  // The Eastern day the terms were last typed, for the Picks tab: a saved boost
+  // is a memory of an offer, and only today's terms can support a bet there.
+  var PROMO_DAY_KEY = "sp.bets.promo.day";
   function savePromo() {
-    try { window.localStorage.setItem(PROMO_KEY, JSON.stringify(promo)); } catch (err) { /* fine */ }
+    try {
+      window.localStorage.setItem(PROMO_KEY, JSON.stringify(promo));
+      window.localStorage.setItem(PROMO_DAY_KEY, easternDay(Date.now()));
+    } catch (err) { /* fine */ }
   }
   // Labels short enough for three fields to a row on a phone (2026-12-10).
   var PROMO_FIELDS = [
@@ -1217,5 +1223,25 @@
   }
   document.addEventListener("change", onChange);
 
-  SP.bets = { render: render };
+  // FOR THE PICKS TAB: the best ticket under the saved terms once `allowance`
+  // has come off every leg's chance, and the least the slip may pay.
+  function boostAfter(board, allowance, day) {
+    var saved = null;
+    try { saved = window.localStorage.getItem(PROMO_DAY_KEY); } catch (err) { /* unknown day */ }
+    var pct = num(promo.boost), out = { entered: pct != null && pct > 0, terms: promoSummary(), day: saved, ticket: null, least: null };
+    if (!out.entered) return out;
+    out.ticket = suggest(sourceLegs(board).filter(function (l) {
+      return live(l) && (!day || legDay(l) === day);
+    }).map(function (l) {
+      return typeof l.fair === "number" ? Object.assign({}, l, { fair: l.fair - allowance }) : l;
+    })).value;
+    if (out.ticket) {
+      out.least = toAmerican(1 / out.ticket.p);
+      // When the oldest leg's price was last read. NaN when any leg has none.
+      out.seen = Math.min.apply(null, out.ticket.legs.map(function (l) { return Date.parse(l.price_captured_at || ""); }));
+    }
+    return out;
+  }
+
+  SP.bets = { render: render, boost: boostAfter };
 })();

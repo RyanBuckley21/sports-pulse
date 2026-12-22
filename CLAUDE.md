@@ -55,6 +55,7 @@ python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when 
 python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
+python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -63,7 +64,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "419 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "458 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -963,6 +964,43 @@ Open on it:
   and price. It becomes worth merging only with a FREE prop-line source. One
   untested candidate: ESPN's core API may expose prop bets per event; the build
   sandbox cannot reach ESPN, so it would have to be probed from Actions.
+
+**The Picks tab (`prediction_cards.py`, `web/insights/picks.js`, 2026-12-22).**
+One card per game, answering who should win and whether to bet as two separate
+questions. Display only: it reads finished scores and prices, and `data.json`
+gains `insights.picks`. Rules that must hold:
+
+- **Every chance names its owner.** The NBA and college have no validated chance
+  of ours, so theirs is the market's, in words, on the card. The Signal Score is
+  "x/100, a strength rating" and never carries a percent sign.
+- **BET is hard to earn and lapses.** A DraftKings price in −250..+100,
+  confirmed within 15 minutes, with value left against Pinnacle AND the average
+  of the other books after `ALLOWANCE` (2 points) comes off each. Our model
+  disagreeing with the market is never a reason. In real use expect none: 0 of
+  78 sides on the 12-20 replay.
+- **The books' average is used only while DraftKings' price is unchanged since
+  that snapshot.** An average from before a quarterback was ruled out, against a
+  price from after it, prints a large value that is not there.
+- **UNAVAILABLE is not NO BET.** No price, an unconfirmed price, or an
+  unverified starter means the question has no answer yet.
+- **A boost needs terms typed today and prices under 15 minutes old**, with the
+  allowance taken off every leg. On the fixture that is +11.1%, not +24.1%.
+- **No guess stated as a fact.** The first cut listed "JAX's starting
+  quarterback is out" as a reason on the card that called him unverified, though
+  every field was right. Read the drawn card.
+- **A factor must read the way it points.** Today's NFL fit gives the defense the
+  opposite sign, so no defense reason is printed for the NFL.
+
+Open on it:
+- **BET cannot appear on most visits.** Prices are bought once a day, so a
+  confirmed price exists for 15 minutes after the morning run.
+- **The allowance and the records were measured on closing prices**, and the
+  average is taken from the morning's.
+- **It does not read the independent reviewer** (`experiment/review.py`, another
+  branch). The "Against" line has its own, simpler rules.
+- `MARKET_HISTORY`, `MODEL_HISTORY` and the rest are frozen counts. Re-run
+  `experiment/research/card_history.py` after a season, and after any refit that
+  moves the win model.
 
 **Two NFL inputs repaired (2026-12-22, from the owner-requested audit).** Both
 ran green for weeks, because the backtests graded one thing and the site served

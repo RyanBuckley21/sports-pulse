@@ -330,6 +330,43 @@ def _nfl_cards():
     return out
 
 
+def _picks():
+    """The Picks tab's block for run.js's `picks` group, built by the REAL
+    prediction_cards.build from real games (prediction_cards_fixture.json):
+      morning  the 12 games of 2026-12-20, where nothing qualifies
+      late     the unverified quarterback and the line taken down
+      bet      EDIT: morning with WAS at -185 in the game, the snapshot and the
+               confirmed quote, the one case where a single is a BET
+    and morning's board, for the boost. The model is the fixture's own: the
+    weekly refit rewrites the live file."""
+    import yaml
+    import nfl_winprob
+    import prediction_cards
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "prediction_cards_fixture.json"), encoding="utf-8") as fh:
+        fx = json.load(fh)
+    with open(os.path.join(REPO, "config.yaml")) as fh:
+        config = yaml.safe_load(fh)
+    live, out = nfl_winprob.current_model, {}
+    nfl_winprob.current_model = lambda path=None: fx["model"]
+    try:
+        for name in ("morning", "late", "bet"):
+            part = json.loads(json.dumps(fx["late" if name == "late" else "morning"]))
+            for g in part["games"]:
+                g["factors"] = prediction_cards.factors(part["entities"][str(g["id"])], config)
+                if name == "bet" and g["home"]["abbr"] == "WAS":
+                    g["odds"]["home_ml"] = -185
+            if name == "bet":
+                next(s for s in part["snapshots"] if s["prices"]["draftkings"]["home"] == -249)["prices"]["draftkings"]["home"] = -185
+                next(l for l in part["legs"] if l["side"] == "WAS")["shop"]["draftkings"] = -185
+            data = {"generated_at": part["now"], "insights": {"games": part["games"], "bets": {"legs": part["legs"]}}}
+            out[name] = {"now": part["now"], "legs": part["legs"], "picks": prediction_cards.build(
+                data, part["snapshots"], fx["ledger"], config, datetime.datetime.fromisoformat(part["now"]))}
+    finally:
+        nfl_winprob.current_model = live
+    return out
+
+
 def build():
     with open(MOCK) as fh:
         mock = json.load(fh)
@@ -357,6 +394,7 @@ def build():
         },
         # Read by run.js alone; the app ignores keys it does not know.
         "verify_nfl_cards": _nfl_cards(),
+        "verify_picks": _picks(),
     }
 
     with open(OUT, "w") as fh:

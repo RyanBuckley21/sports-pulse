@@ -1366,6 +1366,56 @@ In a temporary copy of the browser fixture, showing a duplicate price,
 dropping the market fallback, ignoring the sport filter, claiming EV on
 history and keeping started games failed all five new browser checks.
 
+## The Picks tab (2026-12-22)
+
+`test_prediction_cards` (68 checks) pins what the cards say; the browser group
+`picks` (39) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
+real games. **Sabotaged 40 ways in Python and 26 in the page**, each on a copy
+with one line broken:
+
+| Broken in `prediction_cards.py` | Checks that fail |
+| --- | --- |
+| DraftKings counted in the average it is judged against | 3 |
+| an average kept after DraftKings has moved | 2 |
+| the unverified-starter rule dropped | 2 |
+| the 2-point allowance ignored | 2 |
+| a long price allowed / one book enough / a changed quote accepted | 1 each |
+| Pinnacle not asked / its missing number read as agreement | 1 each |
+| **our model's chance used to value a bet** | 5 |
+| the market's chance stored as our own for NBA and college | 2 |
+| "is out" printed under an unverified starter | 1 |
+| a reason that contradicts its own words | 2 |
+
+One Python break changes nothing: an underdog already has no favorites' record,
+because `history` starts at 50%. **Four breaks first passed**, and each now has a
+check: the Signal Score's bar, two numbers that print the same offered as a
+reason, a record quoted from five picks, and an old price beside a line that has
+been taken down.
+
+| Broken in the page | Checks that fail |
+| --- | --- |
+| a BET that never lapses / the page's one-minute refresh off | 1 each |
+| started games kept | 2 |
+| a range across 50% still naming a winner | 1 |
+| an unverified quarterback printed as "TBD" | 1 |
+| a boost with no terms, yesterday's terms, or old prices accepted | 1 each |
+| the allowance left out of the boost | 1 |
+| typing a boost not dated | 1 |
+| the market's chance not labelled | 4 |
+| the Signal Score printed with a percent sign | 1 |
+| likely winners led by our model instead of the market | 1 |
+| our picks ordered by Signal Score alone / every list upside down | 2 / 7 |
+| names not escaped | 2 |
+| three columns too wide for a phone | 2 |
+
+The other nine page breaks (opened cards, focus, the empty messages, the league
+filter, uncounted games, the repeated injury line, the data source) fail one to
+three each.
+
+`experiment/research/card_history.py` prints every measured number the cards
+quote. Rerunning it corrected one before release: the win model's "80% or more"
+record had counted 80 to 90% only (223 games, not 238).
+
 ## What it cannot cover
 
 `navigator.standalone` is Safari-only and iOS standalone semantics cannot be

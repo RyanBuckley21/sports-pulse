@@ -1,0 +1,403 @@
+"""Regression tests for the Picks tab's cards (prediction_cards.py).
+
+Run: python3 -m tools.verify.test_prediction_cards   (from the repo root)
+
+WHY THIS IS PINNED. A card says who should win, how sure anyone can be, and
+whether the price is worth paying. Each can be wrong in a way that reads as a
+recommendation, and nothing would throw:
+
+  * WHOSE CHANCE IT IS. The NBA and college have no chance of their own. The
+    market's must never sit where Sports Pulse's would.
+  * A BET IS HARD TO EARN. Not a model's disagreement, not one stale price, not
+    a value smaller than the error in the market's own number.
+  * UNAVAILABLE IS NOT NO BET. A pulled line or a starter nobody can vouch for
+    means the question has no answer yet.
+  * NO CARD STATES A GUESS AS A FACT. On 2026-12-22 the first cut listed "JAX's
+    starting quarterback is out" as a reason on the card that called him
+    unverified.
+  * A REASON READS THE WAY IT POINTS, and the card survives its own failure.
+
+The fixture (prediction_cards_fixture.json) is REAL; its `_about` says from
+where. Every price changed below is changed on a copy, in the line that says so.
+
+SABOTAGE: see tools/verify/README.md, "The Picks tab".
+"""
+
+import contextlib
+import copy
+import datetime
+import io
+import json
+import os
+import sys
+import tempfile
+
+import yaml
+
+import bet_board
+import generate_insights as gi
+import line_shop
+import nfl_winprob
+import parlay_boost
+import prediction_cards as pc
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+_passed, _failed = 0, []
+
+
+def ok(name, cond, detail=""):
+    global _passed
+    if cond:
+        _passed += 1
+    else:
+        _failed.append(name)
+        print("FAIL {}{}".format(name, " -- {}".format(detail) if detail != "" else ""))
+
+
+with open(os.path.join(HERE, "prediction_cards_fixture.json"), encoding="utf-8") as fh:
+    FX = json.load(fh)
+with open(os.path.join(REPO, "config.yaml"), encoding="utf-8") as fh:
+    CONFIG = yaml.safe_load(fh)
+# The day's fitted model, never the live file: the weekly refit rewrites that.
+nfl_winprob.current_model = lambda path=None: FX["model"]
+
+
+def payload(part):
+    """(data, now) as generate_insights would hold them, on fresh copies."""
+    src = copy.deepcopy(FX[part])
+    games = src["games"]
+    for g in games:
+        ent = src["entities"][str(g["id"])]
+        g["factors"] = pc.factors(ent, CONFIG)
+    return ({"generated_at": src["now"], "insights": {"games": games, "bets": {"legs": src["legs"]}}},
+            datetime.datetime.fromisoformat(src["now"]), src["snapshots"], src["entities"])
+
+
+def built(part, change=None, at=None):
+    data, now, snaps, _ = payload(part)
+    if change:
+        change(data, snaps)
+    block = pc.build(data, snaps, FX["ledger"], CONFIG, at or now)
+    return {c["away"]["abbr"] + "@" + c["home"]["abbr"]: c for c in block["cards"]}, block
+
+
+def side(card, abbr):
+    return next(s for s in card["sides"].values() if s["abbr"] == abbr)
+
+
+M, block = built("morning")
+L, _ = built("late")
+
+# ------------------------------------------------------- 1. whose chance it is
+nba_cfb = [c for c in M.values() if c["sport"] != "nfl"]
+ok("fixture: twelve games, six without a chance of our own", len(M) == 12 and len(nba_cfb) == 6)
+ok("NBA and college carry no chance of our own, on either side or as the pick",
+   all(s["model"] is None for c in nba_cfb for s in c["sides"].values())
+   and all(c["model"] is None or c["model"]["chance"] is None for c in nba_cfb))
+ok("...and still show the market's, marked as the market's",
+   all(s["market"] is not None for c in nba_cfb for s in c["sides"].values()) and all(c["market"]["source"] in ("books", "book") for c in nba_cfb))
+ok("NFL cards carry the win model's chance beside the market's, unchanged",
+   all(side(c, c["home"]["abbr"])["model"] == next(g for g in FX["morning"]["games"] if g["id"] == c["id"])["win_prob"]["home"]
+       for c in M.values() if c["sport"] == "nfl"))
+ok("the Signal Score is printed as x/100 and never with a percent sign",
+   [v["text"] for c in M.values() for v in c["votes"] if v["who"] == "Signal Score"] != []
+   and all(v["text"].endswith("/100") for c in M.values() for v in c["votes"] if v["who"] == "Signal Score"))
+ok("an NBA lean under the bar is not a pick", M["OKC@ATL"]["model"] is None and M["HOU@TOR"]["model"] is None)
+ok("an NBA lean over it is, with its score and no chance",
+   M["SAC@MIA"]["model"] == {"side": "home", "chance": None, "score": side(M["SAC@MIA"], "MIA")["score"]} and side(M["SAC@MIA"], "MIA")["score"] >= 70)
+
+
+def lean(score):                 # HOU at TOR given a lean of this score
+    def change(data, snaps):
+        next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "TOR")["betting_signals"] = {"moneyline": {"side": "HOU", "score": score}}
+    return built("morning", change)[0]["HOU@TOR"]["model"]
+
+
+ok("the bar is config's own: 69 is no pick, 70 is", lean(69) is None and lean(70) == {"side": "away", "chance": None, "score": 70})
+ok("the two sides' market chances add to one", all(abs(sum(s["market"] for s in c["sides"].values()) - 1) < 2e-4 for c in M.values()))
+
+# --------------------------------------------------------- 2. the market's number
+snap = next(s for s in FX["morning"]["snapshots"] if s["prices"]["draftkings"]["home"] == -249)
+hand = [parlay_boost.no_vig(p["home"], p["away"])[0] for b, p in snap["prices"].items() if b != "draftkings"]
+WAS = side(M["ATL@WAS"], "WAS")
+ok("the market is the average of the OTHER books, DraftKings left out",
+   abs(WAS["market"] - sum(hand) / len(hand)) < 1e-4 and M["ATL@WAS"]["market"]["books"] == len(hand) == 9, WAS["market"])
+ok("...and it says how many books and when", M["ATL@WAS"]["market"]["seen_at"] == snap["captured_at"])
+
+
+def moved(data, snaps):          # DraftKings' price has changed since the snapshot
+    g = next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "WAS")
+    g["odds"]["home_ml"], g["odds"]["away_ml"] = -200, 168
+
+
+c = built("morning", moved)[0]["ATL@WAS"]
+ok("once DraftKings moves, the earlier average is dropped for its own no-vig chance",
+   c["market"]["source"] == "book" and abs(side(c, "WAS")["market"] - parlay_boost.no_vig(-200, 168)[0]) < 1e-4)
+ok("...and no bet can come from one book's price alone",
+   all(s["bet"]["status"] == "NO BET" and "another book" in s["bet"]["why"] for s in c["sides"].values()))
+now = datetime.datetime.fromisoformat(FX["morning"]["now"])
+odds = {"home_ml": snap["prices"]["draftkings"]["home"], "away_ml": snap["prices"]["draftkings"]["away"]}
+seen = datetime.datetime.fromisoformat(snap["captured_at"].replace("Z", "+00:00"))
+hour = datetime.timedelta(hours=1)
+ok("an average from the future, or over 30 hours old, is not used",
+   pc.consensus(snap, odds, seen + hour) is not None and pc.consensus(snap, odds, seen - hour) is None
+   and pc.consensus(snap, odds, seen + 29 * hour) is not None and pc.consensus(snap, odds, seen + 31 * hour) is None)
+two = dict(snap, prices={b: snap["prices"][b] for b in ("draftkings", "pinnacle")})
+ok("one other book is not an average", pc.consensus(two, odds, seen + hour) is None)
+ok("no snapshot, no odds: nothing", pc.consensus(None, odds, now) is None and pc.consensus(snap, {}, now) is None)
+
+# --------------------------------------------------------------- 3. the bet
+ok("on the real morning nothing qualifies", all(s["bet"]["status"] == "NO BET" for c in M.values() for s in c["sides"].values()))
+NO = side(M["NO@TB"], "NO")
+ok("New Orleans at +264 looked worth +1.3% and is refused: inside the error",
+   NO["american"] == 264 and NO["value"] > 0 and "inside the 2-point error" in NO["bet"]["why"], NO["bet"])
+ok("value is the market's chance times the payout, less the stake",
+   all(abs(s["value"] - (s["market"] * s["decimal"] - 1)) < 1e-3 for c in M.values() for s in c["sides"].values()))
+ok("a negative value says what the price needs and what the market says",
+   side(M["ATL@WAS"], "WAS")["bet"]["why"] == "The price needs 71.4% and the market says 69.9%.", WAS["bet"])
+
+
+def reprice(price, shop=None, **fields):
+    """WAS at a better DraftKings price everywhere it is stored: the game, the
+    snapshot and the confirmed quote."""
+    def change(data, snaps):
+        g = next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "WAS")
+        g["odds"]["home_ml"] = price
+        s = next(s for s in snaps if s["prices"]["draftkings"]["home"] == -249)
+        s["prices"]["draftkings"]["home"] = price
+        leg = next(l for l in data["insights"]["bets"]["legs"] if l["side"] == "WAS")
+        leg["shop"] = dict(leg["shop"], draftkings=price if shop is None else shop, **fields)
+        if fields.get("gone"):
+            leg.pop("shop")
+    return change
+
+
+good = side(built("morning", reprice(-185))[0]["ATL@WAS"], "WAS")
+fair, dec = good["market"], 1 + 100 / 185
+ok("a confirmed price past the allowance at both references IS a bet",
+   good["bet"]["status"] == "BET" and abs(good["bet"]["after_allowance"] - ((fair - .02) * dec - 1)) < 2e-3, good["bet"])
+ok("...and carries the moment its price lapses", good["bet"].get("expires_at") == "2026-12-20T10:17:04+00:00")
+ok("not confirmed in the last 15 minutes: UNAVAILABLE, not NO BET",
+   side(built("morning", reprice(-185, gone=True))[0]["ATL@WAS"], "WAS")["bet"]["status"] == "UNAVAILABLE")
+ok("confirmed at another price: UNAVAILABLE",
+   side(built("morning", reprice(-185, shop=-240))[0]["ATL@WAS"], "WAS")["bet"]["status"] == "UNAVAILABLE")
+b = side(built("morning", reprice(-185, fair=.655))[0]["ATL@WAS"], "WAS")["bet"]
+ok("Pinnacle has to agree after its own allowance", b["status"] == "NO BET" and "Pinnacle does not" in b["why"], b)
+b = side(built("morning", reprice(-185, fair=None))[0]["ATL@WAS"], "WAS")["bet"]
+ok("...and a missing Pinnacle chance is not agreement", b["status"] == "NO BET", b)
+b = side(built("morning", reprice(-215))[0]["ATL@WAS"], "WAS")["bet"]
+ok("worth a little is not worth enough", b["status"] == "NO BET" and "inside the 2-point" in b["why"], b)
+
+
+def longshot(data, snaps):       # NO at +330: a large value on a price the market's number was not checked at
+    g = next(g for g in data["insights"]["games"] if g["away"]["abbr"] == "NO")
+    g["odds"]["away_ml"] = 330
+    next(s for s in snaps if s["prices"]["draftkings"]["away"] == 264)["prices"]["draftkings"]["away"] = 330
+    leg = next(l for l in data["insights"]["bets"]["legs"] if l["side"] == "NO")
+    leg["shop"] = dict(leg["shop"], draftkings=330, fair=.29)
+
+
+b = side(built("morning", longshot)[0]["NO@TB"], "NO")
+ok("a long price is refused however large its value", b["value"] > .15 and b["bet"]["status"] == "NO BET" and "Outside" in b["bet"]["why"], b["bet"])
+
+
+def sure(data, snaps):           # our model at 95% against the market's 70%
+    g = next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "WAS")
+    g["win_prob"] = dict(g["win_prob"], home=.95, away=.05)
+
+
+ok("OUR MODEL DISAGREEING WITH THE MARKET IS NEVER A REASON TO BET",
+   side(built("morning", sure)[0]["ATL@WAS"], "WAS")["bet"] == WAS["bet"])
+
+# ------------------------------------------------ 4. a question with no answer yet
+J = L["JAX@DAL"]
+ok("an unverified starter: UNAVAILABLE on both sides, though both have a price",
+   all(s["bet"]["status"] == "UNAVAILABLE" and s["american"] is not None for s in J["sides"].values()))
+ok("...with the model's answer both ways, and they name different winners",
+   J["unverified"]["if_out"]["DAL"] > .5 > J["unverified"]["if_playing"]["DAL"], J["unverified"])
+ok("...the warning leads the argument against, on either side",
+   all("unverified" in s["against"] for s in J["sides"].values()))
+ok("...and no reason states that he is out", not any("starting quarterback is out" in f["text"] for f in J["factors"]), J["factors"])
+
+
+def doubt(data, snaps):          # the bet that qualifies above, with one thing changed
+    reprice(-185)(data, snaps)
+    next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "WAS")["reliability"] = {
+        "level": "reduced", "why": ["WAS starting quarterback unverified"]}
+
+
+vote = next(v["text"] for v in J["votes"] if v["who"] == "Win model")
+ok("...and the model's one served chance says which reading it is", vote == "53%, counting that quarterback as out", vote)
+
+
+def plays(data, snaps):
+    g = next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "DAL")
+    g["win_prob"] = dict(g["win_prob"], home=g["reliability"]["if_playing"]["DAL"], away=g["reliability"]["if_playing"]["JAX"])
+
+
+vote = next(v["text"] for v in built("late", plays)[0]["JAX@DAL"]["votes"] if v["who"] == "Win model")
+ok("...in either direction", vote == "59%, counting that quarterback as playing", vote)
+ok("no price buys its way past it", side(built("morning", doubt)[0]["ATL@WAS"], "WAS")["bet"]
+   == {"status": "UNAVAILABLE", "why": "WAS starting quarterback unverified"})
+N = L["NE@NYJ"]
+ok("a line taken down is UNAVAILABLE and says so, with no market chance shown",
+   all(s["bet"] == {"status": "UNAVAILABLE", "why": "The book has taken the line down."} and s["market"] is None and s["value"] is None
+       for s in N["sides"].values()))
+
+
+def stale(data, snaps):          # the book pulled the line and yesterday's price is still beside it
+    g = next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "NYJ")
+    g["odds"] = dict(g["odds"], home_ml=120, away_ml=-140, moneyline_off=True)
+
+
+ok("...even with an old price still stored beside it",
+   all(s["bet"]["why"] == "The book has taken the line down." and s["american"] is None for s in built("late", stale)[0]["NE@NYJ"]["sides"].values()))
+ok("...and the predicted winner is still there", N["model"]["side"] == "away" and N["model"]["chance"] > .5)
+
+
+def bare(data, snaps):
+    for g in data["insights"]["games"]:
+        for k in ("odds", "win_prob", "betting_signals", "caution_notes", "factors", "probables", "reliability"):
+            g.pop(k, None)
+
+
+B = built("morning", bare)[0]
+ok("a game with no price, no model and no score still gets an honest card",
+   len(B) == 12 and all(c["model"] is None and c["market"] is None and c["votes"] == [] for c in B.values())
+   and all(s["bet"]["why"] == "No two-sided price yet." and s["against"] is None for c in B.values() for s in c["sides"].values()))
+
+# ------------------------------------------------------- 5. the argument against
+ok("our chance well above the market's: the history of exactly that",
+   side(M["CLE@NYG"], "NYG")["against"] == "The market says 58%. When the win model stood this far above it, the model said 64% and won 48% (930 games).",
+   side(M["CLE@NYG"], "NYG")["against"])
+ok("our model on the other side: how often it has been right there",
+   side(M["CIN@CAR"], "CIN")["against"].startswith("Our win model picks CAR, at 51%. It has been right 41%"), side(M["CIN@CAR"], "CIN")["against"])
+ok("a side whose quarterback is on reserve says that first", "reserve list" in side(M["ATL@WAS"], "ATL")["against"])
+ok("...one listed Out too", "Tyler Shough: Out" in side(M["NO@TB"], "NO")["against"])
+ok("nothing against is None, not a filler", side(M["MIA@GB"], "GB")["against"] is None)
+ok("a short gap is not the warning", "stood this far" not in (side(M["ATL@WAS"], "WAS")["against"] or ""))
+
+# --------------------------------------------------------------- 6. the reasons
+_, _, _, ents = payload("morning")
+bad, seen_words = [], set()
+for ent in ents.values():
+    inp = ent["inputs"]
+    for f in pc.factors(ent, CONFIG):
+        for name, (key, has, digits, good, unit) in pc.WORDS[ent["sport"]].items():
+            if has + ":" in f["text"]:
+                h, a = inp["home_" + key], inp["away_" + key]
+                better = "home" if (h - a) * good > 0 else "away"
+                seen_words.add(name)
+                shown = [pc._signed(v, digits) for v in ((h, a) if better == "home" else (a, h))]
+                if f["favors"] != better or not f["text"].startswith(inp[better + "_abbr"]) or " to ".join(shown) not in f["text"] or shown[0] == shown[1]:
+                    bad.append(f["text"])
+ok("every comparison names the club that is better at it, favors that club, and quotes both", not bad and seen_words == {"margin", "season_margin", "prior", "off"}, bad or seen_words)
+nfl = next(e for e in ents.values() if (e["inputs"].get("home_abbr"), e["sport"]) == ("WAS", "nfl"))
+feats = nfl["win_prob"]["features"]
+base = nfl_winprob.predict(FX["model"], feats)
+qb = next(f for f in pc.factors(nfl, CONFIG) if "quarterback" in f["text"])
+ok("an NFL reason is sized by what the chance loses without it",
+   qb["text"] == "ATL’s starting quarterback is out" and qb["favors"] == "home"
+   and abs(qb["size"] - (base - nfl_winprob.predict(FX["model"], dict(feats, qb=0)))) < 1e-4)
+# THE NFL FIT GIVES THE DEFENSE THE WRONG SIGN, so no defense line above. With a
+# weight of the plain sign it returns, and names the club that allows LESS.
+inp, was = nfl["inputs"], FX["model"]["weights"]
+lines = {}
+for weight in (-2.0, 2.0):
+    FX["model"]["weights"] = dict(was, deff=weight)
+    lines[weight] = [f["text"] for f in pc.factors(nfl, CONFIG) if "defense" in f["text"]]
+FX["model"]["weights"] = was
+less = inp["home_abbr"] if inp["home_def_epa_allowed"] < inp["away_def_epa_allowed"] else inp["away_abbr"]
+ok("a reason pointing against its own words is left out, and the plain one is not",
+   sorted(map(len, lines.values())) == [0, 1] and sum(lines.values(), [])[0].startswith(less + " has the better defense"), lines)
+sizes = [f["size"] for f in pc.factors(nfl, CONFIG)]
+ok("biggest first", sizes == sorted(sizes, reverse=True) and len(sizes) > 2)
+nba = next(e for e in ents.values() if e["sport"] == "nba")
+home_line = nba["inputs"]["home_abbr"] + " is at home"
+flat = copy.deepcopy(nba)
+flat["inputs"]["neutral_site"] = True
+ok("home court is its own reason, and a neutral site has none",
+   any(f["text"] == home_line for f in pc.factors(nba, CONFIG)) and not any("at home" in f["text"] for f in pc.factors(flat, CONFIG)))
+flat = copy.deepcopy(nfl)
+flat["inputs"]["neutral_site"] = True
+ok("...in the NFL too", not any("at home" in f["text"] for f in pc.factors(flat, CONFIG)))
+flat = copy.deepcopy(nba)
+flat["inputs"].update(home_season_margin=2.54, away_season_margin=2.51)
+ok("two numbers that print the same are no reason", not any("points margin:" in f["text"] for f in pc.factors(flat, CONFIG)))
+ok("no inputs, no reasons, no crash", pc.factors({"sport": "nfl"}, CONFIG) == [] and pc.factors({"sport": "mlb", "inputs": {"home_abbr": "A", "away_abbr": "B"}}, CONFIG) == [])
+
+# --------------------------------------------------------------- 7. the record
+ok("a favorite is judged by its own ten points of chance",
+   WAS["record"] == "Favorites the market put at 60–70% have won 64% (1,471 NFL games since 2010).", WAS["record"])
+ok("an underdog gets no favorites' record", all(s["record"] is None for c in M.values() for s in c["sides"].values() if s["market"] < .5))
+ok("the win model is judged by its own band", WAS["model_record"].startswith("When the win model said 70–80%, it won 72%"), WAS["model_record"])
+rec = bet_board.record_for(bet_board.record_table(FX["ledger"]), "nba", side(M["SAC@MIA"], "MIA")["break_even"])
+ok("an NBA pick is judged by graded picks at its price",
+   rec["proven"] and side(M["SAC@MIA"], "MIA")["model_record"] == "Our NBA picks at this price: {} of {} won.".format(rec["hits"], rec["n"]))
+few = [r for r in FX["ledger"] if r["sport"] == "nba" and .8 <= r["break_even"] < .9][:5]
+data, now, snaps, _ = payload("morning")
+card = next(c for c in pc.build(data, snaps, few, CONFIG, now)["cards"] if c["home"]["abbr"] == "MIA" and c["sport"] == "nba")
+ok("five graded picks are too few to quote as a record", side(card, "MIA")["model_record"] == "Too few graded picks at this price to judge (5).", side(card, "MIA")["model_record"])
+ok("the measured tables: every band's stated chance sits inside it, bands climb",
+   all(lo <= stated < lo + .1 + (.1 if sport == "nfl" and table is pc.MODEL_HISTORY else 0) and n > 0
+       for table in (pc.MARKET_HISTORY, pc.MODEL_HISTORY) for sport, (_, bands) in table.items() for lo, n, stated, won in bands)
+   and all([b[0] for b in bands] == sorted(b[0] for b in bands) for table in (pc.MARKET_HISTORY,) for _, bands in table.values()))
+
+# --------------------------------------------------- 8. the block and its failures
+starts = [c["start_utc"] for c in block["cards"]]
+ok("cards are in kickoff order and carry the allowance and the build time",
+   starts == sorted(starts) and block["allowance"] == pc.ALLOWANCE == .02 and block["built_at"] == FX["morning"]["now"])
+data, now, snaps, _ = payload("morning")
+before = json.dumps(data, sort_keys=True)
+pc.build(data, snaps, FX["ledger"], CONFIG, now)
+ok("building reads the payload and changes nothing in it", json.dumps(data, sort_keys=True) == before)
+ok("a league with no history on file is left out, not guessed at",
+   len(built("morning", lambda d, s: d["insights"]["games"][0].update(sport="mlb"))[1]["cards"]) == 11)
+ok("the block is plain JSON", json.loads(json.dumps(block)) == block)
+clubs = {("nfl", "NO"): "Saints", ("nba", "POR"): "Trail Blazers", ("nfl", "WAS"): "Commanders"}
+ok("headlines use a club's own name", all(pc.club(s, {"abbr": a, "name": "x"}) == n for (s, a), n in clubs.items())
+   and pc.club("cfb", {"abbr": "ORST", "name": "Oregon State"}) == "Oregon State")
+
+real, out = pc.factors, io.StringIO()
+pc.factors = lambda *a: 1 / 0
+with contextlib.redirect_stdout(out):
+    got = gi._factors(nfl, CONFIG)
+pc.factors = real
+ok("a failure in the reasons costs the reasons", got == [] and "no factors" in out.getvalue())
+
+
+def publish(broken=False):
+    """line_shop --publish on a site copy: the deploy's own path."""
+    data, _, snaps, _ = payload("morning")
+    data["insights"]["bets"].update(straight=[], parlay=[], unpriced=[])
+    data["insights"]["picks"] = {"cards": ["as built"]}
+    real, load, led = pc.build, line_shop.load, line_shop.main
+    import signal_report
+    ledger = signal_report.load_ledger
+    line_shop.load, signal_report.load_ledger = (lambda *a, **k: snaps), (lambda *a, **k: FX["ledger"])
+    if broken:
+        pc.build = lambda *a, **k: 1 / 0
+    try:
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as said:
+            src, site = os.path.join(d, "src.json"), os.path.join(d, "site.json")
+            for p in (src, site):
+                with open(p, "w") as fh:
+                    json.dump(data, fh)
+            code = led(["--data", src, "--publish", site])
+            with open(site) as fh:
+                return code, json.load(fh)["insights"]["picks"], said.getvalue()
+    finally:
+        pc.build, line_shop.load, signal_report.load_ledger = real, load, ledger
+
+
+code, picks, said = publish()
+ok("publishing rebuilds the cards with the committed prices", code == 0 and len(picks["cards"]) == 12, picks if len(str(picks)) < 200 else "")
+code, picks, said = publish(broken=True)
+ok("...and a failure there keeps the cards already built and says so",
+   code == 0 and picks == {"cards": ["as built"]} and "not repriced" in said)
+
+for f in _failed:
+    print("FAILED:", f)
+print("{} checks pass, {} failed".format(_passed, len(_failed)))
+sys.exit(1 if _failed else 0)

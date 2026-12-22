@@ -19,10 +19,20 @@ commits its own state back to the repo.
 | Tab | What it is | Source in `data.json` |
 | --- | --- | --- |
 | **Who's Hot** (`#/`) | Player leaderboards ranked by raw production over a rolling window (last 10 G, last 20 G, active streaks, …). Descriptive only: no weights and nothing graded. | `sports.<sport>.categories` |
+| **Picks** (`#/picks`) | One card per game that answers two questions separately: who should win, and whether the price is worth paying. Three views: **Likely winners** (ranked by the market's chance, the most accurate forecast tested), **Our model's picks** (chosen without odds), and **Best value** (usually empty). Every chance says whose it is: the NFL has a win model, and the NBA and college have none, so theirs is labelled as the market's. The Signal Score appears as a strength rating out of 100, never as a chance. Each card shows the price, what it needs, its value per $1, the strongest argument against, and BET, NO BET or UNAVAILABLE. Reasons, track record, who is playing and how fresh each source is sit one tap down. | `insights.picks` |
 | **Games** (`#/games`) | Today's slate per league: a 0–100 **Pulse** ("how notable"), key signals, and **Signal Scores**, which give a 0–100 conviction toward a named side for each market. The strongest market that clears the bar is the game's **standout** (the pick). Where a price exists it shows the price, break-even, spread and line movement as labelled rows. Cards warn in amber about things the score can't act on: an NFL starting QB on the injury report short of an official Out ("did not practice", "Questionable"), and a CFB lean resting on three or fewer games per team ("Early read": opponent adjustment doesn't measurably help that early). Both are display only and never move the score. An NFL starter who is ruled out does move it, for as long as he is out and the season's numbers are still mostly his: on the injury report, on injured reserve, or ruled out last week with no new status yet. The card names him and says which. Its starters line prints how far each name can be trusted: "Projected starters", "Starter TBD" when the starter is out and nobody is known to replace him, or "Starter unverified" when the sources disagree or one could not be read. An unverified game shows what disagrees and how old each source is, is marked "Reduced reliability" with the model's answer both ways, and is held back from every bet list until it is settled. | `insights.games` |
 | **Bets** (`#/bets`) | Opens on today's games in Eastern time. Set a DraftKings boost to compare tickets by value per dollar or bankroll growth. Live price edges and dated snapshots follow the boost, then straight bets and parlay pieces (−200 or shorter). Both lists rank by Signal Score. Each row shows its record at similar prices for context. Expand **Build your own ticket** to select either side up to +100, one per game. **Compare picks and ROI** separates simulated returns from results tracked going forward. | `insights.bets` |
 | **Players** (`#/players`) | Top players by Pulse, with signals and matchup angles. | `insights.players` |
 | **Teams** (`#/teams`) | Team Pulse profiles built from the same slate. | `insights.teams` |
+
+**What earns BET on Picks.** A DraftKings price between −250 and +100,
+confirmed in the last 15 minutes, worth more than it costs against both
+Pinnacle and the average of the other books after 2 points come off each one's
+chance. The 2 points are the measured error in the market's own number. Our
+model disagreeing with the market is never a reason: where the NFL model stood
+5 or more points above it, it said 64% and won 48% (930 games). UNAVAILABLE
+means the question has no answer yet (no price, a price nobody has confirmed, or
+a starter nobody can vouch for). A boost counts only with terms typed today.
 
 **Reading prices on Bets.** The daily capture uses at most one paid call
 per sport. A live edge requires matching DraftKings prices and a positive
@@ -272,6 +282,7 @@ espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ra
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
+prediction_cards.py      the Picks tab: one card per game, whose chance is whose, and the test a bet has to pass (display only)
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
 team_meta.py             abbreviations + brand colours (legibility-lifted)

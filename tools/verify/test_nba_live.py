@@ -369,7 +369,7 @@ except Exception as exc:  # noqa: BLE001 -- the failure under test (N11 first cr
 ok("one unreadable game costs only itself", set(part) == want - {"401909896"}, sorted(part))
 
 CARD_KEYS = {"season_phase", "away", "best_angle", "betting_signals", "caution_notes", "compare", "context",
-                  "est_total", "f5_total", "gamePk", "home", "probables", "pulse", "signal_scores",
+                  "est_total", "f5_total", "gamePk", "home", "inputs", "probables", "pulse", "signal_scores",
                   "signals", "sport", "standout", "start", "start_utc", "status", "venue"}
 ok("an entity carries every field the store and the cards read (NFL's set, less win_prob)",
    set(bare) == CARD_KEYS and set(cha) == CARD_KEYS | {"odds"}
