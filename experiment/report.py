@@ -1,12 +1,17 @@
 """The forward test's report: what PROTOCOL.md said would be measured, and
 nothing it did not.
 
-    python3 -m experiment.report --out DIR
+    python3 -m experiment.report --out DIR                 # look; writes nothing
+    python3 -m experiment.report --out DIR --write PAGE    # the weekly job
 
 Every figure here is DESCRIPTIVE until a sport reaches its planned number of
 games (PLAN). Reading a result early and stopping when it looks good is how a
 coin gets called biased, so the report prints how far along each sport is and
-gives no verdict before then."""
+gives no verdict before then.
+
+READING IT AGAIN AFTERWARDS IS THE SAME MISTAKE. The verdict is read once, on the
+first planned number of games, and written down (verdicts.py). Until 2026-12-22
+it was worked out afresh every week from every game so far."""
 
 import argparse
 import math
@@ -17,7 +22,7 @@ import sys
 import espn_odds
 import parlay_boost
 from collect import store
-from experiment import capture, settle
+from experiment import capture, settle, verdicts
 
 PRIMARY_SLOT = "morning"
 SEED, RESAMPLES = 17, 2000
@@ -237,18 +242,45 @@ def conditions(rows, challenger, production):
             ("enough games covered, one version", len(both) >= MIN_COVERED * len(done) and len(versions) == 1)]
 
 
-def verdict(sport, rows):
-    """Words, not a recommendation. Nothing here changes a model."""
-    plan = PLAN[sport]
-    gap = paired(decided(rows), plan["challenger"], plan["production"])
-    n = gap["n"] if gap else 0
-    if n < plan["games"]:
-        return "{} of {} planned games. No verdict before then.".format(n, plan["games"])
-    failed = [what for what, met in conditions(rows, plan["challenger"], plan["production"]) if not met]
-    if failed:
-        return "The planned sample is in and the challenger did not pass ({}). Production stays.".format("; ".join(failed))
-    return "The planned sample is in and the challenger met every condition in PROTOCOL.md. " \
-           "It can be proposed; only the owner can approve it."
+def judge(rows, challenger, production):
+    """The answer on exactly these rows, and the figures behind it. Words, not a
+    recommendation. Nothing here changes a model."""
+    failed = [what for what, met in conditions(rows, challenger, production) if not met]
+    gap = paired(decided(rows), challenger, production)
+    text = "The planned sample is in and the challenger did not pass ({}). Production stays.".format("; ".join(failed)) if failed else (
+        "The planned sample is in and the challenger met every condition in PROTOCOL.md. "
+        "It can be proposed; only the owner can approve it.")
+    return {"text": text, "failed": failed, "challenger": challenger, "production": production, "gap": round(gap["gap"], 6),
+            "range": gap["interval"] and [round(v, 6) for v in gap["interval"]], "accuracy_gap": round(gap["accuracy"], 6)}
+
+
+def question(sport, rows):
+    """The sport's one verdict, for verdicts.py to read once. `used` is all the
+    five conditions look at, so a change to any of it is noticed."""
+    a, b = PLAN[sport]["challenger"], PLAN[sport]["production"]
+    return verdicts.Question(
+        sport, PLAN[sport]["games"], rows, lambda r: bool(decided([r])) and a in r["models"] and b in r["models"],
+        lambda r: [r["id"], r["start"], r["slate_date"], [(r["models"].get(m) or {}).get("prob") for m in (a, b)],
+                   (r["result"] or {}).get("winner"),
+                   {k: v for k, v in r["version"].items() if k != "code"}],
+        lambda some: judge(some, a, b))
+
+
+def verdict(sport, rows, filed=(), now=None):
+    """What the page says at the top of a sport."""
+    s, needed = verdicts.standing(question(sport, rows), filed, now), PLAN[sport]["games"]
+    if s["state"] == "counting":
+        return "{} of {} planned games. No verdict before then.".format(s["n"], needed)
+    if s["state"] == "waiting":
+        return "The planned {} games are in. {} earlier game{} no result yet, so the verdict waits.".format(
+            needed, s["waiting"], " has" if s["waiting"] == 1 else "s have")
+    if s["state"] == "ready":
+        return s["line"]["text"] + " (Not written down yet. The weekly report does that.)"
+    line = s["line"]
+    return "\n\n".join([line["text"], "Read once, on {}, from the first {:,} games, through {}. It is final: no later game "
+                        "changes it. The tables below keep counting and are not a second reading.".format(
+                            line["read_at"][:10], line["games"], line["until"][0][:10])] + [
+                                "**Check this verdict.** {} It has not been changed.".format(p) for p in s["problems"]])
 
 
 def live_section(plan, rows, done):
@@ -279,9 +311,9 @@ def live_section(plan, rows, done):
         for v, m in sorted(versions.items())])
 
 
-def sport_section(sport, rows):
+def sport_section(sport, rows, filed=(), now=None):
     plan, done = PLAN[sport], decided(rows)
-    out = ["## " + sport.upper(), "", verdict(sport, rows), ""]
+    out = ["## " + sport.upper(), "", verdict(sport, rows, filed, now), ""]
     out += ["{} games predicted, {} finished, {} called off or moved, {} could be selected from.".format(
         len(rows), len(done), sum(bool(r["result"]) and r["result"]["status"] == "void" for r in rows),
         sum(r["eligible"] for r in rows)), ""]
@@ -335,7 +367,7 @@ def sport_section(sport, rows):
     return out
 
 
-def report(out):
+def report(out, now=None):
     everything = store.read(os.path.join(out, capture.FILE))
     runs = [r for r in store.read(os.path.join(out, capture.RUNS)) if not r["pilot"]]
     lines = ["# Forward test: progress", "", "Descriptive until each sport reaches its planned sample "
@@ -353,19 +385,21 @@ def report(out):
         if len(v) > 1:
             lines += ["**{}: {} different sets of frozen numbers appear in this record. They must not be "
                       "pooled.**".format(sport.upper(), len(v)), ""]
-    rows = load(out)
+    rows, filed = load(out), verdicts.load(out)
     for sport in PLAN:
         mine = [r for r in rows if r["sport"] == sport]
         if mine:
-            lines += sport_section(sport, mine)
+            lines += sport_section(sport, mine, filed, now)
     return "\n".join(lines).rstrip() + "\n"
 
 
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--out", required=True)
-    p.add_argument("--write", help="also write the report to this file")
+    p.add_argument("--write", help="also write the report to this file, and any verdict that is due to verdicts.jsonl")
     args = p.parse_args(argv)
+    if args.write:
+        verdicts.record(args.out)       # first, so the page prints what is on file
     text = report(args.out)
     print(text)
     if args.write:

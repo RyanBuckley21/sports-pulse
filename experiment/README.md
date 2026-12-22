@@ -11,7 +11,8 @@ python3 -m collect.run --out DIR                   # injuries, starters, prices 
 python3 -m experiment.capture --out DIR --slot morning           # or late; --pilot for a trial
 python3 -m experiment.review --out DIR             # the case against each pick, before it starts
 python3 -m experiment.settle --out DIR
-python3 -m experiment.report --out DIR
+python3 -m experiment.report --out DIR             # look; --write PAGE is the weekly job, and writes a verdict that is due
+python3 -m experiment.verdicts --out DIR --reviewer              # was any warning worth having?
 python3 -m experiment.parity nfl                   # do the frozen models still match the research?
 ```
 
@@ -22,6 +23,39 @@ python3 -m experiment.parity nfl                   # do the frozen models still 
 | `results.jsonl` | finished or called-off game | joined back into a prediction |
 | `closing.jsonl` | finished game's opening and closing prices | read by anything that predicts |
 | `experiment_runs.jsonl` | run and sport: games seen, written, missed | |
+| `verdicts.jsonl` | finished verdict: its words, figures, last game and a fingerprint of what it read | changed, removed or read a second time |
+
+## A verdict is read once (2026-12-22)
+
+The plan always said so. The code did not do it: past the planned number the
+report judged every game so far, afresh, each week. In 1,000 simulated records
+each, a challenger no better than production passed 2.5% of the time read once,
+and 10.2% at one weekly look or another over the next year. 96% of those that
+passed at first failed a later look. No verdict had been near when it was found.
+
+`verdicts.py` reads the first planned number of games in the order they were
+played, waits for any earlier one still to finish (ten days at most, which is as
+long as `settle.py` asks), writes the answer down and prints that line from then
+on. The reviewer's warnings had the same fault past 500 flagged picks and are
+kept the same way.
+
+If the record behind a verdict changes afterwards, or its line does, the report
+says so next to it, gives the answer the changed record would give, and leaves
+the verdict alone. The scheduled job refuses to commit a changed or removed line.
+What the code cannot stop is a forced push to the data branch. Git keeps the old
+commits for a while, and a verdict read again from the same games is the same.
+
+`review.py` was not edited: every review carries its fingerprint, and a change to
+how its page is printed would have looked like a change to its rules. Its own
+`--report` still judges every pick so far. The job uses `verdicts.py` instead.
+
+**Open, and the owner's to decide: as written, no challenger can pass.** Every
+sport's planned number takes more than one season. Ratings are refitted each
+season, which makes a second set of frozen numbers, and condition 5 as coded
+(`report.conditions`) fails any sample with two. PROTOCOL.md says "no
+*unexplained* change of version". Whether a refit by the same recipe is an
+explained change has to be settled before the first season boundary, and before
+anyone has seen which way it would go. Nothing here decides it.
 
 ## Code
 
@@ -46,7 +80,7 @@ points above the market, an NBA club's first five games, an unverified starting
 quarterback, a missing input, or tonight's NBA list turning the pick over. The
 rest is listed as untested. `research/README.md` has the measurements.
 
-`python3 -m experiment.review --out DIR --report` says whether each warning would
+`python3 -m experiment.verdicts --out DIR --reviewer` says whether each warning would
 have improved accuracy, calibration or return. It gives no answer before 500
 flagged picks.
 

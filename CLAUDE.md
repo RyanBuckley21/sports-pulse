@@ -61,6 +61,7 @@ python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury 
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
 python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (production since 09-26) + the walk-forward, paired harness
 python3 -m tools.verify.test_collect             # collectors: what was known when, unknown is not healthy, one outage is a row
+python3 -m tools.verify.test_forward_verdict    # forward test: a finished verdict is read once, on the first planned games, and cannot change quietly
 python3 -m tools.verify.test_experiment         # forward test: frozen files and numbers, no look-ahead, written once and before the start, pilots apart, no verdict early
 python3 -m tools.verify.test_review             # the reviewer: never edits a pick, what is material and what is only listed, nothing after the start, no verdict before 500 flags
 python3 -m tools.tokens.test_colorkit
@@ -1127,6 +1128,17 @@ the site**, spends no credit, and does not change a production weight.
   record.
 - **No verdict before the planned number of games** (NFL 1,070, NBA 1,535,
   college 1,090). The weekly report is a progress report.
+- **And none after it but the one on file** (`experiment/verdicts.py`). A verdict
+  is read once, on the first planned games as played, and written to
+  `verdicts.jsonl`; corrections and edits are named beside it and never change
+  it. Read weekly instead, a challenger no better than production passes 10.2%
+  of the time against 2.5%. The reviewer's 500-flag answers are kept the same
+  way. Don't edit `experiment/review.py` for its page: its fingerprint is on
+  every review.
+- **Open, owner's decision: as coded no challenger can pass.** Every planned
+  number spans a season, each season refits the ratings, and condition 5 fails
+  any sample with two sets of frozen numbers. The plan says "no unexplained
+  change". Settle it before the first season boundary.
 - **Why it exists.** On this season's 468 picks, replayed slate by slate at the
   price of the moment, the site's picks won 70.1% at prices that expect 73.0%
   (return -9.0% [-14.3, -3.8]). Always taking the market favourite won 78.6%

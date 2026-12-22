@@ -1473,6 +1473,34 @@ Sabotaged 55 ways, each caught (failures; an unchanged copy fails 0):
 | the live chance in place of the frozen one; its versions or its table lost | 2 / 1 / 1 |
 
 ```bash
+python3 -m tools.verify.test_forward_verdict  # from the repo root
+```
+
+**`test_forward_verdict`** (added 2026-12-22, 52 checks) pins the forward test's
+finished verdicts (`experiment/verdicts.py`): read once, on the first planned
+number of games, written down, and never changed quietly. It runs the weekly job
+on records that grow, get corrected or are edited. Every record turns round after
+the planned number, and a check proves it, so a report that re-read everything
+fails here. Sabotaged 40 ways, each caught (failures; an unchanged copy fails 0):
+
+| Broken | Failures |
+| --- | --- |
+| reads every game so far; one game early; judged on the unplanned rows | 16 / 17 / 10 |
+| never waits; waits for later games too; waits for ever | 3 / 1 / 1 |
+| games in order of id, not of play; a game one side did not forecast counted | 3 / 1 |
+| a filed verdict read again; the page or the reviewer's page reads afresh | 17 / 15 / 2 |
+| nothing written; the job never writes; the file rewritten, not added to | 17 / 17 / 12 |
+| looking writes it down, or does not say it has not | 1 / 1 |
+| the last line stands, not the first; a second line not mentioned | 1 / 1 |
+| a changed record not noticed; an edited line not; lost games not, or a crash | 7 / 3 / 1 / 1 |
+| winners, chances, days or frozen numbers left out of what is compared | 4 / 1 / 1 / 1 |
+| "the same" said whatever the change; a problem missing from the page or the log | 1 / 11 / 1 |
+| a damaged file read as empty; the page not saying it is final | 1 / 1 |
+| a condition's limit moved; the plan or `review.py` edited | 11 / 1 / 1 |
+| a warning judged on all picks, or on unflagged ones; never written down | 4 / 6 / 2 |
+| it waits only for flagged games; trials and late rows in; its problem not shown | 1 / 1 / 1 |
+
+```bash
 python3 -m tools.verify.test_review           # from the repo root
 ```
 
