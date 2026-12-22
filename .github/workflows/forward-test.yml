@@ -1,7 +1,7 @@
 name: Forward test
 
-# WRITES PREDICTIONS DOWN BEFORE THE GAMES, and nothing else. Prepared
-# 2026-12-22 for the owner's separate approval. This file is the only thing the
+# WRITES PREDICTIONS DOWN BEFORE THE GAMES, and nothing else. Approved by the
+# owner on 2026-12-22, with the reviewer. This file is the only thing the
 # forward test needs on main: a schedule only runs from the default branch.
 #
 # WHAT IT TOUCHES. It checks out the experiment's code at ONE FIXED COMMIT and
@@ -32,6 +32,11 @@ on:
     - cron: "35 21 * * *"     # late slot, 4:35 PM Eastern
     - cron: "10 0 * * *"
   workflow_dispatch:
+    inputs:
+      pilot:
+        description: "Trial run: predict now, into pilot/, never counted"
+        type: boolean
+        default: false
 
 permissions:
   contents: write             # to append to claude/forward-test-data, see above
@@ -41,7 +46,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CODE: 86a4f7c4150ca1533ab17a54b350b1d0ac17e0db
+  # Contains the reviewer, the live-site log and the 2026-12-22 fix for missing
+  # NFL files. The four frozen files are the ones PROTOCOL.md names.
+  CODE: 8bd8f6689a7cee9cfa1bfd5d32fb1755698f9901
   DATA: claude/forward-test-data
 
 jobs:
@@ -75,15 +82,24 @@ jobs:
         if: always()
         working-directory: code
         run: python3 -m experiment.capture --out ../data/live --slot auto
-      # Runs only once CODE points at a commit that has the reviewer
-      # (claude/independent-reviewer), which is approved on its own.
+      # Rules, no AI call. It writes reviews.jsonl and reads nothing back into a
+      # prediction.
       - name: Argue against each prediction
         if: always()
         working-directory: code
+        run: python3 -m experiment.review --out ../data/live
+      # A separate folder on purpose: a game is written once per slot, so a
+      # trial row beside the real ones would take the real one's place.
+      - name: Trial run
+        if: always() && inputs.pilot
+        working-directory: code
         run: |
-          if [ -f experiment/review.py ]; then
-            python3 -m experiment.review --out ../data/live
-          fi
+          python3 -m experiment.capture --out ../data/pilot --slot morning --pilot
+          python3 -m experiment.review --out ../data/pilot
+      - name: Settle finished trial games
+        if: always()
+        working-directory: code
+        run: python3 -m experiment.settle --out ../data/pilot
       - name: Settle finished games
         id: settle
         if: always()
@@ -95,7 +111,9 @@ jobs:
         run: |
           if [ "$(TZ=America/New_York date +%u)" = 2 ]; then
             mkdir -p ../data/reports
-            python3 -m experiment.report --out ../data/live --write "../data/reports/$(TZ=America/New_York date +%Y-%m-%d).md"
+            page="../data/reports/$(TZ=America/New_York date +%Y-%m-%d).md"
+            python3 -m experiment.report --out ../data/live --write "$page"
+            python3 -m experiment.review --out ../data/live --report | tee -a "$page"
           fi
 
       - name: Commit the record
@@ -108,13 +126,13 @@ jobs:
           # The owner's promo terms are never collected here; refuse them anyway,
           # because this repository is public.
           rm -f live/promos.jsonl
-          git add -A live reports 2>/dev/null || git add -A live
+          git add -A
           if git diff --staged --quiet; then
             echo "Nothing new this run."
             exit 0
           fi
           # Append-only: a run that would remove or change a line stops here.
-          if git diff --staged --numstat -- 'live/*.jsonl' | awk '$2 != 0 {bad=1} END {exit !bad}'; then
+          if git diff --staged --numstat -- 'live/*.jsonl' 'pilot/*.jsonl' | awk '$2 != 0 {bad=1} END {exit !bad}'; then
             echo "::error title=Forward test::a recorded line would change; nothing was committed"
             exit 1
           fi
