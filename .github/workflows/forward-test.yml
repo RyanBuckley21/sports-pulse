@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CODE: 55b2b3acae4fa2a1b188dd07ccc926ecce53b367
+  CODE: 86a4f7c4150ca1533ab17a54b350b1d0ac17e0db
   DATA: claude/forward-test-data
 
 jobs:
@@ -75,6 +75,15 @@ jobs:
         if: always()
         working-directory: code
         run: python3 -m experiment.capture --out ../data/live --slot auto
+      # Runs only once CODE points at a commit that has the reviewer
+      # (claude/independent-reviewer), which is approved on its own.
+      - name: Argue against each prediction
+        if: always()
+        working-directory: code
+        run: |
+          if [ -f experiment/review.py ]; then
+            python3 -m experiment.review --out ../data/live
+          fi
       - name: Settle finished games
         id: settle
         if: always()
