@@ -286,15 +286,16 @@ def _bets():
 #: The quarterback cards, by (case, club, week) of nfl_live_inputs_fixture.json.
 #: The first two are the cards the owner found contradicting themselves.
 NFL_CARDS = {
-    "first missed game, home": ("2026_NE", "NE", 13),
+    "first missed game, home": ("2026_SEA", "SEA", 9),
     "first missed game, away": ("2026_JAX", "JAX", 15),
-    "second missed game": ("2026_NE", "NE", 14),
-    "third missed game": ("2026_NE", "NE", 15),
+    "second missed game": ("2026_NE", "NE", 13),
+    "fourth missed game": ("2026_NE", "NE", 15),
     "carried forward": ("2026_NE", "NE", 16),
     "reserve list": ("2020_DAL", "DAL", 7),
     "backup out too": ("2020_DAL", "DAL", 8),
-    "backup on reserve too": ("2026_BAL", "BAL", 11),
+    "backup on reserve too": ("2022_NE", "NE", 5),
     "back from injury": ("2021_CHI", "CHI", 14),
+    "schedule named a man who sat": ("2026_JAX", "JAX", 16),
     "nobody has started": ("2026_NE", "NE", 1),
 }
 

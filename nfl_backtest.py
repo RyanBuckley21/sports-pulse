@@ -118,6 +118,7 @@ def collect_game_records(session, seasons):
         team_stats = team_stats_by_season[season]
         injuries = injuries_by_season[season]
         reserve = reserve_by_season[season]
+        schedule = nfl.correct_starters(schedule, nfl.get_qb_games(session, season))
         print("nfl_backtest: {} -- {} schedule rows, {} team_stats rows, {} injury rows"
               .format(season, len(schedule), len(team_stats), len(injuries)))
 
