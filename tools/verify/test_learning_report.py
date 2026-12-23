@@ -263,7 +263,7 @@ def unsure(data):
             g["reliability"] = {"level": "reduced", "reason": "unverified_starter", "why": ["x"]}
 
 
-away, _ = T.dl.capture(T.page(was=-185, change=unsure), [], T.NOW, T.BUILT)
+away, _ = T.capture(T.page(was=-185, change=unsure), [], T.NOW, T.BUILT)
 away += T.dl.settle(away, T.answer(), T.day2)
 got = text(away)[0]
 ok("UNAVAILABLE is in no betting table, and is listed with why", row(got, "Recommended bets", "All time")[2] == "0" and sum(int(r[2]) for r in lr.passes(lr.sides(T.dl.games(away), "NO BET", {}))) == 7
@@ -331,7 +331,7 @@ def turned_down(data):
 
 
 def boosts_of(change, seen, up):
-    raw = T.dl.capture(T.page(change=change), [], T.dl.instant(seen), up)[0]
+    raw = T.capture(T.page(change=change), [], T.dl.instant(seen), up)[0]
     settled = raw + T.dl.settle(raw, T.answer(), T.day2)
     mine = [r for r in raw if r["type"] == "boost"]
     return ({r["status"] for r in mine}, len(mine), len({tuple(sorted(l["id"] for l in r["legs"])) for r in mine if r["legs"]}),
@@ -357,7 +357,7 @@ def near(share):
     """The real Sunday, with WAS's price a little better than its chance but inside
     the allowance: today's rule passes and the proposed one bets."""
     src = T.page(was=-220)
-    rows_, _ = T.dl.capture(src, [], T.NOW, T.BUILT)
+    rows_, _ = T.capture(src, [], T.NOW, T.BUILT)
     return rows_ + T.dl.settle(rows_, T.answer({T.WAS: T.score(24, 20)} if share else {}), T.day2)
 
 
@@ -373,7 +373,7 @@ ok("THE PROPOSED RULE ON THE SAME GAMES AND PRICES: every game compared, one dif
 ok("...the rule in use, run the same way, gives back what the page said", all(lr._choice(g["primary"], None) == (g["side"]["key"] if g["status"] == "BET" else None) for g in TAB if g["primary"]))
 ok("...games from before it was written down are never used", lr.trial(T.dl.games(N), dict(P, registered="2026-12-20"), CLOSE) == [])
 ok("...nor games under another rule", lr.trial(T.dl.games(N), dict(EARLY, against="2026-01-01"), CLOSE) == [])
-hidden, _ = T.dl.capture(T.page(was=-220), [], T.NOW, "2026-12-20T10:17:04Z")
+hidden, _ = T.capture(T.page(was=-220), [], T.NOW, "2026-12-20T10:17:04Z")
 ok("...nor a price that had run out before the page went up", not [i for i in lr.trial(T.dl.games(hidden), EARLY, CLOSE) if i["new"]])
 
 
@@ -737,7 +737,7 @@ def closing_at(shut__):
 
 
 JAN, four_in_five = datetime.date(2026, 1, 5), lambda n: n % 5 != 0
-stale_, _ = T.dl.capture(T.page(), [], T.later(hours=3), "2026-12-20T13:10:00Z")      # the page three hours after its price check
+stale_, _ = T.capture(T.page(), [], T.later(hours=3), "2026-12-20T13:10:00Z")      # the page three hours after its price check
 dark_, shut_dark = again(stale_, JAN, 40, four_in_five, close=.08)
 tab_dark = T.dl.games(dark_)
 ok("fixture: 360 games, not one of them an answer", len(tab_dark) == 360 and {g["status"] for g in tab_dark} == {"UNAVAILABLE"} and lr.sides(tab_dark, "BET", {}) == lr.sides(tab_dark, "NO BET", {}) == [])
@@ -811,7 +811,7 @@ ok("...and so for another rule that would have made them too", count(loose) == {
 ok("...so profits already made are evidence for nothing: of every change looked at, none has a single different bet", all(lr._differ(c["items"])[0] == [] for c in lr.changes(tab_b, T.CONFIG, shut_b) if c["id"] != "tighter-allowance"))
 
 # The four ways to differ, each on its own.
-moved_rows, shut_m = again(T.dl.capture(T.page(was=-220), [], T.NOW, T.BUILT)[0], JAN, 1, only_=T.WAS)
+moved_rows, shut_m = again(T.capture(T.page(was=-220), [], T.NOW, T.BUILT)[0], JAN, 1, only_=T.WAS)
 g_, h_ = tab_b[1], T.dl.games(moved_rows)[0]
 cheap, dear_ = g_["basis"], dict(copy.deepcopy(g_["basis"]))
 dear_["sides"]["home"].update(american=-220, decimal=1 + 100 / 220)
@@ -828,7 +828,7 @@ ok("...one with no result yet has no worth, and is waited for", lr.against(dict(
 mixed_ = [lr.against(g, *w, shut_b) for w in ways.values() for g in tab_b[:2]]
 n_ = lr.verdict(mixed_, bet_on(lr.PUBLISHED), 1, "2026-06-30")[2]
 ok("...and counted apart in the evidence, unchanged games in none of it", [(k["kind"], k["n"]) for k in n_["kinds"]] == [("new", 2), ("removed", 2), ("side", 2), ("price", 2), ("unchanged", 2)] and n_["different"] == 8 and n_["compared"] == 10, n_["kinds"])
-tight = lr.trial(T.dl.games(again(T.dl.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], JAN, 3, only_=T.WAS)[0]), dict(P, registered="2025-12-31", rule=lr.TIGHTER[0], plan=dict(P["plan"], by="2026-12-31")), shut_b)
+tight = lr.trial(T.dl.games(again(T.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], JAN, 3, only_=T.WAS)[0]), dict(P, registered="2025-12-31", rule=lr.TIGHTER[0], plan=dict(P["plan"], by="2026-12-31")), shut_b)
 ok("...a tighter rule on real pages removes a bet, and is charged the profit it gives up", count(tight) == {"removed": 3} and all(i["x"] == -.5 for i in tight), tight)
 
 # A BET THE PAGE MADE EARLIER IS THE PAGE'S, whatever a later page said of the same game.
@@ -867,7 +867,7 @@ for code, blocked in (("inside_allowance", (-110, .53, .53)), ("outside_range", 
     ok("...the looser rule for “{}” lets through what it stopped".format(code), side_at(*blocked)["code"] == code and side_at(*blocked, **lr.LOOSER[code][0])["status"] == "BET", side_at(*blocked))
 
 # A change to the betting rule, from 120 verified passes inside the allowance (WAS -220).
-inside_, _ = T.dl.capture(T.page(was=-220), [], T.NOW, T.BUILT)
+inside_, _ = T.capture(T.page(was=-220), [], T.NOW, T.BUILT)
 tried = lambda rows_, close, wins=four_in_five, n=120: (lambda r_, c_: lr.changes(T.dl.games(r_), T.CONFIG, c_))(*again(rows_, JAN, n, wins, T.WAS, close))     # noqa: E731
 ids = lambda made_: sorted(d["id"] for d in made_[0])     # noqa: E731
 got = draft(tried_out=tried(inside_, .75))
@@ -878,8 +878,8 @@ ok("...nor on 99 of them, or 19 days", ids(draft(tried_out=tried(inside_, .75, n
 one_way = [dict(next(c for c in tried(inside_, .75) if c["id"] == "looser-inside-allowance"), items=edge)]
 ok("...and the more changes looked at, the higher the bar", (ids(draft(tried_out=one_way, looked=1)), ids(draft(tried_out=one_way, looked=400))) == (["looser-inside-allowance"], []))
 ok("PROFITS THE PAGE ALREADY MADE PROPOSE NOTHING: 120 of its own bets, winning and beating the close", ids(draft(tried_out=tried(T.one, .75))) == [])
-got = draft(tried_out=tried(T.dl.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60))
-ok("bets that keep losing to the close propose twice the allowance only if dropping them gained units too", ids(got) == [] and ids(draft(tried_out=tried(T.dl.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60, lambda n: n % 5 == 0))) == ["tighter-allowance"], ids(got))
+got = draft(tried_out=tried(T.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60))
+ok("bets that keep losing to the close propose twice the allowance only if dropping them gained units too", ids(got) == [] and ids(draft(tried_out=tried(T.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60, lambda n: n % 5 == 0))) == ["tighter-allowance"], ids(got))
 filed_ = []
 with closing_at(again(inside_, JAN, 120, four_in_five, T.WAS, .75)[1]):
     for props, want in (([dict(P, registered="2025-12-31", plan=dict(P["plan"], by="2026-12-31"))], True), ([], False)):

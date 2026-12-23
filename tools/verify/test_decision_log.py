@@ -92,6 +92,16 @@ def page(was=None, at=None, change=None):
     return data
 
 
+# The morning's purchase, as line_prices.jsonl has it: a paid answer for each league.
+RECEIPTS = FX["morning"]["snapshots"] + [{"type": "run", "sport": sport, "captured_at": when, "capture_date": "2026-12-20", "credits_used": 1}
+                                         for sport, when in sorted({(s["sport"], s["captured_at"]) for s in FX["morning"]["snapshots"]})]
+
+
+def capture(*args, **kw):
+    """The recorder as its job runs it: with the receipts beside the page."""
+    return dl.capture(*args, **dict({"paid": RECEIPTS}, **kw))
+
+
 def answer(results=None):
     """read() from the real finals, with `results` laid over them."""
     table = dict(FINAL, **(results or {}))
@@ -112,7 +122,7 @@ def score(home, away):
 
 
 # ------------------------------------------------------ 1. what is written down
-first, notes = dl.capture(page(), [], NOW, "2026-12-20T10:11:40Z")
+first, notes = capture(page(), [], NOW, "2026-12-20T10:11:40Z")
 D = {r["key"]: r for r in first if r["type"] == "decision"}
 R = D[WAS]
 ok("the first look writes a row for every game", len(D) == 12 and notes[0].startswith("12 cards, 17 rows added"), notes)
@@ -134,32 +144,32 @@ ok("only a game played that day gets its primary decision", {r["slate"] for r in
    and sum(r["primary"] for r in D.values()) == 9 and not D[STAN]["primary"])
 
 # ------------------------------------------------- 2. looking twice is one decision
-ok("the same page again adds nothing", dl.capture(page(), first, later(minutes=20))[0] == [])
-ok("a new page that says the same adds nothing", dl.capture(page(at=later(hours=2)), first, later(hours=2, minutes=5))[0] == [])
-moved, _ = dl.capture(page(was=-260, at=later(hours=2)), first, later(hours=2, minutes=5))
+ok("the same page again adds nothing", capture(page(), first, later(minutes=20))[0] == [])
+ok("a new page that says the same adds nothing", capture(page(at=later(hours=2)), first, later(hours=2, minutes=5))[0] == [])
+moved, _ = capture(page(was=-260, at=later(hours=2)), first, later(hours=2, minutes=5))
 ok("a moved price adds one row for that game, and it is not a second primary",
    [(r["key"], r["primary"], r["sides"]["home"]["american"]) for r in moved] == [(WAS, False, -260)], moved)
 ok("...the first row is still there, unchanged, and still the one that counts",
    by_key(first + moved)[WAS]["primary"] is R and by_key(first + moved)[WAS]["versions_seen"] == 2)
-ok("an older copy of the page, out of a cache, is ignored", dl.capture(page(), first + moved, later(hours=3))[0] == [])
+ok("an older copy of the page, out of a cache, is ignored", capture(page(), first + moved, later(hours=3))[0] == [])
 new_rule = page(at=later(hours=2))
 new_rule["insights"]["picks"]["versions"]["rule"] = "2027-01-01"
-ok("the same words under a new rule are a new decision", len(dl.capture(new_rule, first, later(hours=2))[0]) == 12)
+ok("the same words under a new rule are a new decision", len(capture(new_rule, first, later(hours=2))[0]) == 12)
 
 night = NOW - datetime.timedelta(hours=8)                             # 9:08 PM Saturday
-early, _ = dl.capture(page(at=night), [], night)
+early, _ = capture(page(at=night), [], night)
 early = [r for r in early if r["type"] == "decision"]
 ok("Saturday night's page is logged and is nobody's primary decision", len(early) == 12 and not any(r["primary"] for r in early))
 small = NOW - datetime.timedelta(hours=4)                             # 1:08 AM Sunday
 ok("nor is a page built after midnight, before the day's prices", not any(
-    r.get("primary") or r["type"] == "boost" for r in dl.capture(page(at=small), early, small)[0]))
-again, _ = dl.capture(page(), early, NOW)
+    r.get("primary") or r["type"] == "boost" for r in capture(page(at=small), early, small)[0]))
+again, _ = capture(page(), early, NOW)
 ok("the day's page is written even when nothing changed overnight, because that is the one that counts",
    sum(r["type"] == "decision" and r["primary"] for r in again) == 9)
 
 # ------------------------------------------------------------ 3. before the game only
 kick = dl.instant(R["start"])
-late = dl.capture(page(at=kick), [], kick)[0]
+late = capture(page(at=kick), [], kick)[0]
 ok("a game that has started is not written down", late and all(r["start"] > r["seen_at"] for r in late if r["type"] == "decision") and WAS not in {r.get("key") for r in late})
 
 
@@ -167,10 +177,10 @@ def undated(data):
     next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "WAS")["start_utc"] = None
 
 
-rows, notes = dl.capture(page(change=undated), [], NOW)
+rows, notes = capture(page(change=undated), [], NOW)
 ok("a game with no start time cannot be proved pregame: left out, and said", WAS not in {r.get("key") for r in rows} and WAS in notes[1], notes)
 try:
-    dl.capture({"insights": {}}, [], NOW)
+    capture({"insights": {}}, [], NOW)
     ok("a page without picks is an error, not an empty day", False)
 except ValueError as exc:
     ok("a page without picks is an error, not an empty day", "no picks" in str(exc))
@@ -200,13 +210,13 @@ ok("...and MIA at GB, where the two feeds had DraftKings at different prices, is
 
 # ------------------------------------------------------------------- 5. a bet
 BUILT = "2026-12-20T10:09:00Z"
-one, _ = dl.capture(page(was=-185), [], NOW, BUILT)
-gone, _ = dl.capture(page(was=-240, at=later(hours=2)), one, later(hours=2), "2026-12-20T12:09:00Z")
+one, _ = capture(page(was=-185), [], NOW, BUILT)
+gone, _ = capture(page(was=-240, at=later(hours=2)), one, later(hours=2), "2026-12-20T12:09:00Z")
 G = by_key(one + gone + dl.settle(one, answer(), day2))[WAS]
 ok("fixture: WAS at -185 is a BET", next(r for r in one if r.get("key") == WAS)["sides"]["home"]["status"] == "BET")
 ok("a bet stays a bet, at the price it was shown at, after the page changes its mind",
    (G["status"], G["side"]["american"], G["side"]["profit"], G["last"]["sides"]["home"]["american"]) == ("BET", -185, -1.0, -240), G["side"])
-lapsed, _ = dl.capture(page(was=-185), [], NOW, "2026-12-20T10:17:04Z")
+lapsed, _ = capture(page(was=-185), [], NOW, "2026-12-20T10:17:04Z")
 G = by_key(lapsed)[WAS]
 ok("a bet whose price ran out before the page went up was never offered",
    (G["status"], G["side"]["code"]) == ("UNAVAILABLE", "expired_before_published"), G["status"])
@@ -217,21 +227,21 @@ def reconfirmed(data):           # EDIT: the same price, confirmed again at 10:2
 
 
 again = page(was=-185, at=later(minutes=12), change=reconfirmed)
-G = by_key(first + dl.capture(again, first, later(minutes=14), "2026-12-20T10:22:00Z")[0])[WAS]
+G = by_key(first + capture(again, first, later(minutes=14), "2026-12-20T10:22:00Z")[0])[WAS]
 ok("a bet first shown after the primary decision counts too, once", G["status"] == "BET" and G["primary"]["sides"]["home"]["status"] == "NO BET")
-middle = first + dl.capture(again, first, later(minutes=14), "2026-12-20T10:22:00Z")[0]
-middle += dl.capture(page(was=-240, at=later(hours=2)), middle, later(hours=2), "2026-12-20T12:09:00Z")[0]
+middle = first + capture(again, first, later(minutes=14), "2026-12-20T10:22:00Z")[0]
+middle += capture(page(was=-240, at=later(hours=2)), middle, later(hours=2), "2026-12-20T12:09:00Z")[0]
 G = by_key(middle)[WAS]
 ok("...even when neither the first page nor the last one said it", (G["status"], G["side"]["american"], G["versions_seen"]) == ("BET", -185, 3), (G["status"], G["versions_seen"]))
-G = by_key(first + dl.capture(again, first, later(minutes=14), "2026-12-20T10:22:00Z")[0])[WAS]
+G = by_key(first + capture(again, first, later(minutes=14), "2026-12-20T10:22:00Z")[0])[WAS]
 ok("...and the record says how long anyone had", G["side"]["minutes"] == 13 and by_key(one)[WAS]["side"]["minutes"] == 8, G["side"]["minutes"])
 ok("...and the next page, with the price confirmed again, is the one that offered it", by_key(
-    lapsed + dl.capture(again, lapsed, later(minutes=14), "2026-12-20T10:22:00Z")[0])[WAS]["status"] == "BET")
+    lapsed + capture(again, lapsed, later(minutes=14), "2026-12-20T10:22:00Z")[0])[WAS]["status"] == "BET")
 ends = dl.instant(next(r for r in one if r.get("key") == WAS)["sides"]["home"]["expires_at"])
 
 
 def at_edge(seconds):
-    rows_ = dl.capture(page(was=-185), [], NOW, dl._iso(ends - datetime.timedelta(seconds=seconds)))[0]
+    rows_ = capture(page(was=-185), [], NOW, dl._iso(ends - datetime.timedelta(seconds=seconds)))[0]
     return by_key(rows_)[WAS]["status"]
 
 
@@ -243,12 +253,54 @@ def no_expiry(data):
     next(l for l in data["insights"]["bets"]["legs"] if l["side"] == "WAS")["shop"].pop("expires_at")
 
 
-for what, rows_ in (("when the page went up", dl.capture(page(was=-185), [], NOW, None)[0]),
-                    ("when the price ran out", dl.capture(page(was=-185, change=no_expiry), [], NOW, BUILT)[0])):
+for what, rows_ in (("when the page went up", capture(page(was=-185), [], NOW, None)[0]),
+                    ("when the price ran out", capture(page(was=-185, change=no_expiry), [], NOW, BUILT)[0])):
     G = by_key(rows_ + dl.settle(rows_, answer(), day2))[WAS]
     ok("...nor a page with no record of " + what, (G["status"], G["side"]["code"], G["side"]["outcome"], G["side"]["profit"])
        == ("UNAVAILABLE", "not_proven_shown" if "went up" in what else "price_not_confirmed", None, None), G["side"])
-ok("a bet confirmed again is not a second decision", dl.capture(again, one, later(minutes=14), "2026-12-20T10:22:00Z")[0] == [])
+
+# WHICH PURCHASE AN ANSWER RESTS ON (the second outside review, 2026-12-23). A noon bet on a
+# page that still carried the 5 AM stamp was filed as a 5 AM bet.
+CHECK = {"id": "nfl|2026-12-20T10:02:55Z", "window": "morning", "trigger": "schedule"}
+
+
+def stood(rows_, key="home"):
+    side = by_key(rows_)[WAS]["pages"][-1]["sides"][key]
+    return side["status"], (side["shop"] or {}).get("check"), dl.named(by_key(rows_)[WAS]["pages"][-1], key)
+
+
+def of_check(stamp_=None, until=None, listed=None):
+    """An edit of the page: Washington's price stamped, or running out, at another time, and
+    the page's own list of checks."""
+    def edit(data):
+        for leg in data["insights"]["bets"]["legs"]:
+            if leg["side"] == "WAS":
+                leg["shop"].update({k: v for k, v in (("captured_at", stamp_), ("expires_at", until)) if v})
+        if listed:
+            data["insights"]["price_checks"] = {"checks": listed}
+    return edit
+
+
+def listed_as(window, at_="2026-12-20T10:02:55Z"):
+    return [{"id": "nfl|" + at_, "sport": "nfl", "window": window, "trigger": "schedule", "captured_at": at_, "expect": {}, "credits": 1, "day": "2026-12-20"}]
+
+
+ok("EVERY PRICE NAMES THE PAID CHECK IT CAME FROM, by the receipts", stood(one) == ("BET", CHECK, True) and one[0]["schema"] == dl.SCHEMA == 3, stood(one))
+no_receipt, _ = capture(page(was=-185), [], NOW, BUILT, paid=())
+ok("  with none on file and none on the page nothing names it: the answer stays on record, and belongs to no check", stood(no_receipt) == ("BET", None, False), stood(no_receipt))
+ok("  the page's own list will do, and where both speak the receipts are believed", stood(capture(page(was=-185, change=of_check(listed=listed_as("noon"))), [], NOW, BUILT, paid=())[0])[1]["window"] == "noon"
+   and stood(capture(page(was=-185, change=of_check(listed=listed_as("noon"))), [], NOW, BUILT)[0]) == ("BET", CHECK, True))
+ok("  A PRICE THAT OUTLIVES ITS CHECK CAME FROM ANOTHER ONE, whatever its stamp says", stood(capture(page(was=-185, change=of_check(until="2026-12-20T17:18:00Z")), [], NOW, BUILT)[0])[1:] == (None, False))
+ok("  so did one stamped with a check nobody bought", stood(capture(page(was=-185, change=of_check(stamp_="2026-12-20T10:02:54Z")), [], NOW, BUILT)[0])[1:] == (None, False))
+named_now = capture(page(was=-185, at=later(minutes=1)), no_receipt, later(minutes=3), "2026-12-20T10:10:30Z")[0]
+ok("  the same answer is written down again when its check can be named, and only then", [r["key"] for r in named_now if r["type"] == "decision" and r["key"] == WAS] == [WAS] and stood(no_receipt + named_now) == ("BET", CHECK, True)
+   and not [r for r in capture(page(was=-185, at=later(minutes=2)), no_receipt + named_now, later(minutes=4), "2026-12-20T10:11:30Z")[0] if r["type"] == "decision"], [r["key"] for r in named_now])
+said_ = [m for code, m in dl.audit(no_receipt, [], NOW) if code == "check_unknown" and m.startswith(WAS)]
+ok("  the check of the record lists it, and no other", len(said_) == 2 and "WAS said BET" in " ".join(said_) and not [m for code, m in dl.audit(one, [], NOW) if code == "check_unknown"], said_)
+old_row = json.loads(json.dumps(by_key(one)[WAS]["pages"][-1]))
+del old_row["sides"]["home"]["shop"]["check"]
+ok("  a row from before this was kept had only the morning's to come from", dl.named(old_row, "home") and not dl.named(dict(old_row, sides={"home": dict(old_row["sides"]["home"], shop=None)}), "home"))
+ok("a bet confirmed again is not a second decision", capture(again, one, later(minutes=14), "2026-12-20T10:22:00Z")[0] == [])
 G = by_key(one + dl.settle(one, answer({WAS: score(24, 20)}), day2))[WAS]
 ok("a win pays the price", G["side"]["outcome"] == "won" and abs(G["side"]["profit"] - 100 / 185) < 1e-6)
 G = by_key(one + dl.settle(one, answer({WAS: score(20, 20)}), day2))[WAS]
@@ -265,7 +317,7 @@ def unverified(data):
             g["reliability"] = {"level": "reduced", "reason": "unverified_starter", "why": ["x"]}
 
 
-rows_, _ = dl.capture(page(was=-185, change=unverified), [], NOW, BUILT)
+rows_, _ = capture(page(was=-185, change=unverified), [], NOW, BUILT)
 G = by_key(rows_ + dl.settle(rows_, answer(), day2))[WAS]
 ok("UNAVAILABLE IS NOT A BET AND NOT A PASS: no outcome, no units, though the game was played and the winner we named is still graded",
    (G["status"], G["side"]["code"], G["side"]["outcome"], G["side"]["profit"], G["likely"]["outcome"]) == ("UNAVAILABLE", "unverified_starter", None, None, "lost"), G["side"])
@@ -278,7 +330,7 @@ for g in LATE["games"]:
 when = dl.instant("2026-12-27T10:12:00Z")           # EDIT: read on the morning of the game
 late_page = {"generated_at": "2026-12-27T10:05:00+00:00", "insights": {"games": LATE["games"], "bets": {"legs": LATE["legs"]}}}
 late_page["insights"]["picks"] = pc.build(late_page, LATE["snapshots"], FX["ledger"], CONFIG, when)
-rows_, _ = dl.capture(late_page, [], when, "2026-12-27T10:11:00Z")
+rows_, _ = capture(late_page, [], when, "2026-12-27T10:11:00Z")
 J = next(r for r in rows_ if r.get("home") == "DAL")
 for home, away in ((27, 20), (20, 27)):
     G = by_key(rows_ + [dl._result("result", J, *score(home, away), later(days=8))])[J["key"]]
@@ -304,7 +356,7 @@ only_tuesday = lambda sport, slate, gid: answer({WAS: score(30, 10)})(sport, sla
 
 def replayed(before, change=tuesday, up=None):
     """`before`, then Tuesday's page, then Tuesday's result."""
-    rows_ = before + dl.capture(page(was=-185 if up else None, at=tue, change=change), before, tue, up)[0]
+    rows_ = before + capture(page(was=-185 if up else None, at=tue, change=change), before, tue, up)[0]
     return rows_ + dl.settle(rows_, only_tuesday, later(days=3))
 
 
@@ -329,7 +381,7 @@ W = days(replayed(one + off, tuesday_bet, "2026-12-22T11:02:00Z"), WAS)
 FX["morning"]["snapshots"] = keep
 ok("...and a bet offered again for Tuesday is graded on Tuesday", (W["2026-12-20"]["side"]["outcome"], W["2026-12-22"]["status"], W["2026-12-22"]["side"]["outcome"])
    == ("void", "BET", "won"), (W["2026-12-22"]["status"], W["2026-12-22"]["side"]))
-flexed, _ = dl.capture(page(at=later(hours=2), change=tuesday), first, later(hours=2))
+flexed, _ = capture(page(at=later(hours=2), change=tuesday), first, later(hours=2))
 ok("a game moved before it was played is waited for on the new day only",
    WAS not in {r["key"] for r in dl.waiting(first + flexed, "2026-12-21")} and WAS in {r["key"] for r in dl.waiting(first + flexed, "2026-12-23")})
 shifted = first + [dict(copy.deepcopy(D[STAN]), slate="2026-12-29", start="2026-12-29T20:00:00Z")]
@@ -380,11 +432,11 @@ ok("a row written after the start is reported", "after_start" in codes(log + [di
 B = [r for r in first if r["type"] == "boost"]
 ok("one answer for each reference promo, marked as a reference", [r["promo_id"] for r in B] == [p for p, _ in boost_log.REFERENCE_PROMOS]
    and {r["basis"] for r in B} == {"reference promo"})
-ok("...once a day", not [r for r in dl.capture(page(was=-260, at=later(hours=2)), first, later(hours=2))[0] if r["type"] == "boost"])
-twice, _ = dl.capture(page(was=-186, at=later(minutes=2)), first, later(minutes=5), "2026-12-20T10:12:00Z")
+ok("...once a day", not [r for r in capture(page(was=-260, at=later(hours=2)), first, later(hours=2))[0] if r["type"] == "boost"])
+twice, _ = capture(page(was=-186, at=later(minutes=2)), first, later(minutes=5), "2026-12-20T10:12:00Z")
 ok("...even from a second page whose prices are still good", {r["status"] for r in B} == {"BET"} and not [r for r in twice if r["type"] == "boost"], [r["status"] for r in twice if r["type"] == "boost"])
 stale = [dict(r, status="UNAVAILABLE", code="expired_before_published") if r["type"] == "boost" else r for r in first]
-ok("...but a page that could not answer does not use up the day", {r["status"] for r in dl.capture(page(was=-186, at=later(minutes=2)), stale, later(minutes=5), "2026-12-20T10:12:00Z")[0]
+ok("...but a page that could not answer does not use up the day", {r["status"] for r in capture(page(was=-186, at=later(minutes=2)), stale, later(minutes=5), "2026-12-20T10:12:00Z")[0]
    if r["type"] == "boost"} == {"BET"})
 sides = {(c["sport"], str(c["id"]), c["sides"][k]["abbr"]): c["sides"][k] for c in page()["insights"]["picks"]["cards"] for k in dl.KEYS}
 raw = {(l["sport"], str(l["id"]), l["side"]): l for l in FX["morning"]["legs"]}
@@ -399,7 +451,7 @@ def unsure(data):
 
 
 ok("...never a leg from a game with an unverified starter",
-   all(r["status"] == "UNAVAILABLE" and r["legs_allowed"] == 0 for r in dl.capture(page(change=unsure), [], NOW)[0] if r["type"] == "boost"))
+   all(r["status"] == "UNAVAILABLE" and r["legs_allowed"] == 0 for r in capture(page(change=unsure), [], NOW)[0] if r["type"] == "boost"))
 TK = dl.tickets(rows)
 same = {tuple(sorted((l["sport"], l["id"], l["side"]) for l in r["legs"])) for r in B if r["status"] == "BET"}
 ok("FIVE PROMOS, TWO DIFFERENT TICKETS, TWO RESULTS: the same legs under four promos are one ticket that names them",
@@ -411,12 +463,12 @@ win = first + [dl._result("result", D[l["sport"] + "|" + l["id"]], *score(*((9, 
 got = next(x for x in dl.tickets(win) if x["promo_id"] == t["promo_id"])
 ok("...a winner pays the boosted price, and what it would have paid without the boost is kept beside it", got["outcome"] == "won"
    and abs(got["profit"] - (t["decimal"] - 1) * (1 + t["promo"]["boost_pct"] / 100)) < 1e-9 and abs(got["unboosted"] - (t["decimal"] - 1)) < 1e-9)
-old, _ = dl.capture(page(at=later(hours=2)), [], later(hours=2), "2026-12-20T12:09:00Z")
+old, _ = capture(page(at=later(hours=2)), [], later(hours=2), "2026-12-20T12:09:00Z")
 OB = [r for r in old if r["type"] == "boost"]
 ok("A TICKET ON PRICES TWO HOURS OLD IS NO TICKET: the page says UNAVAILABLE and so does the record",
    {(r["status"], r["code"]) for r in OB} == {("UNAVAILABLE", "expired_before_published")} and dl.tickets(old) == [], [(r["status"], r["code"]) for r in OB])
-ok("...nor one from a page with no publish time", {r["code"] for r in dl.capture(page(), [], NOW, None)[0] if r["type"] == "boost"} == {"not_proven_shown"})
-fresh_again = [r for r in dl.capture(page(), old, later(hours=3), None)[0] if r["type"] == "boost"]
+ok("...nor one from a page with no publish time", {r["code"] for r in capture(page(), [], NOW, None)[0] if r["type"] == "boost"} == {"not_proven_shown"})
+fresh_again = [r for r in capture(page(), old, later(hours=3), None)[0] if r["type"] == "boost"]
 ok("...a second page that cannot answer either adds nothing", fresh_again == [])
 moved_leg = [dict(r, slate="2026-12-22", start="2026-12-22T18:00:00Z", primary=False) for r in first if r.get("key") == "{sport}|{id}".format(**t["legs"][0])]
 got = next(x for x in dl.tickets(win + moved_leg) if x["promo_id"] == t["promo_id"])
@@ -438,7 +490,7 @@ def unshopped(data):             # line_shop.attach gives a price this old no co
         l.pop("shop", None)
 
 
-old_rows, _ = dl.capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))
+old_rows, _ = capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))
 old_rows = [r for r in old_rows if r["type"] == "decision"]
 for r in old_rows:
     r["schema"], r["versions"] = 1, {k: v for k, v in r["versions"].items() if k != "labels"}
@@ -465,23 +517,23 @@ ok("...the audit asks an old row only for its bets", codes(old_rows, [], NOON) =
 wrong = copy.deepcopy(old_rows[0])
 wrong["sides"]["home"].update(status="BET", code="bet")
 ok("...and does ask for those", codes([wrong], [], NOON) == ["not_reproduced"])
-ok("today's own rows are none of them misread, on time or late", dl.misread(first) == [] and dl.misread(dl.capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))[0]) == [])
+ok("today's own rows are none of them misread, on time or late", dl.misread(first) == [] and dl.misread(capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))[0]) == [])
 
-LATE_UP, _ = dl.capture(page(), [], NOW, "2026-12-20T10:17:04Z")
+LATE_UP, _ = capture(page(), [], NOW, "2026-12-20T10:17:04Z")
 ok("A PASS NEEDS THE SAME PROOF AS A BET: one whose prices ran out before the page went up is UNAVAILABLE",
    by_key(LATE_UP)[WAS]["status"] == "UNAVAILABLE" and by_key(LATE_UP)[WAS]["side"]["code"] == "expired_before_published" and by_key(first)[WAS]["status"] == "NO BET")
-later_page = {r["key"]: r for r in dl.capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))[0] if r["type"] == "decision"}
+later_page = {r["key"]: r for r in capture(page(at=NOON, change=unshopped), [], NOON, dl._iso(NOON))[0] if r["type"] == "decision"}
 H = later_page[WAS]["sides"]["home"]
 ok("three hours on the page cannot answer, and says what it said when it could",
    (H["status"], H["code"], H["then"]["status"], H["then"]["code"], H["then"]["at"]) == ("UNAVAILABLE", "comparison_expired", "NO BET", "price_too_short", "2026-12-20T10:02:55Z"), H)
-ok("...prices running out is not a new decision, so nothing is logged for it", dl.capture(page(at=NOON, change=unshopped), first, NOON, dl._iso(NOON))[0] == [])
-ok("...but prices checked again are: an answer is logged once it is verified", {r["key"] for r in dl.capture(page(), LATE_UP, later(minutes=5), "2026-12-20T10:11:40Z")[0]
+ok("...prices running out is not a new decision, so nothing is logged for it", capture(page(at=NOON, change=unshopped), first, NOON, dl._iso(NOON))[0] == [])
+ok("...but prices checked again are: an answer is logged once it is verified", {r["key"] for r in capture(page(), LATE_UP, later(minutes=5), "2026-12-20T10:11:40Z")[0]
    if r["type"] == "decision"} == {r["key"] for r in first if r["type"] == "decision" and any(dl.shown(r, k) == "NO BET" for k in dl.KEYS)})
 push = NOW - datetime.timedelta(minutes=6)       # a deploy at 5:02, just before the price check
 snaps_, FX["morning"]["snapshots"] = FX["morning"]["snapshots"], []
-blind, _ = dl.capture(page(at=push, change=unshopped), [], push, dl._iso(push))
+blind, _ = capture(page(at=push, change=unshopped), [], push, dl._iso(push))
 FX["morning"]["snapshots"] = snaps_
-both = blind + dl.capture(page(), blind, NOW, "2026-12-20T10:11:40Z")[0]
+both = blind + capture(page(), blind, NOW, "2026-12-20T10:11:40Z")[0]
 G = by_key(both)[WAS]
 ok("a page between 5 AM and the price check does not use up the day: the first answer with current prices is the pass",
    by_key(blind)[WAS]["status"] == "UNAVAILABLE" and G["primary"] is not G["basis"] and (G["status"], G["side"]["code"]) == ("NO BET", "price_too_short"), (G["status"], G["side"]["code"]))
@@ -489,7 +541,7 @@ ok("...and yesterday's answer about today's game is not one", all(g["status"] is
 
 # BOOSTS, by the same three words. The board of 2026-12-20, five reference promos.
 def tickets_on(change=None, at=NOW, up="2026-12-20T10:11:40Z"):
-    return {r["promo_id"]: r for r in dl.capture(page(at=at, change=change), [], at, up)[0] if r["type"] == "boost"}
+    return {r["promo_id"]: r for r in capture(page(at=at, change=change), [], at, up)[0] if r["type"] == "boost"}
 
 
 def board(data):
@@ -569,7 +621,7 @@ short = tickets_on(lambda d: [l["shop"].update(expires_at="2026-12-20T10:12:00+0
 ok("a ticket lasts as long as its first leg's comparison, not only its own price", {(r["status"], r["code"], r["expires_at"]) for r in short.values()}
    == {("UNAVAILABLE", "expired_before_published", "2026-12-20T10:12:00Z")}, {(r["status"], r["expires_at"]) for r in short.values()})
 none_yet = [dict(r, status="UNAVAILABLE", code="legs_unverified", legs=[]) if r["type"] == "boost" else r for r in first]
-ok("a day that began unable to say is answered by the next page that can, NO BET included", {r["status"] for r in dl.capture(page(change=dear, at=later(minutes=2)), none_yet,
+ok("a day that began unable to say is answered by the next page that can, NO BET included", {r["status"] for r in capture(page(change=dear, at=later(minutes=2)), none_yet,
    later(minutes=5), "2026-12-20T10:12:00Z")[0] if r["type"] == "boost"} == {"NO BET"})
 
 # ------------------------------------------------------- 11. the files and the feeds

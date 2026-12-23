@@ -133,6 +133,12 @@ def for_page():
     return line_shop.load() + load()
 
 
+def receipts():
+    """The same rows for the RECORDER, which reads no price from them: which purchase an
+    answer rests on, and what that purchase should have put on the page."""
+    return line_shop.load() + load()
+
+
 # -------------------------------------------------------------- when one is due
 
 def _at(day, hour):
@@ -156,9 +162,11 @@ def window_now(now, config):
 
 
 def _done(rows, day):
-    """{(window, sport)} already answered on this Eastern day, bought or passed over. A call
-    that failed is no answer: it is still owed while its window is open."""
-    return {(r["window"], r["sport"]) for r in rows if r["type"] == "run" and r["trigger"] == SCHEDULE and r["capture_date"] == str(day) and not r.get("failed")}
+    """{(window, sport)} with nothing left to buy on this Eastern day: bought, passed over,
+    or failed AND CHARGED. A call that failed for nothing is still owed while its window is
+    open. The first version left out the second kind, so a league charged for at 12:03 was
+    bought again by the run of 12:08 (found by the owner's reviewer, 2026-12-23)."""
+    return {(r["window"], r["sport"]) for r in rows if r["type"] == "run" and r["trigger"] == SCHEDULE and r["capture_date"] == str(day) and line_shop.paid_for(r)}
 
 
 def _first_call(now, config, morning, rows, study):
@@ -195,7 +203,7 @@ def due(trigger, now, config, rows, study, morning=()):
     if window is None:
         return None, "not a check time: it is {} Eastern".format(now.astimezone(EASTERN).strftime("%H:%M"))
     if {(window, s) for s in every} <= _done(rows, _day(now)):
-        return None, "today's {} check is already recorded".format(window)
+        return None, "today's {} check has been made".format(window)
     return window, None
 
 
@@ -273,6 +281,19 @@ def eligible(data, sport, now, trigger, rows=()):
     return dict(gone, **{str(l["id"]): l["start_utc"] for l in legs}), None
 
 
+def wanted_this_morning(data, sport, now):
+    """({game id: start}, None) for the games of today the 5 AM answer should price, or
+    ({}, why there are none). THE SAME RULE AS A LATER CHECK (`eligible`), but for one thing:
+    with no current DraftKings price of ours the league is still asked about, so every game
+    of today is wanted. The morning also prices games of other days, and is not short by
+    those: a feed that has not opened tomorrow's games has left nothing out."""
+    games, no = eligible(data, sport, now, SCHEDULE)
+    if no and no[0] == "no_price":
+        midnight = _at(_day(now) + datetime.timedelta(days=1), 0)
+        return {str(g["id"]): g["start_utc"] for g in line_shop.board_games(data, sport, now + LEAD) if line_shop._instant(g["start_utc"]) < midnight}, None
+    return games, no[0] if no else None
+
+
 def _still_good(sport, now, rows):
     """Minutes since this sport's prices were last bought, if they are still good."""
     ages = [now - line_shop._instant(r["captured_at"]) for r in rows if r["type"] == "run" and r["sport"] == sport and r.get("credits_used") and not r.get("failed")]
@@ -302,7 +323,7 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
     """(rows to add, notes, errors). Buys at most one credit a sport."""
     cfg, today = line_shop.settings(config), str(_day(now))
     sleep = sleep or (time.sleep if live else lambda seconds: None)
-    out, notes, errors, wanted = [], [], [], {}
+    out, notes, errors, wanted, unsure = [], [], [], {}, {}
 
     def kept(sport, **more):
         if trigger == SCHEDULE:     # a window has an answer for every sport, once
@@ -313,9 +334,9 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
         notes.append("{}: not bought, {}".format(sport.upper(), why))
         kept(sport, code=code, skipped=why, wanted=wanted.get(sport, {}))
 
-    def failed(sport, why, cost=0, code="provider"):
+    def failed(sport, why, code="provider"):
         errors.append("{}: {}".format(sport.upper(), why))
-        kept(sport, code=code, failed=why, credits_used=cost, wanted=wanted.get(sport, {}))
+        kept(sport, code=code, failed=why, wanted=wanted.get(sport, {}))
     for sport in cfg["sports"]:
         if trigger == SCHEDULE and (window, sport) in _done(rows, today):
             continue
@@ -323,6 +344,13 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
         age = _still_good(sport, now, morning + rows) if trigger == MANUAL and not no else None
         if age is not None:
             no = "still_good", "its prices were checked {} minute{} ago and are still good".format(age, "" if age == 1 else "s")
+        lost = next((r for r in reversed(rows) if r["type"] == "run" and (r["sport"], r["window"], r["capture_date"]) == (sport, window, today) and r.get("charge")), None)
+        if lost and trigger == MANUAL and now - line_shop._instant(lost["captured_at"]) >= line_shop.QUOTE_TTL:
+            lost = None         # the owner's button has no window to be used up: a tap an hour later is a new question
+        if lost and lost["charge"] == line_shop.CHARGED and not no:
+            no = "still_good", "its call at {} UTC failed and was charged. Another is not made within 15 minutes of it".format(lost["captured_at"][11:16])
+        if lost and lost["charge"] == line_shop.UNKNOWN:
+            unsure[sport] = lost
         if no and no[0] == "not_loaded":        # still owed: a later run of this hour asks again
             failed(sport, no[1], code=no[0])
         elif no:
@@ -337,6 +365,10 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
         for sport in wanted:
             kept(sport, code="provider", failed="the balance could not be read" + (" ({})".format(why) if why else ""), wanted=wanted[sport])
         return out, notes + ["the balance: {}".format(why or "not given"), "nothing bought: the balance could not be read"], ["the balance could not be read"]
+    for sport, row in unsure.items():       # what an earlier call cost was not known then
+        if sport in wanted and line_shop.turned_out_charged(row, morning + rows, left):
+            notes.append("{}: not bought again, the call that failed at {} UTC was charged, as far as the balance shows".format(sport.upper(), row["captured_at"][11:16]))
+            del wanted[sport]
     # A scheduled check gives way to the mornings to come. One asked for gives way to every scheduled one.
     free = money["spare"] if trigger == MANUAL else left - money["reserve"] - money["mornings"]
     if trigger == MANUAL and free < len(wanted):
@@ -346,24 +378,19 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
         if free < 1 or left <= money["reserve"]:
             passed_over(sport, "no_credits", "{} credits left, {} in reserve and {} promised to the mornings".format(left, money["reserve"], money["mornings"]))
             continue
-        cost = [0]
-
-        def charged():
-            """A call that broke off may have been charged. Then it is not made again."""
-            seen = _tried(client.credits_left, sleep)[0]
-            cost[0] = max(0, left - seen) if seen is not None else 1
-            return cost[0] > 0
-        got, why = _tried(lambda: client.odds(line_shop.SPORT_KEYS[sport], [cfg["reference"]] + cfg["books"] + cfg["survey"]), sleep, charged)
-        if got is None:     # the sports already bought are kept
-            failed(sport, why, cost[0])
-            left, free = left - cost[0], free - cost[0]
+        # What was bought before this league is kept, and what this one cost, whatever comes of it.
+        got, after, why = line_shop.bought(client, data, sport, left, today, cfg, _now if live else lambda: now,
+                                           ask=lambda call, charged: _tried(call, sleep, charged), balance=lambda: _tried(client.credits_left, sleep)[0])
+        lost = bool(got[-1].get("failed"))
+        got[-1].update(run=run, wanted=wanted[sport], **({"code": "provider"} if lost else {}))
+        spent = got[-1]["credits_used"] if got[-1]["credits_used"] is not None else max(0, left - after)
+        got[-1]["credits_used"] = spent
+        left, free = after, free - spent
+        out += [dict(r, trigger=trigger, window=window) for r in got]
+        if why:
+            errors.append("{}: {}".format(sport.upper(), why))
+        if lost:
             continue
-        events, used, after = got
-        spent = 1 if used is None else used
-        left, free = after if after is not None else left - spent, free - spent
-        received = _now() if live else now
-        got = line_shop.priced_rows(data, sport, events, spent, left, received, today, cfg)
-        out += [dict(r, trigger=trigger, window=window, **({"run": run, "wanted": wanted[sport]} if r["type"] == "run" else {})) for r in got]
         short = unpriced(wanted[sport], got)
         notes.append("{}: {} games priced, {} credit{}, {} left{}".format(sport.upper(), got[-1]["joined"], spent, "" if spent == 1 else "s", left,
                                                                           ". PARTIAL: no full price for {} of the {} it was asked for".format(len(short), len(wanted[sport])) if short else ""))
@@ -385,21 +412,24 @@ def checks(morning, rows):
       games   the ids it priced
       expect  {id: start} of those far enough off to be on its page: the cards the
               recorder must find there
-      short   the ids it was made for and did not price in full, of `asked`. The morning
-              keeps no such list: 0 of 0"""
+      short   the ids it was made for and did not price in full, of `asked`: how many it
+              was made for. None for a morning from before that was kept, which nobody can
+              say was whole
+      code    why a morning was made for none: no game that day, or no price in range"""
     out, snaps = {}, {}
     for r in morning + rows:
         if r["type"] == "run" and not r.get("failed") and (r.get("credits_used") or not r.get("skipped")):
             out[r["sport"], r["captured_at"]] = {"id": "{}|{}".format(r["sport"], r["captured_at"]), "sport": r["sport"], "window": r.get("window", MORNING),
                                                  "trigger": r.get("trigger", SCHEDULE), "captured_at": r["captured_at"], "day": r["capture_date"],
-                                                 "credits": r["credits_used"] or 0, "wanted": r.get("wanted") or {}}
+                                                 "credits": r["credits_used"] or 0, "wanted": r.get("wanted"), "code": r.get("code")}
         elif r["type"] == "snapshot":
             snaps.setdefault((r["sport"], r["captured_at"]), []).append(r)
     for at, c in out.items():
         mine = snaps.get(at) or []
         c["games"] = {str(r["game"]["id"]) for r in mine}
         c["expect"] = {str(r["game"]["id"]): r["game"]["start_utc"] for r in mine if line_shop._instant(r["game"]["start_utc"]) > line_shop._instant(c["captured_at"]) + LEAD}
-        c["asked"], c["short"] = len(c["wanted"]), unpriced(c.pop("wanted"), mine)
+        made_for = c.pop("wanted")
+        c["asked"], c["short"] = None if made_for is None else len(made_for), unpriced(made_for or {}, mine)
     return sorted(out.values(), key=lambda c: (c["captured_at"], c["sport"]))
 
 
@@ -415,7 +445,7 @@ def page_block(config, now, morning, rows, study):
     return {"active": live, "url": NOW_URL if live else None, "next": _iso(min(at for at in coming if at > now)),
             "hold": int(BEFORE.total_seconds() // 60), "spare": money["spare"] if live else None, "most": len(line_shop.settings(config)["sports"]),
             "review": review_asked(study) if live else None,
-            "checks": [{k: v for k, v in c.items() if k not in ("games", "short", "asked")} for c in checks(morning, rows) if c["captured_at"] >= since]}
+            "checks": [{k: v for k, v in c.items() if k not in ("games", "short", "asked", "code")} for c in checks(morning, rows) if c["captured_at"] >= since]}
 
 
 def review_asked(study):
@@ -459,6 +489,9 @@ def start(client, workflow, now, sleep, minutes=6):
     return wait_for(client, workflow, since, now, sleep, datetime.timedelta(minutes=minutes))
 
 
+LATE = "its page was read when its prices had run out"
+
+
 def holes(check, look, snapshots):
     """{game id: what is wrong} for the games of one check that its page did not carry
     whole. `look` is the recorder's row and `snapshots` what was paid for. THE TWO ARE
@@ -466,18 +499,32 @@ def holes(check, look, snapshots):
     nothing about it (found by the owner's reviewer: three NBA cards taken out, and the
     recorder called the check recorded).
 
-    A card that is there and stands on another check is a hole too, unless DraftKings had
-    moved between the two readings. Then the page was right not to call it confirmed."""
+    A card that is there and stands on another check is a hole too. One that stands on NO
+    check is not, when DraftKings had moved between the two readings: then the page was
+    right not to call it confirmed. That is the ordinary case, and it is on record.
+
+    AND A PAGE READ TOO LATE SAYS NOTHING OF THE CHECK. Once its prices have run out every
+    answer is "expired", whatever the page said while they were good. The first version
+    took the 4 PM reading of a noon page nobody had read for the noon check itself, whole,
+    with no bet on it (found rereading, 2026-12-23)."""
+    import decision_log
     out, up = dict(look.get("absent") or {}), line_shop._instant(look["published_at"])
-    for snap in snapshots:
-        gid = str(snap["game"]["id"])
-        if (snap["sport"], snap["captured_at"]) != (check["sport"], check["captured_at"]) or gid not in check["expect"] or gid in out:
+    late = up is not None and not decision_log.offered(look["published_at"], _iso(line_shop._instant(check["captured_at"]) + line_shop.QUOTE_TTL))
+    bought = {str(s["game"]["id"]): s for s in snapshots if (s["sport"], s["captured_at"]) == (check["sport"], check["captured_at"])}
+    for gid in check.get("expect") or {}:
+        if gid in out:
             continue
-        said, paid = (look.get("answers") or {}).get(gid) or {}, snap["prices"].get("draftkings")
+        said, snap = (look.get("answers") or {}).get(gid) or {}, bought.get(gid)
+        paid = snap and snap["prices"].get("draftkings")
         if set(said) != {"home", "away"}:
             out[gid] = "no card, or one side of it missing"
-        elif paid and all(said[k][3] == paid[k] for k in said) and {"draftkings", snap["reference"]} <= set(line_shop.fresh_prices(snap, up)) \
-                and any(said[k][2] != check["captured_at"] for k in said):
+        elif snap is None:
+            out[gid] = "what was paid for it is not on file"
+        elif late:
+            out[gid] = LATE
+        elif any(said[k][2] not in (None, check["captured_at"]) for k in said):
+            out[gid] = "its card does not rest on this check"
+        elif paid and all(said[k][3] == paid[k] for k in said) and {"draftkings", snap["reference"]} <= set(line_shop.fresh_prices(snap, up)) and any(said[k][2] is None for k in said):
             out[gid] = "its card does not rest on this check"
     return out
 

@@ -96,16 +96,27 @@ def closing(payload):
 
 
 def _event(events, game):
-    """The finished event of one of our games. An NFL id of ours is nflverse's, so that
-    game is found by its day and its home club."""
+    """(the finished event of one of our games or None, how many of the day's could not be
+    read). An NFL id of ours is nflverse's, so that game is found by its day and its home
+    club.
+
+    EACH EVENT IS READ BY ITSELF (2026-12-23, found by the owner's reviewer). One with an
+    empty `competitions`, of a game nobody had asked about, ended the whole reading, and with
+    it every report that was about to be written. It is that event's loss. One of ours that
+    cannot be read is not guessed at: the game stays without a closing price, is said to, and
+    is asked for again before the next report."""
     import learning_report
+    unread = 0
     for e in events:
-        clubs = {c["homeAway"]: c["team"]["abbreviation"] for c in e["competitions"][0]["competitors"]}
-        day = str(slate_clock.eastern_date(datetime.datetime.fromisoformat(e["date"].replace("Z", "+00:00"))))
-        mine = str(e["id"]) == game["id"] if game["sport"] != "nfl" else (day, learning_report._CLUB.get(clubs["home"], clubs["home"])) == (game["day"], game["home"])
-        if mine and e["status"]["type"]["completed"]:
-            return e
-    return None
+        try:
+            clubs = {c["homeAway"]: c["team"]["abbreviation"] for c in e["competitions"][0]["competitors"]}
+            day = str(slate_clock.eastern_date(datetime.datetime.fromisoformat(e["date"].replace("Z", "+00:00"))))
+            mine = str(e["id"]) == game["id"] if game["sport"] != "nfl" else (day, learning_report._CLUB.get(clubs["home"], clubs["home"])) == (game["day"], game["home"])
+            if mine and e["status"]["type"]["completed"]:
+                return e, unread
+        except Exception:  # noqa: BLE001 -- counted, and said if ours is not found
+            unread += 1
+    return None, unread
 
 
 def reread(session, games, now):
@@ -116,9 +127,9 @@ def reread(session, games, now):
         name, at = "{}|{}".format(game["sport"], game["id"]), (game["sport"], game["day"])
         if at not in boards:
             boards[at] = espn_odds._fetch_events(session, *at[:1], [at[1]])
-        event = _event(boards[at], game)
+        event, unread = _event(boards[at], game)
         if event is None:
-            notes.append(name + ": not among that day's finished games")
+            notes.append(name + ": not among that day's finished games" + (", of which {} could not be read".format(unread) if unread else ""))
             continue
         try:
             family, league = espn_odds.LEAGUE_PATHS[game["sport"]].split("/")
@@ -149,4 +160,6 @@ def fill(games, folder, now, session=None):
     rows, notes = reread(session or requests.Session(), want, now)
     append(rows)
     print("closing prices: {} missing, {} read again{}".format(len(want), len(rows), ". " + "; ".join(notes[:8]) if notes else ""))
+    if len(rows) < len(want):
+        print("::warning title=Closing prices::still not known, and asked for again before the next report: " + ", ".join(sorted("{sport}|{id}".format(**g) for g in want if not any((r["sport"], r["id"]) == (g["sport"], g["id"]) for r in rows))))
     return known(folder)

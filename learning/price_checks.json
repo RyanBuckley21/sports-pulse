@@ -2,7 +2,7 @@
   "id": "price-checks",
   "title": "Checking prices at noon and 6 PM Eastern as well as at 5 AM",
   "drafted": "2026-12-22",
-  "corrects": "The registration of 2026-12-22T20:14:04Z, before anything was bought. An outside review showed that it called missing evidence a negative result: with every later check refused it said 'no meaningful improvement', and with no closing price it said 'not better decisions'. The question, the 30 days, the two hours, the betting rule and the three-bet trigger are the same.",
+  "corrects": "The registration of 2026-12-22T22:53:10Z, which had corrected that of 20:14:04Z, before anything was bought. A second outside review showed that it called a game matched when 5 AM had only bought a price, so three later bets with no 5 AM page on record read as three that 5 AM had missed; that it took a page for whole when the job itself had found a price on it from another check; and that an empty 5 AM answer on a day full of games was a whole check. Now only verified answers are compared, every answer belongs to a check its own record proves, and the mornings are held to the games they were bought for. The question, the 30 days, the two hours, the betting rule, the three-bet trigger and every limit are the same.",
   "days": 30,
   "windows": {
     "noon": 12,
@@ -33,8 +33,10 @@
     "expanded": "The first page any scheduled check put up, at 5 AM, noon or 6 PM, that said BET on it."
   },
   "measures": {
-    "qualifying bet": "One a game and day, however many checks showed it: a page said BET, its record proves the price was confirmed and the page was up with a minute to spare. It belongs to the window that said it first.",
-    "missed by the morning": "A qualifying bet at noon or 6 PM on a game the morning's page did not call a BET. What the morning did say is listed.",
+    "qualifying bet": "One a game and day, however many checks showed it: a page said BET, its record proves which paid check the price came from, that the price was confirmed and that the page was up with a minute to spare. It belongs to the window that said it first. A bet whose check cannot be proved is listed by itself and is in no figure.",
+    "added later": "A qualifying bet at noon or 6 PM on a game no 5 AM page on record called a BET, for whatever reason. What the 5 AM page did say is listed. The third one asks for the review.",
+    "missed by the morning": "An added bet on a game the 5 AM page of the same day had answered with every price verified, NO BET. Of any other added bet nobody knows what 5 AM would have said, and it is not called missed.",
+    "matched game": "A game with a verified answer, BET or NO BET, at 5 AM and at a later scheduled check of the same day. Only these are compared as 5 AM alone against all three checks.",
     "how long it lasted": "Minutes from the page going up until DraftKings' price, read free every two minutes, was worse than the one recommended. Followed for an hour.",
     "value at the closing price": "The recommended price against DraftKings' last price before the start with its margin removed. From the forward test's log, and where that has none, read again free from ESPN's record of the same price before a report is written. Every average says how many of its bets have one.",
     "win rate and break-even": "Won out of won and lost, beside the share those prices needed.",
@@ -42,25 +44,26 @@
     "credits for each added bet": "All credits the window spent, over the bets it added.",
     "the price on every game": "At each check, the side the rule rated best, whether or not it was a bet, and what its price was worth at the close. The later check less the morning's on the same game, days as clusters. Only where the page confirmed that side's price at both checks. The rest of the paid prices are shown apart as market research and are in no finding.",
     "passes": "The best-rated side of each game the page passed on with every price verified. Hypothetical: in a table of its own and in no return.",
-    "what became of each check": "On record whole; or lost, and why: the page or the record was incomplete, never recorded, no credits, the provider failed, our own list of its games did not load, no current DraftKings price, did not run, most of its games left out by the feed. A check with no game, or no price from -250 to +100, had nothing to find and is in neither count."
+    "what became of each check": "On record whole; or lost, and why: the page or the record was incomplete, never recorded, no credits, the provider failed, our own list of its games did not load, no current DraftKings price, did not run, more than 2 in 10 of its games left out by the feed, all of them included. The mornings are held to it as the later checks are. A check with no game, or no price from -250 to +100, had nothing to find and is in neither count."
   },
   "answers": {
     "Evidence for": "The whole 95% range is above zero.",
-    "Evidence against": "The whole 95% range is below zero. For how many bets are found: fewer than 3 in at least 100 games looked at.",
-    "Not enough evidence": "It was collected and does not settle the question.",
+    "Evidence against": "The whole 95% range is below zero. For how many bets are found: fewer than 3 added in at least 100 games looked at.",
+    "Not enough evidence": "It was collected and does not settle the question. For what 5 AM missed: 3 or more were added, and fewer than 3 of them can be compared with a verified 5 AM answer.",
     "Evidence not collected": "Fewer than 8 in 10 of what should be there is there. Never read as an answer."
   },
-  "manual": "Checks the owner asks for are counted in a table of their own and in no comparison: somebody presses the button when something looks good.",
+  "manual": "Checks the owner asks for are counted in a table of their own and in no comparison: somebody presses the button when something looks good. The button is not part of the 30 days: it goes on working after the last of them, until the owner switches the checks off. Whether it should is the owner's to decide, and is not decided here.",
   "decide": [
     "Fewer than 8 in 10 of the checks with something to look at are on record whole, counting the later ones and the mornings apart: INCONCLUSIVE. The evidence was not collected.",
     "Fewer than 100 games on 20 days have a verified answer at noon or 6 PM: INCONCLUSIVE. Too few games.",
     "Fewer than 3 qualifying bets were added: no meaningful improvement. Stop. The report says how many could still have been there.",
     "3 or more, and fewer than 8 in 10 have a closing price: INCONCLUSIVE on whether they were good prices. The owner is given the list.",
     "3 or more, and the whole 95% range of their value at the closing price is below zero: more activity, not better decisions. Stop.",
+    "3 or more, and fewer than 3 of them on a game with a verified 5 AM answer: INCONCLUSIVE on what 5 AM misses. The owner is given the list.",
     "3 or more otherwise: put the list to the owner, and say whether the range is above zero or includes it. If the average is zero or less, recommend stopping. This is a review and nothing more."
   ],
   "review": "The third added bet asks the owner to look at the list, on whatever day it comes: the recorder runs after every check, writes reports/price-checks/review.md, and puts a link on the Picks page. The study goes on to its last day either way.",
   "not_shown": "Nothing here can establish a profit or justify a subscription. Telling a true 2% edge from luck takes thousands of bets.",
-  "ends": "Scheduled checks stop by themselves after the last day, whatever the verdict, an inconclusive one included. The last report waits 3 to 10 days for results and closing prices. Only the owner starts them again.",
+  "ends": "Scheduled checks stop by themselves after the last day, whatever the verdict, an inconclusive one included. The last report waits 3 to 10 days for results and closing prices. Only the owner starts them again. The owner's button does not stop with them.",
   "undo": "Set line_shop.extra_checks.active to false in config.yaml. The morning check never depended on it."
 }

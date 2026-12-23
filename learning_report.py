@@ -1176,9 +1176,40 @@ def one_look(rows):
     bets whatever the rule, and the owner's button is pressed when something looks good:
     either would have changed what is being tested without changing a word of it.
     price_study.py is where the later checks are judged. Every other table here counts
-    every page, because a reader could have taken any of them."""
+    every page, because a reader could have taken any of them.
+
+    A PAGE IS THE MORNING'S WHEN ITS OWN ROW SAYS WHICH PURCHASE IT RESTS ON, AND THAT IS
+    THE MORNING'S (decision_log.purchase). The first version took every page that was not
+    known to be a later check's, so a noon bet on a page that had lost its list of checks
+    went in as a morning one (the owner's reviewer, 2026-12-23). A page nobody can place
+    stays as a page and ANSWERS NOTHING: a test counts that game as one with no verified
+    answer, and neither as a bet, nor as a pass, nor as a game that never was. So does one
+    whose only pages came later: the morning has no record of it."""
     later = {(r["sport"], r["captured_at"]) for r in rows if r["type"] == "look" and r["window"] != "morning"}
-    return [r for r in rows if r["type"] != "decision" or not later & {(r["key"].split("|")[0], (s.get("shop") or {}).get("captured_at")) for s in r["sides"].values()}]
+
+    def whose(row):
+        got = set()
+        for side in row["sides"].values():
+            shop = side.get("shop") or {}
+            if shop.get("captured_at"):
+                # Without the word the row is from before any check but the morning's.
+                check = shop.get("check", {"window": "morning"}) or {"window": None}
+                got.add("later" if (row["key"].split("|")[0], shop["captured_at"]) in later else check["window"])
+        return got
+    pages = [(row, whose(row)) for row in rows if row["type"] == "decision"]
+    kept = {(row["key"], row["slate"]) for row, got in pages if got <= {"morning", None}}
+    out, stood_in = [], set()
+    for row in rows:
+        if row["type"] == "decision":
+            got, game = whose(row), (row["key"], row["slate"])
+            if not got <= {"morning", None}:
+                if game in kept or game in stood_in:
+                    continue
+                stood_in.add(game)
+            if not got <= {"morning"}:
+                row = dict(row, sides={k: dict(side, shop=None) for k, side in row["sides"].items()})
+        out.append(row)
+    return out
 
 
 def changes(tab, config, shut):

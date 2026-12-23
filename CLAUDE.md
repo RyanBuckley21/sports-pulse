@@ -187,8 +187,9 @@ days later in an append-only file. Most have a test. Don't weaken them.
 14. **Odds API credit safety (since 2026-12-03).** The key is the owner's FREE
     one (500 credits a month; owner: "don't go wasting all 500 credits").
     `line_shop.py` makes at most one 1-credit `/odds` call per sport per
-    Eastern day (write-once run rows), none for a sport with no game still to
-    start, and none at or below `line_shop.reserve_credits` (150), which a
+    Eastern day (write-once run rows; a call that FAILED leaves a row with its
+    cost, and is made again only when it cost nothing, 2026-12-23), none for a
+    sport with no game still to start, and none at or below `line_shop.reserve_credits` (150), which a
     FREE `/sports` call reads first. Name at most 9 books plus the reference:
     10 bookmakers count as one region, 11 cost double. `ODDS_API_KEY` is set
     only in `daily-stats-and-grade.yml`; anywhere else (especially
@@ -1051,6 +1052,29 @@ Open on it:
   improvement"; no closing price was "not better decisions"; three cards gone was
   "recorded"; no price read was "still good". Whatever you add here, ask what it says
   when nothing came back.
+- **Corrected again on 2026-12-23, still before anything was bought** (the same reviewer:
+  11 more, all reproduced on `dd5d250`). The rule that came out of it: *an answer belongs
+  to a check only when its own record proves it*.
+  - `decision_log.purchase` names the paid check behind every price, from the receipts
+    (both price files) or the page's list, and never one whose price outlives it. What
+    cannot be named stays on record and is in no comparison (`check_unknown` in `decision_log.audit`,
+    `price_study.unplaced`, a blank page in `learning_report.one_look`).
+  - **One question, one function**: the recorder and the job both ask `price_checks.holes`
+    whether a check is whole. They used to ask apart and disagree. A page that went up
+    after the prices ran out is a hole too.
+  - **Added is not missed.** `added_bets` is the owner's list and the third-bet trigger.
+    `missed_bets` is those whose 5 AM page of the same day had a verified NO BET.
+    `compared`'s `same` means both answers verified, never both bought.
+  - **An answer is held to what it was for, 5 AM's too** (`wanted` on every run row). An
+    empty one on a day of games is `partial`. A morning row without `wanted` (all of them
+    up to 2026-12-22) is lost: "its own record does not say enough to judge it".
+  - **Nothing after a purchase may raise** (`line_shop.bought`, for both paths): a bad
+    event costs that event, a bad answer that league. `charge` on a failed row is
+    `charged`, `free` or `unknown`. The next run's free balance settles `unknown`, and
+    when it cannot, the league is not bought twice.
+- **After day 30 the owner's button still buys** (`price_study.closed` stops the schedule
+  alone), up to a credit a league a tap, until the switch is off. Stated in the plan and
+  in `config.yaml`. Whether it should is the owner's decision, not made yet.
 - **Both positions of the switch are tested** (`test_price_switch`, `price_job.py`).
   Never read `extra_checks.active` in a fixture: `price_day.OFF` and `ON` are the two.
 - **A check is on record only WHOLE** (`decision_log.looks`: `expected`, `absent`,
@@ -1091,8 +1115,12 @@ Open on it:
   without its check.
 - **A game postponed after 5 AM looks like one that did not load**: that league's noon
   check is short by it, or red if it was the only one.
-- **Until `claude/price-availability` is merged most mornings are UNAVAILABLE**, so the
-  morning side of the study would have almost nothing verified in it.
+- **Whether an ordinary 5 AM page beats its prices' expiry has not been measured on the
+  Picks record.** December 22 was launch day: prices read at 05:04:42 Eastern, first page
+  recorded at 08:18:33, so all of it was UNAVAILABLE and none of it is a measurement. The
+  deploys of 12-07 to 12-22 took about 6 of the 15 minutes. Read it off the first ordinary
+  morning. If the page loses, 5 AM has nothing verified and the study can only end
+  INCONCLUSIVE on what 5 AM misses; `claude/price-availability` shortens the wait.
 - **The raw log may be outside the provider's terms**: `docs/odds-data-storage.md`.
   Ask them before switching this on.
 - The price-edge record (`line_shop.py --report`) still counts mornings only.
@@ -1224,8 +1252,9 @@ same answer to 45,000 made-up prices.
   book, so they can say NO BET or UNAVAILABLE and nothing else. A later capture
   costs about 3 credits a day.
 - **The rule has never had a price to accept.** On 13 game days to 12-22, 0 of
-  101 sides between −250 and +100 were worth more than DraftKings' price by the
-  average of the other books, even with no allowance. The best was 1.7% short.
+  101 sides between −250 and +100 (in 88 games, each on its own day) were worth more
+  than DraftKings' price by the average of the other books, even with no allowance.
+  The best was 1.7% short.
   Loosening the rule would not change that.
 
 Open on it: `docs/backlog.md` has the gap assessment and the backlog. **First run checked

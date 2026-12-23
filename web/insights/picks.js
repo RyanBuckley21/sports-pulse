@@ -303,7 +303,7 @@
     if (!p.active) return "";
     // The study's third added bet asks for a look, whatever day it comes (price_study.due).
     var review = github.test(p.review || "") ? '<p class="pick-check-review"><a href="' + esc(p.review) + '" target="_blank" rel="noopener">Owner: your review is due.</a> ' +
-      "The later checks have found three bets that 5 AM missed. Three cannot show a profit.</p>" : "";
+      "The later checks have found three bets that 5 AM did not show. Three cannot show a profit.</p>" : "";
     if (!github.test(p.url || "") || checked(cards).now) return review && '<div class="pick-check">' + review + "</div>";
     var left = p.spare == null ? null : Math.floor(p.spare / (p.most || 1)), next = clock(p.next);
     // A scheduled check comes first (price_checks.BEFORE): a tap just before it buys nothing.

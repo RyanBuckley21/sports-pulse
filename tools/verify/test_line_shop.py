@@ -137,7 +137,8 @@ class Stub:
     def odds(self, sport_key, books):
         self.paid += 1
         self.books = books
-        return self.events, 1, self.left - 1
+        self.left -= 1
+        return self.events, 1, self.left
 
 
 # 1. The budget.
@@ -180,14 +181,145 @@ BOTH["line_shop"]["sports"] = ["nba", "nfl"]
 cut, owed = Refusing(), []
 cut.refuses = (ls.SPORT_KEYS["nfl"],)
 r_cut, n_cut = ls.capture(TWO, [], cut, BOTH, NOW, failed=owed)
-ok("ONE SPORT REFUSED DOES NOT LOSE ANOTHER'S ROWS, which are paid for", {r["sport"] for r in r_cut} == {"nba"} and any(r["type"] == "run" for r in r_cut) and owed == ["nfl"] and "nfl: FAILED" in " ".join(n_cut), (n_cut, owed))
+ok("ONE SPORT REFUSED DOES NOT LOSE ANOTHER'S ROWS, which are paid for", {r["sport"] for r in r_cut if not r.get("failed")} == {"nba"} and any(r["type"] == "run" and r["credits_used"] == 1 for r in r_cut) and owed == ["nfl"] and "nfl: FAILED" in " ".join(n_cut), (n_cut, owed))
 then = Refusing()
 r_then, _ = ls.capture(TWO, r_cut, then, BOTH, NOW + datetime.timedelta(hours=2), failed=owed)
 ok("...and the next run asks for that one and no other", then.asked == (ls.SPORT_KEYS["nfl"],), then.asked)
 first_ = Refusing()
 first_.refuses = (ls.SPORT_KEYS["nba"],)
 r_first, _ = ls.capture(TWO, [], first_, BOTH, NOW)
-ok("...a refusal of the first does not stop the second", first_.asked == (ls.SPORT_KEYS["nba"], ls.SPORT_KEYS["nfl"]) and {r["sport"] for r in r_first} == {"nfl"}, first_.asked)
+ok("...a refusal of the first does not stop the second", first_.asked == (ls.SPORT_KEYS["nba"], ls.SPORT_KEYS["nfl"]) and {r["sport"] for r in r_first if not r.get("failed")} == {"nfl"}, first_.asked)
+
+
+# AN ANSWER THAT ARRIVED AND CANNOT BE READ (the second outside review, 2026-12-23). The
+# guard above stood around the request alone. One bad start time in the second league's
+# answer raised later, and the first league's paid prices went with it. EDIT: the real
+# answer with one start time spoilt, or something else in its place.
+class Spoilt(Stub):
+    """The second league's paid answer is `answer`; the first one's is the real one."""
+
+    def __init__(self, answer, **kw):
+        super().__init__(**kw)
+        self.answer, self.asked = answer, ()
+
+    def odds(self, sport_key, books):
+        self.asked += (sport_key,)
+        real = super().odds(sport_key, books)
+        return (self.answer,) + real[1:] if sport_key == ls.SPORT_KEYS["nfl"] else real
+
+
+def bad_event(**kw):
+    events = copy.deepcopy(FX["odds_nba"])
+    events[0].update(kw)
+    return events
+
+
+def runs_of(rows_):
+    return {r["sport"]: r for r in rows_ if r["type"] == "run"}
+
+
+LATER = NOW + datetime.timedelta(minutes=5)
+whole_ = ls.capture(TWO, [], Spoilt(copy.deepcopy(FX["odds_nba"])), BOTH, NOW)[0]
+for what, answer, kept in (("a start time that is no time", bad_event(commence_time="not-a-time"), 6), ("no start time", [{k: v for k, v in e.items() if n or k != "commence_time"} for n, e in enumerate(copy.deepcopy(FX["odds_nba"]))], 6),
+                           ("a club with no name", bad_event(home_team=None), 6), ("bookmakers that are no list of them", bad_event(bookmakers=["x"]), 6), ("a game that is no game", bad_event()[1:] + [None], 6),
+                           ("an error in place of the games", {"message": "x"}, 0), ("nothing", None, 0)):
+    owed, shop_ = [], Spoilt(answer)
+    got_, said_ = ls.capture(TWO, [], shop_, BOTH, NOW, failed=owed)
+    run_ = runs_of(got_)
+    ok("ONE LEAGUE'S ANSWER CANNOT BE READ ({}): the other's paid prices are kept, and this one's cost".format(what),
+       [r for r in got_ if r["sport"] == "nba"] == [r for r in whole_ if r["sport"] == "nba"] and owed == ["nfl"] and run_["nfl"]["credits_used"] == 1 and run_["nfl"]["credits_left"] == 496
+       and run_["nfl"].get("charge") == (None if kept else ls.CHARGED) and any(n.startswith("nfl: FAILED") and "could not be read" in n for n in said_), (said_, run_.get("nfl")))
+    good_ = {r["game"]["id"] for r in got_ if r["type"] == "snapshot" and r["sport"] == "nfl"}
+    ok("  its other games are kept with it, and the bad one is named on the row", (len(run_["nfl"].get("unreadable") or ()), run_["nfl"]["events"]) == ((1, len(answer)) if kept else (0, 0))
+       and good_ == ({r["game"]["id"] for r in whole_ if r["type"] == "snapshot" and r["sport"] == "nfl" and r["event"]["id"] != FX["odds_nba"][0]["id"]} if kept else set()), (run_["nfl"], good_))
+    next_ = Spoilt(answer)
+    ls.capture(TWO, json.loads(json.dumps(got_)), next_, BOTH, LATER)
+    ok("  AND THE NEXT JOB BUYS NEITHER AGAIN", next_.asked == () and next_.paid == 0, next_.asked)
+
+
+# WHAT A FAILED CALL COST, read from the free balance, and what the next job does about it.
+class Down(Stub):
+    """The second league's call breaks off; it `costs` that much, and the balance cannot be
+    read for the first `silent` questions after it."""
+
+    def __init__(self, costs=0, silent=0, left=498):
+        super().__init__(left=left)
+        self.costs, self.silent, self.asked, self.broke = costs, silent, (), False
+
+    def credits_left(self):
+        if self.broke and self.silent:
+            self.silent -= 1
+            raise IOError("the balance is down too")
+        return super().credits_left()
+
+    def odds(self, sport_key, books):
+        self.asked += (sport_key,)
+        if sport_key == ls.SPORT_KEYS["nfl"]:
+            self.broke, self.left = True, self.left - self.costs
+            raise IOError("503")
+        return super().odds(sport_key, books)
+
+
+def two_jobs(first, balance):
+    """(the failed row, what the job five minutes later asked for and said), the second one
+    with only what the first one saved."""
+    rows_ = json.loads(json.dumps(ls.capture(TWO, [], first, BOTH, NOW)[0]))
+    second = Refusing(left=balance)
+    owed_ = []
+    more, said_ = ls.capture(TWO, rows_, second, BOTH, LATER, failed=owed_)
+    return runs_of(rows_)["nfl"], second.asked, said_, runs_of(more), owed_
+
+
+NFL_KEY = (ls.SPORT_KEYS["nfl"],)
+row_, asked_, _, _, _ = two_jobs(Down(costs=1), 496)
+ok("A FAILED CALL THAT WAS CHARGED is on file as that, and is not bought again by the next job", (row_["charge"], row_["credits_used"], row_["balance"], row_["credits_left"]) == ("charged", 1, 497, 496) and row_["failed"].startswith("OSError: 503") and asked_ == (), (row_, asked_))
+row_, asked_, _, more_, owed_ = two_jobs(Down(), 497)
+ok("  one that was free is on file at no cost, and is bought by the next", (row_["charge"], row_["credits_used"]) == ("free", 0) and asked_ == NFL_KEY and more_["nfl"]["credits_used"] == 1 and "failed" not in more_["nfl"] and owed_ == [], (row_, asked_))
+row_, asked_, said_, _, owed_ = two_jobs(Down(costs=1, silent=1), 496)
+ok("  ONE NOBODY COULD TELL OF COUNTS AS ONE CREDIT UNTIL THE NEXT BALANCE SAYS: it was charged, and is not bought again", (row_["charge"], row_["credits_used"], row_["credits_left"]) == ("unknown", 1, None) and asked_ == () and "nfl: not bought again" in " ".join(said_), (row_, asked_, said_))
+row_, asked_, _, _, _ = two_jobs(Down(silent=1), 497)
+ok("  it was free, and is", row_["charge"] == "unknown" and asked_ == NFL_KEY, (row_, asked_))
+ok("  the month has begun again since, so the balance cannot say: not bought again", two_jobs(Down(silent=1), 500)[1] == ())
+bought_since = [{"type": "run", "captured_at": "2026-12-03T10:00:00Z", "credits_used": 1, "credits_left": left_} for left_ in (400, 399)]      # one just before it and one just after, in the same second
+lost_ = {"captured_at": "2026-12-03T10:00:00Z", "balance": 400, "charge": "unknown"}
+ok("  what was bought in between is not taken for its price, and a second call nobody could tell of leaves both charged",
+   [ls.turned_out_charged(lost_, rows_, left_) for rows_, left_ in ((bought_since, 399), (bought_since, 398), ([], 400), ([], 399), (bought_since + [dict(lost_, type="run", captured_at="2026-12-03T10:40:00Z", credits_used=1, credits_left=398)], 398))] == [False, True, False, True, True]
+   and ls.turned_out_charged(dict(lost_, balance=None), [], 400) and ls.turned_out_charged(lost_, [], None))
+ok("  a failure of the last call leaves the balance the next league is judged by", ls.capture(TWO, [], type("First", (Down,), {"odds": lambda self, key, books: Down.odds(self, ls.SPORT_KEYS["nfl"], books)})(costs=1, left=151), BOTH, NOW)[1][-1].startswith("nfl: skipped, 150 credits left"))
+
+
+# WHAT THE ANSWER WAS FOR. An empty one on a day of games read as a day off.
+def wanted_of(data, events=None):
+    rows_, said_ = ls.capture(data, [], Stub(events=events), CONFIG, NOW)
+    return runs_of(rows_)["nba"], said_[0]
+
+
+full_, said_ = wanted_of(DATA)
+bare_, short_ = wanted_of(DATA, [])
+tonight = {g["id"]: g["start_utc"] for g in DATA["insights"]["games"]}
+ok("THE RUN ROW KEEPS WHICH OF TODAY'S GAMES IT WAS FOR, so that an empty answer says what it lacks", full_["wanted"] == bare_["wanted"] == tonight and "code" not in full_ and "PARTIAL" not in said_ and "PARTIAL: no full price for 3 of today's 3" in short_, (full_, bare_, short_))
+tomorrow = {"insights": {"games": [dict(g, start_utc="2026-12-05T01:00:00Z") for g in DATA["insights"]["games"]]}}
+ok("  games of another day are bought, and none of today's was to be had", (wanted_of(tomorrow)[0]["wanted"], wanted_of(tomorrow)[0]["code"]) == ({}, "no_game"), wanted_of(tomorrow))
+odd_ = {"insights": {"games": TWO["insights"]["games"], "bets": {"legs": [{"sport": "nfl", "id": DATA["insights"]["games"][0]["id"], "price_captured_at": "2026-12-03T09:59:00Z", "american": "x", "start_utc": None}]}}}
+odd_["insights"]["bets"]["legs"][0]["price_captured_at"] = NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
+owed, shop_ = [], Refusing()
+got_, said_ = ls.capture(odd_, [], shop_, BOTH, NOW, failed=owed)
+ok("  a league whose OWN list cannot be read is found out before anything is bought: it is owed, and the other is bought", owed == ["nfl"] and shop_.asked == (ls.SPORT_KEYS["nba"],) and "its own list of games could not be read" in " ".join(said_) and set(runs_of(got_)) == {"nba"}, (said_, shop_.asked))
+
+
+class Answer:
+    """What requests hands back for a paid call whose body is no JSON."""
+    headers = {"x-requests-last": "1", "x-requests-remaining": "333"}
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        raise ValueError("Expecting value")
+
+
+client_ = ls.OddsClient(type("S", (), {"get": lambda self, *a, **k: Answer()})(), "test-key")
+ok("  an answer that is no JSON at all was paid for, and its headers say what", client_.odds("basketball_nba", ["pinnacle"]) == (None, 1, 333) and client_.spent == 1)
 dark, owed = {"insights": {"games": DATA["insights"]["games"], "games_failed": ["nfl"]}}, []
 r_dark, n_dark = ls.capture(dark, [], Stub(), BOTH, NOW, failed=owed)
 ok("A SPORT WHOSE GAMES DID NOT LOAD IS OWED, not taken for a day off; the other is bought", owed == ["nfl"] and "nfl: FAILED, its games did not load" in n_dark and {r["sport"] for r in r_dark} == {"nba"}, (n_dark, owed))
@@ -203,6 +335,23 @@ if saved is not None:
     os.environ["ODDS_API_KEY"] = saved
 ok("no key: --capture says so and exits without reading the payload or spending",
    "ODDS_API_KEY is not set" in buf.getvalue(), buf.getvalue())
+
+# THE COMMAND SAVES WHAT IT BOUGHT AND IS RED: the job's next steps commit the file whatever
+# this one's exit code (daily-stats-and-grade.yml, continue-on-error).
+with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as heard, patch.dict(os.environ, {"ODDS_API_KEY": "test-key"}), \
+        patch.object(ls, "load", lambda real=ls.load: real(os.path.join(tmp, "prices.jsonl"))), patch.object(ls, "append", lambda rows, real=ls.append: real(rows, os.path.join(tmp, "prices.jsonl"))):
+    board_ = os.path.join(tmp, "data.json")
+    with open(board_, "w", encoding="utf-8") as fh:     # the real games, on a day that is still to come
+        json.dump({"insights": {"games": [dict(g, start_utc=(datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")) for g in TWO["insights"]["games"]]}}, fh)
+    asked_ = []
+    for _ in range(2):
+        shop_ = Spoilt(bad_event(commence_time="not-a-time"))
+        shop_.spent = 0
+        with patch.object(ls, "OddsClient", lambda *a: shop_):
+            asked_.append((ls.main(["--capture", "--data", board_]), shop_.asked))
+    saved_ = ls.load()
+ok("THE COMMAND SAVES WHAT IT BOUGHT, IS RED, AND BUYS NOTHING THE SECOND TIME", asked_ == [(1, tuple(ls.SPORT_KEYS[s] for s in ("nba", "nfl"))), (0, ())] and set(runs_of(saved_)) == {"nba", "nfl"}
+   and "::error title=Line shop::NFL was not priced in full this run" in heard.getvalue() and "NBA was not priced" not in heard.getvalue(), (asked_, heard.getvalue()[-400:]))
 
 # 2. The join.
 snaps = [r for r in rows if r["type"] == "snapshot"]

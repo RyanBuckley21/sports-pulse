@@ -60,7 +60,10 @@ import slate_clock
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "data", "decisions")
 PAGE = "https://ryanbuckley21.github.io/sports-pulse/data.json"
-SCHEMA = 2      # 2: `versions.labels`, and boosts say what they could not check
+# 2: `versions.labels`, and boosts say what they could not check. 3: `shop.check`, the
+# paid check a price came from. A row without it was written before there could be any
+# check but the morning's.
+SCHEMA = 3
 UTC = datetime.timezone.utc
 EASTERN = zoneinfo.ZoneInfo("America/New_York")
 # The first daily entry is 10:00 UTC, 5 AM Eastern in winter and 6 in summer. A
@@ -124,19 +127,36 @@ def fetch(session, now, url=PAGE):
 
 # ---------------------------------------------------------------- the decision
 
-def _side(side, shop):
+def purchase(sport, shop, checks):
+    """The paid check one side's price came from, or None when nothing PROVES which.
+    `checks`: {(sport, captured_at): check}, from the receipts (price_checks.checks) and
+    the page's own list.
+
+    ITS NAME IS NOT ENOUGH (2026-12-23, found by the owner's reviewer). A card built on the
+    noon prices, on a page still carrying the 5 AM stamp, was filed as a 5 AM bet: seven
+    hours after those prices had run out, and with an expiry that said so. A price that
+    outlives its check came from another one, and a check on no list and no receipt is one
+    nobody can name. Neither is guessed. The answer stays on record, and belongs to no
+    check."""
+    check, until = checks.get((sport, (shop or {}).get("captured_at"))), instant((shop or {}).get("expires_at"))
+    return check if check and until and until <= instant(check["captured_at"]) + line_shop.QUOTE_TTL else None
+
+
+def _side(side, shop, check):
     bet = side["bet"]
     out = {k: side.get(k) for k in ("abbr", "american", "decimal", "break_even", "market", "model", "score", "value", "against")}
     # What the rule read beyond the card: Pinnacle's chance and the confirmed
     # price. It cannot be rebuilt later, and without it no other rule could be
     # compared on the same games.
-    out["shop"] = {k: shop.get(k) for k in ("draftkings", "fair", "captured_at", "expires_at")} if shop else None
+    out["shop"] = dict({k: shop.get(k) for k in ("draftkings", "fair", "captured_at", "expires_at")},
+                       check=check and {k: check[k] for k in ("id", "window", "trigger")}) if shop else None
     return dict(out, **{k: v for k, v in bet.items() if v is not None})
 
 
-def decision(card, game, versions, now, published_at, shops=None):
+def decision(card, game, versions, now, published_at, shops=None, checks=None):
     """One card as a row: everything it said, and what it was built on."""
-    start, shops = instant(card["start_utc"]), shops or {}
+    start = instant(card["start_utc"])
+    paid = {k: (shops or {}).get((card["sport"], str(card["id"]), card["sides"][k]["abbr"])) for k in KEYS}
     return {
         "type": "decision", "schema": SCHEMA, "key": "{}|{}".format(card["sport"], card["id"]),
         "sport": card["sport"], "id": str(card["id"]), "home": card["home"]["abbr"], "away": card["away"]["abbr"],
@@ -144,7 +164,7 @@ def decision(card, game, versions, now, published_at, shops=None):
         "seen_at": _iso(now), "built_at": card["built_at"], "published_at": published_at,
         "minutes_to_start": int((start - now).total_seconds() // 60), "primary": False,
         "versions": versions, "views": card["views"], "unclear": card["unclear"],
-        "sides": {k: _side(card["sides"][k], shops.get((card["sport"], str(card["id"]), card["sides"][k]["abbr"]))) for k in KEYS},
+        "sides": {k: _side(card["sides"][k], paid[k], purchase(card["sport"], paid[k], checks or {})) for k in KEYS},
         "market": card["market"], "line_off": card["line_off"], "price": card["price"], "votes": card["votes"],
         "unverified": card["unverified"], "warnings": card["warnings"], "starters": card["probables"],
         "inputs": (game.get("win_prob") or {}).get("features"), "factors": card["factors"],
@@ -177,11 +197,14 @@ def news(before, row):
     verified now and was not on the last page: a bet that had run out on one page
     and is live on the next has only now been offered. So is a BET that a NEW PAID
     CHECK stands behind (2026-12-22): the same words, and another quarter of an hour in
-    which somebody could take it. It is another row and never another bet (`games`)."""
+    which somebody could take it. It is another row and never another bet (`games`).
+    And so is the same verified answer once the check behind it can be NAMED, when it could
+    not be on the last page: until then it is evidence for no check at all."""
     def stood_on(r, k):
         return (r["sides"][k].get("shop") or {}).get("captured_at")
     return said(before) != said(row) or any(
-        shown(row, k) in ("BET", "NO BET") and shown(before, k) != shown(row, k) or shown(row, k) == "BET" and stood_on(before, k) != stood_on(row, k) for k in KEYS)
+        shown(row, k) in ("BET", "NO BET") and (shown(before, k) != shown(row, k) or named(row, k) and not named(before, k))
+        or shown(row, k) == "BET" and stood_on(before, k) != stood_on(row, k) for k in KEYS)
 
 
 def offered(published_at, expires_at):
@@ -221,6 +244,13 @@ def shown(row, key):
     return reading(row, key)[0]
 
 
+def named(row, key):
+    """Whether the paid check behind one side's price is known. A row from before that was
+    kept had only the morning's to come from."""
+    shop = row["sides"][key].get("shop") or {}
+    return bool(shop) and bool(shop.get("check", True))
+
+
 def misread(rows):
     """[(row, side or None for a boost, the word printed, status, code)]: every
     answer recorded under a word its own row does not support."""
@@ -241,16 +271,21 @@ def _is_primary_page(built, slate):
     return _day(built) == slate and local.hour >= PRIMARY_FROM
 
 
-def looks(data, rows, existing, now, published_at):
+def looks(data, rows, existing, now, published_at, paid=()):
     """One row for each paid price check, the first time a page that carries it is read:
     what the page then said of every game. A card that said nothing new leaves no row of
     its own, so without this nobody could tell "checked at noon, still no bet" from
     "nobody looked at noon". `rows` are this page's cards as decision rows.
 
       answers   {game id: {side: [status, code, the check its price rests on, the price]}}
-      absent    {game id: why} for each game the check priced that this page did not carry
-                whole, or that began before anybody read it
+      absent    {game id: why} for each game the check priced that is not on record whole
+                (price_checks.holes): not on the page, or one side of it; begun before
+                anybody read it; its card on another check's prices, or on nobody can say
+                whose; or its page read when its prices had run out
       complete  nothing is absent, and it is known when the page went up
+      short     the games it was bought for and the feed did not price, or None when nothing
+                says what it was bought for. THE RECORD OF AN EMPTY ANSWER IS WHOLE AND THE
+                ANSWER IS NOT: on a day full of games this is all of them
 
     THE PAGE'S OWN LIST OF WHAT THE CHECK PRICED (`expect`) IS SET BESIDE ITS CARDS. The
     first version wrote down the cards it found and called that the check: with a whole
@@ -261,8 +296,9 @@ def looks(data, rows, existing, now, published_at):
     A CHECK WHOSE PAGE WAS NEVER READ IS `missed`: a later one for the same sport has
     replaced its prices, and what it said is gone. It is written down as that, listed by
     `audit`, and never filled in."""
-    checks = (data["insights"].get("price_checks") or {}).get("checks") or []
-    before, newest = {r["check"]: r for r in existing if r["type"] == "look"}, {}
+    import price_checks
+    checks, bought = (data["insights"].get("price_checks") or {}).get("checks") or [], [r for r in paid if r.get("type") == "snapshot"]
+    before, newest, short = {r["check"]: r for r in existing if r["type"] == "look"}, {}, {c["id"]: None if c["asked"] is None else sorted(c["short"]) for c in price_checks.checks(list(paid), [])}
     for c in checks:
         newest[c["sport"]] = max(newest.get(c["sport"], ""), c["captured_at"])
     out = []
@@ -276,13 +312,23 @@ def looks(data, rows, existing, now, published_at):
         got = {} if replaced else {r["id"]: r for r in rows if r["sport"] == c["sport"]}
         absent = {} if replaced else {gid: "began before its page was read" if instant(start) <= now else "no card, or one side of it missing"
                                       for gid, start in sorted((c.get("expect") or {}).items()) if gid not in got}
+        answers = {gid: {k: list(reading(r, k)) + [(r["sides"][k].get("shop") or {}).get("captured_at"), r["sides"][k]["american"]] for k in KEYS} for gid, r in got.items()}
+        if not replaced:
+            # THE SAME QUESTION THE JOB ASKS (price_checks.unrecorded), with the same
+            # receipts. It used to be asked there alone: the job said INCOMPLETE of a page
+            # this called whole, the study believed this, and a clean page read three
+            # minutes later was not even written down (the owner's reviewer, 2026-12-23).
+            for gid, r in got.items():
+                if gid in (c.get("expect") or {}) and gid not in absent and any(answers[gid][k][2] == c["captured_at"] and not named(r, k) for k in KEYS):
+                    absent[gid] = "nothing proves which check its price came from"
+            absent = price_checks.holes(c, {"absent": absent, "answers": answers, "published_at": published_at}, bought)
         whole = not replaced and not absent and bool(published_at) and published_at >= c["captured_at"]
         if had and not whole and len(absent) >= len(had["absent"]):
             continue
         out.append({"type": "look", "schema": SCHEMA, "check": c["id"], "sport": c["sport"], "window": c["window"], "trigger": c["trigger"],
                     "captured_at": c["captured_at"], "seen_at": _iso(now), "built_at": data["insights"]["picks"].get("built_at"), "published_at": published_at,
-                    "missed": replaced, "expected": sorted(c.get("expect") or {}), "absent": absent, "complete": whole,
-                    "answers": {gid: {k: list(reading(r, k)) + [(r["sides"][k].get("shop") or {}).get("captured_at"), r["sides"][k]["american"]] for k in KEYS} for gid, r in got.items()}})
+                    "missed": replaced, "expected": sorted(c.get("expect") or {}), "absent": absent, "complete": whole, "short": short.get(c["id"]),
+                    "answers": answers})
     return out
 
 
@@ -291,20 +337,27 @@ def _on_look(row):
     if row["missed"]:
         return "WAS NEVER ON A PAGE THAT WAS READ"
     if row["complete"]:
-        return "on record, {} game{}".format(len(row["expected"]), "" if len(row["expected"]) == 1 else "s")
+        return "on record, {} game{}".format(len(row["expected"]), "" if len(row["expected"]) == 1 else "s") + (", and {} it was bought for that the feed did not price".format(len(row["short"])) if row.get("short") else "")
     return "INCOMPLETE: " + ("; ".join("{}, {}".format(gid, why) for gid, why in row["absent"].items()) or "nothing shows when its page went up")
 
 
-def capture(data, existing, now, published_at=None, faults=None):
+def capture(data, existing, now, published_at=None, faults=None, paid=()):
     """(new rows, notes). Only games still to start, and only what changed. `faults`, a
     list, is given everything that should have been written down and could not be: one bad
-    card costs that game and no other, and is never passed over in silence."""
+    card costs that game and no other, and is never passed over in silence.
+
+    `paid` is every row of both price files: the receipts. They name the check behind each
+    answer, and say what should have been on its page. Nothing else is read from them. With
+    none given, nothing can be shown to be whole."""
+    import price_checks
     block, faults = (data.get("insights") or {}).get("picks"), [] if faults is None else faults
     if not block or "cards" not in block:
         raise ValueError("the page carries no picks block")
     games = {(g["sport"], str(g["id"])): g for g in data["insights"].get("games") or []}
     shops = {(l.get("sport"), str(l.get("id")), l.get("side")): l["shop"]
              for l in (data["insights"].get("bets") or {}).get("legs") or [] if l.get("shop")}
+    checks = {(c["sport"], c["captured_at"]): c for c in (data["insights"].get("price_checks") or {}).get("checks") or []}
+    checks.update({(c["sport"], c["captured_at"]): c for c in price_checks.checks(list(paid), [])})
     last, primaries = {}, set()
     for row in existing:
         if row["type"] == "decision":
@@ -321,7 +374,7 @@ def capture(data, existing, now, published_at=None, faults=None):
         if start <= now:
             continue
         try:
-            row = decision(card, games.get((card["sport"], str(card["id"])), {}), block["versions"], now, published_at, shops)
+            row = decision(card, games.get((card["sport"], str(card["id"])), {}), block["versions"], now, published_at, shops, checks)
         except (KeyError, TypeError) as exc:
             broken.add((card["sport"], str(card["id"])))
             faults.append("{}: its card is not whole ({}: {})".format(name, type(exc).__name__, exc))
@@ -341,13 +394,17 @@ def capture(data, existing, now, published_at=None, faults=None):
     faults += ["{}|{}: a game on the page with no card".format(*k) for k, g in games.items()
                if k[0] in prediction_cards.MARKET_HISTORY and k not in carded and g.get("start_utc") and instant(g["start_utc"]) > now]
     new += boosts(data, existing, now, published_at, broken)
-    read = [] if old_copy else looks(data, page, existing, now, published_at)
+    read = [] if old_copy else looks(data, page, existing, now, published_at, paid)
     notes = ["{} card{}, {} row{} added, {} primary".format(
         len(block["cards"]), "" if len(block["cards"]) == 1 else "s", len(new), "" if len(new) == 1 else "s",
         sum(bool(r.get("primary")) for r in new))]
     new += read
     notes += ["price check {} {}".format(r["check"], _on_look(r)) for r in read]
-    faults += ["price check {} {}".format(r["check"], _on_look(r)) for r in read if not r["complete"] and not r["missed"]]
+    # A PAGE THAT WENT UP TOO LATE IS NO FAULT OF THIS JOB. It is on record as that, and
+    # listed by `audit`. A check that was paid for to be read in time is the paying job's to
+    # answer for (price_checks.unrecorded).
+    late = lambda r: bool(r["absent"]) and set(r["absent"].values()) == {price_checks.LATE}  # noqa: E731
+    faults += ["price check {} {}".format(r["check"], _on_look(r)) for r in read if not r["complete"] and not r["missed"] and not late(r)]
     if faults:
         notes.append("NOT RECORDED: " + "; ".join(faults))
     return new, notes
@@ -681,6 +738,10 @@ def audit(rows, ledger, now):
         if row["type"] == "decision":
             if row["primary"]:
                 seen["primary", row["key"], row["slate"]] += 1
+            for k in KEYS:
+                if shown(row, k) in ("BET", "NO BET") and not named(row, k):
+                    out.append(("check_unknown", "{} {} said {} on {}, and nothing proves which price check it came from. It is on record, and in no comparison of checks".format(
+                        row["key"], row["sides"][k]["abbr"], shown(row, k), row["published_at"])))
             if row["seen_at"] >= row["start"]:
                 out.append(("after_start", "{} was written down after it started".format(row["key"])))
             if row["versions"]["rule"] == prediction_cards.RULE:
@@ -703,7 +764,7 @@ def audit(rows, ledger, now):
     for row in checked_.values():
         if row["missed"]:
             out.append(("check_lost", "{}: the {} price check was replaced before its page was read. What it said is not on record".format(row["check"], row["window"])))
-        elif not row.get("complete", True):
+        elif not row.get("complete", True):     # one that was put right since is not here
             out.append(("check_incomplete", "{}: the {} price check is {}".format(row["check"], row["window"], _on_look(row).replace("INCOMPLETE", "not on record whole"))))
     out += [("duplicate", "{} has {} {} rows for {}".format(key, n, kind, slate)) for (kind, key, slate), n in seen.items() if n > 1]
     for row in waiting(rows, today):
@@ -802,8 +863,9 @@ def main(argv=None):
                     data, published = json.load(fh), None
             else:
                 data, published = fetch(session, now, args.url)
+            import price_checks
             faults = []
-            new, notes = capture(data, rows, now, published, faults)
+            new, notes = capture(data, rows, now, published, faults, price_checks.receipts())
         except Exception as exc:  # noqa: BLE001 -- said loudly; the results above are kept
             print("::error title=Picks not recorded::{}: {}".format(type(exc).__name__, str(exc)[:200]))
             bad = 1

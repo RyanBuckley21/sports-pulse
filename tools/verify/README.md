@@ -771,7 +771,7 @@ fails 2; the split removed fails 2.
 python3 -m tools.verify.test_line_shop        # from the repo root
 ```
 
-**`test_line_shop`** (added 2026-12-03, 38 checks; five pin the owner's
+**`test_line_shop`** (added 2026-12-03, 109 checks since 2026-12-23; five pin the owner's
 DraftKings-only config, and one, since 2026-12-07, that the board's market
 `legs` get the same line as a lean, sabotaged once: 1 fail) covers
 `line_shop.py`: every
@@ -1439,7 +1439,7 @@ record had counted 80 to 90% only (223 games, not 238).
 
 ## The Picks tab's record (2026-12-22)
 
-`test_decision_log` (110 checks) runs the real cards of 2026-12-20 through
+`test_decision_log` (118 checks) runs the real cards of 2026-12-20 through
 `decision_log.py` and grades them with that day's real final scores. Broken 64
 ways, one line at a time, on a copy:
 
@@ -1584,7 +1584,7 @@ check now.
 
 ## The later price checks (2026-12-22)
 
-`test_price_checks` (150 checks) and the browser's `picks` group. The day is the real
+`test_price_checks` (163 checks) and the browser's `picks` group. The day is the real
 Sunday of December 20 (`price_day.py`). Nobody has ever checked at noon or 6 PM, so a
 later check is that morning's answer with the time and the named prices changed.
 
@@ -1617,7 +1617,7 @@ of credits, never with the provider's, and the key could have been given to ever
 
 ## The price availability study (2026-12-22)
 
-`test_price_study` (102 checks). The closing prices, and the 30-day totals the verdict is
+`test_price_study` (136 checks). The closing prices, and the 30-day totals the verdict is
 asked about, are set by hand and said to be where they are used.
 
 | Broken | Failed |
@@ -1666,6 +1666,34 @@ the code again for that one mistake found more of them.
 Twelve first passed and have a check now: five in the recorder (a page with no date, one from
 before the check, one side of a card, a broken card with no check, a single reference), five in
 the closing-price reader, one in the passes, and the review link after the study.
+
+## Whose answer is it (2026-12-23)
+
+The same reviewer's second script against `dd5d250`: 11 assertions failed, all reproduced
+there first. Two were live with the extra checks off: one bad start time in the second
+league's paid answer lost the first league's prices, and one empty entry on ESPN's
+scoreboard stopped the weekly report. The rest are one mistake: **an answer was taken for a
+check's without proof that it was, and a comparison was made with an answer nobody had.**
+
+| Broken | Noticed |
+| --- | --- |
+| one bad event loses its league; one bad answer loses the others; either is passed over, or cost nothing | yes |
+| a start that is no time, a club with no name, an answer that is no list; our own bad list found out after buying | yes |
+| a failed call leaves no row, at 5 AM or noon; a charged one is owed; a free one is charged; no balance means free | yes |
+| an uncertain cost is never looked into, or never tried again; the credits came back and it was free; another purchase is taken for its price, or one made before it for one after | yes |
+| the button buys at once after a charged failure, or is held all day; lost credits, 5 AM's or the owner's, are in no count; an uncertain one is sure | yes |
+| one bad event ends the closing prices; the unread are not counted; a close still missing is not said | yes |
+| a stamp is proof enough; a check nobody lists is 5 AM's; the receipts are not read, or not handed over | yes |
+| the recorder does not ask what the job asks; a card on another check, or with no receipt, is whole; an answer that can now be named is no news | yes |
+| a page put up too late is whole; one only read late is late; a late one turns the recorder red | yes |
+| an answer on another check, or from a game listed as not whole, counts; its pair of prices is verified | yes |
+| a bet nobody can place is its stamp's, wipes the game, or is not mentioned; its page is 5 AM's, or gone; the record itself is blanked | yes |
+| two bought prices are a matched pair; another day's answer matches; UNAVAILABLE is an answer; a 5 AM check made after noon missed noon's bet | yes |
+| every added bet was missed at 5 AM: in the count, the table, the finding or the verdict; the review waits for matched ones | yes |
+| an empty 5 AM answer is whole; one that does not say what it was for is; no game that day is a gap; any reason is nothing to look at | yes |
+
+80 of them, beside the 167 from before. Ten of the 80 and one of the earlier ones first
+passed. One of those had been aimed at nothing; the other ten have a check now.
 
 ## The switch (2026-12-22)
 

@@ -2072,7 +2072,7 @@ async function picksChecks(browser, base) {
   const REVIEW = "https://github.com/ryanbuckley21/sports-pulse/blob/main/reports/price-checks/review.md";
   btn = await button({ width: 320, block: { review: REVIEW } });
   ok("THE THIRD ADDED BET PUTS A LINK TO THE OWNER'S REVIEW ON THE PAGE, first, and says three show no profit",
-     btn.href === REVIEW && /^Owner: your review is due\. The later checks have found three bets that 5 AM missed\. Three cannot show a profit\./.test(btn.all) && /Check prices now/.test(btn.all) && !btn.wide, JSON.stringify(btn));
+     btn.href === REVIEW && /^Owner: your review is due\. The later checks have found three bets that 5 AM did not show\. Three cannot show a profit\./.test(btn.all) && /Check prices now/.test(btn.all) && !btn.wide, JSON.stringify(btn));
   ok("  also while an answer is current, when there is nothing else to press", /^Owner: your review is due\./.test((await button({ at: sets.morning.now, block: { review: REVIEW } })).all || ""));
   ok("  not with the checks off, and never to anywhere but GitHub", (await button({ block: { review: REVIEW, active: false } })).all === null &&
      !/review/.test((await button({ block: { review: "javascript:window.pwned=1//https://github.com/" } })).all));

@@ -48,7 +48,8 @@ Every run logs `line shop: N credits used this run, M left`.
 
 THE FILE, data/line_prices.jsonl, is APPEND-ONLY (invariant 6):
   run rows       one per (sport, Eastern capture date): the write-once key, the
-                 call's cost and the credits left after it.
+                 call's cost and the credits left after it. A call that FAILED leaves
+                 one too, with its cost, and is no key unless it was charged.
   snapshot rows  one per joined game: our game id and clubs, the feed's event,
                  and every book's two prices with their `last_update`. Raw
                  prices, never derived numbers, so any rule can be re-applied.
@@ -264,8 +265,54 @@ def side_view(prices, side_is_home, books, reference):
 
 # ----------------------------------------------------------------- capture
 
+def paid_for(run):
+    """Whether a run row leaves nothing to buy: it was answered, or its call failed and WAS
+    CHARGED. One that failed for nothing is still owed. One nobody could tell of is still
+    owed too, until the next balance says which it was (`turned_out_charged`)."""
+    return not run.get("failed") or run.get("charge") == CHARGED
+
+
 def _done_keys(rows):
-    return {(r["sport"], r["capture_date"]) for r in rows if r.get("type") == "run"}
+    return {(r["sport"], r["capture_date"]) for r in rows if r.get("type") == "run" and paid_for(r)}
+
+
+# WHAT A CALL THAT GAVE US NOTHING COST (2026-12-23, found by the owner's reviewer). The
+# job that made it knew, and did not call again. The next job, five minutes later, read
+# "failed" and bought the league a second time.
+CHARGED, FREE, UNKNOWN = "charged", "free", "unknown"
+
+
+def cost_of_failure(balance, left):
+    """(charge, credits, the balance now) after a call that broke off. `left` is the
+    balance before it, and `balance()` asks again, free. With no answer, or with more than
+    there was (the month began again in between), nobody can say: it is counted as one
+    credit until a later balance shows otherwise."""
+    try:
+        now = balance()
+    except Exception:  # noqa: BLE001 -- no answer is an answer here
+        now = None
+    if now is None or left is None or now > left:
+        return UNKNOWN, 1, now
+    return (CHARGED, left - now, now) if now < left else (FREE, 0, now)
+
+
+def turned_out_charged(run, rows, left):
+    """Whether a call of UNKNOWN cost was charged after all, by the balance `left` read
+    since. Everything bought in between is on file in `rows`: it left the balance under
+    what it was before this call, which the clock cannot tell of two in one second. NOT
+    SHOWN TO BE FREE IS CHARGED: a check that is missed costs less than one that is paid
+    for twice."""
+    before = run.get("balance")
+    if before is None or left is None or left > before:
+        return True
+    return left < before - sum(r.get("credits_used") or 0 for r in rows if r.get("type") == "run" and r["captured_at"] >= run["captured_at"]
+                               and r.get("charge") != UNKNOWN and r.get("credits_left") is not None and r["credits_left"] < before)
+
+
+def failure(sport, today, stamp, why, charge, credits, balance, left):
+    """The run row of a call that gave nothing to keep."""
+    return {"type": "run", "schema": SCHEMA, "sport": sport, "capture_date": today, "captured_at": stamp, "events": 0, "joined": 0, "games_unjoined": [],
+            "failed": why, "charge": charge, "credits_used": credits, "balance": balance, "credits_left": left}
 
 
 def board_games(data, sport, now):
@@ -291,7 +338,15 @@ def capture(data, existing, client, config, now=None, failed=None):
 
     ONE SPORT'S CALL FAILING KEEPS THE OTHERS (2026-12-22). It used to end the run, and
     what had been paid for a moment earlier was never saved: the 12:00 run bought it
-    again. `failed`, a list, is given each sport that is still owed."""
+    again. SO DOES AN ANSWER NOBODY CAN READ (2026-12-23): the first repair stopped at the
+    request, and one bad start time in the second league's answer still lost the first.
+    `failed`, a list, is given each sport that was not priced in full.
+
+    A failed call leaves a row too, with what it cost. One that was charged is not made
+    again today, and one that was free is (`paid_for`). `wanted` is what the answer should
+    have held: today's games a bet could come of. Without it an empty answer on a day full
+    of games read the same as a day off."""
+    import price_checks
     live = now is None
     now = now or datetime.datetime.now(datetime.timezone.utc)
     cfg = settings(config)
@@ -307,29 +362,102 @@ def capture(data, existing, client, config, now=None, failed=None):
                 failed.append(sport)
     if not todo:
         return out, notes + ["nothing to capture (each sport done today, or no game still to start)"]
+    # What each answer should hold, asked before anything is bought: one league's odd list
+    # of its own games must not lose another's prices either.
+    wanted = {}
+    for sport in list(todo):
+        try:
+            wanted[sport] = price_checks.wanted_this_morning(data, sport, now)
+        except Exception as exc:  # noqa: BLE001
+            todo.remove(sport)
+            notes.append("{}: FAILED, its own list of games could not be read ({}: {})".format(sport, type(exc).__name__, str(exc)[:160]))
+            if failed is not None:
+                failed.append(sport)
     left = client.credits_left()
     for sport in todo:
         if left is None or left <= cfg["reserve_credits"]:
             notes.append("{}: skipped, {} credits left (reserve {})".format(
                 sport, left, cfg["reserve_credits"]))
             continue
-        try:
-            events, used, left_after = client.odds(SPORT_KEYS[sport],
-                                                   [cfg["reference"]] + cfg["books"] + cfg["survey"])
-        except Exception as exc:  # noqa: BLE001 -- said, and tried again by the next run
-            notes.append("{}: FAILED ({}: {})".format(sport, type(exc).__name__, str(exc)[:160]))
-            left -= 1               # it may have been charged
+        before = next((r for r in reversed(existing) if r.get("type") == "run" and (r["sport"], r["capture_date"]) == (sport, today) and r.get("charge") == UNKNOWN), None)
+        if before and turned_out_charged(before, existing + out, left):
+            notes.append("{}: not bought again, the call that failed at {} was charged, as far as the balance shows".format(sport, before["captured_at"]))
+            continue
+        games, code = wanted[sport]
+        rows, left, why = bought(client, data, sport, left, today, cfg, (lambda: datetime.datetime.now(datetime.timezone.utc)) if live else (lambda: now))
+        rows[-1].update(wanted=games, **({"code": code} if code else {}))
+        out += rows
+        if why:
+            notes.append("{}: FAILED ({})".format(sport, why))
             if failed is not None:
                 failed.append(sport)
+        run = rows[-1]
+        if run.get("failed"):
             continue
-        left = left_after if left_after is not None else left - (used or 1)
-        received = datetime.datetime.now(datetime.timezone.utc) if live else now
-        rows = priced_rows(data, sport, events, used, left, received, today, cfg)
-        out += rows
-        joined, missed = rows[-1]["joined"], rows[-1]["games_unjoined"]
-        notes.append("{}: {} events, {} of {} board games joined, {} credit{} used, {} left".format(
-            sport, len(events), joined, joined + len(missed), used, "" if used == 1 else "s", left))
+        joined, missed, used, short = run["joined"], run["games_unjoined"], run["credits_used"], price_checks.unpriced(games, rows)
+        notes.append("{}: {} events, {} of {} board games joined, {} credit{} used, {} left{}".format(
+            sport, run["events"], joined, joined + len(missed), used, "" if used == 1 else "s", left,
+            ". PARTIAL: no full price for {} of today's {}".format(len(short), len(games)) if short else ""))
     return out, notes
+
+
+def bought(client, data, sport, left, today, cfg, clock, ask=None, balance=None):
+    """(rows, the balance after, what went wrong or None): one league bought, for the 5 AM
+    check and the later ones alike. NEVER RAISES, so that no league can lose another's rows,
+    and always leaves a run row that says what was spent. `ask(call, charged)` makes the
+    call, again if it may: (answer, what went wrong). `balance` is the free question."""
+    cost = [None]
+
+    def charged():
+        cost[0] = cost_of_failure(balance or client.credits_left, left)
+        return cost[0][0] != FREE
+
+    def once(call, stop):
+        try:
+            return call(), None
+        except Exception as exc:  # noqa: BLE001 -- said, and told by its cost
+            stop()
+            return None, "{}: {}".format(type(exc).__name__, str(exc)[:160])
+
+    def stamp():
+        return clock().astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    got, why = (ask or once)(lambda: client.odds(SPORT_KEYS[sport], [cfg["reference"]] + cfg["books"] + cfg["survey"]), charged)
+    if got is None:
+        if cost[0] is None:
+            charged()
+        charge, spent, now = cost[0]
+        return [failure(sport, today, stamp(), why, charge, spent, left, now)], now if now is not None and charge != UNKNOWN else left - spent, why
+    events, used, after = got
+    spent = used if used is not None else left - after if after is not None and after <= left else 1
+    after = after if after is not None else left - spent
+    try:
+        rows = priced_rows(data, sport, events, used, after, clock(), today, cfg)
+    except Exception as exc:  # noqa: BLE001 -- it arrived, and nothing in it could be used
+        why = "its answer could not be read: {}: {}".format(type(exc).__name__, str(exc)[:160])
+        return [failure(sport, today, stamp(), why, CHARGED if spent else FREE, spent, left, after)], after, why
+    lost = rows[-1].get("unreadable")
+    return rows, after, "{} of {} games in its answer could not be read: {}".format(len(lost), rows[-1]["events"], "; ".join(lost[:3])) if lost else None
+
+
+def readable(events, cfg):
+    """(the events of an answer that can be used, what is wrong with each of the others).
+    One bad event is one game's, and the rest were paid for."""
+    if not isinstance(events, list):
+        raise ValueError("it is not a list of games")
+    good, bad = [], []
+    for event in events:
+        try:
+            if not _instant(event["commence_time"]):
+                raise ValueError("start {!r}".format(event["commence_time"]))
+            if not all(isinstance(event[k], str) and event[k] for k in ("home_team", "away_team")):
+                raise ValueError("a club without a name")
+            book_prices(event, cfg["books"] + cfg["survey"], cfg["reference"])
+        except Exception as exc:  # noqa: BLE001
+            name = event if isinstance(event, dict) else {}
+            bad.append("{} at {} ({}: {})".format(name.get("away_team"), name.get("home_team"), type(exc).__name__, str(exc)[:80]))
+        else:
+            good.append(event)
+    return good, bad
 
 
 def priced_rows(data, sport, events, used, left, received, today, cfg):
@@ -338,7 +466,8 @@ def priced_rows(data, sport, events, used, left, received, today, cfg):
     recorded exactly as a morning one is."""
     stamp = received.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     games = board_games(data, sport, received)
-    pairs, _ = join(sport, events, games)
+    usable, bad = readable(events, cfg)
+    pairs, _ = join(sport, usable, games)
     out = []
     for event, game in pairs:
         out.append({
@@ -357,6 +486,8 @@ def priced_rows(data, sport, events, used, left, received, today, cfg):
                 "games_unjoined": ["{} @ {}".format((g.get("away") or {}).get("abbr"),
                                                     (g.get("home") or {}).get("abbr")) for g in missed],
                 "credits_used": used, "credits_left": left})
+    if bad:
+        out[-1]["unreadable"] = bad
     return out
 
 
@@ -390,7 +521,11 @@ class OddsClient:
             "bookmakers": ",".join(bookmakers[:10]), "markets": "h2h", "oddsFormat": "american"})
         used = self._int(resp, "x-requests-last")
         self.spent += used or 0
-        return resp.json(), used, self._int(resp, "x-requests-remaining")
+        try:
+            body = resp.json()
+        except ValueError:
+            body = None         # paid for all the same, and its headers say so (`bought`)
+        return body, used, self._int(resp, "x-requests-remaining")
 
 
 # ------------------------------------------------------------ the board
@@ -824,7 +959,7 @@ def main(argv=None):
     if args.report or not (args.capture or args.settle or args.replay):
         print(report(rows, config))
     for sport in failed:
-        print("::error title=Line shop::{} was not priced this run".format(sport.upper()))
+        print("::error title=Line shop::{} was not priced in full this run".format(sport.upper()))
     return 1 if failed else 0
 
 

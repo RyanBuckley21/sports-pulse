@@ -83,9 +83,18 @@ evidence, or **evidence not collected**. Fewer than 3 added bets means stop, but
 INCONCLUSIVE. The third added bet asks the owner to look the same hour
 (`reports/price-checks/review.md`, with a link on Picks). None of this shows a profit.
 
-Its first registration, in the first line of `data/price_study.jsonl`, called missing evidence
-a negative result. It was corrected by a second line before anything was bought. The first
-stays as written.
+**An added bet is not yet one that 5 AM missed.** It is called missed only when that day's
+5 AM page had looked at the game with every price verified and said no bet. The others are
+listed apart, still ask for the review, and prove nothing about 5 AM. With fewer than 3 that can
+be compared, the study is INCONCLUSIVE on that question. The mornings are held to the games
+they were bought for, as the later checks are.
+
+The owner's button is not part of the 30 days and goes on working after them, until the checks
+are switched off.
+
+`data/price_study.jsonl` keeps every registration as it was written. The first called missing
+evidence a negative result. The second called a game matched when 5 AM had only bought its
+price. Each was corrected by another line before anything was bought.
 
 ## What may be counted as money
 

@@ -151,7 +151,7 @@ class Day:
         return client
 
     def read(self, seen, published):
-        self.decisions += decision_log.capture(self.data, self.decisions, seen, stamp(published))[0]
+        self.decisions += decision_log.capture(self.data, self.decisions, seen, stamp(published), paid=self.morning + self.extra)[0]
 
     def settle(self, day=21):
         table = {k: tuple(v) for k, v in FINAL.items() if v}

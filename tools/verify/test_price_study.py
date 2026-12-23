@@ -41,7 +41,7 @@ import line_shop
 import prediction_cards
 import price_checks as pc
 import price_study as ps
-from tools.verify.price_day import CAUGHT, GAME, LAG, OKC, ON, Day, at, begun, stamp
+from tools.verify.price_day import CAUGHT, GAME, LAG, OKC, ON, Day, Feed, at, begun, board, page as page_at, stamp
 
 _passed, _failed = 0, []
 
@@ -88,7 +88,7 @@ late = [dict(reg, method="as it was"), ps.begin([reg], now)]
 ok("  it is filed once; before the first day a correction is another row, and the study runs under that one",
    refused([reg]) and ps.register([dict(reg, method="as it was")], now) == reg and ps.broken([dict(reg, method="as it was"), reg]) is None and "code that measures" in ps.broken([reg, dict(reg, method="x")]))
 ok("  and from the first day there is no other", refused(late) and refused([reg, late[1]]))
-ok("the plan says what each result leads to, and what it cannot show", PLAN["days"] == 30 and PLAN["review_at"] == 3 and PLAN["coverage"] == 0.8 and len(PLAN["decide"]) == 6 and (PLAN["min_games"], PLAN["min_days"], PLAN["close_coverage"]) == (100, 20, 0.8)
+ok("the plan says what each result leads to, and what it cannot show", PLAN["days"] == 30 and PLAN["review_at"] == 3 and PLAN["coverage"] == 0.8 and len(PLAN["decide"]) == 7 and (PLAN["min_games"], PLAN["min_days"], PLAN["close_coverage"]) == (100, 20, 0.8)
    and "Nothing here can establish a profit or justify a subscription" in PLAN["not_shown"])
 ok("  and its windows are the ones that are checked", PLAN["windows"] == pc.settings(ON)["windows"] and PLAN["sports"] == ["nba", "nfl", "cfb"])
 other = dict(reg, plan=dict(PLAN, review_at=1))
@@ -180,13 +180,14 @@ ok("THE SAME BET SHOWN AT NOON AND AT 6 PM is noon's and is counted once, though
 early = sunday((at(5, 5), LAG, "schedule"), (at(12, 3), LAG, "schedule"), (at(18, 3), CAUGHT, "schedule"))
 g3, w3, _, _ = figures(early)
 one = next(g for g in g3 if g["key"] == GAME)
-ok("a bet the morning made too is the same bet in both strategies, and was not missed", one["old"] == one["new"] and one["old"]["window"] == "morning" and w3["nba", "noon"]["missed"] == [])
+ok("a bet the morning made too is the same bet in both strategies, and was not missed", one["old"] == one["new"] and one["old"]["window"] == "morning" and w3["nba", "noon"]["added"] == [])
 late = sunday((at(12, 3), LAG, "schedule"), (at(5, 5, day=21), {}, "schedule"))
-ok("a game no morning check had priced is not one of the games both could see", [g["same"] for g in figures(late)[0] if g["key"] == GAME] == [False])
+ok("a game no morning check had priced is not one of the games both could see", [g["same"] for g in figures(late)[0] if g["key"] == GAME] == [False] and ps.missed_bets(figures(late)[0]) == [])
 ok("the days, the checks, the credits and the record are counted for each league and window",
    {k: (w["days"], w["answered"], w["bought"], w["recorded"], w["credits"]) for k, w in windows.items() if k[0] != "nfl"} == {
        ("nba", "morning"): (1, 1, 1, 1, 1), ("nba", "noon"): (1, 1, 1, 1, 1), ("nba", "evening"): (1, 1, 1, 1, 1),
-       ("cfb", "morning"): (1, 1, 1, 1, 1), ("cfb", "noon"): (1, 1, 0, 0, 0), ("cfb", "evening"): (1, 1, 0, 0, 0)}, windows)
+       ("cfb", "morning"): (1, 1, 1, 0, 1), ("cfb", "noon"): (1, 1, 0, 0, 0), ("cfb", "evening"): (1, 1, 0, 0, 0)}, windows)
+ok("  5 AM also priced college that Sunday, for a game on Wednesday: a credit, and no game of that day to find a bet on", dict(windows["cfb", "morning"]["why"]) == {"no_game": 1} and ps.collected(windows, False) == (2, 2), windows["cfb", "morning"])
 ok("  a day passed over for want of a game was answered, at no cost", windows["nfl", "evening"]["answered"] == 1 and windows["nfl", "evening"]["credits"] == 0)
 # Stanford at Oregon State, Wednesday the 23rd: one game on the board for several days.
 ORST, TXST = "401915245", "401874408"
@@ -202,7 +203,25 @@ mon.check(at(5, 5, day=21)), mon.check(at(12, 3, day=21), MON), mon.check(at(5, 
 g4, w4, _, _ = figures(mon, until="2026-12-22")
 wed = next(g for g in g4 if g["key"] == "cfb|" + ORST)
 ok("  and one noon made on Monday and 5 AM made on Tuesday, before Wednesday's game, was found earlier and was not missed",
-   (wed["new"]["at"][:13], wed["old"]["at"][:13]) == ("2026-12-21T17", "2026-12-22T10") and len(w4["cfb", "noon"]["bets"]) == 1 and w4["cfb", "noon"]["missed"] == [], wed)
+   (wed["new"]["at"][:13], wed["old"]["at"][:13]) == ("2026-12-21T17", "2026-12-22T10") and len(w4["cfb", "noon"]["bets"]) == 1 and w4["cfb", "noon"]["added"] == [], wed)
+tue = Day(STUDY)
+tue.check(at(5, 5, day=21), record=False), tue.check(at(12, 3, day=21), MON), tue.check(at(5, 5, day=23), MON), tue.check(at(12, 3, day=23), MON)
+wed = next(g for g in figures(tue, until="2026-12-23")[0] if g["key"] == "cfb|" + ORST)
+ok("  a bet of Monday's is matched by Monday's 5 AM page and by no other day's", (wed["new"]["at"][:13], wed["said"], wed["same"]) == ("2026-12-21T17", "unrecorded", False), wed)
+for name, days_, want in (("nor by an earlier day's", (("5", 20, None, True), ("5", 21, None, False), ("12", 21, MON, True)), ("2026-12-21T17", "unrecorded", False)),
+                          ("nor is a 5 AM bet matched by two pages of a later day", (("5", 21, WED, True), ("5", 23, MON, True), ("12", 23, MON, True)), ("2026-12-21T10", "BET", False))):
+    other = Day(STUDY)
+    for hour_, day_, moves_, kept_ in days_:
+        other.check(at(int(hour_), 5 if hour_ == "5" else 3, day=day_), moves_, record=kept_)
+    wed = next(g for g in figures(other, until="2026-12-23")[0] if g["key"] == "cfb|" + ORST)
+    ok("  " + name, (wed["new"]["at"][:13], wed["said"], wed["same"]) == want, wed)
+slow_ = Day(STUDY)
+slow_.check(at(12, 3), LAG)
+slow_.morning += line_shop.capture(board(at(12, 40)), slow_.morning, Feed(at(12, 40)), ON, at(12, 40))[0]      # the 5 AM purchase, made at last by the noon run of the daily job
+slow_.data = page_at(at(12, 41), slow_.morning, slow_.extra, STUDY)
+slow_.read(at(12, 43), at(12, 42)), slow_.check(at(18, 3), LAG), slow_.settle()
+g_ = next(g for g in figures(slow_)[0] if g["key"] == GAME)
+ok("  a 5 AM check made after noon's bet missed nothing, whatever 6 PM's page says of the game", GAME.split("|")[1] in pc.checks(slow_.morning, slow_.extra)[-1]["games"] and (g_["new"]["window"], g_["old"], g_["said"], g_["same"]) == ("noon", None, "not priced", False), g_)
 blind = Day(STUDY)
 blind.check(at(5, 5)), blind.check(at(12, 3), LAG, record=False), blind.check(at(18, 3), CAUGHT)
 _, wb, _, _ = figures(blind)
@@ -262,9 +281,10 @@ def month(kept=20, morning=30, games=5, why="unread"):
                      "usable": usable if w == "noon" else set()} for s in PLAN["sports"] for w in ("morning", "noon", "evening")}
 
 
-def found(n, close=.03, old=None, window="noon", spread=.01):
-    """`close` for each, a little either side of it by day; None is a closing price nobody has."""
-    return [{"new": {"window": window, "close": None if close is None else close + spread * (k % 3 - 1), "day": "2027-01-{:02d}".format(2 + k % 24), "outcome": "won"}, "old": old, "same": True} for k in range(n)]
+def found(n, close=.03, old=None, window="noon", spread=.01, same=True):
+    """`close` for each, a little either side of it by day; None is a closing price nobody
+    has. `same`: whether 5 AM had a verified answer to set beside it."""
+    return [{"new": {"window": window, "close": None if close is None else close + spread * (k % 3 - 1), "day": "2027-01-{:02d}".format(2 + k % 24), "outcome": "won"}, "old": old, "same": same} for k in range(n)]
 
 
 def said(windows, games, better=()):
@@ -300,7 +320,16 @@ flat, down = said(month(), found(12, close=.005, spread=.05)), said(month(), fou
 ok("a range with zero inside settles nothing, whichever way it leans, and leaning the wrong way is told to stop", flat[0] == down[0] == "OWNER'S REVIEW: NOT SETTLED" and "It points their way and does not show it" in flat[1] and "recommend against continuing" in down[1] and "recommend against" not in flat[1], (flat, down))
 good = said(month(), found(40))
 ok("the whole range above zero: the owner's to judge, with no profit claimed", good[0] == "OWNER'S REVIEW: THE ADDED BETS BEAT THE CLOSE" and "40 bets cannot show a profit, and this does not justify a subscription" in good[1], good)
-ok("  no state is a success", not any(w in s for s in ("REVIEW REQUESTED", LOST, FEW, DARK, busy[0], few[0], good[0], flat[0]) for w in ("PROFIT", "PASS", "PROVEN", "ADOPT")))
+# WHAT 5 AM MISSED IS SAID ONLY WHERE 5 AM HAD ANSWERED (the second review, 2026-12-23).
+LONE = "INCONCLUSIVE: NOTHING TO COMPARE THEM WITH"
+lone, some = said(month(), found(12, same=False)), said(month(), found(10, same=False) + found(2))
+ok("ADDED BETS ON GAMES 5 AM NEVER ANSWERED ARE NOT ONES IT MISSED, however good their prices: the owner still gets the list", lone[0] == some[0] == LONE and "On 0 of 12 the 5 AM page had looked" in lone[1] and "On 2 of 12" in some[1] and "nothing shows that 5 AM missed them" in some[1]
+   and "too few to say 5 AM misses bets" in some[1] and "is for the owner to look at" in some[1], (lone, some))
+ok("  with three that can be compared the prices are judged as before, and the others are still told apart", said(month(), found(9, same=False) + found(3))[0] == good[0] and "For the other 9 there is no verified 5 AM answer" in said(month(), found(9, same=False) + found(3))[1])
+two_ = {n: ps.answers({"plan": PLAN, "windows": month(), "better": [], "games": found(k, same=s)})[1][1:] for n, k, s in (("matched", 12, True), ("not", 12, False), ("few", 2, True))}
+ok("  the report's own answer to 'does 5 AM miss bets' goes by the ones that can be compared", [two_[n][0] for n in ("matched", "not", "few")] == [ps.FOR, ps.THIN, ps.AGAINST] and "12 added in 125 games looked at, 0 of them on a game with a verified 5 AM answer" in two_["not"][1], two_)
+ok("  the whole range below zero is a reason to stop whatever 5 AM said, and a missing close comes first", said(month(), found(12, close=-.03, same=False))[0] == busy[0] and said(month(), found(12, close=None, same=False))[0] == DARK)
+ok("  no state is a success", not any(w in s for s in ("REVIEW REQUESTED", LONE, LOST, FEW, DARK, busy[0], few[0], good[0], flat[0]) for w in ("PROFIT", "PASS", "PROVEN", "ADOPT")))
 ok("THE FOUR ANSWERS, for any list of values", [ps.finding([{"day": "d{}".format(n), "x": x + .01 * (n % 3 - 1)} for n in range(k)], t, PLAN) for x, k, t in ((.03, 30, 30), (-.03, 30, 30), (0, 30, 30), (.03, 30, 60), (.03, 1, 1))]
    == [ps.FOR, ps.AGAINST, ps.THIN, ps.LOST, ps.THIN])
 
@@ -317,13 +346,18 @@ def row(**kw):
     return dict({"type": "run", "trigger": "schedule", "sport": "nba", "window": "noon", "capture_date": "2026-12-21", "credits_used": 0}, **kw)
 
 
-CHECK = {"sport": "nba", "window": "noon", "trigger": "schedule", "day": "2026-12-21", "id": "c", "captured_at": "2026-12-21T17:03:00Z", "games": {"a", "b"}, "credits": 1, "asked": 2, "short": [], "expect": {"a": "2026-12-22T00:00:00Z"}}
+CHECK = {"sport": "nba", "window": "noon", "trigger": "schedule", "day": "2026-12-21", "id": "c", "captured_at": "2026-12-21T17:03:00Z", "games": {"a", "b"}, "credits": 1, "asked": 2, "short": [], "code": None, "expect": {"a": "2026-12-22T00:00:00Z"}}
 GAME21 = [{"sport": "nba", "slate": "2026-12-21"}]
 whole = {"c": {"missed": False, "complete": True}}
+ok("  windows staged without a list of what became of each check are read, and none is excused", ps.collected({("nba", w): {"recorded": 1, "days": 3} for w in (ps.MORNING, "noon")}, True) == (1, 3))
 got = [fate(known=[CHECK], looks=whole), fate(known=[dict(CHECK, short=["a"])], looks=whole), fate(known=[CHECK], looks={"c": {"missed": False, "complete": False}}), fate(known=[CHECK], looks={"c": {"missed": True}}), fate(known=[CHECK]),
        fate(runs=[row(skipped="x", code="no_credits")]), fate(runs=[row(failed="503", code="provider")]), fate(runs=[row(skipped="x", code="no_price")]), fate(runs=[row(skipped="x", code="no_game")]), fate(runs=[row(skipped="x", code="out_of_range")]),
        fate(runs=[row(skipped="for some reason")]), fate(GAME21), fate(), fate(runs=[row(failed="gone", code="not_loaded")])]
 ok("NO GAME, NO CREDITS, THE PROVIDER, THE PAGE AND THE RECORD ARE TOLD APART", got == ["kept", "partial", "incomplete", "unread", "unread", "no_credits", "provider", "no_price", "no_game", "out_of_range", "unknown", "not_run", "not_run", "not_loaded"], got)
+EMPTY = dict(CHECK, window="morning", games=set(), asked=3, short=["a", "b", "d"], expect={})
+ok("AN EMPTY ANSWER ON A DAY OF GAMES IS A GAP, at 5 AM as at noon; with none to find it is nothing to look at; and one that does not say what it was for is not known to be whole",
+   [fate(GAME21, known=[c], looks=whole, window="morning") for c in (EMPTY, dict(EMPTY, asked=0, short=[], code="no_game"), dict(EMPTY, asked=0, short=[], code="out_of_range"), dict(EMPTY, asked=0, short=[], code="not_loaded"), dict(EMPTY, asked=None, short=[]))]
+   == ["partial", "no_game", "out_of_range", "unknown", "unknown"] and fate(known=[dict(EMPTY, window="noon")], looks=whole) == "partial")
 ok("  a check that did not run is excused only by another of that day saying the league had no game", fate(runs=[row(window="evening", skipped="x", code="no_game")]) == "no_game" and fate(GAME21, runs=[row(window="evening", skipped="x", code="no_game")]) == "not_run"
    and fate(runs=[row(window="evening", skipped="x", code="no_game")], known=[dict(CHECK, window="morning")]) == "not_run")
 ok("  a failed call that a later try made good is made good", fate(known=[CHECK], looks=whole, runs=[row(failed="503", code="provider")]) == "kept" and fate(runs=[row(failed="503", code="provider"), row(skipped="x", code="no_game")]) == "no_game")
@@ -342,7 +376,7 @@ raw = {(i["id"], i["window"]): i["verified"] for i in ps.research(checks, snaps,
 ok("A PRICE THE PAGE COULD NOT CONFIRM IS MARKET RESEARCH: noon's OKC is in the raw table and in no comparison", raw[OKC, "noon"] is False and raw[OKC, "evening"] is True
    and (OKC, "noon") not in {(i["id"], i["window"]) for i in ps.quality(checks, snaps, SHUT, SPAN, "2026-12-20", looks)}, raw)
 ok("  with no record of any page nothing at all is verified", ps.quality(checks, snaps, SHUT, SPAN, "2026-12-20") == [] and len(ps.research(checks, snaps, SHUT, SPAN, "2026-12-20")) == len(raw))
-ok("  it is the side's own answer that counts, not the other side's", ps.side_said("g", "home", {"id": "c"}, {"c": {"missed": False, "answers": {"g": {"home": ["UNAVAILABLE"], "away": ["NO BET"]}}}}) == "UNAVAILABLE")
+ok("  it is the side's own answer that counts, not the other side's", ps.side_said("g", "home", {"id": "c", "captured_at": "t"}, {"c": {"missed": False, "absent": {}, "answers": {"g": {"home": ["UNAVAILABLE", "x", None], "away": ["NO BET", "x", "t"]}}}}) == "UNAVAILABLE")
 
 
 def passes_of(day):
@@ -362,7 +396,7 @@ ok("PASSES ARE HYPOTHETICAL: apart from the bets, with how many of them had a cl
 page = text(full)
 ok("the report opens with where it stands and which of the four answers each question has, and keeps bets, passes, raw prices and the owner's checks apart",
    page.startswith("# Price checks, to 2026-12-20\n\n**UNDER WAY.**") and [l for l in page.splitlines() if l.startswith("#")][1:] ==
-   ["## What the evidence says", "## Each check", "# Verified bets", "## What the morning missed", "## The same games, two ways", "# Not bets", "## Passes (hypothetical)", "## Better prices, or only later ones",
+   ["## What the evidence says", "## Each check", "# Verified bets", "## What the 5 AM check missed", "## The same games, two ways", "# Not bets", "## Passes (hypothetical)", "## Better prices, or only later ones",
     "## Market research: prices nobody confirmed", "# Checks the owner asked for"], [l for l in page.splitlines() if l.startswith("#")])
 
 
@@ -496,7 +530,7 @@ ok("  one game's outage is that game's, and is said", [r["id"] for r in rows_] =
 playing = json.loads(json.dumps(CLOSE["boards"]["nba"]))
 for event_ in playing:
     event_["status"]["type"]["completed"] = False
-ok("  a game still being played has not closed", closing_prices._event(playing, SUN[0]) is None and closing_prices._event(CLOSE["boards"]["nba"], SUN[0]) is not None)
+ok("  a game still being played has not closed", closing_prices._event(playing, SUN[0]) == (None, 0) and closing_prices._event(CLOSE["boards"]["nba"], SUN[0])[0] is not None)
 ok("  and a game with no result yet, or called off, is not asked about", closing_prices.missing([{"key": "nba|1", "sport": "nba", "slate": "x", "home": "x", "result": r} for r in (None, {"status": "void"})], {}) == []
    and len(closing_prices.missing([{"key": "nba|1", "sport": "nba", "slate": "x", "home": "x", "result": {"status": "final"}}], {})) == 1)
 
@@ -523,9 +557,184 @@ ok("THE TEST FILED FOR ONE LOOK A DAY STILL HAS ONE LOOK A DAY: what noon showed
    thin.game()["status"] == "NO BET" and seen == [["new"], ["unchanged"]], (thin.game()["status"], seen))
 taps = sunday((at(5, 5), {}, "schedule"), (at(10, 0), THIN, "manual"))
 ok("  nor is what the owner asked for", filed_test(taps) == [["new"], ["unchanged"]], filed_test(taps))
+
+def unnamed(day):
+    """The same day as schema 2 wrote it: no price says which check it came from."""
+    old = Day(STUDY)
+    old.decisions = json.loads(json.dumps(day.decisions))
+    for r in old.decisions:
+        for side_ in (r.get("sides") or {}).values() if r["type"] == "decision" else ():
+            (side_["shop"] or {}).pop("check", None)
+    return old
+
+
+ok("  rows that do not say which check they stand on are told apart by the list of later ones, the owner's among them", [filed_test(unnamed(d)) for d in (thin, taps)] == [[["new"], ["unchanged"]]] * 2, [filed_test(unnamed(d)) for d in (thin, taps)])
 first_look = sunday((at(5, 5), THIN, "schedule"), (at(12, 3), THIN, "schedule"))
 ok("  and what 5 AM showed is in it as before", filed_test(first_look) == [["new"], ["new"]], filed_test(first_look))
 ok("  every page is still in the record itself", len(thin.game()["pages"]) == 3 and len(lr.one_look(thin.decisions)) < len(thin.decisions))
+
+# --------------------------------- the first look wrong, and put right (the second review)
+# EDIT: noon's page as it would be had OKC's leg kept the 5 AM stamp. Everything else on it
+# is noon's own, the other two games included. This is the case the job had always caught
+# and the study believed.
+def misbuilt(now=None, block=True, game=OKC):
+    """The noon page with that game's price under the 5 AM stamp, and with or without the
+    page's list of its checks."""
+    def edit(insights):
+        for leg in insights["bets"]["legs"]:
+            if str(leg["id"]) == game and leg.get("shop"):
+                leg["shop"]["captured_at"] = stamp(at(5, 5))
+        for card in insights["picks"]["cards"]:
+            for side in card["sides"].values():
+                if card["id"] == game and (side.get("shop") or {}).get("captured_at"):
+                    side["shop"]["captured_at"] = stamp(at(5, 5))
+        if not block:
+            insights.pop("price_checks")
+    return edit
+
+
+def noon_day(*edits, trigger="schedule", when=at(12, 3)):
+    """5 AM, then one later check at `when`, its page read once for each edit, two minutes
+    apart: (the day, what the job said was missing after each)."""
+    day, gone = Day(STUDY), []
+    day.check(at(5, 5)), day.check(when, LAG, trigger=trigger, record=False)
+    clean = json.dumps(day.data)
+    for n, edit in enumerate(edits):
+        day.data = json.loads(clean)
+        if edit:
+            edit(day.data["insights"])
+        day.read(when + datetime.timedelta(minutes=3 + 2 * n), when + datetime.timedelta(minutes=2 + 2 * n))
+        gone.append([g for g in pc.unrecorded(day.extra, day.decisions, when + datetime.timedelta(minutes=4 + 2 * n)) if g.startswith("nba")])
+    day.settle()
+    return day, gone
+
+
+def noon_of(day):
+    """(what became of NBA's noon check, whether OKC's pair of prices is verified, its bet's
+    window, how the matched pair stands, the 5 AM test's kind for it, how it was graded there)."""
+    g_, w_, b_, _ = figures(day)
+    mine_ = next((g for g in g_ if g["key"] == GAME), {})
+    alone_ = next(g for g in dl.games(lr.one_look(day.decisions)) if g["key"] == GAME)
+    return (dict(w_["nba", "noon"]["why"]), any((i["id"], i["window"]) == (OKC, "noon") for i in b_), (mine_.get("new") or {}).get("window"), mine_.get("same"), alone_["status"])
+
+
+wrong, gone_ = noon_day(misbuilt())
+ok("A PAGE THAT PUT ONE GAME ON THE WRONG CHECK IS WHOLE TO NOBODY: the job, the study and the prices compared", len(gone_[0]) == 1 and "1 of 3 games" in gone_[0][0] and noon_of(wrong) == ({"incomplete": 1}, False, None, False, "NO BET")
+   and ps.standing(wrong.game(), next(c for c in pc.checks(wrong.morning, wrong.extra) if (c["sport"], c["window"]) == ("nba", "noon")), {r["check"]: r for r in wrong.decisions if r["type"] == "look"}) == "unrecorded", (gone_, noon_of(wrong)))
+ok("  its bet stays on record, is said to be in no figure, and is not put down to 5 AM", wrong.game()["status"] == "BET" and ps.unplaced(dl.games(wrong.decisions), {(c["sport"], c["captured_at"]): c for c in pc.checks(wrong.morning, wrong.extra)}, SPAN, "2026-12-20") == ["OKC vs ATL, 2026-12-20"]
+   and "**Bets nobody can put down to a check:** OKC vs ATL, 2026-12-20." in text(wrong) and any(code == "check_unknown" and "OKC said BET" in m for code, m in dl.audit(wrong.decisions, [], at(9, day=21))))
+
+
+def outlives(insights):
+    """OKC's leg under noon's own stamp, and good for longer than any check is."""
+    for leg in insights["bets"]["legs"]:
+        if str(leg["id"]) == OKC and leg.get("shop"):
+            leg["shop"]["expires_at"] = "2026-12-20T17:19:00Z"
+    for card in insights["picks"]["cards"]:
+        for side in card["sides"].values():
+            if card["id"] == OKC and (side.get("shop") or {}).get("expires_at"):
+                side["shop"]["expires_at"] = "2026-12-20T17:19:00Z"
+
+
+long_, _ = noon_day(outlives)
+ok("  nor is one whose price nothing proves is this check's, though it says so", noon_of(long_)[:3] == ({"incomplete": 1}, False, None) and [r["absent"] for r in long_.decisions if r["type"] == "look" and (r["sport"], r["window"]) == ("nba", "noon")] == [{OKC: "nothing proves which check its price came from"}], noon_of(long_))
+ONE = {"id": "c", "captured_at": "t"}
+ok("  AN ANSWER IS THE CHECK'S ONLY IF IT RESTS ON IT", [ps.standing({"key": "nba|g"}, ONE, {"c": {"missed": False, "absent": gone, "answers": {"g": {"home": ["NO BET", "x", at_, -110], "away": ["UNAVAILABLE", "x", None, -110]}}}}) for gone, at_ in (({}, "t"), ({}, "s"), ({"g": "why"}, "t"))]
+   == ["NO BET", "UNAVAILABLE", "unrecorded"])
+fixed, gone_ = noon_day(misbuilt(), None)
+was_ = [json.dumps(r, sort_keys=True) for r in wrong.decisions if r["type"] != "result"]
+ok("THE CLEAN PAGE THREE MINUTES LATER PUTS IT RIGHT, all the way through: the record, the check, the pair, noon's bet, and a 5 AM test that has none", gone_[1] == [] and noon_of(fixed) == ({"kept": 1}, True, "noon", True, "NO BET") and ps.missed_bets(figures(fixed)[0])[0]["side"] == "OKC", (gone_, noon_of(fixed)))
+ok("  the first reading is still there, as it was", [json.dumps(r, sort_keys=True) for r in fixed.decisions][:len(was_)] == was_ and [r["complete"] for r in fixed.decisions if r["type"] == "look" and (r["sport"], r["window"]) == ("nba", "noon")] == [False, True])
+ok("  what the registered 5 AM test makes of the game is what it made of 5 AM's page", [i["kind"] for i in lr.trial(dl.games(lr.one_look(fixed.decisions)), RUN, SHUT, "2026-12-20") if i["key"] == GAME] == ["unchanged"] == [i["kind"] for i in lr.trial(dl.games(lr.one_look(sunday((at(5, 5), {}, "schedule")).decisions)), RUN, SHUT, "2026-12-20") if i["key"] == GAME])
+for name, kw in (("noon", {}), ("the owner's", {"trigger": "manual", "when": at(14, 3)})):
+    bare_day, _ = noon_day(misbuilt(block=False, game=None), **kw)
+    ok("A PAGE WITHOUT ITS LIST OF CHECKS CANNOT PUT {} BET INTO THE 5 AM INPUT: the receipts name it".format(name.upper()), bare_day.game()["status"] == "BET" and noon_of(bare_day)[4] == "NO BET"
+       and bare_day.game()["pages"][-1]["sides"]["away"]["shop"]["check"]["window"] == ("manual" if kw else "noon"), noon_of(bare_day))
+unproved = [json.loads(json.dumps(r)) for r in bare_day.decisions]
+for r in unproved:
+    if r["type"] == "decision" and r["key"] == GAME and r["sides"]["away"]["shop"] and r["sides"]["away"]["shop"]["captured_at"] > "2026-12-20T12":
+        for side_ in r["sides"].values():
+            side_["shop"]["check"] = None
+kept_ = [r for r in lr.one_look(unproved) if r["type"] == "decision" and r["key"] == GAME]
+ok("  with nothing to name it either, its page stays and answers nothing", len(kept_) == 2 and kept_[-1]["sides"]["away"]["shop"] is None and unproved[-1] == bare_day.decisions[-1] and dl.games(kept_)[0]["status"] == "NO BET", [r["sides"]["away"]["shop"] for r in kept_])
+only_noon = [r for r in full.decisions if not (r["type"] == "decision" and r["key"] == GAME and r["seen_at"] < "2026-12-20T12")]
+kept_ = [r for r in lr.one_look(only_noon) if r["type"] == "decision" and r["key"] == GAME]
+ok("  a game with no 5 AM page of its own is one nobody answered, not one that never was", len(kept_) == 1 and all(s["shop"] is None for s in kept_[0]["sides"].values()) and [i["kind"] for i in lr.trial(dl.games(kept_), RUN, SHUT, "2026-12-20")] != ["new"], len(kept_))
+moved_day = Day(STUDY)
+moved_day.check(at(5, 5)), moved_day.check(at(12, 3), SILENT, espn=LAG)
+moved_day.settle()
+ok("DRAFTKINGS REALLY MOVING IS NOT A HOLE: the check is whole, that game is unavailable, and it is in no pair", noon_of(moved_day) == ({"kept": 1}, False, None, False, "NO BET") and pc.unrecorded(moved_day.extra, moved_day.decisions, at(12, 10)) == []
+   and ps.standing(moved_day.game(), next(c for c in pc.checks(moved_day.morning, moved_day.extra) if (c["sport"], c["window"]) == ("nba", "noon")), {r["check"]: r for r in moved_day.decisions if r["type"] == "look"}) == "UNAVAILABLE", noon_of(moved_day))
+
+# ------------------------------------------- what 5 AM missed, and what it never answered
+def without_five(how):
+    """The Sunday of three added bets, with 5 AM's page never read, or unable to confirm."""
+    day = Day(STUDY)
+    if how == "unrecorded":
+        day.check(at(5, 5), record=False)
+    else:       # EDIT: ESPN's copy of DraftKings is a point off the paid price of each of the three
+        day.check(at(5, 5), {}, espn={g: {"draftkings": p} for g, p in ((OKC, (-108, -110)), (CAR, (146, -174)), (NYG, (-149, 125)))})
+    day.check(at(12, 3), THREE), day.settle()
+    return day
+
+
+for how, word in (("unrecorded", "unrecorded"), ("unconfirmed", "UNAVAILABLE")):
+    day_ = without_five(how)
+    g_, w_, b_, _ = figures(day_)
+    adds = [g for g in g_ if g["new"] and not g["old"]]
+    page_ = text(day_)
+    state, words = ps.verdict(w_, g_, b_, PLAN, SPAN, "2026-12-20")
+    ok("THREE BETS AT NOON AND NO 5 AM ANSWER ({}): added, asked about, and NOT ones 5 AM missed".format(how), len(adds) == 3 and {g["said"] for g in adds} == {word} and not any(g["same"] for g in adds) and ps.missed_bets(g_) == [] and state == "REVIEW REQUESTED"
+       and "On 0 of 3 the 5 AM page had looked" in words and "nothing shows that 5 AM missed them" in words, ([(g["key"], g["said"], g["same"]) for g in adds], state, words))
+    ok("  the report lists them apart from any it did miss, and the two strategies are compared without them", "## Added later, with no verified 5 AM answer to compare" in page_ and "## What the 5 AM check missed" not in page_
+       and "| All three checks | 0 |" in page_, [l for l in page_.splitlines() if "All three" in l or l.startswith("#")])
+ok("  with 5 AM's answers on record the same three are ones it missed", len(ps.missed_bets(g3)) == 3 and all(g["same"] for g in g3 if g["new"]) and "## What the 5 AM check missed" in text(three) and "## Added later" not in text(three) and "On each the 5 AM page had looked" in ps.verdict(w3, g3, b3, PLAN, SPAN, "2026-12-20")[1])
+
+# ----------------------------------------------- an empty answer, and what a failure cost
+void = Day(STUDY)
+void.check(at(5, 5), empty=("nba",)), void.settle()
+_, wv, _, _ = figures(void)
+ok("NO NBA PRICES AT 5 AM ON A DAY WITH A GAME TO BET ON IS A GAP, and college with none that day is nothing to look at", dict(wv["nba", "morning"]["why"]) == {"partial": 1} and dict(wv["cfb", "morning"]["why"]) == {"no_game": 1} and ps.collected(wv, False) == (1, 2)
+   and [r["short"] for r in void.decisions if r["type"] == "look" and r["sport"] == "nba"] == [[OKC]], [wv[s, "morning"]["why"] for s in PLAN["sports"]])
+ok("  the recorder says so in its log", "and 1 it was bought for that the feed did not price" in dl._on_look(next(r for r in void.decisions if r["type"] == "look" and r["sport"] == "nba")))
+paid_ = [row(trigger=t, window=w, failed="503", code="provider", capture_date="2026-12-20", charge=c, credits_used=u) for t, w, c, u in (("schedule", "noon", "charged", 1), ("schedule", "evening", "unknown", 1), ("manual", "manual", "charged", 1), ("manual", "manual", "free", 0))]
+five_ = [{"type": "run", "sport": "nba", "capture_date": "2026-12-20", "captured_at": "2026-12-20T10:05:00Z", "failed": "503", "charge": "charged", "credits_used": 1}]
+keep_ = ps.broken
+ps.broken = lambda filed: None
+spent_ = ps.figures([], five_, paid_, [], {}, STUDY, "2026-12-20")
+page_ = ps.build([], five_, paid_, [], {}, STUDY, "2026-12-20")
+ps.broken = keep_
+ok("WHAT FAILED AND WAS CHARGED IS IN THE CREDITS, 5 AM's and the owner's too, and one nobody is sure of is said to be", [spent_["windows"]["nba", w]["credits"] for w in ("morning", "noon", "evening")] == [1, 1, 1] and dict(spent_["windows"]["nba", "morning"]["why"]) == {"provider": 1}
+   and (spent_["asked"]["nba"]["checks"], spent_["asked"]["nba"]["credits"]) == (1, 1) and "| 1 (1 not certain) |" in page_, (spent_["windows"], spent_["asked"]))
+
+# ------------------------------------------------- one bad event on the day's scoreboard
+NEIGHBOR = {"id": "x", "competitions": []}      # EDIT: an event of nobody's, as the reviewer had it
+
+
+def beside(events):
+    """The real boards with these events in front of the NBA's."""
+    keep, espn_odds._fetch_events = espn_odds._fetch_events, lambda session, sport, dates: events + CLOSE["boards"].get(sport, [])
+    try:
+        return closing_prices.reread(Closed(), SUN, at(9))
+    finally:
+        espn_odds._fetch_events = keep
+
+
+sure_ = beside([])
+ok("ANOTHER GAME'S BAD ENTRY DOES NOT COST OURS ITS CLOSE", len(sure_[0]) == len(SUN) and all(beside([bad]) == sure_ for bad in (NEIGHBOR, None, {}, {"id": OKC}, "x", {"id": "x", "competitions": [{"competitors": [{"homeAway": "home"}]}], "date": "?"})), (sure_[1], beside([NEIGHBOR])))
+real_ = CLOSE["boards"]["nba"]
+CLOSE["boards"]["nba"] = [dict(e, competitions=[]) if str(e["id"]) == OKC else e for e in real_]
+rows_, notes_ = beside([])
+with tempfile.TemporaryDirectory() as folder_, contextlib.redirect_stdout(io.StringIO()) as heard_:
+    keep_ = closing_prices.known, closing_prices.append, closing_prices.reread
+    closing_prices.known, closing_prices.append, closing_prices.reread = lambda folder: {}, lambda rows: None, lambda *a: (rows_, notes_)
+    played_ = [{"key": "{}|{}".format(g["sport"], g["id"]), "sport": g["sport"], "slate": g["day"], "home": g["home"], "result": {"status": "final"}} for g in SUN]
+    closing_prices.fill(played_, folder_, at(9), object())
+    asked_again = [g["id"] for g in closing_prices.missing(played_, {})]
+    closing_prices.known, closing_prices.append, closing_prices.reread = keep_
+CLOSE["boards"]["nba"] = real_
+ok("  OURS UNREADABLE IS SAID, kept without a close, and asked for again", [r["id"] for r in rows_] == [CAR] and notes_ == ["nba|{}: not among that day's finished games, of which 1 could not be read".format(OKC)]
+   and "::warning title=Closing prices::still not known, and asked for again before the next report: nba|{}".format(OKC) in heard_.getvalue() and OKC in asked_again, (notes_, heard_.getvalue()))
 source = open(lr.__file__, encoding="utf-8").read()
 ok("  no test and no search for one is given the whole record", source.count("one_look(decisions)") == 1 and "trial(once, run, shut, until) if not wants else trial_bets(once, run," in source and "= changes(once, config, shut)" in source)
 

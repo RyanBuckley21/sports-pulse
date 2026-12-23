@@ -332,7 +332,7 @@ ok("  back only at noon on the 1st, with every spare credit gone: that one morni
 
 # ----------------------------------------------------------- 4. never twice, never lost
 again = day.check(at(12, 40))
-ok("noon again, forty minutes later: nothing is asked for", again.asked == [] and again.balances == 0 and "already recorded" in day.notes[0], day.notes)
+ok("noon again, forty minutes later: nothing is asked for", again.asked == [] and again.balances == 0 and "has been made" in day.notes[0], day.notes)
 tap = Day(STUDY)
 tap.check(at(10, 0), trigger="manual")
 two = tap.check(at(10, 4), trigger="manual")
@@ -406,6 +406,80 @@ ok("  nor one the provider refused", client.asked == ["americanfootball_nfl", "b
 ok("    but too many at once, or its own fault, is", flaky(1, status=429)[2] == [] and flaky(1, status=502)[2] == [])
 ok("  and that league is still owed: a second run in the window buys it alone",
    pc.due("schedule", at(12, 20), ON, rows0, STUDY)[0] == "noon" and (lambda c: (pc.check(board(at(12, 20)), "schedule", "noon", c, ON, at(12, 20), part.morning, rows0, STUDY), c.asked)[1])(Feed(at(12, 20))) == ["americanfootball_nfl"])
+
+
+# THE NEXT JOB, FIVE MINUTES LATER, WITH ONLY WHAT THIS ONE SAVED (the second outside
+# review, 2026-12-23). A charged failure at 12:03 was bought again at 12:08.
+class Lost(Feed):
+    """One league's calls break off. Each costs `costs`, and after the first the balance
+    cannot be read either while `silent`. `answer`: what comes instead of a failure."""
+
+    def __init__(self, when, sport="nfl", costs=0, silent=False, answer="none", **kw):
+        super().__init__(when, **kw)
+        self.key, self.costs, self.silent, self.answer, self.broke = line_shop.SPORT_KEYS[sport], costs, silent, answer, False
+
+    def credits_left(self):
+        if self.broke and self.silent:
+            raise IOError("the balance is down too")
+        return super().credits_left()
+
+    def odds(self, sport_key, books):
+        if sport_key != self.key:
+            return super().odds(sport_key, books)
+        if self.answer != "none":
+            real = super().odds(sport_key, books)
+            return (self.answer(real[0]) if callable(self.answer) else self.answer,) + real[1:]
+        self.asked.append(sport_key)
+        self.broke, self.left = True, self.left - self.costs
+        raise IOError("503 from the provider")
+
+
+def run_at(when, client, rows_, trigger="schedule", window="noon"):
+    new_, notes_, errors_ = pc.check(board(when), trigger, window, client, ON, when, part.morning, rows_, STUDY)
+    return json.loads(json.dumps(new_)), notes_, errors_
+
+
+def again_at(when, left, rows_, trigger="schedule", window="noon"):
+    """What a second job asks for and says. `due` decides whether there is one at all."""
+    client = Feed(when, left=left)
+    if not pc.due(trigger, when, ON, rows_, STUDY, part.morning)[0]:
+        return [], []
+    return client.asked, run_at(when, client, rows_, trigger, window)[1]
+
+
+def nfl_run(rows_):
+    return [(r.get("charge"), r["credits_used"]) for r in rows_ if r["type"] == "run" and r["sport"] == "nfl"]
+
+
+NFL = line_shop.SPORT_KEYS["nfl"]
+rows_, _, errors = run_at(noon, Lost(noon, costs=1), [])
+ok("CHARGED FOR A FAILED CALL AT 12:03, THE 12:08 JOB DOES NOT BUY THAT LEAGUE AGAIN, and what the first bought is kept", nfl_run(rows_) == [("charged", 1)] and again_at(at(12, 8), 428, rows_)[0] == [] and {r["sport"] for r in rows_ if r["type"] == "snapshot"} == {"nba"} and len(errors) == 1, (nfl_run(rows_), errors))
+ok("  its window is over and the next one's is not: 6 PM asks as usual", NFL not in again_at(at(12, 50), 428, rows_)[0] and ("noon", "nfl") in pc._done(rows_, "2026-12-20") and ("evening", "nfl") not in pc._done(rows_, "2026-12-20"))
+rows_, _, _ = run_at(noon, Lost(noon), [])
+ok("  one that cost nothing is still owed, and is bought by the next job alone", nfl_run(rows_) == [("free", 0)] and again_at(at(12, 8), 429, rows_)[0] == [NFL], again_at(at(12, 8), 429, rows_))
+rows_, _, _ = run_at(noon, Lost(noon, costs=1, silent=True), [])
+ok("  ONE NOBODY COULD TELL OF COUNTS AS A CREDIT, and the next balance says which it was: charged", nfl_run(rows_) == [("unknown", 1)] and again_at(at(12, 8), 428 - 1, rows_)[0] == [] and "NFL: not bought again" in " ".join(again_at(at(12, 8), 427, rows_)[1]), again_at(at(12, 8), 427, rows_))
+rows_, _, _ = run_at(noon, Lost(noon, silent=True), [])
+ok("    or free; and when the credits have come back since, nobody can say and it is not bought", again_at(at(12, 8), next(r["balance"] for r in rows_ if r.get("failed")) - 1, rows_)[0] == [NFL] and again_at(at(12, 8), 500, rows_)[0] == [], [r for r in rows_ if r.get("failed")])
+taps_ = {}
+for name, kw in (("charged", {"costs": 1}), ("unknown", {"costs": 1, "silent": True})):
+    rows_, _, _ = run_at(at(10), Lost(at(10), **kw), [], "manual", "manual")
+    taps_[name] = [again_at(at(10, m), 428, rows_, "manual", "manual")[0] for m in (5, 16)]
+ok("  THE OWNER'S BUTTON is held for the same quarter of an hour after a charged failure as after prices, and no longer", all(NFL not in soon and NFL in later_ for soon, later_ in taps_.values()), taps_)
+
+
+def spoilt(events):
+    return [dict(e, commence_time="not-a-time") if e["home_team"] == "Washington Commanders" else e for e in events]
+
+
+sound = run_at(noon, Feed(noon), [])[0]
+for name, answer, lost in (("one bad start time", spoilt, 1), ("no list of games", {"message": "x"}, None)):
+    rows_, notes, errors = run_at(noon, Lost(noon, answer=answer), [])
+    ok("AN ANSWER THAT CANNOT BE READ ({}): the job is red, the other league is whole, the good games are kept, and the 12:08 job buys nothing".format(name),
+       len(errors) == 1 and errors[0].startswith("NFL: ") and "could not be read" in errors[0] and [r for r in rows_ if r["sport"] == "nba"] == [r for r in sound if r["sport"] == "nba"]
+       and nfl_run(rows_) == [(None if lost else "charged", 1)] and again_at(at(12, 8), 428, rows_)[0] == []
+       and len([r for r in rows_ if r["type"] == "snapshot" and r["sport"] == "nfl"]) == (len([r for r in sound if r["type"] == "snapshot" and r["sport"] == "nfl"]) - 1 if lost else 0), (errors, nfl_run(rows_)))
+    ok("  and the game it lost is said to have no price", not lost or len(next(c for c in pc.checks([], rows_) if c["sport"] == "nfl")["short"]) == 1 and any("NFL" in n and "PARTIAL" in n for n in notes), notes)
 free = Feed(at(11), empty=("nba", "nfl"))
 rows1, _, _ = pc.check(board(at(11)), "manual", "manual", free, ON, at(11), [], [], STUDY)
 ok("an answer with no games costs nothing, and does not count as prices still good", [r["credits_used"] for r in rows1] == [0, 0] and pc._still_good("nba", at(11, 1), rows1) is None)
@@ -416,12 +490,12 @@ ok("runs queue, whoever started them, and each reads what the last one committed
 # --------------------------------------------------------- 5. the morning's file, alone
 ok("the later checks have a file of their own", pc.LOG_PATH.endswith("data/price_checks.jsonl") and pc.LOG_PATH != line_shop.LOG_PATH)
 readers = {os.path.relpath(p, REPO) for p in glob.glob(os.path.join(REPO, "**", "*.py"), recursive=True)
-           if re.search(r"price_checks\.(for_page|load|page)\(|price_checks\.jsonl", open(p, encoding="utf-8").read())}
-ok("  read by the page's build and by the study, and by no model, record or experiment",
-   readers <= {"price_checks.py", "generate_insights.py", "line_shop.py", "price_study.py", "tools/verify/test_price_checks.py", "tools/verify/test_price_study.py", "tools/verify/test_price_switch.py", "tools/verify/price_day.py"}, readers)
+           if re.search(r"price_checks\.(for_page|receipts|load|page)\(|price_checks\.jsonl", open(p, encoding="utf-8").read())}
+ok("  read by the page's build, by the study, and by the recorder for the receipts; by no model or experiment",
+   readers <= {"decision_log.py", "price_checks.py", "generate_insights.py", "line_shop.py", "price_study.py", "tools/verify/test_price_checks.py", "tools/verify/test_price_study.py", "tools/verify/test_price_switch.py", "tools/verify/price_day.py"}, readers)
 src = text("line_shop.py")
 ok("  line_shop reads it only to publish", src.count("price_checks.for_page(") == src[src.index("    if args.publish:"):src.index("    if args.settle:")].count("price_checks.for_page(") == 1
-   and len(re.findall(r"price_checks\.\w+\(", src)) == 2)
+   and set(re.findall(r"price_checks\.(\w+)\(", src)) == {"for_page", "page", "wanted_this_morning", "unpriced"})
 alone, both = Day(STUDY), Day(STUDY)
 alone.check(at(5, 5)), alone.check(at(5, 5, day=21))
 both.check(at(5, 5)), both.check(noon, LAG), both.check(evening, CAUGHT), both.check(at(5, 5, day=21))
@@ -529,7 +603,7 @@ def published_as(change=None, published=at(12, 5), when=noon, also=()):
         if edit:
             edit(d.data["insights"])
         faults.append([])
-        d.decisions += dl.capture(d.data, d.decisions, at(12, 6 + n), published and stamp(published), faults[-1])[0]
+        d.decisions += dl.capture(d.data, d.decisions, at(12, 6 + n), published and stamp(published), faults[-1], d.morning + d.extra)[0]
     return pc.unrecorded(d.extra, d.decisions, at(12, 20)), faults, d
 
 
@@ -588,7 +662,8 @@ _, _, d = published_as()
 cut = look(copy.deepcopy(d))
 del cut["answers"][OKC]["home"]
 cut_ = next(c for c in pc.checks([], d.extra) if c["sport"] == "nba")
-ok("  nor is a row that kept one side of a game", pc.holes(cut_, look(d), []) == pc.holes(cut_, look(d), [r for r in d.extra if r["type"] == "snapshot"]) == {}
+ok("  nor is a row that kept one side of a game, nor any row without the receipts to hold it against", pc.holes(cut_, look(d), [r for r in d.extra if r["type"] == "snapshot"]) == {}
+   and set(pc.holes(cut_, look(d), [])) == set(cut_["expect"]) and set(pc.holes(cut_, look(d), []).values()) == {"what was paid for it is not on file"}
    and pc.holes(cut_, cut, [r for r in d.extra if r["type"] == "snapshot"]) == {OKC: "no card, or one side of it missing"}, cut["answers"])
 gone, _, _ = published_as(lambda i: i.pop("price_checks"))
 ok("  a page that does not say which checks it carries leaves both unread", gone == ["{}|2026-12-20T17:03:00Z: no page that carries it has been read".format(s) for s in ("nba", "nfl")], gone)
@@ -606,7 +681,20 @@ STALE = {OKC: {"others": (126, -150), "draftkings": (102, -122)}}
 drift = Day(STUDY)
 drift.check(at(5, 5)), drift.check(noon, STALE, espn=LAG)
 ok("  DraftKings moving between the paid answer and the page is not a hole: the page was right to say it could not confirm", pc.unrecorded(drift.extra, drift.decisions, at(12, 10)) == []
-   and dl.reading(drift.game()["pages"][-1], "away")[0] == "UNAVAILABLE", pc.unrecorded(drift.extra, drift.decisions, at(12, 10)))
+   and dl.reading(drift.game()["pages"][-1], "away")[0] == "UNAVAILABLE" and look(drift)["complete"], pc.unrecorded(drift.extra, drift.decisions, at(12, 10)))
+tardy = Day(STUDY)
+tardy.check(at(5, 5)), tardy.check(noon, LAG, record=False)
+quiet_, words_ = [], dl.capture(tardy.data, tardy.decisions, at(12, 30), stamp(at(12, 29)), [], tardy.morning + tardy.extra)[1]
+dl.capture(tardy.data, tardy.decisions, at(12, 30), stamp(at(12, 29)), quiet_, tardy.morning + tardy.extra)
+tardy.read(at(12, 30), at(12, 29))
+late_ = look(tardy)
+ok("A PAGE THAT WENT UP WHEN THE PRICES HAD RUN OUT SAYS NOTHING OF THE CHECK, and is not on record as if it did", late_["complete"] is False and set(late_["absent"].values()) == {pc.LATE} and len(pc.unrecorded(tardy.extra, tardy.decisions, at(12, 31))) == 2, late_)
+ok("  the recorder did its own work, so its run is not red: it says so in its log and in the check of the record, and the job that paid is the one that fails", quiet_ == [] and any("INCOMPLETE" in w and pc.LATE in w for w in words_)
+   and any(code == "check_incomplete" and pc.LATE in m for code, m in dl.audit(tardy.decisions, [], at(9, day=21))), (quiet_, words_))
+on_time = Day(STUDY)
+on_time.check(at(5, 5)), on_time.check(noon, LAG, record=False)
+on_time.read(at(12, 40), at(12, 16))
+ok("  READ late and up in time is on record: it is the page's hour that counts", look(on_time)["complete"] and pc.unrecorded(on_time.extra, on_time.decisions, at(12, 41)) == [], look(on_time))
 half_feed = Day(STUDY)
 half_feed.check(at(5, 5))
 rows, notes, _ = pc.check(board(noon), "schedule", "noon", type("Half", (Feed,), {"odds": lambda self, k, b: (lambda got: ([e for e in got[0] if e["home_team"] != "Atlanta Hawks"],) + got[1:])(Feed.odds(self, k, b))})(noon), ON, noon, half_feed.morning, [], STUDY)
