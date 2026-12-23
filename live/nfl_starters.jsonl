@@ -67,3 +67,4 @@
 {"event":"changed","fact":{"qb":["Tanner McKee","Cole Payton","Jalen Hurts","Joe Milton III"]},"key":"PHI","scope":"nfl","seen_at":"2026-12-23T17:04:58Z","source":"espn_depth"}
 {"event":"changed","fact":{"qb":["Will Howard","Drew Allar","Mason Rudolph"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-23T17:04:58Z","source":"espn_depth"}
 {"event":"changed","fact":{"qb":null},"key":"SEA","scope":"nfl","seen_at":"2026-12-23T19:30:01Z","source":"espn_depth"}
+{"event":"changed","fact":{"qb":["Sam Darnold","Jalen Milroe","Nick Mullens","Drew Lock"]},"key":"SEA","scope":"nfl","seen_at":"2026-12-23T20:12:53Z","source":"espn_depth"}
