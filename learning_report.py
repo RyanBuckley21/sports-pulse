@@ -1169,7 +1169,7 @@ def needed(items, place, value=gap):
     return max(MIN_N, math.ceil(((reach(bar(place), MIN_N) + .84) * wide / (abs(middle) / 2)) ** 2))
 
 
-def one_look(rows):
+def one_look(rows, prices=None):
     """The record without the pages a noon, 6 PM or asked-for price check stands behind
     (2026-12-22). THE TESTS OF BETTING RULES GET THESE AND NO OTHERS. They were registered
     when prices were checked once a day, and say so. A second and third look finds more
@@ -1184,17 +1184,24 @@ def one_look(rows):
     went in as a morning one (the owner's reviewer, 2026-12-23). A page nobody can place
     stays as a page and ANSWERS NOTHING: a test counts that game as one with no verified
     answer, and neither as a bet, nor as a pass, nor as a game that never was. So does one
-    whose only pages came later: the morning has no record of it."""
+    whose only pages came later: the morning has no record of it.
+
+    `prices` is the morning's paid file, and with it the row's own word is checked against
+    the receipt: that purchase, that game, that price, and a page that went up after it. The
+    rows the recorder wrote before it asked for one carry no word of it at all."""
+    import price_checks
+    receipts = None if prices is None else {(c["sport"], c["captured_at"]): c for c in price_checks.checks(prices, [])}
     later = {(r["sport"], r["captured_at"]) for r in rows if r["type"] == "look" and r["window"] != "morning"}
 
     def whose(row):
         got = set()
-        for side in row["sides"].values():
+        for key, side in row["sides"].items():
             shop = side.get("shop") or {}
             if shop.get("captured_at"):
                 # Without the word the row is from before any check but the morning's.
-                check = shop.get("check", {"window": "morning"}) or {"window": None}
-                got.add("later" if (row["key"].split("|")[0], shop["captured_at"]) in later else check["window"])
+                window = "later" if (row["sport"], shop["captured_at"]) in later else (shop.get("check", {"window": "morning"}) or {"window": None})["window"]
+                proved = window != "morning" or receipts is None or decision_log.purchase(row["sport"], row["id"], key, shop, row["published_at"], receipts)
+                got.add(window if proved else None)
         return got
     pages = [(row, whose(row)) for row in rows if row["type"] == "decision"]
     kept = {(row["key"], row["slate"]) for row, got in pages if got <= {"morning", None}}
@@ -1635,7 +1642,7 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
     picks = [i for i in ledger_picks(ledger, config, known_, seen) if i["day"] <= until]
     offered = [i for i in picks if i["offered"]]
     tab = learning_patterns.placed([g for g in decision_log.games(decisions) if g["slate"] <= until], seen)
-    once = learning_patterns.placed([g for g in decision_log.games(one_look(decisions)) if g["slate"] <= until], seen)
+    once = learning_patterns.placed([g for g in decision_log.games(one_look(decisions, prices)) if g["slate"] <= until], seen)
     bets, passed = sides(tab, "BET", known_), sides(tab, "NO BET", known_)
     problems = decision_log.audit(decisions, ledger, now)
     started = min((r["slate"] for r in decisions if r["type"] == "decision"), default=None)
@@ -1887,7 +1894,7 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
     else:
         out += ["None recorded from the Picks tab yet.", ""]
     out += ["Two older logs, of reference tickets ({:,} rows) and of price edges ({:,} rows), are not added up here: they do not record that a reader could have had the price. "
-            "`python3 boost_log.py --report` and `python3 line_shop.py --report` print them as they are.".format(len(tickets), len(prices)), ""]
+            "`python3 boost_log.py --report` and `python3 line_shop.py --report` print them as they are.".format(len(tickets), len(prices or ())), ""]
 
     # ---- the tests
     out += ["# Rules, changes and ideas", "", "## Would another rule have done better?", "", "Each one runs beside what the page really recommended, on the same games and at verified prices, from the day after it was "

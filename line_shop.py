@@ -282,31 +282,82 @@ def _done_keys(rows):
 CHARGED, FREE, UNKNOWN = "charged", "free", "unknown"
 
 
-def cost_of_failure(balance, left):
-    """(charge, credits, the balance now) after a call that broke off. `left` is the
-    balance before it, and `balance()` asks again, free. With no answer, or with more than
-    there was (the month began again in between), nobody can say: it is counted as one
-    credit until a later balance shows otherwise."""
+class Purse:
+    """The balance while leagues are bought one after another. WHAT THE PROVIDER SAID AND
+    WHAT WE ALLOW FOR ARE TWO NUMBERS (2026-12-23, found by the owner's reviewer). They were
+    one: with 430 left, a call failed for nothing and the balance could not be read, so 429
+    was assumed. The next league's call failed and WAS charged, the provider said 429, and
+    429 less 429 made it free. It was bought again, in the same job.
+
+      seen    the balance the provider last gave. A cost is read from this and nothing else
+      spent   what the calls answered since then said they cost
+      lost    the calls since then whose cost nobody could read
+      left    the least there can be, a credit off for each lost one. It decides whether the
+              next league can be afforded, and is evidence of nothing"""
+
+    def __init__(self, seen):
+        self.seen, self.spent, self.lost = seen, 0, 0
+
+    @property
+    def known(self):
+        return self.seen - self.spent
+
+    @property
+    def left(self):
+        return None if self.seen is None else self.known - self.lost
+
+    def cost(self, now):
+        """What the last call cost by the balance read after it, or None when that does not
+        show it: there is more than there was (the month began again), or no more is gone
+        than the lost calls before it could have taken, a credit each."""
+        gone = self.known - now
+        return 0 if gone == 0 else gone - self.lost if gone > self.lost else None
+
+    def note(self, now, cost):
+        """After a call: the balance read since, or None, and its cost, or None."""
+        if now is not None:
+            self.seen, self.spent, self.lost = now, 0, 0
+        elif cost is None:
+            self.lost += 1
+        else:
+            self.spent += cost
+
+
+def cost_of_failure(balance, purse):
+    """(charge, credits, the balance now) after a call that broke off. `balance()` asks
+    again, free. Where that shows no cost (`Purse.cost`) nobody can say, and it is counted
+    as one credit until a later balance shows otherwise."""
     try:
         now = balance()
     except Exception:  # noqa: BLE001 -- no answer is an answer here
         now = None
-    if now is None or left is None or now > left:
-        return UNKNOWN, 1, now
-    return (CHARGED, left - now, now) if now < left else (FREE, 0, now)
+    cost = None if now is None else purse.cost(now)
+    purse.note(now, cost)
+    return UNKNOWN if cost is None else CHARGED if cost else FREE, 1 if cost is None else cost, now
+
+
+def cost_of_answer(used, now, purse):
+    """(credits, where that number is from) for a call that was answered: `provider`, when
+    its answer says; `balance`, when only the balance given with it does; `assumed`, one
+    credit, when neither can. The first version worked the second out and then wrote down
+    the first, so three purchases with no cost named in them went on file as nothing spent
+    (found by the owner's reviewer, 2026-12-23)."""
+    shown = used if used is not None else None if now is None else purse.cost(now)
+    purse.note(now, shown)
+    return (1, "assumed") if shown is None else (shown, "balance" if used is None else "provider")
 
 
 def turned_out_charged(run, rows, left):
-    """Whether a call of UNKNOWN cost was charged after all, by the balance `left` read
-    since. Everything bought in between is on file in `rows`: it left the balance under
-    what it was before this call, which the clock cannot tell of two in one second. NOT
-    SHOWN TO BE FREE IS CHARGED: a check that is missed costs less than one that is paid
-    for twice."""
+    """Whether a call of UNKNOWN cost was charged after all, by the balance `left` the
+    provider gave since, never one we worked out. Everything bought in between is on file in
+    `rows`: it left the balance under what it was before this call, which the clock cannot
+    tell of two in one second. One whose own cost was assumed explains nothing. NOT SHOWN TO
+    BE FREE IS CHARGED: a check that is missed costs less than one that is paid for twice."""
     before = run.get("balance")
     if before is None or left is None or left > before:
         return True
     return left < before - sum(r.get("credits_used") or 0 for r in rows if r.get("type") == "run" and r["captured_at"] >= run["captured_at"]
-                               and r.get("charge") != UNKNOWN and r.get("credits_left") is not None and r["credits_left"] < before)
+                               and r.get("charge") != UNKNOWN and r.get("cost_from") != "assumed" and r.get("credits_left") is not None and r["credits_left"] < before)
 
 
 def failure(sport, today, stamp, why, charge, credits, balance, left):
@@ -373,18 +424,18 @@ def capture(data, existing, client, config, now=None, failed=None):
             notes.append("{}: FAILED, its own list of games could not be read ({}: {})".format(sport, type(exc).__name__, str(exc)[:160]))
             if failed is not None:
                 failed.append(sport)
-    left = client.credits_left()
+    purse = Purse(client.credits_left())
     for sport in todo:
-        if left is None or left <= cfg["reserve_credits"]:
+        if purse.left is None or purse.left <= cfg["reserve_credits"]:
             notes.append("{}: skipped, {} credits left (reserve {})".format(
-                sport, left, cfg["reserve_credits"]))
+                sport, purse.left, cfg["reserve_credits"]))
             continue
         before = next((r for r in reversed(existing) if r.get("type") == "run" and (r["sport"], r["capture_date"]) == (sport, today) and r.get("charge") == UNKNOWN), None)
-        if before and turned_out_charged(before, existing + out, left):
+        if before and turned_out_charged(before, existing + out, purse.seen):
             notes.append("{}: not bought again, the call that failed at {} was charged, as far as the balance shows".format(sport, before["captured_at"]))
             continue
         games, code = wanted[sport]
-        rows, left, why = bought(client, data, sport, left, today, cfg, (lambda: datetime.datetime.now(datetime.timezone.utc)) if live else (lambda: now))
+        rows, why = bought(client, data, sport, purse, today, cfg, (lambda: datetime.datetime.now(datetime.timezone.utc)) if live else (lambda: now))
         rows[-1].update(wanted=games, **({"code": code} if code else {}))
         out += rows
         if why:
@@ -396,20 +447,22 @@ def capture(data, existing, client, config, now=None, failed=None):
             continue
         joined, missed, used, short = run["joined"], run["games_unjoined"], run["credits_used"], price_checks.unpriced(games, rows)
         notes.append("{}: {} events, {} of {} board games joined, {} credit{} used, {} left{}".format(
-            sport, run["events"], joined, joined + len(missed), used, "" if used == 1 else "s", left,
+            sport, run["events"], joined, joined + len(missed), used, "" if used == 1 else "s", purse.left,
             ". PARTIAL: no full price for {} of today's {}".format(len(short), len(games)) if short else ""))
     return out, notes
 
 
-def bought(client, data, sport, left, today, cfg, clock, ask=None, balance=None):
-    """(rows, the balance after, what went wrong or None): one league bought, for the 5 AM
-    check and the later ones alike. NEVER RAISES, so that no league can lose another's rows,
-    and always leaves a run row that says what was spent. `ask(call, charged)` makes the
-    call, again if it may: (answer, what went wrong). `balance` is the free question."""
+def bought(client, data, sport, purse, today, cfg, clock, ask=None, balance=None):
+    """(rows, what went wrong or None): one league bought, for the 5 AM check and the later
+    ones alike. `purse` is kept up to date. NEVER RAISES, so that no league can lose
+    another's rows, and always leaves a run row that says what was spent, and in `cost_from`
+    how that is known when the answer did not say. `ask(call, charged)` makes the call, again
+    if it may: (answer, what went wrong). `balance` is the free question."""
     cost = [None]
 
     def charged():
-        cost[0] = cost_of_failure(balance or client.credits_left, left)
+        before = purse.known
+        cost[0] = cost_of_failure(balance or client.credits_left, purse) + (before,)
         return cost[0][0] != FREE
 
     def once(call, stop):
@@ -425,18 +478,19 @@ def bought(client, data, sport, left, today, cfg, clock, ask=None, balance=None)
     if got is None:
         if cost[0] is None:
             charged()
-        charge, spent, now = cost[0]
-        return [failure(sport, today, stamp(), why, charge, spent, left, now)], now if now is not None and charge != UNKNOWN else left - spent, why
-    events, used, after = got
-    spent = used if used is not None else left - after if after is not None and after <= left else 1
-    after = after if after is not None else left - spent
+        charge, spent, now, before = cost[0]
+        return [failure(sport, today, stamp(), why, charge, spent, before, now)], why
+    before, (events, used, after) = purse.known, got
+    spent, source = cost_of_answer(used, after, purse)
     try:
-        rows = priced_rows(data, sport, events, used, after, clock(), today, cfg)
+        rows = priced_rows(data, sport, events, spent, after, clock(), today, cfg)
     except Exception as exc:  # noqa: BLE001 -- it arrived, and nothing in it could be used
         why = "its answer could not be read: {}: {}".format(type(exc).__name__, str(exc)[:160])
-        return [failure(sport, today, stamp(), why, CHARGED if spent else FREE, spent, left, after)], after, why
+        rows = [failure(sport, today, stamp(), why, UNKNOWN if source == "assumed" else CHARGED if spent else FREE, spent, before, after)]
+    if source != "provider":
+        rows[-1]["cost_from"] = source
     lost = rows[-1].get("unreadable")
-    return rows, after, "{} of {} games in its answer could not be read: {}".format(len(lost), rows[-1]["events"], "; ".join(lost[:3])) if lost else None
+    return rows, why or ("{} of {} games in its answer could not be read: {}".format(len(lost), rows[-1]["events"], "; ".join(lost[:3])) if lost else None)
 
 
 def readable(events, cfg):
@@ -463,7 +517,8 @@ def readable(events, cfg):
 def priced_rows(data, sport, events, used, left, received, today, cfg):
     """One paid answer as rows: a snapshot for each of our games it names, then the
     run row. price_checks.py writes its own checks with this too, so a noon price is
-    recorded exactly as a morning one is."""
+    recorded exactly as a morning one is. `left` is the balance the provider gave, or None:
+    the next job reads it as evidence, so no estimate of ours goes in its place."""
     stamp = received.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     games = board_games(data, sport, received)
     usable, bad = readable(events, cfg)

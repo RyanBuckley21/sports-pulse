@@ -1056,12 +1056,12 @@ Open on it:
   11 more, all reproduced on `dd5d250`). The rule that came out of it: *an answer belongs
   to a check only when its own record proves it*.
   - `decision_log.purchase` names the paid check behind every price, from the receipts
-    (both price files) or the page's list, and never one whose price outlives it. What
+    (both price files), and never one whose price outlives it. What
     cannot be named stays on record and is in no comparison (`check_unknown` in `decision_log.audit`,
     `price_study.unplaced`, a blank page in `learning_report.one_look`).
-  - **One question, one function**: the recorder and the job both ask `price_checks.holes`
-    whether a check is whole. They used to ask apart and disagree. A page that went up
-    after the prices ran out is a hole too.
+  - **One question, one function**: whether a check is whole is `price_checks.held`, asked
+    by the recorder, the job and the study. They used to ask apart and disagree. A page that
+    went up after the prices ran out is a hole too.
   - **Added is not missed.** `added_bets` is the owner's list and the third-bet trigger.
     `missed_bets` is those whose 5 AM page of the same day had a verified NO BET.
     `compared`'s `same` means both answers verified, never both bought.
@@ -1072,6 +1072,26 @@ Open on it:
     event costs that event, a bad answer that league. `charge` on a failed row is
     `charged`, `free` or `unknown`. The next run's free balance settles `unknown`, and
     when it cannot, the league is not bought twice.
+- **And a third time that day** (the same reviewer: 5 findings, all reproduced on
+  `b7a730e`; `test_price_study`, `test_line_shop` and `test_price_checks` pin each). *A label
+  is not evidence, and nor is an estimate of ours*.
+  - **A receipt is the game, the side's DraftKings price, Pinnacle's chance and the time.**
+    The league and the minute used to do, so a bet counted with no receipt for its game, with
+    one at -150 for a card at -112, and on a page up before the purchase. The page's own list
+    of its checks proves nothing now. DraftKings moving after a purchase is still not a hole:
+    the page then shows no confirmed price.
+  - **`one_look` checks the 5 AM label against `line_prices.jsonl`** before the registered
+    tests see it. `None` for the prices means "labels only" and is for tests; an empty file
+    proves nothing. The tests' own code did not change (`method` f7db5b6affe5c583).
+  - **`line_shop.Purse` keeps the provider's balance apart from what we allow for.** They
+    were one number, so an unknown cost hid the next league's charge and it was bought twice.
+    `credits_left` on a row is only ever the provider's, or None. `cost_from` on a run row is
+    `balance` or `assumed` when the answer did not name its cost.
+  - **Two calls lost in one job, one of them free, and neither is bought again**: the
+    balance shows that one was charged and not which. A missed check costs less than one paid
+    for twice.
+  - **`closing_prices` asks first for whoever was left out last time** (`turn` rows in its
+    file). `MOST` (60) counts requests, not games.
 - **After day 30 the owner's button still buys** (`price_study.closed` stops the schedule
   alone), up to a credit a league a tap, until the switch is off. Stated in the plan and
   in `config.yaml`. Whether it should is the owner's decision, not made yet.

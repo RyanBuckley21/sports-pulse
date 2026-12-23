@@ -195,7 +195,7 @@ WED = {ORST: {"others": (-170, 145)}}
 MON = {ORST: WED[ORST], TXST: {"others": (-185, 155), "draftkings": (-180, 150)}}      # Monday's bowl, brought into range so that noon buys college
 week = Day(STUDY)
 week.check(at(5, 5), WED), week.check(at(5, 5, day=21), WED)
-bets = [ps.offers(next(g for g in dl.games(week.decisions) if g["key"] == "cfb|" + ORST), {("cfb", c["captured_at"]): c for c in pc.checks(week.morning, week.extra)},
+bets = [ps.offers(next(g for g in dl.games(week.decisions) if g["key"] == "cfb|" + ORST), {(c["sport"], c["captured_at"]): c for c in pc.checks(week.morning, week.extra)},
                   (datetime.date(2026, 12, first), datetime.date(2027, 1, 19)), "2026-12-31") for first in (20, 21)]
 ok("a bet first made before the study began is not one of its bets, however often it is shown again", [len(b) for b in bets] == [2, 0], [len(b) for b in bets])
 mon = Day(STUDY)
@@ -707,6 +707,92 @@ ps.broken = keep_
 ok("WHAT FAILED AND WAS CHARGED IS IN THE CREDITS, 5 AM's and the owner's too, and one nobody is sure of is said to be", [spent_["windows"]["nba", w]["credits"] for w in ("morning", "noon", "evening")] == [1, 1, 1] and dict(spent_["windows"]["nba", "morning"]["why"]) == {"provider": 1}
    and (spent_["asked"]["nba"]["checks"], spent_["asked"]["nba"]["credits"]) == (1, 1) and "| 1 (1 not certain) |" in page_, (spent_["windows"], spent_["asked"]))
 
+# ------------------------------- every link from the purchase to the bet (the third review)
+# 5 AM finds nothing, and at 12:03 three bets are paid for. Each edit breaks one link of
+# OKC's, before the page is read or after, and nobody downstream may still count it.
+def dropped(gid, rows):
+    """EDIT: the paid file without that game's snapshot."""
+    return [r for r in rows if not (r["type"] == "snapshot" and str(r["game"]["id"]) == gid)]
+
+
+def no_receipt(day):
+    day.extra = dropped(OKC, day.extra)
+
+
+def other_price(day):
+    """EDIT: the receipt has DraftKings at -150 where the page had -112."""
+    day.extra = json.loads(json.dumps(day.extra))
+    for r in day.extra:
+        if r["type"] == "snapshot" and str(r["game"]["id"]) == OKC:
+            r["prices"]["draftkings"].update(home=126, away=-150)
+
+
+def off_page(day):
+    """EDIT: OKC off the page and off the page's own list of what noon bought."""
+    page_ = day.data["insights"]
+    page_["picks"]["cards"] = [c for c in page_["picks"]["cards"] if str(c["id"]) != OKC]
+    page_["games"] = [g for g in page_["games"] if str(g["id"]) != OKC]
+    page_["bets"]["legs"] = [l for l in page_["bets"]["legs"] if str(l["id"]) != OKC]
+    for c in page_["price_checks"]["checks"]:
+        c["expect"].pop(OKC, None)
+
+
+FILED = [dict(STUDY[0], plan=ps.load_plan(), fingerprint=ps.fingerprint(ps.load_plan()), method=ps.method()), STUDY[1]]      # as registered today
+
+
+def three_at_noon(edit=None, after=False, up=at(12, 5)):
+    day = Day(STUDY)
+    day.check(at(5, 5)), day.check(at(12, 3), THREE, record=False)
+    if edit and not after:
+        edit(day)
+    day.read(at(12, 6), up)
+    if edit and after:
+        edit(day)
+    return day
+
+
+def recorded_as(**kw):
+    """What the recorder itself wrote of NBA's noon check: (whole, what is missing of OKC)."""
+    look = next(r for r in three_at_noon(**kw).decisions if r["type"] == "look" and (r["sport"], r["window"]) == ("nba", "noon"))
+    return look["complete"], look["absent"].get(OKC)
+
+
+def linked(edit=None, after=False, up=at(12, 5)):
+    """(bets added, the state, NBA noon on record whole, OKC's pair kept, whether the job is content)."""
+    day = three_at_noon(edit, after, up)
+    f = ps.figures(day.decisions, day.morning, day.extra, [], SHUT, FILED, "2026-12-20", at(19))
+    return len(ps.added_bets(f["games"])), f["state"], f["windows"]["nba", "noon"]["recorded"], any(i["id"] == OKC for i in f["better"]), not pc.unrecorded(day.extra, day.decisions, at(12, 7))
+
+
+ok("THREE BETS WITH EVERY LINK IN PLACE ask for the owner's review", linked() == (3, "REVIEW REQUESTED", 1, True, True), linked())
+for what, edit in (("NO RECEIPT FOR ITS PRICE", no_receipt), ("A RECEIPT AT ANOTHER PRICE", other_price)):
+    got_ = [linked(edit, after) for after in (False, True)]
+    ok("{}: that bet is not one of them, and no third-bet notice goes out, whenever the receipt was lost".format(what), got_ == [(2, "UNDER WAY", 0, False, False)] * 2, got_)
+ok("A PAGE FROM BEFORE THE PURCHASE shows none of it", linked(up=at(12, 2)) == (0, "UNDER WAY", 0, False, False), linked(up=at(12, 2)))
+ok("  one that went up the second it was made can", linked(up=at(12, 3)) == linked(), linked(up=at(12, 3)))
+ok("A GAME GONE FROM THE CARDS AND FROM THE PAGE'S OWN LIST is a hole to the study as it is to the job", linked(off_page) == (2, "UNDER WAY", 0, False, False), linked(off_page))
+
+ok("  the recorder's own row says each of them, and why", [recorded_as(), recorded_as(edit=no_receipt), recorded_as(edit=other_price), recorded_as(up=at(12, 2)), recorded_as(edit=off_page)]
+   == [(True, None), (False, pc.NO_RECEIPT), (False, "its card gives another price than the one paid for"), (False, pc.EARLY), (False, "no card, or one side of it missing")],
+   [recorded_as(), recorded_as(edit=no_receipt), recorded_as(edit=other_price), recorded_as(up=at(12, 2)), recorded_as(edit=off_page)])
+
+
+# The 5 AM test on file, from the same broken link: OKC's price paid for and shown, and its
+# snapshot gone from the recorder's copy of the paid file. It was a new bet of the test's.
+def on_trial(prices, day):
+    return [i["kind"] for i in lr.trial(dl.games(lr.one_look(day.decisions, prices)), RUN, SHUT, "2026-12-20") if i["key"] == GAME]
+
+
+bought_ = Day(STUDY)
+bought_.check(at(5, 5), THIN)
+unread = Day(STUDY)
+unread.check(at(5, 5), THIN, record=False)
+unread.morning = dropped(OKC, unread.morning)
+unread.read(at(5, 8), at(5, 7))
+ok("A 5 AM PRICE WITH NO RECEIPT IS NOT IN THE TEST ON FILE, and with one it is", (on_trial(bought_.morning, bought_), on_trial(unread.morning, unread)) == (["new"], ["unavailable"]), (on_trial(bought_.morning, bought_), on_trial(unread.morning, unread)))
+ok("  the row's own word is not taken for it: nor when the receipt goes later, nor from an empty file", on_trial(dropped(OKC, bought_.morning), bought_) == on_trial([], bought_) == on_trial([], unnamed(bought_)) == ["unavailable"] and on_trial(bought_.morning, unnamed(bought_)) == ["new"])
+ok("  and its page stays in the record as it was read", any(r["type"] == "decision" and r["key"] == GAME and r["sides"]["away"]["shop"] for r in unread.decisions))
+
 # ------------------------------------------------- one bad event on the day's scoreboard
 NEIGHBOR = {"id": "x", "competitions": []}      # EDIT: an event of nobody's, as the reviewer had it
 
@@ -735,8 +821,46 @@ with tempfile.TemporaryDirectory() as folder_, contextlib.redirect_stdout(io.Str
 CLOSE["boards"]["nba"] = real_
 ok("  OURS UNREADABLE IS SAID, kept without a close, and asked for again", [r["id"] for r in rows_] == [CAR] and notes_ == ["nba|{}: not among that day's finished games, of which 1 could not be read".format(OKC)]
    and "::warning title=Closing prices::still not known, and asked for again before the next report: nba|{}".format(OKC) in heard_.getvalue() and OKC in asked_again, (notes_, heard_.getvalue()))
+
+
+# --------------------------------------- the 61st game (the third review): it never had a turn
+def reports(listed, days=(21, 22, 23)):
+    """(OKC's close, the requests each report made, the turns on file) with sixty games ESPN
+    has no price for ahead of it. `listed`: whether they are on ESPN's board at all."""
+    file_, calls_ = [], []
+    sixty = ["9{:08d}".format(n) for n in range(60)]
+    real_okc = next(e for e in CLOSE["boards"]["nba"] if str(e["id"]) == OKC)
+    tab_ = [{"key": "nba|" + gid, "sport": "nba", "slate": "2026-12-20", "home": "ATL", "result": {"status": "final"}} for gid in sixty + [OKC]]
+
+    class Only(Closed):
+        def get(self, url, **kw):
+            calls_[-1] += 1
+            if "/events/" + OKC not in url:
+                raise IOError("404")
+            return super().get(url, **kw)
+
+    def boards(session, sport, dates):
+        calls_[-1] += 1
+        return CLOSE["boards"]["nba"] + ([dict(real_okc, id=gid) for gid in sixty] if listed else [])
+
+    keep = espn_odds._fetch_events, closing_prices.load, closing_prices.append
+    espn_odds._fetch_events, closing_prices.load, closing_prices.append = boards, lambda *a: list(file_), lambda new, *a: file_.extend(new)
+    try:
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            for day in days:
+                calls_.append(0)
+                closing_prices.fill(tab_, folder, at(9, day=day), Only())
+    finally:
+        espn_odds._fetch_events, closing_prices.load, closing_prices.append = keep
+    return [r["id"] for r in file_ if r["type"] == "close"], calls_, [r for r in file_ if r["type"] == "turn"]
+
+
+close_, calls_, turns_ = reports(True)
+ok("A GAME PAST THE LIMIT IS ASKED ABOUT FIRST NEXT TIME: sixty with no price ahead of it cannot keep it out", close_ == [OKC] and "nba|" + OKC in turns_[0]["left"] and turns_[1]["asked"][0] != turns_[0]["asked"][0], (close_, calls_, [t["left"] for t in turns_]))
+ok("  no report asks for more than the limit, a day's board included", calls_ == [closing_prices.MOST] * 3, calls_)
+ok("  games ESPN does not list cost nothing, and nobody waits", (reports(False)[0], reports(False)[2]) == ([OKC], []) and max(reports(False)[1]) == 2, reports(False)[:2])
 source = open(lr.__file__, encoding="utf-8").read()
-ok("  no test and no search for one is given the whole record", source.count("one_look(decisions)") == 1 and "trial(once, run, shut, until) if not wants else trial_bets(once, run," in source and "= changes(once, config, shut)" in source)
+ok("  no test and no search for one is given the whole record", source.count("one_look(decisions, prices)") == source.count("one_look(decisions") == 1 and "trial(once, run, shut, until) if not wants else trial_bets(once, run," in source and "= changes(once, config, shut)" in source)
 
 print()
 if _failed:

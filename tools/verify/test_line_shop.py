@@ -288,6 +288,64 @@ ok("  what was bought in between is not taken for its price, and a second call n
 ok("  a failure of the last call leaves the balance the next league is judged by", ls.capture(TWO, [], type("First", (Down,), {"odds": lambda self, key, books: Down.odds(self, ls.SPORT_KEYS["nfl"], books)})(costs=1, left=151), BOTH, NOW)[1][-1].startswith("nfl: skipped, 150 credits left"))
 
 
+# WHAT WE ALLOW FOR IS NOT WHAT THE PROVIDER SAID (the third outside review, 2026-12-23).
+# From 430: the first league fails for nothing and the balance cannot be read, so 429 is
+# allowed for. The second fails, is charged, and the provider says 429. It was called free.
+class TwoLost(Stub):
+    """Both leagues' calls break off, at these costs. The balance cannot be read after the
+    first until the second is asked for."""
+
+    def __init__(self, *costs):
+        super().__init__(left=430)
+        self.costs, self.asked = costs, ()
+
+    def credits_left(self):
+        if len(self.asked) == 1:
+            raise IOError("the balance is down too")
+        return super().credits_left()
+
+    def odds(self, sport_key, books):
+        self.asked += (sport_key,)
+        self.left -= self.costs[len(self.asked) - 1]
+        raise IOError("503")
+
+
+def after_two(*costs):
+    """What each failed call went on file as, and what the next job buys."""
+    client_ = TwoLost(*costs)
+    rows_, next_ = json.loads(json.dumps(ls.capture(TWO, [], client_, BOTH, NOW)[0])), Refusing(left=client_.left)
+    ls.capture(TWO, rows_, next_, BOTH, LATER)
+    return [(runs_of(rows_)[s]["charge"], runs_of(rows_)[s]["credits_used"], runs_of(rows_)[s]["balance"]) for s in ("nba", "nfl")], next_.asked
+
+
+ok("A CHARGED CALL IS NOT FREE BECAUSE AN EARLIER ONE'S COST IS UNKNOWN: neither is bought again", after_two(0, 1) == ([("unknown", 1, 430), ("unknown", 1, 430)], ()), after_two(0, 1))
+ok("  both charged is both charged, and both free is both bought", after_two(1, 1) == ([("unknown", 1, 430), ("charged", 1, 430)], ())
+   and after_two(0, 0) == ([("unknown", 1, 430), ("free", 0, 430)], (ls.SPORT_KEYS["nba"], ls.SPORT_KEYS["nfl"])), (after_two(1, 1), after_two(0, 0)))
+ok("  one that was answered at a cost nobody could read does not explain the balance", ls.turned_out_charged(lost_, [dict(bought_since[1], cost_from="assumed")], 399) and not ls.turned_out_charged(lost_, [dict(bought_since[1], cost_from="balance")], 399))
+
+
+class Unsaid(Stub):
+    """The answer leaves out what it cost, and with `silent` what is left too."""
+
+    def __init__(self, silent=False, **kw):
+        super().__init__(**kw)
+        self.silent = silent
+
+    def odds(self, sport_key, books):
+        events_, _, left_ = super().odds(sport_key, books)
+        return events_, None, None if self.silent else left_
+
+
+def unsaid(**kw):
+    rows_, said_ = ls.capture(TWO, [], Unsaid(**kw), BOTH, NOW)
+    return [(r["credits_used"], r.get("cost_from"), r["credits_left"]) for r in runs_of(rows_).values()], said_
+
+
+ok("A COST THE ANSWER LEAVES OUT IS READ FROM THE BALANCES, and the row says so", unsaid()[0] == [(1, "balance", 497), (1, "balance", 496)], unsaid())
+ok("  with neither it is one credit, assumed, and no balance of ours is written down as the provider's", unsaid(silent=True)[0] == [(1, "assumed", None)] * 2 and unsaid(silent=True)[1][-1].split(".")[0].endswith("1 credit used, 496 left"), unsaid(silent=True))
+ok("  one that says is on file as before", "cost_from" not in runs_of(ls.capture(TWO, [], Stub(), BOTH, NOW)[0])["nba"])
+
+
 # WHAT THE ANSWER WAS FOR. An empty one on a day of games read as a day off.
 def wanted_of(data, events=None):
     rows_, said_ = ls.capture(data, [], Stub(events=events), CONFIG, NOW)

@@ -97,9 +97,18 @@ RECEIPTS = FX["morning"]["snapshots"] + [{"type": "run", "sport": sport, "captur
                                          for sport, when in sorted({(s["sport"], s["captured_at"]) for s in FX["morning"]["snapshots"]})]
 
 
-def capture(*args, **kw):
-    """The recorder as its job runs it: with the receipts beside the page."""
-    return dl.capture(*args, **dict({"paid": RECEIPTS}, **kw))
+def receipts(was):
+    """EDIT: the morning's receipts with DraftKings' price on WAS as paid for at `was`: the
+    page's own edit (`page`), made where the money was spent too."""
+    out = copy.deepcopy(RECEIPTS)
+    next(r for r in out if r["type"] == "snapshot" and r["prices"]["draftkings"]["home"] == -249)["prices"]["draftkings"]["home"] = was
+    return out
+
+
+def capture(data, *args, **kw):
+    """The recorder as its job runs it: with the receipts beside the page, for its prices."""
+    was = next((l["shop"]["draftkings"] for l in ((data.get("insights") or {}).get("bets") or {}).get("legs", []) if l["side"] == "WAS" and (l.get("shop") or {}).get("draftkings")), -249)
+    return dl.capture(data, *args, **dict({"paid": receipts(was)}, **kw))
 
 
 def answer(results=None):
@@ -288,8 +297,27 @@ def listed_as(window, at_="2026-12-20T10:02:55Z"):
 ok("EVERY PRICE NAMES THE PAID CHECK IT CAME FROM, by the receipts", stood(one) == ("BET", CHECK, True) and one[0]["schema"] == dl.SCHEMA == 3, stood(one))
 no_receipt, _ = capture(page(was=-185), [], NOW, BUILT, paid=())
 ok("  with none on file and none on the page nothing names it: the answer stays on record, and belongs to no check", stood(no_receipt) == ("BET", None, False), stood(no_receipt))
-ok("  the page's own list will do, and where both speak the receipts are believed", stood(capture(page(was=-185, change=of_check(listed=listed_as("noon"))), [], NOW, BUILT, paid=())[0])[1]["window"] == "noon"
+ok("  THE PAGE'S OWN LIST IS NOT PROOF, and where both speak the receipts are believed", stood(capture(page(was=-185, change=of_check(listed=listed_as("noon"))), [], NOW, BUILT, paid=())[0]) == ("BET", None, False)
    and stood(capture(page(was=-185, change=of_check(listed=listed_as("noon"))), [], NOW, BUILT)[0]) == ("BET", CHECK, True))
+# WHAT THE RECEIPT HAS TO SAY (the third outside review, 2026-12-23). The league and the
+# minute used to do, so each of these was a verified bet of that morning.
+WAS_ROW = next(i for i, r in enumerate(RECEIPTS) if r["type"] == "snapshot" and r["prices"]["draftkings"]["home"] == -249)
+
+
+def with_receipt(change, built=BUILT):
+    """(the answer, its check, whether it is named) with Washington's own receipt edited."""
+    mine = receipts(-185)
+    change(mine)
+    return stood(capture(page(was=-185), [], NOW, built, paid=mine)[0])
+
+
+for what, edit_ in (("no price for that game", lambda rows_: rows_.pop(WAS_ROW)),
+                    ("another DraftKings price for it", lambda rows_: rows_[WAS_ROW]["prices"]["draftkings"].update(home=-186)),
+                    ("no DraftKings price for it", lambda rows_: rows_[WAS_ROW]["prices"].pop("draftkings")),
+                    ("another Pinnacle price for it", lambda rows_: rows_[WAS_ROW]["prices"][rows_[WAS_ROW]["reference"]].update(home=-300))):
+    ok("  A RECEIPT WITH {} IS NOT ITS PROOF".format(what.upper()), with_receipt(edit_) == ("BET", None, False), with_receipt(edit_))
+ok("  nor is one bought after the page went up: a page cannot show what nobody had paid for", with_receipt(lambda rows_: None, "2026-12-20T10:02:54Z")[1:] == (None, False)
+   and with_receipt(lambda rows_: None, "2026-12-20T10:02:55Z")[1:] == (CHECK, True), with_receipt(lambda rows_: None, "2026-12-20T10:02:54Z"))
 ok("  A PRICE THAT OUTLIVES ITS CHECK CAME FROM ANOTHER ONE, whatever its stamp says", stood(capture(page(was=-185, change=of_check(until="2026-12-20T17:18:00Z")), [], NOW, BUILT)[0])[1:] == (None, False))
 ok("  so did one stamped with a check nobody bought", stood(capture(page(was=-185, change=of_check(stamp_="2026-12-20T10:02:54Z")), [], NOW, BUILT)[0])[1:] == (None, False))
 named_now = capture(page(was=-185, at=later(minutes=1)), no_receipt, later(minutes=3), "2026-12-20T10:10:30Z")[0]

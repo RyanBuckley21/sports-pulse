@@ -177,7 +177,7 @@ def begun(proposals):
 
 
 def text(decisions, monthly=False, now=NOW, folder=None, ledger=LEDGER, register=R, filed=None):
-    return lr.build(ledger, decisions, [], [], register, T.CONFIG, now, monthly, folder, None, begun(register["proposals"]) if filed is None else filed)
+    return lr.build(ledger, decisions, [], None, register, T.CONFIG, now, monthly, folder, None, begun(register["proposals"]) if filed is None else filed)
 
 
 def section(body, title):
@@ -446,7 +446,7 @@ with T.tempfile.TemporaryDirectory() as shut_:
     def told(decisions, tuesday, book, folder=shut_, others=0, by=None):
         """(state, the whole row) as that Tuesday's report prints it."""
         mine = dict(SIX, plan=dict(SIX["plan"], by=by)) if by else SIX
-        body_ = lr.build([], decisions, [], [], dict(R, proposals=[mine] + [dict(SIX, id="other" + str(i), title="Other") for i in range(others)]), T.CONFIG,
+        body_ = lr.build([], decisions, [], None, dict(R, proposals=[mine] + [dict(SIX, id="other" + str(i), title="Other") for i in range(others)]), T.CONFIG,
                          T.dl.instant(tuesday + "T12:00:00Z"), False, folder, book, begun([mine] + [dict(SIX, id="other" + str(i), title="Other") for i in range(others)]))[0]
         line = row(section(body_, "Would another rule have done better?"), P["title"])
         return line[6], line, body_
@@ -743,7 +743,7 @@ tab_dark = T.dl.games(dark_)
 ok("fixture: 360 games, not one of them an answer", len(tab_dark) == 360 and {g["status"] for g in tab_dark} == {"UNAVAILABLE"} and lr.sides(tab_dark, "BET", {}) == lr.sides(tab_dark, "NO BET", {}) == [])
 filed_, shelf = [], []
 with closing_at(shut_dark):
-    got = lr.build([], dark_, [], [], dict(R, proposals=[]), T.CONFIG, T.dl.instant("2026-02-17T15:00:00Z"), False, None, shelf, filed_)[0]
+    got = lr.build([], dark_, [], None, dict(R, proposals=[]), T.CONFIG, T.dl.instant("2026-02-17T15:00:00Z"), False, None, shelf, filed_)[0]
 ok("PRICES NOBODY VERIFIED PROPOSE NO BET: 360 such games, winning four in five and beating the close, begin no test of a bet", not [f for f in filed_ if (f["proposal"].get("picks") or {}).get("do") == "bet" or f["proposal"].get("rule")]
    and "Needs your decision" not in got and "NO CHANGE JUSTIFIED" in got, [f["proposal"]["title"] for f in filed_])
 ok("...though they beat the market as forecasts, which is said, with why it cannot be bet", row(section(got, "Did we name the winner?"), "Picks tab: likely winners", "All time")[2] == "360" and "None of them had a verified price" in got, section(got, "Your questions")[-1500:])
@@ -884,7 +884,7 @@ filed_ = []
 with closing_at(again(inside_, JAN, 120, four_in_five, T.WAS, .75)[1]):
     for props, want in (([dict(P, registered="2025-12-31", plan=dict(P["plan"], by="2026-12-31"))], True), ([], False)):
         filed_ = begun(props)
-        body = lr.build([], again(inside_, JAN, 120, four_in_five, T.WAS, .75)[0], [], [], dict(R, proposals=props), T.CONFIG, T.dl.instant("2026-05-12T15:00:00Z"), False, None, [], filed_)[0]
+        body = lr.build([], again(inside_, JAN, 120, four_in_five, T.WAS, .75)[0], [], None, dict(R, proposals=props), T.CONFIG, T.dl.instant("2026-05-12T15:00:00Z"), False, None, [], filed_)[0]
         ok("...a rule already under test is not begun again by another name" if want else "...and the report begins it by itself where nothing like it is running, still saying that no change is justified",
            ("looser-inside-allowance" in [f["proposal"]["id"] for f in filed_]) is False if want else (len(filed_) == 1 and "New test on paper" in body and "NO CHANGE JUSTIFIED" in body and "A new test began on paper" in body),
            [f["proposal"]["id"] for f in filed_])
@@ -941,7 +941,7 @@ for field, new_value in (("rule", {"allowance": .01}), ("plan", dict(P["plan"], 
        and "**Look into it:**" in got and "NO CHANGE JUSTIFIED" in got, section(got, "Would another rule have done better?")[:900])
 done_ = dict(EARLY, plan={"bets": 1, "days": 1, "by": "2026-12-20"})
 shelf_ = []
-lr.build(LEDGER, N, [], [], dict(R, proposals=[dict(done_, undo="x")]), T.CONFIG, T.later(days=16), False, None, shelf_, begun([done_]))
+lr.build(LEDGER, N, [], None, dict(R, proposals=[dict(done_, undo="x")]), T.CONFIG, T.later(days=16), False, None, shelf_, begun([done_]))
 ok("...and no verdict is kept for it", shelf_ == [])
 real_, lr.method = lr.method, lambda p_: "another"
 try:
@@ -1001,7 +1001,7 @@ PAIR = [EARLY, wide]
 def alone(filed__, config=T.CONFIG, extra=(), book=None):
     """The two tests' own rows, their bars and conditions, whatever else is on file."""
     book = [] if book is None else book
-    got_ = lr.build(LEDGER, N, [], [], dict(R, proposals=PAIR + list(extra)), config, T.later(days=16), False, None, book, filed__)[0]
+    got_ = lr.build(LEDGER, N, [], None, dict(R, proposals=PAIR + list(extra)), config, T.later(days=16), False, None, book, filed__)[0]
     part_ = section(got_, "Would another rule have done better?")
     return [row(part_, p_["title"]) for p_ in PAIR], [(v["proposal"], v["state"], v["place"], v["figures"]["bar"], v["figures"]["units"], v["figures"]["compared"]) for v in book], got_
 
@@ -1033,7 +1033,7 @@ for field, value in (("place", 1), ("from", "2026-10-01"), ("cutoffs", {"nfl": {
     got = alone(edited)
     ok("...and a hand edit to the {} on file stops it too".format(field), got[0][1][6] == "Suspended" and "the row it was registered in was edited" in got[0][1][7] and got[1] == [], got[0][1])
 reused = [EARLY, dict(wide, title="Something else now", plan={"bets": 1, "days": 1, "by": "2027-12-31"})]
-got = lr.build(LEDGER, N, [], [], dict(R, proposals=reused), T.CONFIG, T.later(days=16), False, None, copy.deepcopy(book_), copy.deepcopy(first_))[0]
+got = lr.build(LEDGER, N, [], None, dict(R, proposals=reused), T.CONFIG, T.later(days=16), False, None, copy.deepcopy(book_), copy.deepcopy(first_))[0]
 ok("A FINISHED TEST'S VERDICT STAYS WITH THE WORDS IT WAS GIVEN FOR: its id cannot be used for another question", row(section(got, "Would another rule have done better?"), "Leave these out")
    and not row(section(got, "Would another rule have done better?"), "Something else now") and "“Something else now” uses the id of the finished test “Leave these out”" in got)
 

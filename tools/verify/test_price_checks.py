@@ -468,6 +468,48 @@ for name, kw in (("charged", {"costs": 1}), ("unknown", {"costs": 1, "silent": T
 ok("  THE OWNER'S BUTTON is held for the same quarter of an hour after a charged failure as after prices, and no longer", all(NFL not in soon and NFL in later_ for soon, later_ in taps_.values()), taps_)
 
 
+# TWO CALLS LOST IN ONE JOB (the third outside review, 2026-12-23): the first for nothing,
+# with the balance down after it; the second charged. The 429 allowed for after the first
+# was the 429 the provider gave after the second, so the second was free, and was bought
+# again twice over: by its own retries, and by the next job.
+class TwoLost(Feed):
+    def __init__(self, when):
+        super().__init__(when)
+        self.order = []
+
+    def credits_left(self):
+        if len(self.order) == 1:
+            raise IOError("the balance is down")
+        return super().credits_left()
+
+    def odds(self, sport_key, books):
+        self.asked.append(sport_key)
+        self.order += [sport_key] * (sport_key not in self.order)
+        self.left -= self.order.index(sport_key)
+        raise IOError("503 from the provider")
+
+
+for trigger, window, when in (("schedule", "noon", noon), ("manual", "manual", at(10))):
+    client = TwoLost(when)
+    rows_, _, _ = run_at(when, client, [], trigger, window)
+    second_ = again_at(when + datetime.timedelta(minutes=5), client.left, rows_, trigger, window)[0]
+    ok("A CHARGED CALL AFTER ONE NOBODY COULD TELL OF IS PAID FOR ONCE ({})".format(trigger), client.asked.count(client.order[1]) == 1 and client.left == 429 and len(client.order) == 2 and client.order[1] not in second_, (client.asked, client.left, second_, rows_))
+
+
+class Unsaid(Feed):
+    """The provider leaves out what each answer cost, and gives the balance as always."""
+
+    def odds(self, sport_key, books):
+        events, _, left = super().odds(sport_key, books)
+        return events, None, left
+
+
+client = Unsaid(at(10))
+rows_, notes, _ = run_at(at(10), client, [], "manual", "manual")
+ok("A COST THE ANSWER LEAVES OUT IS COUNTED ALL THE SAME, from the balances", client.left == 428 and [(r["credits_used"], r["cost_from"]) for r in rows_ if r["type"] == "run"] == [(1, "balance")] * 2 and sum(", 1 credit, " in n for n in notes) == 2, (rows_[-1], notes))
+ok("  so those prices are known to be good, and a second tap does not buy them again", again_at(at(10, 5), client.left, rows_, "manual", "manual")[0] == [], again_at(at(10, 5), client.left, rows_, "manual", "manual"))
+
+
 def spoilt(events):
     return [dict(e, commence_time="not-a-time") if e["home_team"] == "Washington Commanders" else e for e in events]
 

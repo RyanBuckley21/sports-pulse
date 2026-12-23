@@ -68,7 +68,8 @@ more looks find more bets whatever the rule.
 
 Every average at the closing price says how many bets it rests on: "+9.8%; 1 of 3 known (33%)".
 With more than 1 in 10 missing it supports nothing, for or against. Missing ones are asked for
-again, free, before a report is written (`closing_prices.py`). **The registered tests do not
+again, free, before a report is written (`closing_prices.py`), and a game one report had no
+room for goes first in the next. **The registered tests do not
 read those**: they were filed as reading the forward test's log, and still do.
 
 ## The price check study
@@ -94,7 +95,9 @@ are switched off.
 
 `data/price_study.jsonl` keeps every registration as it was written. The first called missing
 evidence a negative result. The second called a game matched when 5 AM had only bought its
-price. Each was corrected by another line before anything was bought.
+price. The third took the league and the minute for proof that a price had been paid for: now
+the receipt has to have that game at that price, and the page has to have gone up after it.
+Each was corrected by another line before anything was bought.
 
 ## What may be counted as money
 

@@ -374,25 +374,25 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
     if trigger == MANUAL and free < len(wanted):
         return out, notes + ["nothing bought: {left} credits left, {reserve} held in reserve and {scheduled} promised to scheduled checks through {through} "
                              "leave {spare}, and this check needs {need}".format(need=len(wanted), **money)], errors
+    purse = line_shop.Purse(left)
     for sport in sorted(wanted, key=lambda s: (min(map(line_shop._instant, wanted[s].values())), s)):
-        if free < 1 or left <= money["reserve"]:
-            passed_over(sport, "no_credits", "{} credits left, {} in reserve and {} promised to the mornings".format(left, money["reserve"], money["mornings"]))
+        if free < 1 or purse.left <= money["reserve"]:
+            passed_over(sport, "no_credits", "{} credits left, {} in reserve and {} promised to the mornings".format(purse.left, money["reserve"], money["mornings"]))
             continue
         # What was bought before this league is kept, and what this one cost, whatever comes of it.
-        got, after, why = line_shop.bought(client, data, sport, left, today, cfg, _now if live else lambda: now,
-                                           ask=lambda call, charged: _tried(call, sleep, charged), balance=lambda: _tried(client.credits_left, sleep)[0])
+        got, why = line_shop.bought(client, data, sport, purse, today, cfg, _now if live else lambda: now,
+                                    ask=lambda call, charged: _tried(call, sleep, charged), balance=lambda: _tried(client.credits_left, sleep)[0])
         lost = bool(got[-1].get("failed"))
         got[-1].update(run=run, wanted=wanted[sport], **({"code": "provider"} if lost else {}))
-        spent = got[-1]["credits_used"] if got[-1]["credits_used"] is not None else max(0, left - after)
-        got[-1]["credits_used"] = spent
-        left, free = after, free - spent
+        spent = got[-1]["credits_used"]
+        free -= spent
         out += [dict(r, trigger=trigger, window=window) for r in got]
         if why:
             errors.append("{}: {}".format(sport.upper(), why))
         if lost:
             continue
         short = unpriced(wanted[sport], got)
-        notes.append("{}: {} games priced, {} credit{}, {} left{}".format(sport.upper(), got[-1]["joined"], spent, "" if spent == 1 else "s", left,
+        notes.append("{}: {} games priced, {} credit{}, {} left{}".format(sport.upper(), got[-1]["joined"], spent, "" if spent == 1 else "s", purse.left,
                                                                           ". PARTIAL: no full price for {} of the {} it was asked for".format(len(short), len(wanted[sport])) if short else ""))
     return out, notes, errors
 
@@ -409,7 +409,7 @@ def unpriced(wanted, rows):
 def checks(morning, rows):
     """[{id, sport, window, trigger, captured_at, credits, games, expect, short}] for every
     check that was answered, oldest first. The morning's are read from its own file.
-      games   the ids it priced
+      games   {id: the snapshot} of those it priced: the receipt itself
       expect  {id: start} of those far enough off to be on its page: the cards the
               recorder must find there
       short   the ids it was made for and did not price in full, of `asked`: how many it
@@ -426,7 +426,7 @@ def checks(morning, rows):
             snaps.setdefault((r["sport"], r["captured_at"]), []).append(r)
     for at, c in out.items():
         mine = snaps.get(at) or []
-        c["games"] = {str(r["game"]["id"]) for r in mine}
+        c["games"] = {str(r["game"]["id"]): r for r in mine}
         c["expect"] = {str(r["game"]["id"]): r["game"]["start_utc"] for r in mine if line_shop._instant(r["game"]["start_utc"]) > line_shop._instant(c["captured_at"]) + LEAD}
         made_for = c.pop("wanted")
         c["asked"], c["short"] = None if made_for is None else len(made_for), unpriced(made_for or {}, mine)
@@ -490,6 +490,8 @@ def start(client, workflow, now, sleep, minutes=6):
 
 
 LATE = "its page was read when its prices had run out"
+EARLY = "its page went up before its prices were bought"
+NO_RECEIPT = "what was paid for it is not on file"
 
 
 def holes(check, look, snapshots):
@@ -501,7 +503,10 @@ def holes(check, look, snapshots):
 
     A card that is there and stands on another check is a hole too. One that stands on NO
     check is not, when DraftKings had moved between the two readings: then the page was
-    right not to call it confirmed. That is the ordinary case, and it is on record.
+    right not to call it confirmed. That is the ordinary case, and it is on record. ONE THAT
+    SAYS THIS CHECK CONFIRMED IT has to give the price that was paid for, and be one of the
+    games it was paid for: a receipt at -150 is no proof of a card at -112, and a page from
+    before the purchase shows none of it (the owner's reviewer, 2026-12-23).
 
     AND A PAGE READ TOO LATE SAYS NOTHING OF THE CHECK. Once its prices have run out every
     answer is "expired", whatever the page said while they were good. The first version
@@ -510,23 +515,41 @@ def holes(check, look, snapshots):
     import decision_log
     out, up = dict(look.get("absent") or {}), line_shop._instant(look["published_at"])
     late = up is not None and not decision_log.offered(look["published_at"], _iso(line_shop._instant(check["captured_at"]) + line_shop.QUOTE_TTL))
-    bought = {str(s["game"]["id"]): s for s in snapshots if (s["sport"], s["captured_at"]) == (check["sport"], check["captured_at"])}
-    for gid in check.get("expect") or {}:
+    early = up is not None and up < line_shop._instant(check["captured_at"])
+    bought, answers = {str(s["game"]["id"]): s for s in snapshots if (s["sport"], s["captured_at"]) == (check["sport"], check["captured_at"])}, look.get("answers") or {}
+    resting = [gid for gid, said in sorted(answers.items()) if gid not in bought and any(s[2] == check["captured_at"] for s in said.values())]
+    for gid in [*(check.get("expect") or {}), *resting]:
         if gid in out:
             continue
-        said, snap = (look.get("answers") or {}).get(gid) or {}, bought.get(gid)
+        said, snap = answers.get(gid) or {}, bought.get(gid)
         paid = snap and snap["prices"].get("draftkings")
         if set(said) != {"home", "away"}:
             out[gid] = "no card, or one side of it missing"
         elif snap is None:
-            out[gid] = "what was paid for it is not on file"
-        elif late:
-            out[gid] = LATE
+            out[gid] = NO_RECEIPT
+        elif early or late:
+            out[gid] = EARLY if early else LATE
         elif any(said[k][2] not in (None, check["captured_at"]) for k in said):
             out[gid] = "its card does not rest on this check"
+        elif any(said[k][2] is not None and said[k][3] != (paid or {}).get(k) for k in said):
+            out[gid] = "its card gives another price than the one paid for"
         elif paid and all(said[k][3] == paid[k] for k in said) and {"draftkings", snap["reference"]} <= set(line_shop.fresh_prices(snap, up)) and any(said[k][2] is None for k in said):
             out[gid] = "its card does not rest on this check"
     return out
+
+
+def held(look, check, snapshots):
+    """One look with what is missing from it, `absent` and `complete`, HELD AGAINST THE
+    RECEIPTS. The recorder asks this of a page it has just read, the job of what the recorder
+    wrote, and the study of what it finds on file: one question, so that they cannot answer
+    it differently. `check` is from the receipts (`checks`), or None when there are none for
+    it: then there is nothing it could be whole against."""
+    if look["missed"]:
+        return dict(look, complete=False)
+    if check is None:
+        return dict(look, complete=False, absent={**{gid: NO_RECEIPT for gid in look["expected"]}, **look["absent"]})
+    absent, up = holes(check, look, snapshots), line_shop._instant(look["published_at"])
+    return dict(look, absent=absent, complete=not absent and up is not None and up >= line_shop._instant(check["captured_at"]))
 
 
 def unrecorded(rows, decisions, now):
@@ -544,12 +567,12 @@ def unrecorded(rows, decisions, now):
             out.append(c["id"] + ": no page that carries it has been read")
         elif look["missed"]:
             out.append(c["id"] + ": a later check replaced it before its page was read")
-        elif not look.get("published_at") or look["published_at"] < c["captured_at"]:
-            out.append(c["id"] + ": nothing shows when its page went up")
         else:
-            found = holes(c, look, snaps)
-            if found:
-                out.append("{}: {} of {} games not on record whole ({})".format(c["id"], len(found), len(c["expect"]), "; ".join("{}, {}".format(g, w) for g, w in sorted(found.items()))))
+            look = held(look, c, snaps)
+            if look["absent"]:
+                out.append("{}: {} of {} games not on record whole ({})".format(c["id"], len(look["absent"]), len({*c["expect"], *look["absent"]}), "; ".join("{}, {}".format(g, w) for g, w in sorted(look["absent"].items()))))
+            elif not look["complete"]:
+                out.append(c["id"] + ": nothing shows when its page went up")
     return out
 
 

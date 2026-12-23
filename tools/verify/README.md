@@ -771,7 +771,7 @@ fails 2; the split removed fails 2.
 python3 -m tools.verify.test_line_shop        # from the repo root
 ```
 
-**`test_line_shop`** (added 2026-12-03, 109 checks since 2026-12-23; five pin the owner's
+**`test_line_shop`** (added 2026-12-03, 115 checks since 2026-12-23; five pin the owner's
 DraftKings-only config, and one, since 2026-12-07, that the board's market
 `legs` get the same line as a lean, sabotaged once: 1 fail) covers
 `line_shop.py`: every
@@ -1439,7 +1439,7 @@ record had counted 80 to 90% only (223 games, not 238).
 
 ## The Picks tab's record (2026-12-22)
 
-`test_decision_log` (118 checks) runs the real cards of 2026-12-20 through
+`test_decision_log` (123 checks) runs the real cards of 2026-12-20 through
 `decision_log.py` and grades them with that day's real final scores. Broken 64
 ways, one line at a time, on a copy:
 
@@ -1469,7 +1469,7 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (257 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (292 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
@@ -1584,7 +1584,7 @@ check now.
 
 ## The later price checks (2026-12-22)
 
-`test_price_checks` (163 checks) and the browser's `picks` group. The day is the real
+`test_price_checks` (167 checks) and the browser's `picks` group. The day is the real
 Sunday of December 20 (`price_day.py`). Nobody has ever checked at noon or 6 PM, so a
 later check is that morning's answer with the time and the named prices changed.
 
@@ -1617,7 +1617,7 @@ of credits, never with the provider's, and the key could have been given to ever
 
 ## The price availability study (2026-12-22)
 
-`test_price_study` (136 checks). The closing prices, and the 30-day totals the verdict is
+`test_price_study` (149 checks). The closing prices, and the 30-day totals the verdict is
 asked about, are set by hand and said to be where they are used.
 
 | Broken | Failed |
@@ -1694,6 +1694,24 @@ check's without proof that it was, and a comparison was made with an answer nobo
 
 80 of them, beside the 167 from before. Ten of the 80 and one of the earlier ones first
 passed. One of those had been aimed at nothing; the other ten have a check now.
+
+## The receipt behind each bet (2026-12-23)
+
+The same reviewer's third audit, against `b7a730e`: 5 findings, all reproduced there first.
+The links from a purchase to a bet are broken one at a time in `test_price_study`, before the
+page is read and after; the billing cases are in `test_line_shop` and `test_price_checks`.
+Only the new safeguards were broken, 13 of them:
+
+| Broken | Noticed |
+| --- | --- |
+| our estimate of the balance is evidence, in the same job or the next; a call of assumed cost explains it; a cost not named is nothing spent | yes |
+| the registered test takes the row's word for its receipt | yes |
+| a game the receipt does not have; a price it does not have, on the row or on the look; a page from before the purchase, on either | yes |
+| the page's own list of its games is believed; the study believes the recorder | yes |
+| a game left out does not go first | yes |
+
+Two first passed (a page from before the purchase, and the page's own list, on the
+recorder's own row): the study caught both anyway. The row itself has a check now.
 
 ## The switch (2026-12-22)
 

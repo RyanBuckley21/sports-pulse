@@ -14,8 +14,9 @@ number ESPN calls the close, from DraftKings, with both sides.
 THE REGISTERED TESTS OF BETTING RULES DO NOT GET THESE. They were filed as reading the
 forward test's log, and still do (learning_report.build).
 
-data/closing_prices.jsonl is append-only. The forward test's own number wins where both
-have one."""
+data/closing_prices.jsonl is append-only: a `close` row for each price, and a `turn` row when
+a run could not ask about every game, with who was asked and who was left. The forward
+test's own number wins where both have one."""
 
 import datetime
 import json
@@ -28,7 +29,11 @@ import slate_clock
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PATH = os.path.join(ROOT, "data", "closing_prices.jsonl")
 CORE = "https://sports.core.api.espn.com/v2/sports/{}/leagues/{}/events/{}/competitions/{}/odds"
-MOST = 60           # games asked for in one run; the next run asks for the rest
+# Requests made in one run, a day's list of games or one game's prices each. WHOEVER IS LEFT
+# OUT GOES FIRST NEXT TIME (`fill`, `waiting`). It used to be the first 60 games on the list,
+# every time: with 60 that ESPN has no price for in front, the 61st was never asked about
+# (found by the owner's reviewer, 2026-12-23).
+MOST = 60
 UTC = datetime.timezone.utc
 
 
@@ -56,6 +61,8 @@ def known(folder, rows=None):
     import learning_report
     mine = {}
     for r in load() if rows is None else rows:
+        if r.get("type") == "turn":
+            continue
         fair = parlay_boost.no_vig(r["home_close"], r["away_close"])
         if fair:
             mine[key(r["sport"], r["id"], r["day"], r["home"])] = fair
@@ -119,18 +126,42 @@ def _event(events, game):
     return None, unread
 
 
-def reread(session, games, now):
-    """(new rows, notes) for up to MOST of these games. Never raises: what could not be
-    read is said, and asked for again by the next run."""
-    rows, notes, boards = [], [], {}
-    for game in games[:MOST]:
-        name, at = "{}|{}".format(game["sport"], game["id"]), (game["sport"], game["day"])
+def _name(game):
+    return "{}|{}".format(game["sport"], game["id"])
+
+
+def waiting(rows):
+    """{game: since which run} for each one a run left out and none has asked about since."""
+    out = {}
+    for n, r in enumerate(r for r in rows if r["type"] == "turn"):
+        for name in r["asked"]:
+            out.pop(name, None)
+        for name in r["left"]:
+            out.setdefault(name, n)
+    return out
+
+
+def reread(session, games, now, left=None):
+    """(new rows, notes) for these games, in this order, for as long as MOST requests last.
+    A game that needs none of its own, because the day's list is in and it is not on it,
+    costs nothing. `left`, a list, is given the games not reached. Never raises: what could
+    not be read is said, and asked for again by a later run."""
+    rows, notes, boards, spent, over = [], [], {}, 0, [] if left is None else left
+    for game in games:
+        name, at = _name(game), (game["sport"], game["day"])
         if at not in boards:
-            boards[at] = espn_odds._fetch_events(session, *at[:1], [at[1]])
+            if spent >= MOST:
+                over.append(game)
+                continue
+            boards[at], spent = espn_odds._fetch_events(session, *at[:1], [at[1]]), spent + 1
         event, unread = _event(boards[at], game)
         if event is None:
             notes.append(name + ": not among that day's finished games" + (", of which {} could not be read".format(unread) if unread else ""))
             continue
+        if spent >= MOST:
+            over.append(game)
+            continue
+        spent += 1
         try:
             family, league = espn_odds.LEAGUE_PATHS[game["sport"]].split("/")
             answer = session.get(CORE.format(family, league, event["id"], event["id"]), params={"limit": 50}, timeout=30)
@@ -144,8 +175,8 @@ def reread(session, games, now):
             continue
         rows.append({"type": "close", "schema": 1, "sport": game["sport"], "id": game["id"], "day": game["day"], "home": game["home"], "event": str(event["id"]),
                      "home_close": pair[0], "away_close": pair[1], "source": "espn_core_odds", "read_at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")})
-    if len(games) > MOST:
-        notes.append("{} more next time".format(len(games) - MOST))
+    if over:
+        notes.append("{} more next time, ahead of the rest".format(len(over)))
     return rows, notes
 
 
@@ -157,8 +188,16 @@ def fill(games, folder, now, session=None):
     if not want:
         return shut
     import requests
-    rows, notes = reread(session or requests.Session(), want, now)
+    # First whoever has waited longest, then the rest as they came, which is the bets first.
+    # So a game left out is never behind one that was not, however many never get a price.
+    since, left = waiting(load()), []
+    want = sorted(want, key=lambda g: since.get(_name(g), float("inf")))
+    rows, notes = reread(session or requests.Session(), want, now, left)
+    over = {_name(g) for g in left}
+    if over or any(_name(g) in since for g in want):
+        rows.append({"type": "turn", "schema": 1, "at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "asked": [_name(g) for g in want if _name(g) not in over], "left": [_name(g) for g in left]})
     append(rows)
+    rows = [r for r in rows if r["type"] == "close"]
     print("closing prices: {} missing, {} read again{}".format(len(want), len(rows), ". " + "; ".join(notes[:8]) if notes else ""))
     if len(rows) < len(want):
         print("::warning title=Closing prices::still not known, and asked for again before the next report: " + ", ".join(sorted("{sport}|{id}".format(**g) for g in want if not any((r["sport"], r["id"]) == (g["sport"], g["id"]) for r in rows))))

@@ -332,7 +332,7 @@ def python(world, argv):
     line_shop.settle = lambda *a, **k: []
     decision_log.reader = lambda *a: lambda sport, slate, gid: (lambda got: tuple(got) if got else None)(world.get()["results"].get("{}|{}".format(sport, gid)))
     price_checks.espn_reader = lambda *a: read
-    closing_prices.reread = lambda session, games, now: ([dict(g, type="close", schema=1, home_close=c[0], away_close=c[1], source="espn_core_odds", read_at=price_day.stamp(now)) for g in games
+    closing_prices.reread = lambda session, games, now, left=None: ([dict(g, type="close", schema=1, home_close=c[0], away_close=c[1], source="espn_core_odds", read_at=price_day.stamp(now)) for g in games
                                                           for c in [state["closings"].get("{}|{}".format(g["sport"], g["id"]))] if c], [])
     espn_odds._fetch_events = lambda *a: []
     if argv[0] == "generate_stats.py":

@@ -113,7 +113,7 @@ def method():
     import price_checks
     code = [offers, first, standing, rated, side_said, research, quality, passed_on, compared, became, window_rows, asked_for, added_bets, missed_bets, unplaced, collected, looked_at, finding, at_most, verdict,
             _in, _money, _lasted, _known, _table, closing_prices.known, closing_prices.closing, closing_prices.key,
-            price_checks.checks, price_checks.unpriced, price_checks.holes, price_checks.window_now, price_checks.eligible, price_checks.wanted_this_morning, price_checks.to_follow, price_checks.worse, price_checks.follow,
+            price_checks.checks, price_checks.unpriced, price_checks.holes, price_checks.held, price_checks.window_now, price_checks.eligible, price_checks.wanted_this_morning, price_checks.to_follow, price_checks.worse, price_checks.follow,
             decision_log.reading, decision_log.offered, decision_log.profit, decision_log._graded, decision_log.results, decision_log.tally, decision_log.looks, decision_log.news, decision_log.purchase, decision_log.named,
             prediction_cards.bet, prediction_cards.judged, prediction_cards._worth, line_shop.latest_snapshots, line_shop.fresh_prices, line_shop.readable,
             learning_report.closes, learning_report._worth_at_close, learning_report.spread, learning_report.reach.__wrapped__, learning_report.tail]
@@ -192,21 +192,20 @@ def _in(day, span, until):
 def offers(game, known, span, until):
     """[(page, side, check)]: every page that said BET on this game, oldest first, with
     the paid check it stood on. One already called a bet before the study began was not
-    decided in it, and neither is any later page of that game. A bet whose check nobody can
-    prove (decision_log.purchase) is no check's: `unplaced` lists it, and the game's other
-    pages still count. It used to be put down to whichever check its stamp named."""
+    decided in it, and neither is any later page of that game, whether or not its check can
+    be proved. A bet whose check nobody can prove (decision_log.purchase) is no check's:
+    `unplaced` lists it, and the game's other pages still count. It used to be put down to
+    whichever check its stamp named."""
     import decision_log
     out = []
     for row in game["pages"]:
         for key in decision_log.KEYS:
             if decision_log.shown(row, key) != "BET":
                 continue
-            check = decision_log.purchase(game["sport"], row["sides"][key]["shop"], known)
-            if check is None:
-                continue
-            if check["day"] < str(span[0]):
+            check = decision_log.purchase(game["sport"], row["id"], key, row["sides"][key]["shop"], row["published_at"], known)
+            if (check["day"] if check else str(slate_clock.eastern_date(decision_log.instant(row["published_at"])))) < str(span[0]):
                 return []
-            if _in(check["day"], span, until):
+            if check and _in(check["day"], span, until):
                 out.append((row, key, check))
     return out
 
@@ -479,6 +478,7 @@ def window_rows(tab, known, looks, games, runs, followed, shut, plan, span, unti
             why = collections.Counter(code for (s, w, _), code in fate.items() if (s, w) == (sport, window))
             mine = [c for c in known.values() if c["sport"] == sport and c["window"] == window and c["trigger"] == SCHEDULE and _in(c["day"], span, until)]
             lost = [r for r in runs if r["type"] == "run" and r.get("failed") and r.get("window") == window and r["sport"] == sport and _in(r["capture_date"], span, until)]
+            guess = [r for r in runs if r["type"] == "run" and r.get("window") == window and r["sport"] == sport and _in(r["capture_date"], span, until) and (r.get("charge") == line_shop.UNKNOWN or r.get("cost_from") == "assumed")]
             seen = [(c, g, standing(g, c, looks)) for c in mine for g in tab if g["sport"] == sport and g["key"].split("|", 1)[1] in c["games"]]
             found = [g for g in games if g["sport"] == sport and g["new"] and g["new"]["window"] == window]
             bets = [g["new"] for g in found]
@@ -486,7 +486,7 @@ def window_rows(tab, known, looks, games, runs, followed, shut, plan, span, unti
                                   "credits": sum(c["credits"] for c in mine) + sum(r["credits_used"] or 0 for r in lost), "recorded": why["kept"], "why": why,
                                   "short": sum(len(c.get("short") or ()) for c in mine), "said": collections.Counter(word for _, _, word in seen),
                                   "usable": {(c["day"], g["key"]) for c, g, word in seen if word in ("BET", "NO BET") and g["slate"] == c["day"]},
-                                  "unsure": sum(r["credits_used"] or 0 for r in lost if r.get("charge") == line_shop.UNKNOWN),
+                                  "unsure": sum(r["credits_used"] or 0 for r in guess),
                                   "bets": bets, "added": [g["new"] for g in found if window != MORNING and not g["old"]], "lasted": _lasted(bets, followed)}
     return out
 
@@ -609,8 +609,9 @@ def figures(decisions, morning, runs, followed, shut, filed, until, now=None):
     known = {(c["sport"], c["captured_at"]): c for c in price_checks.checks(morning, runs)}
     # A 5 AM call that failed is on file as well, with what it cost.
     fates = runs + [dict(r, trigger=SCHEDULE, window=MORNING, code="provider") for r in morning if r["type"] == "run" and r.get("failed")]
-    looks = {r["check"]: r for r in decisions if r["type"] == "look"}
-    tab, snaps = decision_log.games(decisions), [r for r in morning + runs if r["type"] == "snapshot"]
+    tab, snaps, by = decision_log.games(decisions), [r for r in morning + runs if r["type"] == "snapshot"], {c["id"]: c for c in known.values()}
+    # NOT THE RECORDER'S WORD FOR IT: each look is held against the receipts again here.
+    looks = {r["check"]: price_checks.held(r, by.get(r["check"]), snaps) for r in decisions if r["type"] == "look"}
     games = compared(tab, known, looks, shut, span, until)
     windows = window_rows(tab, known, looks, games, fates, followed, shut, plan, span, until, now)
     raw = research(known, snaps, shut, span, until, looks)
