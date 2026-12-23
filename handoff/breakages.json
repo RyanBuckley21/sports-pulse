@@ -1,0 +1,2835 @@
+[
+{
+"kind": "quick",
+"name": "switched off still buys",
+"file": "price_checks.py",
+"old": "    if not settings(config)[\"active\"]:\n        return None, \"extra",
+"new": "    if False:\n        return None, \"extra",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the reserve is not kept",
+"file": "price_checks.py",
+"old": "left - cfg[\"reserve_credits\"] - scheduled)",
+"new": "left - scheduled)",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "mornings to come are not set aside",
+"file": "price_checks.py",
+"old": "counted[MORNING] += (sport, str(day)) not in taken",
+"new": "counted[MORNING] += 0",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "later checks to come are not set aside",
+"file": "price_checks.py",
+"old": "if windows[\"active\"] and not price_study.closed(study, SCHEDULE, day):",
+"new": "if False:",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "today's bought morning is counted again",
+"file": "price_checks.py",
+"old": "(sport, str(day)) not in taken",
+"new": "True",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a manual check may take what is promised",
+"file": "price_checks.py",
+"old": "free = money[\"spare\"] if trigger == MANUAL else left",
+"new": "free = left",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a manual check buys part of what it can",
+"file": "price_checks.py",
+"old": "if trigger == MANUAL and free < len(wanted):",
+"new": "if trigger == MANUAL and free < 1:",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a scheduled one ignores the mornings",
+"file": "price_checks.py",
+"old": "left - money[\"reserve\"] - money[\"mornings\"]",
+"new": "left - money[\"reserve\"]",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the reserve is not looked at between purchases",
+"file": "price_checks.py",
+"old": "if free < 1 or left <= money[\"reserve\"]:",
+"new": "if free < 1:",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a game about to start counts",
+"file": "price_checks.py",
+"old": "now + LEAD)",
+"new": "now)",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "tomorrow's game counts at noon",
+"file": "price_checks.py",
+"old": "_at(_day(now) + datetime.timedelta(days=1), 0)",
+"new": "_at(_day(now) + datetime.timedelta(days=2), 0)",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "any price will do",
+"file": "price_checks.py",
+"old": "legs = [l for l in legs if low <= l[\"american\"] <= high]",
+"new": "legs = list(legs)",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "an old DraftKings price will do",
+"file": "price_checks.py",
+"old": "if read and now - line_shop.QUOTE_TTL < read <= now]",
+"new": "if read]",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "no reason is kept for a league passed over",
+"file": "price_checks.py",
+"old": "if trigger == SCHEDULE:     # a window",
+"new": "if False:     # a window",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a league already bought is bought again",
+"file": "price_checks.py",
+"old": "if trigger == SCHEDULE and (window, sport) in _done(rows, today):",
+"new": "if False:",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "runs do not queue",
+"file": ".github/workflows/price-check.yml",
+"old": "      group: price-check\n",
+"new": "      group: price-check-${{ github.run_id }}\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a run starts from the old commit",
+"file": ".github/workflows/price-check.yml",
+"old": "          ref: main\n",
+"new": "          ref: ${{ github.sha }}\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the window never closes",
+"file": "price_checks.py",
+"old": "_at(day, hour) + OPEN_FOR > now",
+"new": "True",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "summer has no noon",
+"file": ".github/workflows/check-prices.yml",
+"old": "    - cron: \"0 16 * * *\"     # noon Eastern, March to November\n",
+"new": "",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "winter has no 6 PM",
+"file": ".github/workflows/check-prices.yml",
+"old": "    - cron: \"0 23 * * *\"     # 6 PM Eastern, November to March\n",
+"new": "",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a skipped run stands for its slot",
+"file": "workflow_clock.py",
+"old": "not in (\"cancelled\", \"skipped\")",
+"new": "!= \"cancelled\"",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "scheduled checks outlive the study",
+"file": "price_study.py",
+"old": "if trigger == SCHEDULE and day > span[1]:",
+"new": "if False:",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "bought before the study begins",
+"file": "price_study.py",
+"old": "    if day < span[0]:\n",
+"new": "    if False:\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "anybody who can write may press",
+"file": ".github/workflows/check-prices-now.yml",
+"old": "github.actor == github.repository_owner && github.triggering_actor == github.repository_owner",
+"new": "true",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a re-run by another counts as the owner's",
+"file": ".github/workflows/check-prices-now.yml",
+"old": " && github.triggering_actor == github.repository_owner",
+"new": "",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a person may start the scheduled one",
+"file": ".github/workflows/check-prices.yml",
+"old": " && github.actor == 'github-actions[bot]' && github.triggering_actor == 'github-actions[bot]'",
+"new": "",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a tap is filed as scheduled",
+"file": ".github/workflows/check-prices-now.yml",
+"old": "trigger: manual",
+"new": "trigger: schedule",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the key goes to every step",
+"file": ".github/workflows/price-check.yml",
+"old": "    runs-on: ubuntu-latest\n",
+"new": "    runs-on: ubuntu-latest\n    env:\n      ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the key is given to the deploy",
+"file": ".github/workflows/deploy-pages.yml",
+"old": "        run: python3 generate_stats.py\n",
+"new": "        run: ODDS_API_KEY=${{ secrets.ODDS_API_KEY }} python3 generate_stats.py\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the page starts the job itself",
+"file": "web/insights/picks.js",
+"old": "  function checkNow(data, cards) {\n",
+"new": "  function checkNow(data, cards) {\n    // fetch(\"https://api.github.com/repos/x/actions/workflows/y/dispatches\")\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the morning's file takes the later rows",
+"file": "price_checks.py",
+"old": "LOG_PATH = os.path.join(ROOT, \"data\", \"price_checks.jsonl\")",
+"new": "LOG_PATH = line_shop.LOG_PATH",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the forward test's file is committed too",
+"file": ".github/workflows/price-check.yml",
+"old": "for path in data/price_checks.jsonl data/price_study.jsonl; do",
+"new": "for path in data/price_checks.jsonl data/price_study.jsonl data/line_prices.jsonl; do",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the page is built from the morning's file alone",
+"file": "generate_insights.py",
+"old": "line_shop.attach(data[\"insights\"][\"bets\"], price_checks.for_page(), config)",
+"new": "line_shop.attach(data[\"insights\"][\"bets\"], line_shop.load(), config)",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the deploy reprices from the morning's file alone",
+"file": "line_shop.py",
+"old": "        rows = price_checks.for_page()\n",
+"new": "        price_checks.for_page\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a fault in the block costs the cards",
+"file": "line_shop.py",
+"old": "                data[\"insights\"][\"picks\"] = prediction_cards.build(data, rows, signal_report.load_ledger(), config)\n                data[\"insights\"][\"price_checks\"] = price_checks.page()\n",
+"new": "                data[\"insights\"][\"price_checks\"] = price_checks.page()\n                data[\"insights\"][\"picks\"] = prediction_cards.build(data, rows, signal_report.load_ledger(), config)\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the job does not look for its record",
+"file": ".github/workflows/price-check.yml",
+"old": "            if python3 price_checks.py --recorded; then\n              exit 0\n            fi\n",
+"new": "            exit 0\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "no look is kept",
+"file": "decision_log.py",
+"old": "    new += read\n",
+"new": "    read = []\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a repeated bet leaves no row",
+"file": "decision_log.py",
+"old": " or shown(row, k) == \"BET\" and stood_on(before, k) != stood_on(row, k)",
+"new": "",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "an empty answer is not published",
+"file": "price_checks.py",
+"old": "\"true\" if checks([], new) else \"false\"",
+"new": "\"true\" if any(r.get(\"credits_used\") for r in new) else \"false\"",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a deploy from yesterday will do",
+"file": "price_checks.py",
+"old": "if line_shop._instant(r[\"created_at\"]) >= since]",
+"new": "if r]",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a cancelled deploy is a failure",
+"file": "price_checks.py",
+"old": " and r[\"conclusion\"] != \"cancelled\" for r in runs)",
+"new": " for r in runs)",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a bet is followed twice",
+"file": "price_checks.py",
+"old": "if bet not in seen and _iso",
+"new": "if _iso",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "another NFL game's price",
+"file": "price_checks.py",
+"old": "named = names.get((bet[\"sport\"], bet[\"id\"])) or {}",
+"new": "named = next(iter(names.values()))",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a changed plan is not noticed",
+"file": "price_study.py",
+"old": "if reg[\"fingerprint\"] != fingerprint(load_plan()) or reg[\"fingerprint\"] != fingerprint(reg[\"plan\"]):",
+"new": "if False:",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "changed arithmetic is not noticed",
+"file": "price_study.py",
+"old": "if reg[\"method\"] != method() else None",
+"new": "if False else None",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a broken study still buys",
+"file": "price_checks.py",
+"old": "broken = price_study.broken(study) if settings(config)[\"active\"] else None",
+"new": "broken = None",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "it counts the day it was switched on",
+"file": "price_study.py",
+"old": "datetime.date.fromisoformat(slate_clock.eastern_date(now)) + datetime.timedelta(days=1)\n    return {\"type\": \"begin\"",
+"new": "datetime.date.fromisoformat(slate_clock.eastern_date(now))\n    return {\"type\": \"begin\"",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a day not over counts",
+"file": "price_study.py",
+"old": "<= day <= min(str(span[1]), until)",
+"new": "<= day <= str(span[1])",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a bet belongs to the last window",
+"file": "price_study.py",
+"old": "    return next((o for o in found if o[2][\"window\"] in windows), None)",
+"new": "    return next((o for o in reversed(found) if o[2][\"window\"] in windows), None)",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "manual prices are in the price comparison",
+"file": "price_study.py",
+"old": "if not check or check[\"trigger\"] != SCHEDULE or",
+"new": "if not check or",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "manual credits are in the windows",
+"file": "price_study.py",
+"old": "c[\"window\"] == window and c[\"trigger\"] == SCHEDULE and _in(c[\"day\"], span, until)]",
+"new": "(c[\"window\"] == window or window == \"noon\" and c[\"trigger\"] == MANUAL) and _in(c[\"day\"], span, until)]",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "an unread check is a pass",
+"file": "price_study.py",
+"old": "        return \"unrecorded\"\n",
+"new": "        return \"NO BET\"\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a bet from before counts",
+"file": "price_study.py",
+"old": "                return []\n",
+"new": "                continue\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a verdict before the last day",
+"file": "price_study.py",
+"old": "    if last < span[1]:\n",
+"new": "    if False:\n",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the third bet asks for nothing",
+"file": "price_study.py",
+"old": "        if len(added) >= plan[\"review_at\"]:\n            return \"REVIEW",
+"new": "        if len(added) >= 99:\n            return \"REVIEW",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a finished report is written again",
+"file": "price_study.py",
+"old": "if not os.path.exists(os.path.join(folder, name))]",
+"new": "]",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a suspended study shows its result",
+"file": "price_study.py",
+"old": "    if why:\n        state, words = \"SUSPENDED\"",
+"new": "    if False:\n        state, words = \"SUSPENDED\"",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a plan may be filed again after it began",
+"file": "price_study.py",
+"old": "    if any(r[\"type\"] == \"begin\" for r in filed):\n        raise",
+"new": "    if False:\n        raise",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the first registration rules, not the last",
+"file": "price_study.py",
+"old": "for r in reversed(filed) if",
+"new": "for r in filed if",
+"suites": [
+"price_study",
+"price_checks",
+"decision_log",
+"workflow_clock",
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the search for tests is given the whole record",
+"file": "learning_report.py",
+"old": "changes(once, config, shut)",
+"new": "changes(tab, config, shut)",
+"suites": [
+"price_checks",
+"price_study",
+"decision_log",
+"workflow_clock",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "a manual look is taken for the morning's",
+"file": "learning_report.py",
+"old": "if r[\"type\"] == \"look\" and r[\"window\"] != \"morning\"}",
+"new": "if r[\"type\"] == \"look\" and r[\"window\"] in (\"noon\", \"evening\")}",
+"suites": [
+"price_checks",
+"price_study",
+"decision_log",
+"workflow_clock",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "CONTROL: a comment",
+"file": "price_checks.py",
+"old": "# Two missed looks.",
+"new": "# Two looks missed.",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the follower runs with the checks off",
+"file": "price_checks.py",
+"old": "return bool(settings(config)[\"active\"] and span and",
+"new": "return bool(True or span and",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the follower runs after the study",
+"file": "price_checks.py",
+"old": "span[0] <= _day(now) <= span[1])\n\n\ndef to_follow",
+"new": "span[0] <= _day(now))\n\n\ndef to_follow",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the recorder writes what it found and calls it the check",
+"file": "decision_log.py",
+"old": "for gid, start in sorted((c.get(\"expect\") or {}).items()) if gid not in got}",
+"new": "for gid, start in ()}",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a page with no publication time is whole",
+"file": "decision_log.py",
+"old": "whole = not replaced and not absent and bool(published_at) and published_at >= c[\"captured_at\"]",
+"new": "whole = not replaced and not absent",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a page from before the check is its page",
+"file": "decision_log.py",
+"old": " and published_at >= c[\"captured_at\"]\n",
+"new": "\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an incomplete reading is final",
+"file": "decision_log.py",
+"old": "if had and (had[\"missed\"] or had.get(\"complete\", True)):",
+"new": "if had:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a worse second reading replaces a better",
+"file": "decision_log.py",
+"old": "if had and not whole and len(absent) >= len(had[\"absent\"]):",
+"new": "if False:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a broken card is passed over in silence",
+"file": "decision_log.py",
+"old": "            faults.append(\"{}: its card is not whole",
+"new": "            str(\"{}: its card is not whole",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a broken card stops the rest",
+"file": "decision_log.py",
+"old": "        except (KeyError, TypeError) as exc:\n            broken.add",
+"new": "        except ZeroDivisionError as exc:\n            broken.add",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a listed game without a card is no fault",
+"file": "decision_log.py",
+"old": "if k[0] in prediction_cards.MARKET_HISTORY and k not in carded and",
+"new": "if False and",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a league that did not load is no fault",
+"file": "decision_log.py",
+"old": "for sport in data[\"insights\"].get(\"games_failed\") or [] if",
+"new": "for sport in [] if",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an incomplete check is not in the audit",
+"file": "decision_log.py",
+"old": "out.append((\"check_incomplete\"",
+"new": "str((\"check_incomplete\"",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the job counts looks, not games",
+"file": "price_checks.py",
+"old": "            found = holes(c, look, snaps)\n",
+"new": "            found = {}\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a card on another check's price passes",
+"file": "price_checks.py",
+"old": "            out[gid] = \"its card does not rest on this check\"\n",
+"new": "            pass\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "one side of a card is a card",
+"file": "price_checks.py",
+"old": "if set(said) != {\"home\", \"away\"}:",
+"new": "if not said:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a card right to doubt the price is a hole",
+"file": "price_checks.py",
+"old": "elif paid and all(said[k][3] == paid[k] for k in said) and",
+"new": "elif paid and",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "no publication time is all right",
+"file": "price_checks.py",
+"old": "elif not look.get(\"published_at\") or look[\"published_at\"] < c[\"captured_at\"]:",
+"new": "elif False:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a check replaced unread is recorded",
+"file": "price_checks.py",
+"old": "        elif look[\"missed\"]:\n            out.append",
+"new": "        elif False:\n            out.append",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a check no page carried is recorded",
+"file": "price_checks.py",
+"old": "        if look is None:\n            out.append(c[\"id\"]",
+"new": "        if look is None:\n            str(c[\"id\"]",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a league that failed has no game",
+"file": "price_checks.py",
+"old": "if sport in ((data.get(\"insights\") or {}).get(\"games_failed\") or ()):",
+"new": "if False:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "5 AM's games are not asked about",
+"file": "price_checks.py",
+"old": "return {}, lost if gone else (\"no_game\"",
+"new": "return {}, (\"no_game\"",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "one missing game is not asked for",
+"file": "price_checks.py",
+"old": "return dict(gone, **{str",
+"new": "return dict({}, **{str",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a league that did not load is done with",
+"file": "price_checks.py",
+"old": "if no and no[0] == \"not_loaded\":",
+"new": "if False:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the build does not say what failed",
+"file": "generate_insights.py",
+"old": "data[\"insights\"][\"games_failed\"] = failed_game_sports",
+"new": "data[\"insights\"][\"games_failed\"] = []",
+"suites": [
+"game_isolation"
+]
+},
+{
+"kind": "quick",
+"name": "5 AM takes a failed league for a day off",
+"file": "line_shop.py",
+"old": "        if sport in cfg[\"sports\"] and (sport, today) not in done:\n            notes",
+"new": "        if False:\n            notes",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "not loaded is filed as the provider's",
+"file": "price_study.py",
+"old": "out[at] = code if code in WHY else \"provider\"",
+"new": "out[at] = \"provider\"",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a failed call is not made again",
+"file": "price_checks.py",
+"old": "for wait in AGAIN_AFTER + (None,):",
+"new": "for wait in (None,):",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a refusal is asked again",
+"file": "price_checks.py",
+"old": "if stop() or wait is None or _refused(exc):",
+"new": "if stop() or wait is None:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a charged call is made again",
+"file": "price_checks.py",
+"old": "if stop() or wait is None or _refused(exc):",
+"new": "if wait is None or _refused(exc):",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a failure is quiet",
+"file": "price_checks.py",
+"old": "        errors.append(\"{}: {}\".format(sport.upper(), why))\n",
+"new": "",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an unread balance buys",
+"file": "price_checks.py",
+"old": "    if left is None:        # unread",
+"new": "    left = 500 if left is None else left\n    money = budget(left, now, config, morning, rows + out, study)\n    if False:        # unread",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a partial answer is a whole one",
+"file": "price_checks.py",
+"old": "    return sorted(set(wanted) - full)\n",
+"new": "    return []\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "one book is enough to compare",
+"file": "price_checks.py",
+"old": " and len(r[\"prices\"]) > 2}",
+"new": "}",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a rounded price is worse",
+"file": "price_checks.py",
+"old": "return parlay_boost.american_to_decimal(price) < parlay_boost.american_to_decimal(than)",
+"new": "return parlay_boost.american_to_decimal(price) < round(parlay_boost.american_to_decimal(than), 6)",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a worse price is not the end",
+"file": "price_checks.py",
+"old": "                if worse(price, bet[\"american\"]):",
+"new": "                if False:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a price of one cent worse passes",
+"file": "price_checks.py",
+"old": "return parlay_boost.american_to_decimal(price) < parlay_boost.american_to_decimal(than)",
+"new": "return parlay_boost.american_to_decimal(price) < parlay_boost.american_to_decimal(than) - .01",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "silence is a price that held",
+"file": "price_checks.py",
+"old": "why = over if name in held and minutes - held[name] <= FOLLOW_GAP.total_seconds() / 60 else \"unread\"",
+"new": "why = over",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an old look is a last look",
+"file": "price_checks.py",
+"old": "if name in held and minutes - held[name] <= FOLLOW_GAP.total_seconds() / 60 else",
+"new": "if name in held else",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "one bad answer ends the hour",
+"file": "price_checks.py",
+"old": "                except Exception as exc:  # noqa: BLE001 -- one bad answer",
+"new": "                except ZeroDivisionError as exc:  # noqa: BLE001 -- one bad answer",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a price of 0 is a price",
+"file": "price_checks.py",
+"old": "if not isinstance(price, (int, float)) or abs(price) < 100:",
+"new": "if False:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "held counts the look that found it gone",
+"file": "price_checks.py",
+"old": "                    why = \"worse\"\n                else:\n                    held[name]",
+"new": "                    why = \"worse\"\n                if True:\n                    held[name]",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the report calls never read still good",
+"file": "price_study.py",
+"old": "(kinds[\"hour_up\"] + kinds[\"started\"], \"still good at the end\")",
+"new": "(kinds[\"hour_up\"] + kinds[\"started\"] + kinds[\"unread\"], \"still good at the end\")",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a second tap buys",
+"file": "price_checks.py",
+"old": "if trigger == MANUAL and not no else None",
+"new": "if False else None",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a tap beside noon buys",
+"file": "price_checks.py",
+"old": "        name = _first_call(now, config, list(morning), rows, study)\n",
+"new": "        name = None\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a tap is stopped five minutes before",
+"file": "price_checks.py",
+"old": "BEFORE = line_shop.QUOTE_TTL + datetime.timedelta(minutes=5)",
+"new": "BEFORE = datetime.timedelta(minutes=5)",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a tap beside 5 AM buys",
+"file": "price_checks.py",
+"old": "    names = [MORNING] + ([] if",
+"new": "    names = ([] if",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a tap may take a failed check's place",
+"file": "price_checks.py",
+"old": "<= now < _opens(day, name, config) + OPEN_FOR:\n            continue",
+"new": "<= now < _opens(day, name, config):\n            continue",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the last evening takes January's",
+"file": "price_checks.py",
+"old": "near, through = _month_end(today), _month_end(today + TOMORROW)",
+"new": "near, through = _month_end(today), _month_end(today)",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the month has thirty days",
+"file": "price_checks.py",
+"old": "def _month_end(day):\n    return ",
+"new": "def _month_end(day):\n    return day.replace(day=28) or ",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "too few checks is a fair test",
+"file": "price_study.py",
+"old": "    if kept < plan[\"coverage\"] * needed or early < plan[\"coverage\"] * mornings:",
+"new": "    if False:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "mornings make up for lost checks",
+"file": "price_study.py",
+"old": "    if kept < plan[\"coverage\"] * needed or early < plan[\"coverage\"] * mornings:",
+"new": "    if kept + early < plan[\"coverage\"] * (needed + mornings):",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "no games is a fair test",
+"file": "price_study.py",
+"old": "    if len(looked) < plan[\"min_games\"] or",
+"new": "    if False and",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "no credits is nothing to look at",
+"file": "price_study.py",
+"old": "NOTHING_THERE = (\"no_game\", \"out_of_range\")",
+"new": "NOTHING_THERE = (\"no_game\", \"out_of_range\", \"no_credits\", \"provider\")",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "missing closings are not missing",
+"file": "price_study.py",
+"old": "    if total and len(known) < plan[\"close_coverage\"] * total:\n        return LOST\n",
+"new": "",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an average hides how many it rests on",
+"file": "price_study.py",
+"old": "return \"{}{} of {} known{}\".format(lr.pct(lr.mean(i[\"x\"] for i in known), True) + \", \" if known else \"\", len(known), total, \" ({:.0%})\".format(len(known) / total) if total else \"\")",
+"new": "return lr.pct(lr.mean(i[\"x\"] for i in known), True) if known else \"—\"",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "raw prices are in the comparison",
+"file": "price_study.py",
+"old": "if i[\"verified\"]]\n\n\ndef passed_on",
+"new": "if True]\n\n\ndef passed_on",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a pass is a return",
+"file": "price_study.py",
+"old": "side_said(game[\"id\"], side[0], check, looks) == \"NO BET\":",
+"new": "True:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "three bets are enough whatever they were worth",
+"file": "price_study.py",
+"old": "    if word == AGAINST:\n",
+"new": "    if False:\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a review reads as a profit",
+"file": "price_study.py",
+"old": "small = \" {} bets cannot show a profit, and this does not justify a subscription.\"",
+"new": "small = \" {} bets show a profit.\"",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the third bet waits for its week",
+"file": "price_study.py",
+"old": "    if added >= load_plan()[\"review_at\"]:\n",
+"new": "    if False:\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the third bet's list is not announced",
+"file": "price_study.py",
+"old": "            price_checks._output(\"review\", \"true\")\n",
+"new": "",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the last report does not wait for closing prices",
+"file": "price_study.py",
+"old": "days=SETTLE_DAYS if ready else WAIT_DAYS)",
+"new": "days=SETTLE_DAYS)",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "closing prices are not asked for again",
+"file": "price_study.py",
+"old": "    if due(filed, today, args.due, len(added_bets(f[\"games\"]))):\n",
+"new": "    if False:\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the link stays after the study",
+"file": "price_checks.py",
+"old": "return REVIEW_URL if not any(r[\"type\"] == \"verdict\" for r in study) and",
+"new": "return REVIEW_URL if",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a live book's close is a close",
+"file": "closing_prices.py",
+"old": "if \"draftkings\" in name and \"live\" not in name:",
+"new": "if \"draftkings\" in name:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "half a close is a close",
+"file": "closing_prices.py",
+"old": "            if all(pair):\n",
+"new": "            if any(pair):\n",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "our number beats the forward test's",
+"file": "closing_prices.py",
+"old": "return {**mine, **learning_report.closes(folder)}",
+"new": "return {**learning_report.closes(folder), **mine}",
+"suites": [
+"price_study",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "one game's outage loses the rest",
+"file": "closing_prices.py",
+"old": "        except Exception as exc:  # noqa: BLE001 -- one game",
+"new": "        except ZeroDivisionError as exc:  # noqa: BLE001 -- one game",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an unfinished game has closed",
+"file": "closing_prices.py",
+"old": "if mine and e[\"status\"][\"type\"][\"completed\"]:",
+"new": "if mine:",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a game without a result is asked about",
+"file": "closing_prices.py",
+"old": "if g[\"result\"] and g[\"result\"][\"status\"] == \"final\" and",
+"new": "if",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the average at the close stands alone",
+"file": "learning_report.py",
+"old": "\"{}{} of {} known ({:.0%})\".format(",
+"new": "\"{}\".format(",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "a missing close is no matter",
+"file": "learning_report.py",
+"old": "return sum(i[\"close\"] is None for i in could) > MAX_DARK * len(could)",
+"new": "return False",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "a club is judged as if it were the only one",
+"file": "learning_patterns.py",
+"old": "as_far = sum(abs(largest([luck.random() < g[2] for g in games])[0]) >= abs(z) for _ in range(DRAWS))",
+"new": "as_far = 0",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "three leagues are one look",
+"file": "learning_patterns.py",
+"old": "r[\"beyond\"] = r[\"luck\"] * len(out) < .05",
+"new": "r[\"beyond\"] = r[\"luck\"] < .05",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "the opponent is rated with later games",
+"file": "learning_patterns.py",
+"old": "if d < day and p is not None]",
+"new": "if p is not None]",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "unrecorded yesterday is a rest day",
+"file": "learning_patterns.py",
+"old": "known = sport == \"nba\" and before in seen[\"days\"].get(sport, ())",
+"new": "known = sport == \"nba\"",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "the correction is fitted on nothing",
+"file": "learning_patterns.py",
+"old": "    return round(a, 2), round(b, 2)",
+"new": "    return 0.0, 1.0",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "a corrected chance is tested on old games",
+"file": "learning_report.py",
+"old": "        if in_test(i[\"day\"], proposal):\n            final = datetime.date.fromisoformat(i[\"day\"]) + datetime.timedelta(days=decision_log.RECHECK_DAYS)\n            gain = bettered",
+"new": "        if True:\n            final = datetime.date.fromisoformat(i[\"day\"]) + datetime.timedelta(days=decision_log.RECHECK_DAYS)\n            gain = bettered",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "the test is given the whole record",
+"file": "learning_report.py",
+"old": "else trial(once, run,",
+"new": "else trial(tab, run,",
+"suites": [
+"price_study",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "closing prices are not asked for before a report",
+"file": "learning_report.py",
+"old": "closing_prices.fill(asked, args.forward, now) if args.due else closing_prices.known(args.forward)",
+"new": "closing_prices.known(args.forward)",
+"suites": [
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "the study's file may be rewritten",
+"file": ".github/workflows/record-picks.yml",
+"old": " 'data/*.jsonl' ",
+"new": " ",
+"suites": [
+"price_study",
+"learning_report",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "the same window twice",
+"file": "price_checks.py",
+"old": " and r[\"trigger\"] == SCHEDULE and r[\"capture_date\"] == str(day) and line_shop.paid_for(r)}",
+"new": " and False}",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "what the morning found too was missed",
+"file": "price_study.py",
+"old": "if g[\"new\"] and g[\"new\"][\"window\"] != MORNING and not g[\"old\"]]",
+"new": "if g[\"new\"] and g[\"new\"][\"window\"] != MORNING]",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "later checks reach the registered test",
+"file": "learning_report.py",
+"old": "got.add(\"later\" if (row[\"key\"].split(\"|\")[0], shop[\"captured_at\"]) in later else check[\"window\"])",
+"new": "got.add(\"morning\")",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the recorder ends green with faults",
+"file": "decision_log.py",
+"old": "for r in read if not r[\"complete\"] and not r[\"missed\"] and not late(r)]",
+"new": "for r in ()]",
+"suites": [
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "lost checks count as nothing there",
+"file": "price_study.py",
+"old": "sum(w[\"days\"] - sum((w.get(\"why\") or {}).get(k, 0) for k in NOTHING_THERE) for w in mine)",
+"new": "sum(w[\"recorded\"] for w in mine)",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "another side's answer makes a price verified",
+"file": "price_study.py",
+"old": "return said[key][0] if said and key in said and",
+"new": "return next((v[0] for v in said.values() if v[0] != \"UNAVAILABLE\"), None) if said and",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "5 AM: one refusal loses the paid rows",
+"file": "line_shop.py",
+"old": "            stop()\n            return None, \"{}: {}\".format",
+"new": "            raise\n            return None, \"{}: {}\".format",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "5 AM: a refusal is not reported",
+"file": "line_shop.py",
+"old": "            notes.append(\"{}: FAILED ({})\".format(sport, why))\n            if failed is not None:\n                failed.append(sport)",
+"new": "            notes.append(\"{}: FAILED ({})\".format(sport, why))",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "one bad event loses its league",
+"file": "line_shop.py",
+"old": "        except Exception as exc:  # noqa: BLE001\n            name = event if",
+"new": "        except ZeroDivisionError as exc:  # noqa: BLE001\n            name = event if",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "one bad answer loses the other leagues",
+"file": "line_shop.py",
+"old": "    except Exception as exc:  # noqa: BLE001 -- it arrived, and nothing in it could be used",
+"new": "    except ZeroDivisionError as exc:  # noqa: BLE001 -- it arrived, and nothing in it could be used",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "a bad event is passed over in silence",
+"file": "line_shop.py",
+"old": "        out[-1][\"unreadable\"] = bad\n",
+"new": "        pass\n",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "a start that is no time is a start",
+"file": "line_shop.py",
+"old": "            if not _instant(event[\"commence_time\"]):\n                raise ValueError(\"start {!r}\".format(event[\"commence_time\"]))\n",
+"new": "",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "a club with no name is a club",
+"file": "line_shop.py",
+"old": "            if not all(isinstance(event[k], str) and event[k] for k in (\"home_team\", \"away_team\")):\n                raise ValueError(\"a club without a name\")\n",
+"new": "",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "an answer that is no list is an empty one",
+"file": "line_shop.py",
+"old": "        raise ValueError(\"it is not a list of games\")",
+"new": "        return [], []",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "an unreadable answer cost nothing",
+"file": "line_shop.py",
+"old": "CHARGED if spent else FREE, spent, left, after)], after, why",
+"new": "FREE, 0, left, after)], after, why",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "no JSON is an outage, its cost forgotten",
+"file": "line_shop.py",
+"old": "            body = None         # paid",
+"new": "            raise               # paid",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "5 AM: a bad list of our own is found out too late",
+"file": "line_shop.py",
+"old": "        except Exception as exc:  # noqa: BLE001\n            todo.remove(sport)",
+"new": "        except ZeroDivisionError as exc:  # noqa: BLE001\n            todo.remove(sport)",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "one bad event ends the closing prices",
+"file": "closing_prices.py",
+"old": "        except Exception:  # noqa: BLE001 -- counted",
+"new": "        except ZeroDivisionError:  # noqa: BLE001 -- counted",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the unread are not counted",
+"file": "closing_prices.py",
+"old": "            unread += 1\n",
+"new": "            pass\n",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a close still missing is not said",
+"file": "closing_prices.py",
+"old": "    if len(rows) < len(want):\n",
+"new": "    if False:\n",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a stamp is proof enough",
+"file": "decision_log.py",
+"old": "return check if check and until and until <= instant(check[\"captured_at\"]) + line_shop.QUOTE_TTL else None",
+"new": "return check",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a check nobody lists is taken as the morning's",
+"file": "decision_log.py",
+"old": "return check if check and until and",
+"new": "return {\"id\": \"?\", \"window\": \"morning\", \"trigger\": \"schedule\"} if not check else check if until and",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the receipts are not read",
+"file": "decision_log.py",
+"old": "    checks.update({(c[\"sport\"], c[\"captured_at\"]): c for c in price_checks.checks(list(paid), [])})\n",
+"new": "",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the job does not hand over the receipts",
+"file": "decision_log.py",
+"old": "capture(data, rows, now, published, faults, price_checks.receipts())",
+"new": "capture(data, rows, now, published, faults)",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study",
+"price_switch"
+]
+},
+{
+"kind": "quick",
+"name": "the recorder does not ask what the job asks",
+"file": "decision_log.py",
+"old": "            absent = price_checks.holes(c, {\"absent\": absent, \"answers\": answers, \"published_at\": published_at}, bought)\n",
+"new": "",
+"suites": [
+"price_checks",
+"price_study",
+"decision_log"
+]
+},
+{
+"kind": "quick",
+"name": "a game no receipt proves is whole",
+"file": "decision_log.py",
+"old": "                    absent[gid] = \"nothing proves which check its price came from\"\n",
+"new": "                    pass\n",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a check that can now be named is no news",
+"file": "decision_log.py",
+"old": " or named(row, k) and not named(before, k))",
+"new": ")",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an unnamed answer is not in the audit",
+"file": "decision_log.py",
+"old": "if shown(row, k) in (\"BET\", \"NO BET\") and not named(row, k):",
+"new": "if False:",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an old row has no check",
+"file": "decision_log.py",
+"old": "bool(shop.get(\"check\", True))",
+"new": "bool(shop.get(\"check\"))",
+"suites": [
+"decision_log",
+"price_checks",
+"price_study",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "a page put up too late is whole",
+"file": "price_checks.py",
+"old": "        elif late:\n            out[gid] = LATE\n",
+"new": "",
+"suites": [
+"price_checks",
+"decision_log"
+]
+},
+{
+"kind": "quick",
+"name": "a page read late is a late page",
+"file": "price_checks.py",
+"old": "    late = up is not None and not decision_log.offered(look[\"published_at\"],",
+"new": "    late = up is not None and not decision_log.offered(look.get(\"seen_at\") or \"9999-01-01T00:00:00Z\",",
+"suites": [
+"price_checks",
+"decision_log"
+]
+},
+{
+"kind": "quick",
+"name": "a late page is this job's fault",
+"file": "decision_log.py",
+"old": " and not r[\"missed\"] and not late(r)]",
+"new": " and not r[\"missed\"]]",
+"suites": [
+"price_checks",
+"decision_log",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "no receipt is no hole",
+"file": "price_checks.py",
+"old": "        elif snap is None:\n            out[gid] = \"what was paid for it is not on file\"\n",
+"new": "        elif snap is None:\n            pass\n",
+"suites": [
+"price_checks",
+"decision_log"
+]
+},
+{
+"kind": "quick",
+"name": "a card on another check is right to doubt the price",
+"file": "price_checks.py",
+"old": "        elif any(said[k][2] not in (None, check[\"captured_at\"]) for k in said):\n            out[gid] = \"its card does not rest on this check\"\n",
+"new": "",
+"suites": [
+"price_checks",
+"decision_log",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an answer on another check counts for this one",
+"file": "price_study.py",
+"old": "in (s[0] for s in said.values() if s[2] == check[\"captured_at\"])",
+"new": "in (s[0] for s in said.values())",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a game listed as not whole has its answer",
+"file": "price_study.py",
+"old": "said = None if look[\"missed\"] or gid in look[\"absent\"] else",
+"new": "said = None if look[\"missed\"] else",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "its pair of prices is verified",
+"file": "price_study.py",
+"old": "said = None if look[\"missed\"] or str(game_id) in look[\"absent\"] else look[\"answers\"].get(str(game_id))\n    return said[key][0] if said and key in said and said[key][2] in (None, check[\"captured_at\"]) else None",
+"new": "said = None if look[\"missed\"] else look[\"answers\"].get(str(game_id))\n    return said[key][0] if said and key in said else None",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a bet is its stamp's",
+"file": "price_study.py",
+"old": "check = decision_log.purchase(game[\"sport\"], row[\"sides\"][key][\"shop\"], known)",
+"new": "check = known.get((game[\"sport\"], (row[\"sides\"][key][\"shop\"] or {}).get(\"captured_at\")))",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a bet nobody can place wipes the game",
+"file": "price_study.py",
+"old": "            if check is None:\n                continue\n",
+"new": "            if check is None:\n                return []\n",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a bet nobody can place is not mentioned",
+"file": "price_study.py",
+"old": "    if f[\"unplaced\"]:\n",
+"new": "    if False:\n",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a page nobody can place is the morning's",
+"file": "learning_report.py",
+"old": "            if not got <= {\"morning\"}:\n",
+"new": "            if False:\n",
+"suites": [
+"price_study",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "a page nobody can place is gone",
+"file": "learning_report.py",
+"old": "            if not got <= {\"morning\", None}:\n                if game in kept or",
+"new": "            if not got <= {\"morning\"}:\n                if True or",
+"suites": [
+"price_study",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "a game 5 AM never priced never was",
+"file": "learning_report.py",
+"old": "                if game in kept or game in stood_in:\n",
+"new": "                if True:\n",
+"suites": [
+"price_study",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "the record itself is blanked",
+"file": "learning_report.py",
+"old": "                row = dict(row, sides={k: dict(side, shop=None) for k, side in row[\"sides\"].items()})\n",
+"new": "                [side.update(shop=None) for side in row[\"sides\"].values()]\n",
+"suites": [
+"price_study",
+"learning_report"
+]
+},
+{
+"kind": "quick",
+"name": "two bought prices are a matched pair",
+"file": "price_study.py",
+"old": "\"same\": same, \"said\"",
+"new": "\"same\": bool(early) and any(c[\"window\"] != MORNING for c in mine), \"said\"",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "another day's answer matches",
+"file": "price_study.py",
+"old": "a[\"window\"] == MORNING and a[\"day\"] == b[\"day\"] and",
+"new": "a[\"window\"] == MORNING and",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a morning bet is matched by another day's pair",
+"file": "price_study.py",
+"old": " for a in clear for b in after if not new or b[\"day\"] == new[2][\"day\"])",
+"new": " for a in clear for b in after)",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a 5 AM check after noon's bet missed it",
+"file": "price_study.py",
+"old": "a[\"day\"] == b[\"day\"] and a[\"captured_at\"] < b[\"captured_at\"] for a",
+"new": "a[\"day\"] == b[\"day\"] for a",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a later 5 AM check speaks for the morning",
+"file": "price_study.py",
+"old": "(new is None or c[\"captured_at\"] <= new[2][\"captured_at\"])",
+"new": "(new is None or c[\"day\"] <= new[2][\"day\"])",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a match need not rest on the bet's own page",
+"file": "price_study.py",
+"old": "after = [new[2]] if new and new[2][\"window\"] != MORNING else [c",
+"new": "after = [c",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an unavailable answer is an answer",
+"file": "price_study.py",
+"old": "sure = [], (MORNING, \"noon\", \"evening\"), (\"BET\", \"NO BET\")",
+"new": "sure = [], (MORNING, \"noon\", \"evening\"), (\"BET\", \"NO BET\", \"UNAVAILABLE\")",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "every added bet was missed at 5 AM",
+"file": "price_study.py",
+"old": "return [g[\"new\"] for g in games if g[\"same\"] and g[\"new\"] in added_bets(games)]",
+"new": "return added_bets(games)",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a review waits for matched bets",
+"file": "price_study.py",
+"old": "        if len(added) >= plan[\"review_at\"]:\n            return \"REVIEW REQUESTED\"",
+"new": "        if len(missed) >= plan[\"review_at\"]:\n            return \"REVIEW REQUESTED\"",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "good prices make it a finding all the same",
+"file": "price_study.py",
+"old": "    if len(missed) < plan[\"review_at\"]:\n",
+"new": "    if False:\n",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "unmatched bets are listed as missed",
+"file": "price_study.py",
+"old": "    if len(added) > len(missed):\n        out +=",
+"new": "    if False:\n        out +=",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "question two counts every added bet",
+"file": "price_study.py",
+"old": "FOR if len(missed) >= plan[\"review_at\"] else AGAINST if",
+"new": "FOR if len(added) >= plan[\"review_at\"] else AGAINST if",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an empty 5 AM answer is whole",
+"file": "price_study.py",
+"old": "full = asked - len(short) >= plan[\"coverage\"] * asked",
+"new": "full = at[1] == MORNING or asked - len(short) >= plan[\"coverage\"] * asked",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a check that does not say what for is whole",
+"file": "price_study.py",
+"old": "                    if asked is None:\n                        out[at] = \"unknown\"\n",
+"new": "                    if asked is None:\n                        out[at] = \"kept\"\n",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "no game that day is a gap",
+"file": "price_study.py",
+"old": "out[at] = mine[at].get(\"code\") if mine[at].get(\"code\") in NOTHING_THERE else \"unknown\"",
+"new": "out[at] = \"partial\"",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "any reason is nothing to look at",
+"file": "price_study.py",
+"old": "if mine[at].get(\"code\") in NOTHING_THERE else \"unknown\"",
+"new": "if mine[at].get(\"code\") in NOTHING_THERE else \"no_game\"",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "5 AM does not keep what it was for",
+"file": "line_shop.py",
+"old": "        rows[-1].update(wanted=games, **({\"code\": code} if code else {}))\n",
+"new": "",
+"suites": [
+"line_shop",
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "5 AM does not say it is partial",
+"file": "line_shop.py",
+"old": "if short else \"\"))\n    return out, notes\n\n\ndef bought",
+"new": "if False else \"\"))\n    return out, notes\n\n\ndef bought",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "the record does not say what was not priced",
+"file": "decision_log.py",
+"old": ", \"short\": short.get(c[\"id\"]),",
+"new": ", \"short\": None,",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "a failed call is an answer",
+"file": "line_shop.py",
+"old": "return not run.get(\"failed\") or run.get(\"charge\") == CHARGED",
+"new": "return True",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "a charged failure is still owed",
+"file": "line_shop.py",
+"old": "return not run.get(\"failed\") or run.get(\"charge\") == CHARGED",
+"new": "return not run.get(\"failed\")",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "a free failure is charged",
+"file": "line_shop.py",
+"old": "if now < left else (FREE, 0, now)",
+"new": "if now < left else (CHARGED, 0, now)",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "no balance is a free failure",
+"file": "line_shop.py",
+"old": "        return UNKNOWN, 1, now\n",
+"new": "        return FREE, 0, now\n",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "an uncertain cost is never looked into",
+"file": "line_shop.py",
+"old": "        if before and turned_out_charged(before, existing + out, left):",
+"new": "        if False:",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "nor by the later checks",
+"file": "price_checks.py",
+"old": "        if sport in wanted and line_shop.turned_out_charged(row, morning + rows, left):",
+"new": "        if False:",
+"suites": [
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "an uncertain failure is never tried again",
+"file": "line_shop.py",
+"old": "    if before is None or left is None or left > before:\n        return True\n",
+"new": "    return True\n",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "credits come back and it was free",
+"file": "line_shop.py",
+"old": "    if before is None or left is None or left > before:\n        return True\n",
+"new": "    if before is None or left is None or left > before:\n        return False\n",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "another purchase is taken for its price",
+"file": "line_shop.py",
+"old": "return left < before - sum(",
+"new": "return left < before - 0 * sum(",
+"suites": [
+"line_shop",
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "one bought before it is counted after it",
+"file": "line_shop.py",
+"old": " and r[\"credits_left\"] < before)",
+"new": ")",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "a failed call leaves no row at 5 AM",
+"file": "line_shop.py",
+"old": "        out += rows\n        if why:",
+"new": "        out += [] if rows[-1].get(\"failed\") else rows\n        if why:",
+"suites": [
+"line_shop"
+]
+},
+{
+"kind": "quick",
+"name": "nor at noon",
+"file": "price_checks.py",
+"old": "        out += [dict(r, trigger=trigger, window=window) for r in got]\n",
+"new": "        out += [] if lost else [dict(r, trigger=trigger, window=window) for r in got]\n",
+"suites": [
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "a tap buys again at once after a charged failure",
+"file": "price_checks.py",
+"old": "        if lost and lost[\"charge\"] == line_shop.CHARGED and not no:\n",
+"new": "        if False:\n",
+"suites": [
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "a tap is held all day by a failure",
+"file": "price_checks.py",
+"old": "        if lost and trigger == MANUAL and now - line_shop._instant(lost[\"captured_at\"]) >= line_shop.QUOTE_TTL:\n            lost = None",
+"new": "        if False:\n            lost = None",
+"suites": [
+"price_checks"
+]
+},
+{
+"kind": "quick",
+"name": "credits lost at 5 AM are not counted",
+"file": "price_study.py",
+"old": "    fates = runs + [",
+"new": "    fates = runs + [] and [",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "the owner's lost credits are not counted",
+"file": "price_study.py",
+"old": "games, span, until, runs),",
+"new": "games, span, until),",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "quick",
+"name": "an uncertain credit is a sure one",
+"file": "price_study.py",
+"old": " ({} not certain)\".format(w[\"unsure\"]) if w[\"unsure\"] else \"\"",
+"new": " ({} not certain)\".format(w[\"unsure\"]) if False else \"\"",
+"suites": [
+"price_study"
+]
+},
+{
+"kind": "switch",
+"name": "the job publishes once",
+"file": ".github/workflows/price-check.yml",
+"old": "for attempt in 1 2; do",
+"new": "for attempt in 1; do",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the job ends green all the same",
+"file": ".github/workflows/price-check.yml",
+"old": "not on record.\"\n          exit 1",
+"new": "not on record.\"\n          exit 0",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the board is built once",
+"file": ".github/workflows/price-check.yml",
+"old": "for wait in 20 60 0; do",
+"new": "for wait in 0; do",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the commit waits for every league",
+"file": ".github/workflows/price-check.yml",
+"old": "if: ${{ !cancelled() && steps.due.outputs.go == 'true' }}",
+"new": "if: ${{ success() && steps.due.outputs.go == 'true' }}",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the review starts no deploy",
+"file": ".github/workflows/record-picks.yml",
+"old": "actions/workflows/deploy-pages.yml/dispatches",
+"new": "actions/workflows/tests.yml/dispatches",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the follower starts on any bet",
+"file": "price_checks.py",
+"old": "if following(config, study, now) else []",
+"new": "",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the study's report is not committed",
+"file": ".github/workflows/record-picks.yml",
+"old": "reports/price-checks data/closing",
+"new": "data/closing",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the owner's page is not published again",
+"file": ".github/workflows/record-picks.yml",
+"old": "if: ${{ !cancelled() && steps.study.outputs.review == 'true' }}",
+"new": "if: ${{ false }}",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the closing prices are not kept",
+"file": ".github/workflows/record-picks.yml",
+"old": " data/closing_prices.jsonl data/price_study.jsonl; do",
+"new": " data/price_study.jsonl; do",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "switch",
+"name": "the switch is read as on",
+"file": "price_checks.py",
+"old": "\"active\": block.get(\"active\") is True",
+"new": "\"active\": True",
+"suites": [
+"price_switch"
+]
+},
+{
+"kind": "web",
+"name": "a button while an answer is current",
+"file": "web/insights/picks.js",
+"old": "if (!github.test(p.url || \"\") || checked(cards).now)",
+"new": "if (!github.test(p.url || \"\"))",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "a button while switched off",
+"file": "web/insights/picks.js",
+"old": "    if (!p.active) return \"\";\n",
+"new": "",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "any address is a link",
+"file": "web/insights/picks.js",
+"old": "if (!github.test(p.url || \"\") || checked",
+"new": "if (checked",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "a link with no credits left",
+"file": "web/insights/picks.js",
+"old": "(left === 0 || soon ? \"\" :",
+"new": "(soon ? \"\" :",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "a link just before a scheduled check",
+"file": "web/insights/picks.js",
+"old": "(left === 0 || soon ? \"\" :",
+"new": "(left === 0 ? \"\" :",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "no word on why there is no button",
+"file": "web/insights/picks.js",
+"old": "(soon ? \"Prices are about to be checked.\"",
+"new": "(false ? \"Prices are about to be checked.\"",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "the owner's review is not on the page",
+"file": "web/insights/picks.js",
+"old": "github.test(p.review || \"\") ?",
+"new": "false ?",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "the review goes with the button",
+"file": "web/insights/picks.js",
+"old": "return review && '<div class=\"pick-check\">' + review + \"</div>\";",
+"new": "return \"\";",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "the review links anywhere",
+"file": "web/insights/picks.js",
+"old": "github.test(p.review || \"\") ?",
+"new": "p.review ?",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "the review does not say what three show",
+"file": "web/insights/picks.js",
+"old": "Three cannot show a profit.</p>",
+"new": "</p>",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "it does not say who may",
+"file": "web/insights/picks.js",
+"old": "\"Owner only. Opens GitHub: tap",
+"new": "\"Opens GitHub: tap",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "too small to tap",
+"file": "web/insights/insights.css",
+"old": ".pick-check-now { display: inline-flex; align-items: center; min-height: 44px;",
+"new": ".pick-check-now { display: inline-flex; align-items: center; min-height: 24px;",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "the button is on every view",
+"file": "web/insights/picks.js",
+"old": "      return '<p class=\"pick-note\">' + NOTES[view] + \"</p>\" + ",
+"new": "      return checkNow(data, shown) + '<p class=\"pick-note\">' + NOTES[view] + \"</p>\" + ",
+"suites": [
+"browser:picks"
+]
+},
+{
+"kind": "web",
+"name": "CONTROL: a comment",
+"file": "web/insights/picks.js",
+"old": "// THE OWNER'S BUTTON IS A LINK.",
+"new": "// THE OWNER'S BUTTON IS ONLY A LINK.",
+"suites": [
+"browser:picks"
+]
+}
+]
