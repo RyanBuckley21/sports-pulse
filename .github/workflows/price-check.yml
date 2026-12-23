@@ -1,0 +1,130 @@
+name: Price check (the job both of the others run)
+
+# BUYS, PUBLISHES, AND SEES IT RECORDED. Started only by check-prices.yml (noon and
+# 6 PM Eastern) and check-prices-now.yml (the owner). price_checks.py holds the rules:
+# when one is due, what it may spend, and which sports are worth a credit. OFF until
+# line_shop.extra_checks.active in config.yaml is true.
+#
+# ONE AT A TIME, WHOEVER STARTED IT. The queue below is shared by both, and a queued run
+# checks out `main` when it STARTS, not as it was when somebody tapped. That is the
+# whole protection against a double tap: the second run reads the first one's rows and
+# finds the prices still good. The default checkout would hand it the old commit, and it
+# would buy again. GitHub keeps one run waiting and drops any more.
+#
+# THE KEY is on one step. The page never sees it: its button is a link to GitHub.
+
+on:
+  workflow_call:
+    inputs:
+      trigger:
+        description: "schedule or manual. Set by the workflow that calls, never by a person"
+        required: true
+        type: string
+    secrets:
+      ODDS_API_KEY:
+        required: true
+
+jobs:
+  check:
+    concurrency:
+      group: price-check
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    # About 5 minutes. A failed call is made again for 4, and each of the two rounds of
+    # publishing and recording below can wait 12.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+
+      - name: Is one due?
+        id: due
+        run: python3 price_checks.py --due --trigger "${{ inputs.trigger }}"
+
+      # The games still to start and DraftKings' price on them now, free. NOTHING IT
+      # WRITES IS KEPT: data/insights.games.json is the graded pre-game snapshot and
+      # belongs to the morning's job, so the files are put back before the commit.
+      - name: Read the board
+        if: steps.due.outputs.go == 'true'
+        env:
+          SP_SKIP_INSIGHTS: "1"
+        # Built again, twice at most, when it fails or a league is missing from it. A league
+        # still missing then is named in red by the check, and the others are checked.
+        run: |
+          for wait in 20 60 0; do
+            built=1
+            if python3 generate_stats.py; then built=0; fi
+            git checkout -- data
+            if [ "$built" = 0 ] && python3 price_checks.py --board --trigger "${{ inputs.trigger }}"; then
+              exit 0
+            fi
+            sleep "$wait"
+          done
+          exit "$built"
+
+      - name: Check prices
+        id: check
+        if: steps.due.outputs.go == 'true'
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python3 price_checks.py --check --trigger "${{ inputs.trigger }}"
+
+      # What was paid for is kept even when one sport's call failed.
+      - name: Commit the prices
+        id: commit
+        if: ${{ !cancelled() && steps.due.outputs.go == 'true' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for path in data/price_checks.jsonl data/price_study.jsonl; do
+            if [ -f "$path" ]; then git add "$path"; fi
+          done
+          if git diff --staged --quiet; then
+            echo "Nothing new this run."
+            exit 0
+          fi
+          removed=$(git diff --staged --numstat | awk '{n += $2} END {print n + 0}')
+          if [ "$removed" != 0 ]; then
+            echo "::error title=Price check::$removed line(s) of the record would be changed or removed. Nothing committed."
+            exit 1
+          fi
+          git commit -m "Check prices for $(TZ=America/New_York date '+%Y-%m-%d %H:%M') ET"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "push failed (attempt $attempt); rebasing and retrying"
+            sleep $((attempt * 4))
+            git pull --rebase origin main
+          done
+          echo "::error title=Price check::The prices were bought and could not be saved."
+          exit 1
+
+      # A CHECK IS NOT FINISHED UNTIL THE RECORDER HAS READ ITS PAGE AND FOUND EVERY GAME
+      # ON IT. A deploy started with this job's token wakes no other workflow, and the
+      # recorder's own schedule is mornings only. `--recorded` sets the games that were
+      # paid for beside the ones on record, both sides of each. If one is missing the page
+      # is BUILT AGAIN, once: the build reads every league's games afresh, so a league
+      # that failed to load gets a second chance. No credit is spent twice.
+      # Then it is an error, in red, and the study counts that check as not recorded.
+      - name: Put them on the page, and see them recorded
+        if: ${{ !cancelled() && steps.check.outputs.bought == 'true' && steps.commit.outcome == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2; do
+            python3 price_checks.py --deploy || true
+            python3 price_checks.py --record || true
+            git pull --quiet --rebase origin main
+            if python3 price_checks.py --recorded; then
+              exit 0
+            fi
+          done
+          echo "::error title=Price check::INCOMPLETE. The games listed above were paid for and are not on record."
+          exit 1

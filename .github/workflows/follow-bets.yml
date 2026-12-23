@@ -1,0 +1,50 @@
+name: Follow a recommended bet's price
+
+# HOW LONG DID ANYBODY HAVE? Started by record-picks.yml when it has written down a new
+# BET. Reads ESPN's copy of DraftKings' price every two minutes for up to an hour after
+# the page went up. Free: no key, no credit. price_study.py reads the result.
+#
+# ITS OWN WORKFLOW because it can take an hour, and the recorder and the price checks
+# each run one at a time.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write            # data/price_follow.jsonl
+
+concurrency:
+  group: follow-bets
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python3 price_checks.py --follow
+      - name: Commit the readings
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/price_follow.jsonl ]; then git add data/price_follow.jsonl; fi
+          if git diff --staged --quiet; then
+            exit 0
+          fi
+          git commit -m "Follow a bet's price for $(TZ=America/New_York date +%Y-%m-%d)"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            sleep $((attempt * 4))
+            git pull --rebase origin main
+          done
+          exit 1

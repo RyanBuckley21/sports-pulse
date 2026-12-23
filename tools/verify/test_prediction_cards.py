@@ -35,6 +35,7 @@ import tempfile
 import yaml
 
 import bet_board
+import decision_log
 import generate_insights as gi
 import line_shop
 import nfl_winprob
@@ -242,6 +243,78 @@ ok("just checked and still not matched at DraftKings: not an old comparison, an 
 ok("a day with no price check says that", {s["bet"]["code"] for s in built("morning", lambda d, s: s.clear())[0]["ATL@WAS"]["sides"].values()} == {"no_comparison"})
 ok("...and one other book says that", {s["bet"]["code"] for s in built("morning", lambda d, s: [x.update(
     prices={b: x["prices"][b] for b in ("draftkings", "pinnacle")}) for x in s])[0]["ATL@WAS"]["sides"].values()} == {"one_other_book"})
+
+# WHICH THING IS MISSING (2026-12-23). Pinnacle had no price on six NBA games that morning,
+# and all six cards said DraftKings' price could not be confirmed. Each cause has its own
+# code, through the shop's own check of the price (line_shop.attach), as the site runs it.
+BOTH = ("home", "away")
+
+
+def missing(change=None, minutes=6, seconds=0):
+    """ATL at WAS's two answers, built that long after the prices were bought."""
+    data, _, snaps, _ = payload("morning")
+    at = seen + datetime.timedelta(minutes=minutes, seconds=seconds)
+    game = next(g for g in data["insights"]["games"] if g["home"]["abbr"] == "WAS")
+    snap_ = next(s for s in snaps if str(s["game"]["id"]) == str(game["id"]))
+    legs = [l for l in data["insights"]["bets"]["legs"] if str(l["id"]) == str(game["id"])]
+    for l in legs:              # the page reads DraftKings' price again as it is built
+        l["price_captured_at"] = at.isoformat()
+    if change:
+        change(game, snap_, legs)
+    line_shop.attach(data["insights"]["bets"], snaps, CONFIG, at)
+    card_ = next(c for c in pc.build(data, snaps, FX["ledger"], CONFIG, at)["cards"] if c["home"]["abbr"] == "WAS")
+    return card_, [card_["sides"][k]["bet"] for k in BOTH]
+
+
+def drop(*books):
+    return lambda g, s, legs: [s["prices"].pop(b) for b in books]
+
+
+def now_at(home, away, **more):    # DraftKings' price on the page, and on the legs made from it
+    def change(g, s, legs):
+        g["odds"].update(home_ml=home, away_ml=away, **more)
+        for l in legs:
+            l["american"] = home if l["side"] == "WAS" else away
+    return change
+
+
+def read_at(book, minutes):        # how old one book's price was when it was bought
+    return lambda g, s, legs: s["prices"][book].update(last_update=(seen - datetime.timedelta(minutes=minutes)).isoformat())
+
+
+def reread(g, s, legs):            # the page's own reading of DraftKings is 16 minutes old
+    for l in legs:
+        l["price_captured_at"] = (seen - datetime.timedelta(minutes=10)).isoformat()
+
+
+CAUSES = {"Pinnacle had no price": (drop("pinnacle"), 6, "no_pinnacle", "No current price from Pinnacle"),
+          "Pinnacle had a price on one side only": (lambda g, s, legs: s["prices"]["pinnacle"].update(home=None), 6, "no_pinnacle", "No current price from Pinnacle"),
+          "DraftKings had no price when they were bought": (drop("draftkings"), 6, "no_draftkings", "DraftKings had no price when the other books were checked (Dec 20, 5:02 AM ET)"),
+          "neither had": (drop("draftkings", "pinnacle"), 6, "no_draftkings", "DraftKings had no price"),
+          "DraftKings has moved since": (now_at(-200, 168), 6, "prices_disagree", "DraftKings’ price is not the one"),
+          "DraftKings has taken it down": (now_at(None, None, moneyline_off=True), 6, "line_off", "taken the line down"),
+          "DraftKings has no price now": (now_at(None, None), 6, "no_price", "No two-sided price"),
+          "the comparison is 16 minutes old": (None, 16, "comparison_expired", "last compared Dec 20, 5:02 AM ET"),
+          "Pinnacle's price was 10 minutes old already": (read_at("pinnacle", 10), 6, "comparison_expired", "from its oldest price"),
+          "DraftKings' was": (read_at("draftkings", 10), 6, "comparison_expired", "from its oldest price"),
+          "the page could not read DraftKings again": (reread, 6, "price_not_confirmed", "DraftKings’ price could not be confirmed")}
+whole = missing()[1]
+ok("with everything there the shop vouches for both sides, and the answer is the card's own",
+   [(b["status"], b["code"]) for b in whole] == [(M["ATL@WAS"]["sides"][k]["bet"]["status"], M["ATL@WAS"]["sides"][k]["bet"]["code"]) for k in BOTH] and all("expires_at" in b for b in whole), whole)
+for what, (change, minutes, code, words) in CAUSES.items():
+    got = missing(change, minutes)[1]
+    ok("WHICH THING IS MISSING: " + what, all((b["status"], b["code"]) == ("UNAVAILABLE", code) and words in b["why"] for b in got), got)
+ok("  and a missing Pinnacle price is still that three hours on, not a comparison that ran out", {b["code"] for b in missing(drop("pinnacle"), 194)[1]} == {"no_pinnacle"})
+edge = min(line_shop._instant(snap["prices"][b]["last_update"]) for b in ("draftkings", "pinnacle")) + line_shop.QUOTE_TTL - seen
+ok("  an answer ends and the comparison runs out in the same second", edge < line_shop.QUOTE_TTL
+   and [[b["code"] for b in missing(None, 0, edge.total_seconds() + s)[1]] for s in (-1, 0)] == [[b["code"] for b in whole], ["comparison_expired"] * 2], edge)
+ok("  seven causes, seven reasons", len({c[2] for c in CAUSES.values()}) == len({missing(c[0], c[1])[1][0]["why"] for c in CAUSES.values()}) == 7)
+rows_ = {what: decision_log.decision(missing(c[0], c[1])[0], {}, block["versions"], seen, None) for what, c in CAUSES.items()}
+ok("  the record keeps the cause, and asking the rule again of the row alone gives the same one", all(
+    decision_log.reading(rows_[what], k) == ("UNAVAILABLE", c[2]) and pc.bet(rows_[what], k, None)["code"] == c[2] for what, c in CAUSES.items() for k in BOTH))
+before = {**rows_["Pinnacle had no price"], "market": dict(rows_["Pinnacle had no price"]["market"], current=True)}
+before["sides"] = {k: dict(s, code="price_not_confirmed") for k, s in before["sides"].items()}
+ok("  a row from before this keeps the code it was written with", [decision_log.reading(before, k) for k in BOTH] == [("UNAVAILABLE", "price_not_confirmed")] * 2)
 
 # EVERY KIND OF CARD, against the four requirements written out a second time.
 # The same grid shows that not one BET moved when the other words did.

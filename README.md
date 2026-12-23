@@ -25,6 +25,16 @@ commits its own state back to the repo.
 | **Players** (`#/players`) | Top players by Pulse, with signals and matchup angles. | `insights.players` |
 | **Teams** (`#/teams`) | Team Pulse profiles built from the same slate. | `insights.teams` |
 
+**Checking prices later in the day (built, switched off).** Prices are compared with other
+books once a day, at 5 AM ET. `line_shop.extra_checks.active: true` in `config.yaml` adds
+noon and 6 PM ET for 30 days, and a **Check prices now** link on Picks. The link opens
+GitHub, where only the repository's owner can start the check: tap **Run workflow**, then
+reload Picks in about 3 minutes. The button stops 20 minutes before a scheduled check, which
+comes first. The third bet that 5 AM did not show puts a link to the owner's review on Picks the
+same hour. No key is on the page. The study's plan, fixed before the
+first check, is `learning/price_checks.json`; its reports go to `reports/price-checks/`.
+**Everything stops by itself after the 30 days**, the button too, even with `active` left on.
+
 **What earns BET on Picks.** A DraftKings price between −250 and +100,
 confirmed in the last 15 minutes, worth more than it costs against both
 Pinnacle and the average of the other books after 2 points come off each one's
@@ -193,6 +203,7 @@ python3 signal_report.py --sport cfb --date 2026-09-20 --no-record   # read-only
 python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record   # NBA's record ends with "Against the market, by score"
 python3 roi_lab.py                   # offline strategy replay
 python3 -m tools.roi_dashboard       # rebuild the Bets comparison
+python3 price_study.py --report      # what the noon and 6 PM checks have added so far (offline)
 python3 line_shop.py --report        # how the logged price edges have done, and the 8-book survey's count (no request, no credit)
 python3 -m tools.moneyline_rules --nfl --paths   # re-run the 2026-12-07 search for a moneyline rule that beats the vig (none does)
 python3 boost_log.py --report        # the logged boost tickets against the range their prices imply, and their legs
@@ -254,7 +265,10 @@ change touches locally first anyway.
 | `daily-stats-and-grade.yml` | 10:00, 12:00, 13:40, 15:40 | **Grades first** (MLB strict; EPL, CFB and NFL `continue-on-error`), **then** regenerates | ledger, `insights*.json`, `boxscores.json` |
 | `capture-nba-prices.yml` | hourly at :20, 13:20–04:20 (a starting cadence, not yet measured) | **Capture only.** Appends pre-game NBA prices to an append-only file. NBA prices vanish when a game ends, so this runs before NBA is built. Touches no gate, store or page | `data/nba_prices.jsonl` |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35 and 00:10 | **Forward test.** Runs three frozen models and a rule-based reviewer from one pinned commit and writes their predictions and objections down before each game, beside what the live page said. Nothing on the site reads it. Tick `pilot` for a trial run that is never counted | only the branch `claude/forward-test-data` |
-| `record-picks.yml` | after each deploy, and 10:25, 12:25, 14:10, 16:05 | **Records the Picks tab.** Reads the published page back, writes down each card's decision before the game, settles finished games, and writes the learning reports (weekly on Tuesdays, monthly on the 2nd) | `data/decisions/`, `reports/learning/` (with `verdicts.jsonl`, each finished rule test once) |
+| `check-prices.yml` | noon and 6 PM Eastern (16:00, 17:00, 22:00, 23:00) | **Off until `extra_checks.active`.** Buys prices for sports with a game left today, publishes them, and fails unless the recorder read back every game it paid for, both sides | `data/price_checks.jsonl`, `data/price_study.jsonl` |
+| `check-prices-now.yml` | the owner's button | The same job (`price-check.yml`), only for the repository's owner and only with credits no scheduled check needs | `data/price_checks.jsonl` |
+| `follow-bets.yml` | when a new BET is recorded, only while the study runs | Reads ESPN's copy of DraftKings' price every 2 minutes for an hour, free, to see how long the bet lasted | `data/price_follow.jsonl` |
+| `record-picks.yml` | after each deploy and price check, and 10:25, 12:25, 14:10, 16:05 | **Records the Picks tab.** Reads the published page back, writes down each card's decision before the game, settles finished games, and writes the learning reports (weekly on Tuesdays, monthly on the 2nd) | `data/decisions/`, `data/closing_prices.jsonl`, `reports/learning/` (with `verdicts.jsonl`, each finished rule test once), `reports/price-checks/` |
 | `check-nba-builder.yml` | **manual only** | Read only. Builds one NBA slate against the live feed and prints it; commits nothing. For checking the builder before activation, or why a slate came out empty | none |
 | `refit-nfl-winprob.yml` | Tue + Wed 11:37 | **The learning step.** Refits the NFL win-probability model on every completed game since 2010, re-grades it walk-forward, and commits the weights with their scorecard. Refuses a fit that is no better than always-home; rewrites nothing in a week with no new games. Then writes down what three calibration checks would have said (`nfl_calibration.py`), which decide nothing | `data/nfl_winprob.json`, `data/nfl_calibration.jsonl` |
 | `capture-training-data.yml` | **manual only** while MLB is stood down (its six crons are commented out, to be restored with MLB) | MLB pre-game features and post-game outcomes | `data/training/` |
@@ -301,10 +315,14 @@ espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ra
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
+price_checks.py          the noon, 6 PM and asked-for price checks: when, for which sports, with which credits (off by default)
+price_study.py           the 30-day study of those checks: morning only against all three on the same games, the owner's own apart; for, against, not enough evidence, or evidence not collected
+closing_prices.py        DraftKings' closing prices the forward test's log lacks, read again free before a report (data/closing_prices.jsonl)
+learning_patterns.py     what the learning report looks for beyond groups of picks: clubs, opponents, back-to-backs, and a correction to our chances
 prediction_cards.py      the Picks tab: one card per game, whose chance is whose, and the test a bet has to pass (display only)
 decision_log.py          writes down what the published Picks tab said before each game, then grades it: bets a reader could take, passes apart (data/decisions/)
 evidence.py              what kind of number each result is (verified, hypothetical, forecast, market, estimate), and the verified betting record
-learning_report.py       weekly and monthly learning reports (reports/learning/): ten questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
+learning_report.py       weekly and monthly learning reports (reports/learning/): twelve questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
 learning/                the register of ideas, rules under test and approved changes, and the steps a change goes through
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
@@ -334,6 +352,7 @@ docs/                    schema, league how-to, MLB API field maps, dev notes
 - [`docs/mlb-api-field-map.md`](docs/mlb-api-field-map.md), [`docs/mlb-availability-field-map.md`](docs/mlb-availability-field-map.md): StatsAPI reality checks
 - [`docs/mlb-training-data-phase-1-plan.md`](docs/mlb-training-data-phase-1-plan.md): the training-data capture design
 - [`docs/dev-notes.md`](docs/dev-notes.md): process lessons
+- [`docs/odds-data-storage.md`](docs/odds-data-storage.md): whether the odds log may be public, what to ask the provider, and where else it could live
 - [`docs/price-availability.md`](docs/price-availability.md): where fresher prices could come from, what each way costs, and what to see before paying
 - [`CLAUDE.md`](CLAUDE.md): working agreement for AI coding sessions in this repo
 

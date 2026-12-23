@@ -309,6 +309,26 @@
     return '<section class="pick-record" data-evidence="verified"><h3 class="pick-h">Betting record ' + SP.evidence.tag("verified") + '</h3><p class="pick-note">' + esc(say) + "</p></section>";
   }
 
+  // THE OWNER'S BUTTON IS A LINK. This page is public and can keep no key, so the check
+  // is started on GitHub, where only the owner's own sign-in can start it, and
+  // check-prices-now.yml asks again. Not drawn while an answer on screen is still
+  // current, or while the extra checks are switched off (price_checks.page_block).
+  function checkNow(data, cards) {
+    var p = data.insights.price_checks || {}, github = /^https:\/\/github\.com\//;
+    if (!p.active) return "";
+    // The study's third added bet asks for a look, whatever day it comes (price_study.due).
+    var review = github.test(p.review || "") ? '<p class="pick-check-review"><a href="' + esc(p.review) + '" target="_blank" rel="noopener">Owner: your review is due.</a> ' +
+      "The later checks have found three bets that 5 AM did not show. Three cannot show a profit.</p>" : "";
+    if (!github.test(p.url || "") || checked(cards).now) return review && '<div class="pick-check">' + review + "</div>";
+    var left = p.spare == null ? null : Math.floor(p.spare / (p.most || 1)), next = clock(p.next);
+    // A scheduled check comes first (price_checks.BEFORE): a tap just before it buys nothing.
+    var wait = Date.parse(p.next) - Date.now(), soon = wait > 0 && wait <= (p.hold || 0) * 60000;
+    return '<div class="pick-check">' + review + (left === 0 || soon ? "" : '<a class="pick-check-now" href="' + esc(p.url) + '" target="_blank" rel="noopener">Check prices now</a>') +
+      "<p>" + (soon ? "Prices are about to be checked." : left === 0 ? "No credits to spare: the rest are kept for the scheduled checks."
+        : "Owner only. Opens GitHub: tap Run workflow, then reload this page in about 3 minutes." + (left ? " Credits left for " + left + " more." : "")) +
+      (next ? " Next scheduled check: " + esc(next) + "." : "") + "</p></div>";
+  }
+
   function list(cards) { return '<div class="pick-list">' + cards.map(card).join("") + "</div>"; }
 
   function body(data, shown, allowance) {
@@ -324,6 +344,7 @@
     return '<p class="pick-note">A bet has to beat Pinnacle and the average of the other books by more than the ' + pts +
       " points their numbers can be off.</p>" +
       (bets.length ? list(bets) : nothing(shown)) +
+      checkNow(data, shown) +
       boost(data, allowance) +
       (rest.length ? '<h3 class="pick-h">Closest to qualifying</h3>' + list(rest.slice(0, 3)) : "") +
       betting(data.insights.picks);

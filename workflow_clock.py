@@ -26,7 +26,8 @@ TICK_SECONDS, and for every workflow that has an active cron line and a
     (owed). A run created at or after the instant covers it, whatever its event
     (GitHub's own late cron, a manual dispatch, this clock) and its outcome, so
     a failed run is NOT retried: that is the next entry's job, exactly as it was
-    under cron. A cancelled run does not count; the run that replaced it does.
+    under cron. A cancelled run does not count; the run that replaced it does. Nor
+    does one that skipped its jobs.
 
 Plus one rule that is not a cron: after each daily update finishes, the site is
 deployed (deploy_owed). deploy-pages.yml already listens for that with
@@ -220,7 +221,10 @@ def _ts(s):
 
 
 def _counts(run):
-    return run.get("conclusion") != "cancelled"
+    """A SKIPPED RUN DID NOTHING EITHER (2026-12-22). The recorder skips itself after a
+    failed deploy, and check-prices.yml when a person starts it: each would have stood
+    for the slot it landed in, and the slot's own run would never have come."""
+    return run.get("conclusion") not in ("cancelled", "skipped")
 
 
 def owed(crons, runs, now):

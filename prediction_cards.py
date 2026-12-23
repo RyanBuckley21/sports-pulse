@@ -232,6 +232,13 @@ def gap(snapshot, odds, now):
     return "prices_disagree" if (dk.get("home"), dk.get("away")) != (odds.get("home_ml"), odds.get("away_ml")) else "one_other_book"
 
 
+def missing(snapshot, odds, now):
+    """`gap`, with a price that was never there told apart from one that has moved since.
+    Out here because `gap` is part of the dated betting rule, and this changes no rule."""
+    why, dk = gap(snapshot, odds, now), ((snapshot or {}).get("prices") or {}).get("draftkings") or {}
+    return "no_draftkings" if why == "prices_disagree" and None in (dk.get("home"), dk.get("away")) else why
+
+
 def consensus(snapshot, odds, now):
     """The average no-vig chance over the books in the day's paid snapshot, or
     None (`gap` says why). ONLY WHILE DRAFTKINGS' OWN PRICE HAS NOT MOVED SINCE: a chance from
@@ -252,6 +259,21 @@ def consensus(snapshot, odds, now):
     pinnacle = prices.get("pinnacle") or {}
     return {"home": sum(fair) / len(fair), "books": len(fair), "seen_at": snapshot["captured_at"],
             "pinnacle": (parlay_boost.no_vig(pinnacle.get("home"), pinnacle.get("away")) or (None,))[0]}
+
+
+def stands(snapshot, many, now):
+    """Whether the comparison could still be acted on: Pinnacle is in it, and its oldest
+    price is under 15 minutes old. That is line_shop's own test of the bought prices, so
+    a side it still did not vouch for is one whose DraftKings price the page could not
+    confirm, and `bet` says so.
+
+    IT USED TO BE THE HOUR OF PURCHASE ALONE, and `bet` said the same of any reason at
+    all. On 2026-12-23 Pinnacle had no price on six NBA games, and all six cards blamed
+    DraftKings, whose price was there and matched. Corrected here and not in `bet`: the
+    tests on file are judged by it and fingerprinted on it, and would be suspended. It
+    moves no answer: without line_shop's word each of these is UNAVAILABLE already."""
+    ages = [snapshot["captured_at"]] + [snapshot["prices"][b].get("last_update") for b in ("draftkings", "pinnacle") if b in snapshot["prices"]]
+    return many["pinnacle"] is not None and now < min(filter(None, map(line_shop._instant, ages))) + line_shop.QUOTE_TTL
 
 
 def history(table, sport, chance):
@@ -328,6 +350,7 @@ def judged(side, chance, pinnacle, rule):
 
 GAPS = {
     "no_comparison": "No other book’s price has been checked in the last day.",
+    "no_draftkings": "DraftKings had no price when the other books were checked ({}).",
     "prices_disagree": "DraftKings’ price is not the one the other books were checked against ({}).",
     "one_other_book": "Fewer than two other books had a price to compare ({}).",
 }
@@ -336,7 +359,7 @@ GAPS = {
 def lapsed(seen_at, then):
     """What a checked answer becomes once its prices are too old. `then` is that
     answer, kept as history and never as today's."""
-    return dict(verdict("UNAVAILABLE", "comparison_expired", "Prices were last compared {}. A comparison is good for {} minutes.".format(when(seen_at), MINUTES)),
+    return dict(verdict("UNAVAILABLE", "comparison_expired", "Prices were last compared {}. A comparison is good for {} minutes from its oldest price.".format(when(seen_at), MINUTES)),
                 then=dict(then, at=seen_at))
 
 
@@ -422,9 +445,9 @@ def card_for(game, snapshot, shops, table, config, now, built_at=None):
     market = None
     if many:
         market = {"source": "books", "books": many["books"], "seen_at": many["seen_at"], "pinnacle": many["pinnacle"],
-                  "current": now - line_shop._instant(many["seen_at"]) < line_shop.QUOTE_TTL}
+                  "current": stands(snapshot, many, now)}
     elif fair:
-        why = gap(snapshot, odds, now)
+        why = missing(snapshot, odds, now)
         market = {"source": "book", "books": 1, "seen_at": odds.get("captured_at"), "gap": why,
                   "compared_at": None if why == "no_comparison" else snapshot["captured_at"]}
     home_fair = many["home"] if many else fair[0] if fair else None

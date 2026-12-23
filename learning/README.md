@@ -1,7 +1,8 @@
 # How a change earns its way in
 
-`learning_report.py` writes a weekly report and a fuller monthly one. They say
-what worked, what did not, and which ideas are worth testing. **They change
+`learning_report.py` writes a weekly report and a fuller monthly one. They open
+with the owner's ten questions and two more (what could not be judged, and what should stay
+as it is), and say what worked, what did not, and which ideas are worth testing. **They change
 nothing.** No file in the pipeline reads this folder, and
 `test_learning_report` keeps it that way.
 
@@ -43,9 +44,61 @@ at most one a week. Its sample size, last day and conditions are fixed first.
 | A group of picks trails its prices | The list without that group, judged in wins against the prices |
 | A group of picks beats its prices as a forecast | None. The report says how many of them had a verified price, and what a test would need |
 | A group too rare to settle in two years | None. The report says why |
+| Our own NFL chances are off by more than luck explains | The same chances corrected (`forecast`: a shift and a stretch, both written down first), judged by log loss on the same future games. No bet comes into it |
 
 Most weeks it says **NO CHANGE JUSTIFIED**, and that is an answer. It says so even
 in a week when a test begins: a new test is a question, not evidence.
+
+**These tests see one price check a day**, the one they were registered under. Pages that
+rest on a noon, 6 PM or asked-for check are left out of them (`learning_report.one_look`):
+more looks find more bets whatever the rule.
+
+## Clubs and situations
+
+- **Clubs.** Every club with 8 finished picks is asked whether it won more or less often than
+  the market said. One out of 80 always looks bad, so the furthest one is set beside 1,000
+  seasons in which every price was right. Only a miss that fewer than 1 in 20 of those show,
+  after allowing for the number of leagues, is called one. A club becomes a group a test could
+  use at 100 picks, which few will reach.
+- **Situations.** How the opponent is usually rated, from earlier games only, and in the NBA who
+  played the day before. A day that was not recorded is unknown, never a rest day.
+- **What it cannot see.** Injuries outside the NFL's quarterbacks, and travel. The report says so.
+
+## No closing price is an answer of its own
+
+Every average at the closing price says how many bets it rests on: "+9.8%; 1 of 3 known (33%)".
+With more than 1 in 10 missing it supports nothing, for or against. Missing ones are asked for
+again, free, before a report is written (`closing_prices.py`), and a game one report had no
+room for goes first in the next. **The registered tests do not
+read those**: they were filed as reading the forward test's log, and still do.
+
+## The price check study
+
+`price_checks.json` is the plan for a different question: whether checking at noon and
+6 PM as well makes better decisions, or only more of them. It has its own code
+(`price_study.py`), its own registration (`data/price_study.jsonl`) and its own reports
+(`reports/price-checks/`). It runs 30 days from the day after the owner switches it on.
+It gives one of four answers to each question: evidence for, evidence against, not enough
+evidence, or **evidence not collected**. Fewer than 3 added bets means stop, but only when 8 in
+10 of the checks are on record whole and 100 games on 20 days were looked at. Otherwise it is
+INCONCLUSIVE. The third added bet asks the owner to look the same hour
+(`reports/price-checks/review.md`, with a link on Picks). None of this shows a profit.
+
+**An added bet is not yet one that 5 AM missed.** It is called missed only when that day's
+5 AM page had looked at the game with every price verified and said no bet. The others are
+listed apart, still ask for the review, and prove nothing about 5 AM. With fewer than 3 that can
+be compared, the study is INCONCLUSIVE on that question. The mornings are held to the games
+they were bought for, as the later checks are.
+
+The owner's button is in no comparison, and ends with the 30 days as the scheduled checks do.
+Going on for longer would be a new study, filed on the owner's word.
+
+`data/price_study.jsonl` keeps every registration as it was written. The first called missing
+evidence a negative result. The second called a game matched when 5 AM had only bought its
+price. The third took the league and the minute for proof that a price had been paid for: now
+the receipt has to have that game at that price, and the page has to have gone up after it. The
+fourth let the owner's button go on after the last day, and he decided that it should not.
+Each was corrected by another line before anything was bought.
 
 ## What may be counted as money
 
