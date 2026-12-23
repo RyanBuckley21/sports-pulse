@@ -29,10 +29,9 @@ Availability (this game's starting QB reported Out/Doubtful) is a HARD
 OVERRIDE applied after the base calculation, not a graded signal -- mirroring
 betting_signals.py's probable-starter-out override exactly: a QB change
 doesn't "lean" the moneyline, it materially changes it. See
-fetchers/nfl.py's get_starting_qb/qb_out for how availability is determined
-(a real, flagged limitation: nflverse has no pregame "probable QB" feed, so
-this is "whoever started last week", checked against the current injury
-report -- not a fabricated signal, but an approximation worth knowing about).
+fetchers/nfl.py's qb_status for who the starter is and when he counts as out
+(until 2026-12-22 it was "whoever started last week", which made every
+absence last one game). The 0.30 itself has never been fitted.
 """
 
 import signal_core

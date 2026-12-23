@@ -1,0 +1,100 @@
+{
+ "_about": "REAL finals of the twelve games of 2026-12-20 in prediction_cards_fixture.json, read through signal_report's own adapters on 2026-12-22 (decision_log.reader). Nothing edited; the tests change copies.",
+ "results": {
+  "nfl|2026_15_NO_TB": [
+   "final",
+   {
+    "away_score": 32,
+    "home_score": 20,
+    "result": "A",
+    "state": "Final"
+   }
+  ],
+  "nba|401910153": [
+   "final",
+   {
+    "away_score": 107,
+    "home_score": 119,
+    "result": "H",
+    "neutral_site": false,
+    "state": "Final"
+   }
+  ],
+  "nfl|2026_15_ATL_WAS": [
+   "final",
+   {
+    "away_score": 22,
+    "home_score": 21,
+    "result": "A",
+    "state": "Final"
+   }
+  ],
+  "cfb|401915245": null,
+  "nfl|2026_15_MIA_GB": [
+   "final",
+   {
+    "away_score": 7,
+    "home_score": 28,
+    "result": "H",
+    "state": "Final"
+   }
+  ],
+  "nfl|2026_15_CIN_CAR": [
+   "final",
+   {
+    "away_score": 20,
+    "home_score": 45,
+    "result": "H",
+    "state": "Final"
+   }
+  ],
+  "nfl|2026_15_CLE_NYG": [
+   "final",
+   {
+    "away_score": 13,
+    "home_score": 21,
+    "result": "H",
+    "state": "Final"
+   }
+  ],
+  "nfl|2026_15_DEN_LV": [
+   "final",
+   {
+    "away_score": 31,
+    "home_score": 30,
+    "result": "A",
+    "state": "Final"
+   }
+  ],
+  "nba|401910150": [
+   "final",
+   {
+    "away_score": 106,
+    "home_score": 108,
+    "result": "H",
+    "neutral_site": false,
+    "state": "Final"
+   }
+  ],
+  "cfb|401874419": null,
+  "nba|401910154": [
+   "final",
+   {
+    "away_score": 120,
+    "home_score": 110,
+    "result": "A",
+    "neutral_site": false,
+    "state": "Final"
+   }
+  ],
+  "cfb|401874408": [
+   "final",
+   {
+    "away_score": 17,
+    "home_score": 65,
+    "result": "H",
+    "state": "Final"
+   }
+  ]
+ }
+}

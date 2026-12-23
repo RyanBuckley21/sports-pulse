@@ -74,8 +74,34 @@
   // Probable starters line for the game card: NAMES ONLY (the ERA matchup is
   // already a "Probables ERA" row in Key Signals, so names are the non-duplicated
   // info). Degrades to whichever side is announced; omitted when neither is.
-  function probablesLine(pr) {
+  //
+  // A sport whose sides carry a `status` (NFL since 2026-12-22, see
+  // fetchers.nfl.qb_expected) says how far each name can be trusted: projected,
+  // confirmed, or "Starter TBD" when the starter is out and nobody is known to
+  // replace him. The team is printed because "Starter TBD" alone does not say
+  // whose. Before this the card named Drake Maye as New England's starter
+  // directly above the line ruling him out.
+  function probablesLine(pr, away, home) {
     if (!pr) return "";
+    // "unverified" (2026-12-22): the sources disagree about who played last
+    // week. That is not the same as knowing he is out, so it says so.
+    var sides = [[pr.away, away], [pr.home, home]];
+    if (sides.some(function (s) { return s[0] && s[0].status; })) {
+      var named = sides.filter(function (s) { return s[0] && s[0].name && s[0].status !== "unknown" && s[0].status !== "unverified"; });
+      var kinds = named.map(function (s) { return s[0].status; })
+        .filter(function (k, i, all) { return all.indexOf(k) === i; });
+      var one = kinds.length === 1 ? kinds[0] : null;
+      return '<div class="gi-probables">' +
+        (one ? esc(one.charAt(0).toUpperCase() + one.slice(1)) + " starters: " : "Starters: ") +
+        sides.map(function (s) {
+          var known = named.indexOf(s) >= 0;
+          var doubt = s[0] && s[0].status === "unverified";
+          return '<span class="gi-starter" data-status="' + esc(known || doubt ? s[0].status : "unknown") + '">' +
+            (s[1] && s[1].abbr ? esc(s[1].abbr) + " " : "") +
+            (known ? esc(s[0].name) : doubt ? "Starter unverified" : "Starter TBD") +
+            (known && !one ? " (" + esc(s[0].status) + ")" : "") + "</span>";
+        }).join(" vs ") + "</div>";
+    }
     var a = pr.away && pr.away.name, h = pr.home && pr.home.name;
     if (!a && !h) return "";
     var names = a && h ? esc(a) + " vs " + esc(h) : esc(a || h);
@@ -272,13 +298,15 @@
 
     // Best Angle -- the single standout market, promoted out of the ranked list
     // into a larger tinted card (market's team color if it has one, else gold).
-    bestAngle: function (ba, away, home, price) {
+    // `says` is the Picks tab's answer on this side (picks.js): the only tab that
+    // recommends a bet. This card is the score's opinion and its price.
+    bestAngle: function (ba, away, home, price, says) {
       if (!ba) return "";
       var pct = Math.max(0, Math.min(100, Number(ba.score) || 0));
       var color = sideColor(ba.side, away, home);
       return (
         '<div class="best-angle" style="--ba-color:' + esc(color) + '">' +
-        '<span class="ba-tag">Best Angle</span>' +
+        '<span class="ba-tag">Best Angle</span> <span class="ba-who">by Signal Score</span>' + (says || "") +
         '<div class="ba-row">' +
         "<div><div class=\"ba-market\">" + esc(ba.market || "") + "</div>" +
         '<div class="ba-side">' + esc(ba.side || "") + "</div>" +
@@ -362,12 +390,35 @@
     modelPick: function (m) {
       if (!m || !m.side || typeof m.chance !== "number") return "";
       var pct = function (x) { return Math.round(100 * x) + "%"; };
-      return '<div class="ba-model"><span class="ba-model-label">Model pick</span> ' +
+      return '<div class="ba-model"><span class="ba-model-label">Win Model pick</span> ' +
         '<span class="ba-model-side">' + esc(m.side) + " " + pct(m.chance) + "</span>" +
         (typeof m.market_chance === "number"
           ? ' <span class="ba-model-mkt">market ' + pct(m.market_chance) + "</span>" : "") +
         '<span class="ba-model-fine">Price-blind estimate, refit weekly. It predicts winners; it has not beaten the market.</span>' +
         "</div>";
+    },
+
+    // The Win Model and the Signal Score naming different clubs, in the Picks
+    // tab's own sentence (prediction_cards `split`).
+    split: function (g) {
+      var said = SP.picks && pageData ? SP.picks.split(pageData, g.sport, g.id) : "";
+      return said ? '<div class="gi-split" role="note">' + esc(said) + "</div>" : "";
+    },
+
+    // The numbers on this card rest on something nobody could verify. The two
+    // chances are the model's own, each way; neither is an adjustment.
+    reliability: function (r, away, home) {
+      if (!r || r.level !== "reduced") return "";
+      var side = function (c) {
+        var a = (away || {}).abbr, h = (home || {}).abbr;
+        var top = c[h] >= c[a] ? h : a;
+        return esc(top) + " " + Math.round(100 * c[top]) + "%";
+      };
+      return '<div class="avail-notes gi-reliability" role="note"><div class="avail-note">' +
+        "<strong>Reduced reliability.</strong> " + esc((r.why || []).join("; ")) + "." +
+        (r.if_out && r.if_playing
+          ? " Model: " + side(r.if_out) + " if he is out, " + side(r.if_playing) + " if he plays." : "") +
+        "</div></div>";
     },
 
     cautions: function (notes) {
@@ -378,10 +429,17 @@
     },
 
     noBet: function (nb) {
-      if (!nb || !nb.display) return "";  // display is "OFF" or a signed price
+      if (!nb || !nb.display) return "";  // "OFF", "UNVERIFIED" or a signed price
+      if (nb.reason === "unverified_starter" || nb.reason === "missing_statistics") {
+        return '<div class="no-bet"><span class="nb-tag">Unavailable</span><div class="nb-body">' +
+          '<div class="nb-line">Held back until ' +
+          (nb.reason === "missing_statistics" ? "the team statistics are back" : "the starting quarterback is known") + "</div>" +
+          '<div class="nb-why">' + esc((nb.why || []).join("; ")) + "</div></div></div>";
+      }
       return (
         '<div class="no-bet">' +
-        '<span class="nb-tag">No bet</span>' +
+        // NO BET is the Picks tab's word, for a checked price that was not enough.
+        '<span class="nb-tag">' + (nb.reason === "off_the_board" ? "Unavailable" : "Not offered") + "</span>" +
         '<div class="nb-body">' +
         '<div class="nb-line">' + esc(nb.side || "") +
         ' scores <strong>' + (Number(nb.score) || 0) + "</strong>" +
@@ -618,6 +676,7 @@
         (g.start ? '<div class="gr-when">' + esc(g.start) + "</div>" : "") +
         "</div>" +
         (chips ? '<div class="gr-chips">' + chips + "</div>" : "") +
+        Cards.split(g) +
         (g.best_angle && g.best_angle.side && g.price && g.price.display && !g.no_bet &&
           !(g.odds && g.odds.moneyline_off) && (!g.start_utc || Date.parse(g.start_utc) > Date.now())
           ? '<div class="gr-quote"><span>' + esc(g.price.provider || "Odds") + '</span><b>' +
@@ -643,14 +702,16 @@
         (g.start ? '<div class="gi-when">' + esc(g.start) + "</div>" : "") +
         "</div>" +
         (g.venue ? '<div class="gi-venue">' + esc(g.venue) + "</div>" : "") +
-        probablesLine(g.probables) +
+        probablesLine(g.probables, away, home) +
         (g.headline ? '<p class="insight-headline">' + esc(g.headline) + "</p>" : "") +
         Cards.categoryStrip(ui.signal_categories) +
         Cards.pulseScore(g.pulse) +
         section("Key Signals", Cards.keySignals(g.signals)) +
+        Cards.reliability(g.reliability, away, home) +
         Cards.modelPick(g.model_pick) +
+        Cards.split(g) +
         Cards.cautions(g.caution_notes) +
-        Cards.bestAngle(g.best_angle, away, home, g.price) +
+        Cards.bestAngle(g.best_angle, away, home, g.price, g.best_angle && SP.picks && pageData ? SP.picks.tag(pageData, g.sport, g.id, g.best_angle.side) : "") +
         Cards.noBet(g.no_bet) +
         section("How This Result Splits",
                 Cards.outcomeSplit(g.outcome_split, away, home,
@@ -956,12 +1017,12 @@
   // without the shell having to sit at the root.
   var SCRIPT_URL = (document.currentScript && document.currentScript.src) || location.href;
 
-  // Players, games, teams and bets all render from the live pipeline output
-  // (data.json -> insights.players / .games / .teams / .bets). Only the
+  // Players, games, teams, bets and picks all render from the live pipeline output
+  // (data.json -> insights.players / .games / .teams / .bets / .picks). Only the
   // components gallery is still the deferred mock -- it is a card showcase with
   // no live equivalent, and it is not in the tab bar (direct URL only).
   function sourceFor(view) {
-    var live = view === "players" || view === "games" || view === "teams" || view === "bets";
+    var live = view === "players" || view === "games" || view === "teams" || view === "bets" || view === "picks";
     return new URL(live ? "../data.json" : "mock-insights.json", SCRIPT_URL).href;
   }
 
@@ -1040,7 +1101,9 @@
     return "No " + (label || "") + " " + kind + " in this update.";
   }
 
+  var pageData = null;            // what the open page was drawn from, for the Picks tab's answers
   function renderView(view, data, root) {
+    pageData = data;
     // Remembered so the sport picker can re-render the view it is sitting in
     // without the click handler having to know which one that is.
     currentView = view;
@@ -1061,6 +1124,7 @@
     else if (view === "teams") renderTeams(data, root);
     // Cross-sport, so it takes no league context -- see web/insights/bets.js.
     else if (view === "bets" && SP.bets) SP.bets.render(data, root);
+    else if (view === "picks" && SP.picks) SP.picks.render(data, root);
     else if (view === "components") root.innerHTML = renderGallery(data);
     else root.innerHTML = "";
   }

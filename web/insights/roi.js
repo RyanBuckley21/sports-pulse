@@ -16,7 +16,7 @@ window.renderROI = function (root, data) {
     configured:"DraftKings",survey:"All surveyed",matched:"Matched leans",paper:"Paper rule"};
   const reports = data.reports, f=data.paper;
   root.classList.add("roi-lab");
-  root.innerHTML = '<h2>Model comparison</h2><p>Simulated returns · 1 unit per pick. Forward results update after grading. Historical tests end Dec 19, 2026.</p>'+
+  root.innerHTML = '<h2>Model comparison</h2><p>Simulated returns, not a reason to bet · 1 unit per pick, at the last price seen. Forward results update after grading. Historical tests end Dec 19, 2026.</p>'+
     '<label>Replay &nbsp;<select class="which">'+opts(Object.keys(reports))+'</select></label><div class="model"></div>'+
     '<h3>Moneyline ledger</h3><label>League &nbsp;<select class="league">'+opts(["All","CFB","NFL","NBA"])+'</select></label>'+
     '<label>Compare with &nbsp;<select class="strategy">'+opts(["Price model","−150 or better","Signal Score 90+","Skip QB flags"])+'</select></label>'+
@@ -25,7 +25,7 @@ window.renderROI = function (root, data) {
   const find = s=>root.querySelector(s);
   function model() {
     const key=find(".which").value, group=reports[key], boosts=key.startsWith("Boost");
-    const note = key.startsWith("Forward")?"First fresh DraftKings pair on game day. Only games with known results count. Feature coverage varies by model.":
+    const note = key.startsWith("Forward")?"First fresh DraftKings pair on game day. Only games with known results count. Feature coverage varies by model. No other book confirmed these prices, so nothing here shows a return anyone could have had.":
       key.startsWith("CFB")?"580 games with game-day quotes. The agreement rule passes unless both models choose the same side.":
       key.startsWith("NBA")?"Last same-day price change observed from 8 am Eastern up to the cutoff. Rows add features progressively. Intervals compare ROI with the current model.":
       key.endsWith("movement")?"2026 game-day quotes at least 30 minutes before kickoff. Movement of two percentage points in fair probability since the first snapshot.":

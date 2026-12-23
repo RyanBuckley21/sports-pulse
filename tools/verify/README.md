@@ -990,6 +990,69 @@ and are recorded there. The browser suite (now 240 checks) pins the card's
 model line and was sabotaged three ways (1 / 1 / 4 failures).
 
 ```bash
+python3 -m tools.verify.test_nfl_live_inputs  # from the repo root
+```
+
+**`test_nfl_live_inputs`** (added 2026-12-22, 201 checks) pins what the live NFL
+builder hands its models. It exists because the site served something other than
+what the backtests graded, twice, with every run green:
+
+- **Served equals graded.** For two real week-14 games, `build_game_entities`
+  and `nfl_winprob.collect` must give the win model identical features. Last
+  season's margin had reached the live model in week 1 only.
+- **A quarterback's absence lasts as long as it lasts**, on the report or on
+  injured reserve, until the backup has more than half the season's starts.
+- **A returning starter** is not an absence, even when his fill-in is listed;
+  **a benched one** hurt later is not either; **a rested one** is still the
+  starter in the playoffs.
+- **Conflicts:** this week's reserve list beats a Questionable; this week's
+  report beats last week's roster; before statuses are published last week's
+  Out stands unless he has practised fully.
+- **The schedule's starter is checked against who threw.** It names Lawrence for
+  a game Ewers played and Lock for four of Darnold's; `correct_starters` puts
+  them right, leaves games where both men threw alone, and the weekly refit
+  reads the same rows. No player file, no correction, no lost slate.
+- **Missing statistics are not evidence that he played.** The reviewer's case,
+  five ways (week not published, rows short of the club's attempts, no team row,
+  no file, outage): Lawrence is unverified, Dallas stays at 66.84%, the note gives
+  both claims and each source's age, and there is no bet. This week's report
+  settles it either way. Questionable, an unplayed game and a man with no
+  absence on record are not conflicts.
+- **A lost roster file costs the reserve list, not the slate**, and a starter who
+  missed the last game is then unverified, not benched.
+- **An unverified game is on no bet list**: not the card, the leans, the market
+  legs behind tickets and price edges, or the paper trader; its graded lean is
+  flagged.
+- **The card never starts a man it rules out.** A first missed game, or a backup
+  who is out too, reads "Starter TBD". Swept over every game in the fixture, and
+  checked again on the rendered page by the browser group `nfl starters`, on fifteen
+  cards the live builder made (`make_fixture._nfl_cards`). Two of them are the
+  cards the owner found.
+- **Official, practice and carried-forward words are told apart.**
+
+- **The win model is a stored fit** (`nfl_model_fixture.json`, 2026-12-15), here
+  and on the browser suite's quarterback cards. The live file changes every
+  Tuesday: the refit of 2026-12-22 failed 39 checks here and 7 in the browser
+  with nothing wrong. Checked by running both suites over the live fits of 12-15
+  and 12-22 and over one with every weight reversed: the same results, and the
+  same cards to the last number.
+
+Every case is a real club season run through the real builder, so the suite
+does not care how the rule is written: it ran unchanged against the old code
+(28 of its first 54 checks failed). Fixture: `nfl_live_inputs_fixture.json`,
+unedited nflverse rows, plus one healthy quarterback and one lineman a week for
+each opponent (the capture is trimmed to one club, and a club nobody lists is how
+a broken file looks). Sabotage-checked 94 ways, tables in the docstring.
+
+- **A file that is not there is not good news.** The injury report, the roster
+  and the team statistics are each lost five ways (404, 200 with nothing in it, a
+  page of HTML, a file that stops short, an outage), alone and together. All five
+  must give one answer: the game held back wherever the loss hides something,
+  the card and the log naming the file, and never a changed prediction without a
+  warning. A club with nobody hurt, week 1, and a report not yet due must not
+  trip it, and no complete-file game of the fifteen captured seasons may.
+
+```bash
 python3 -m tools.verify.test_nba_live         # from the repo root
 ```
 
@@ -1327,6 +1390,211 @@ side.
 In a temporary copy of the browser fixture, showing a duplicate price,
 dropping the market fallback, ignoring the sport filter, claiming EV on
 history and keeping started games failed all five new browser checks.
+
+## The Picks tab (2026-12-22)
+
+`test_prediction_cards` (89 checks) pins what the cards say; the browser group
+`picks` (58) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
+real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
+with one line broken:
+
+| Broken in `prediction_cards.py` | Checks that fail |
+| --- | --- |
+| DraftKings counted in the average it is judged against | 3 |
+| an average kept after DraftKings has moved | 2 |
+| the unverified-starter rule dropped | 2 |
+| the 2-point allowance ignored | 2 |
+| a long price allowed / one book enough / a changed quote accepted | 1 each |
+| Pinnacle not asked / its missing number read as agreement | 1 each |
+| **our model's chance used to value a bet** | 5 |
+| the market's chance stored as our own for NBA and college | 2 |
+| "is out" printed under an unverified starter | 1 |
+| a reason that contradicts its own words | 2 |
+
+One Python break changes nothing: an underdog already has no favorites' record,
+because `history` starts at 50%. **Four breaks first passed**, and each now has a
+check: the Signal Score's bar, two numbers that print the same offered as a
+reason, a record quoted from five picks, and an old price beside a line that has
+been taken down.
+
+| Broken in the page | Checks that fail |
+| --- | --- |
+| a BET that never lapses / the page's one-minute refresh off | 1 each |
+| started games kept | 2 |
+| a range across 50% still naming a winner | 2 |
+| an unverified quarterback printed as "TBD" | 1 |
+| a boost with no terms, yesterday's terms, or old prices accepted | 1 each |
+| the allowance left out of a boost leg / the kindest reference used instead of the lowest / a leg no other book backs | 1 to 3 |
+| typing a boost not dated | 1 |
+| the market's chance not labelled | 4 |
+| the Signal Score printed with a percent sign | 1 |
+| likely winners led by our model instead of the market | 1 |
+| our picks ordered by Signal Score alone / every list upside down | 2 / 7 |
+| names not escaped | 2 |
+| three columns too wide for a phone | 2 |
+
+The other ten page breaks (a leg named by its three letters, opened cards, focus, the empty messages, the league
+filter, uncounted games, the repeated injury line, the data source) fail one to
+three each.
+
+`experiment/research/card_history.py` prints every measured number the cards
+quote. Rerunning it corrected one before release: the win model's "80% or more"
+record had counted 80 to 90% only (223 games, not 238).
+
+## The Picks tab's record (2026-12-22)
+
+`test_decision_log` (110 checks) runs the real cards of 2026-12-20 through
+`decision_log.py` and grades them with that day's real final scores. Broken 64
+ways, one line at a time, on a copy:
+
+| Broken | What fails |
+| --- | --- |
+| a started game written down / a page without picks taken for an empty day | 1 each |
+| every look written / the primary marked twice / a night page made primary | 1 to 3 |
+| an older cached page accepted | 1 |
+| a bet counted with no publish time, no expiry, or under a minute left | 1 to 2 |
+| only the primary page's bets counted, or only the last page's | 1 each |
+| "Winner unclear" graded as a pick | 2 |
+| a game that could not be answered given an outcome | 1 to 2 |
+| a moved game graded on its new day's score / its new day lost | 1 to 3 |
+| a game called off graded as a loss / a college tie or a final with no winner graded | 1 each |
+| a changed score ignored, looked for on one day only, or written every day | 1 to 2 |
+| passes counted with the bets / a push left out of the units | 1 |
+| a boost ticket on old prices / one ticket counted under each promo / the boost paid twice | 1 to 2 |
+| the allowance left off a boost leg / an unverified starter's leg allowed | 1 each |
+| the file rewritten instead of appended to | 1 |
+| each audit line switched off, the rule not run again on its own rows among them | 1 each |
+
+**One break found a real defect**, not a missing check: a bet that had run out on
+one page and was live on the next looked like the same decision, so it was never
+logged. In the review of 2026-12-22 three breaks first passed (a bet shown only on
+a middle page, a second good boost page, a game moved before its day came) and
+have checks now.
+
+## The learning reports (2026-12-22)
+
+`test_learning_report` (257 checks). Patterns are tested on made-up picks with a
+known answer, because real ones have none: sixty seasons of fair coin flips, cut
+every way the report cuts them, must almost never be called worth testing. The
+range is held to the printed t tables, and to missing one time in twenty over
+five days. A proposed rule worth nothing must almost never reach the owner.
+
+Broken 73 ways, and 48 more for the corrections below: the bar not raised for the number of groups, one half
+of the history ignored, a floor dropped, a day's games counted as separate draws,
+1.96 whatever the days, passes mixed with bets, a wrong winner without a price
+left out, the closing price joined to the wrong side, a proposal read before its
+planned number or on more than it, trial rows counted, a late report counting
+later games, a report written twice. Each fails 1 to 3 checks. It also pins the
+betting rule to its date.
+
+**A rule test's last day** (the owner's reviewer, 2026-12-22). With 99 of 100 bets
+at the deadline, one more on January 1 turned "Rejected" into "Your decision". The
+reviewer's three cases are pinned as given (99; a 100th on December 31; on January
+1), then whole weekly reports are run past the end of a test on real rows moved to
+other days. Of the 27 breaks aimed at this part:
+
+| Broken | What fails |
+| --- | --- |
+| no last day, or the last day itself left out / the day of registering let in | 2 to 3 |
+| the games not cut, or only the verdict not cut | 1 to 3 |
+| a result not waited for, before or at the last day / its week of corrections ignored | 1 to 3 |
+| read with no closing prices loaded | 1 |
+| the end judged by the day of writing, not the last day seen | 1 |
+| a finished verdict worked out again, written twice, or never written | 1 to 3 |
+| a score corrected afterwards not mentioned | 1 |
+| 100 bets on too few days closing the test, or never read | 1 to 2 |
+| a commit that rewrites a verdict allowed | 1 |
+
+Before the fix a date filter alone passed all 87 checks here, and still let a late
+result, a report made up late and a new proposal change a finished verdict. Nine
+breaks in all first passed in this suite, and have checks now.
+
+**Tickets the page turned down** are the reviewer's other case: five promos with no BET,
+each with legs, once printed as five losses (−5.0 units). They are no tickets here,
+in the week they were played as well as in all.
+
+**The ten questions, and tests the report starts itself** (same day). One season of
+made-up picks with a known flaw planted in it is taken the whole way: a monthly
+report prints the pattern and starts nothing, a weekly one registers it once, the
+next does not register it again. Leaving out fair picks must almost never look like
+a gain (at most 9 of 150). `registrations.jsonl` in the repository is held to the
+code that judges it, so an edit there fails until each open test has a new id.
+
+**Corrections to the learning process** (the owner's reviewer and the audit that
+followed, 2026-12-22). The reviewer's three cases are pinned, on the real Sunday page
+repeated over other days with made-up scores: 360 UNAVAILABLE games that win four in
+five and beat the close, 120 bets the page itself made, and a chance of 72% that came
+true 60% of the time. Broken 61 ways:
+
+| Broken | What fails |
+| --- | --- |
+| a list's pick bet on without a verified price, outside the price range, with no winner named, or before it had the score | 1 to 2 (the first stops the suite) |
+| published picks given a return at the ledger's price | 1 |
+| a winning forecast written up as a bet | 2 |
+| an unverified game counted as compared, or as a decision to pass | 6 to 7 |
+| the page's own bet worth nothing, or not looked for, or only on the day's page | 2 to 6 |
+| the same bet worked out as new, or another price called the same | 3 to 10 |
+| a bet from earlier that week offered again / a game bet on before the test let in | 1 to 2 |
+| a changed side called new, a pending bet dropped, unchanged games in the evidence | 1 to 10 |
+| calibration answered by the market, or "no miss" called a yes | 2 to 7 |
+| the bands, or home teams, not looked at / each look given its own one in twenty | 1 each |
+| a range narrower than luck, a yes on a wide range, a verdict on a few games | 1 to 2 |
+| a later test moving an earlier one's bar / every test given the first one's | 1 to 5 |
+| missing closing prices ignored / a new paper test called evidence | 2 each |
+| a losing test withdrawn, a late withdrawal not mentioned, a withdrawn test still running or holding its place | 1 each |
+| the fingerprint missing who could have had the price, how a bet is graded, what the page recommended, or the numbers / moving with a comment | 2 to 3 |
+| pass reasons sharing no bar / a change drafted on results, on 99 bets, or at an unraised bar | 1 each |
+| a game held back given a return on the Bets comparison | 1 (`test_roi_lab`) |
+| **nothing later reaches a test on file:** every bar moved by every test, a published pick's cut-offs read from today's settings or not written down, a filed row edited by hand | 1 to 3 |
+| a test run on beside a rule no longer in use, or a list test stopped by it | 1 each |
+| a finished verdict printed beside other words, its id used again, or new cut-offs read as results that changed | 1 each |
+| a change's before and after offered as proof | 1 |
+| an unchecked leg given less, or more, than the rule could ever give it | 2 each (`test_decision_log`) |
+
+Two first passed: published picks' return at the ledger's price, and a later test
+moving an earlier bar. So did one from the older list, a finished test reported as no
+change. All three have checks now.
+
+## Three words, one voice, two models (2026-12-22)
+
+Broken 56 ways, one line at a time, on copies: 35 in Python, 21 in the page. A
+control copy with one comment changed fails nothing.
+
+| Broken | What fails |
+| --- | --- |
+| a pass counted with no second book, after its prices ran out, or once DraftKings had moved | 1 to 2 (the first stops the suite) |
+| a boost says NO BET with legs unchecked, on old prices, or with a game nobody could read | 1 each |
+| NO BET never lapses, in Python or on the page / nothing lapses | 1 to 2 |
+| the last answer not kept, or "nothing qualifies" said when nothing could be checked | 1 each |
+| UNAVAILABLE on a card with no reason beside it / Picks' badge drawn over the words below it on Bets | 1 to 2 |
+| an unchecked leg on the ticket / the ticket never expiring / too few games ignored | 1 to 3 |
+| the first day's misnamed rows not listed, or not mentioned in the report | 1 each |
+| Bets without Picks' word on its rows, over its boost, or in its first line; its tickets not called hypothetical; rows left stale | 1 each |
+| the two models' disagreement unsaid on Picks, Bets or Games; said when they agree; said when the Win Model has two answers | 1 to 2 |
+| "Model pick" or "Model picks" back on Games or Bets | 1 to 4 |
+| a question dropped, answered from the wrong figures, or answered yes or no on a handful | 1 each |
+| NO CHANGE JUSTIFIED while a finished test waits for the owner | 1 |
+| "nothing was missing" said of an empty record | 1 |
+| a changed test running on, or keeping its verdict / its judging code changed | 1 to 5 |
+| a rule entered today scored on last month / a removed test not named | 1 each |
+| a draft for a pattern short of its bar, sized for the whole effect, too rare to finish, or resting on a few bets | 1 to 2 |
+| leaving picks out judged in money / another league's picks let in | 2 each |
+| a test begun by a monthly report, begun twice, or not written down | 1 to 2 |
+| a score corrected to no winner still counted | 1 |
+
+Three first passed: a pass counted though DraftKings had moved, a Win Model with two
+answers called a disagreement, and one rule registered under two names. Each has a
+check now.
+
+## From the drawn card to the report (2026-12-22)
+
+In the browser suite's `picks` group. `decision_log.py` reads `data.json`, not the
+screen, so the page and the record could part without either being wrong alone.
+They had: the page printed "Winner unclear" and the record graded a pick. All 55
+cards drawn in the three views, over three boards, are read as text and held to
+the row the record writes for them: the winner or none, the status, the price.
+Then the one BET (EDIT: WAS at −185) is followed on through the real final (ATL
+22, WAS 21) to its line in the report.
 
 ## What it cannot cover
 

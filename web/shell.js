@@ -51,6 +51,11 @@
   var ROUTES = [
     { hash: "#/", id: "whos-hot", label: "Who's Hot", section: "app", tab: true },
     {
+      hash: "#/picks", id: "picks", label: "Picks", tab: true,
+      section: "insights", view: "picks",
+      title: "Picks",
+    },
+    {
       hash: "#/games", id: "games", label: "Games", tab: true,
       section: "insights", view: "games",
       title: "Games",

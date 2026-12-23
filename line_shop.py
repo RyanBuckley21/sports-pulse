@@ -747,6 +747,15 @@ def main(argv=None):
         board = data.get("insights", {}).get("bets")
         if board is not None:
             attach(board, rows, config)
+        # The Picks cards read the same prices, so they are rebuilt with them.
+        # Display only: a failure keeps the cards the build made.
+        try:
+            import prediction_cards
+            import signal_report
+            if (data.get("insights") or {}).get("games"):
+                data["insights"]["picks"] = prediction_cards.build(data, rows, signal_report.load_ledger(), config)
+        except Exception as exc:  # noqa: BLE001
+            print("::warning title=Prediction cards not repriced::{}: {}".format(type(exc).__name__, str(exc)[:200]))
         with open(args.publish, "w") as fh:
             json.dump(data, fh, indent=2)
         return 0

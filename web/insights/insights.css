@@ -594,6 +594,11 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
    print is part of the line, not a tooltip: phones have no hover. */
 .ba-model { margin: 8px 0; padding: 8px 0; border-top: 1px solid var(--border);
   font: 600 13px/1.4 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.gi-split { font: 600 12px/1.45 var(--font-body); color: var(--gold); margin: 6px 0; }
+.ba-who { font: 500 12px var(--font-body); color: var(--text-secondary); }
+.picks-says { font: 600 12px var(--font-body); color: var(--text-secondary); white-space: nowrap; }
+.picks-says[data-status="BET"] { color: var(--good); }
+.best-angle .picks-says { float: right; }
 .ba-model-label { color: var(--text-secondary); font-weight: 600; margin-right: 4px; }
 .ba-model-side { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ba-model-mkt { color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-left: 6px; }
@@ -634,6 +639,12 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bet-tickets-none { font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); overflow-wrap: anywhere; }
 .bet-ticket { padding: 12px 0; border-top: 1px solid var(--border); }
 .bet-ticket-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bets .bet-authority { margin-top: 12px; }
+.bet-authority a { color: var(--gold); }
+.bet-hypo { font: 600 12px var(--font-body); color: var(--text-secondary); border: 1px dashed var(--border); border-radius: 999px; padding: 1px 7px; margin-right: 3px; white-space: nowrap; }
+.bet-boost-says { font: 400 13px/1.5 var(--font-body); color: var(--text-secondary); margin: 8px 0 10px; }
+.bet-boost-says .pick-pill { display: block; width: fit-content; margin: 14px 0 8px; }      /* its own line: inline, it covered the words below it */
+.bet-boost-says b { color: var(--text); font-weight: 600; }
 .bet-ticket-title { font: 600 14px var(--font-body); color: var(--text); }
 .bet-ticket-pays { font: 800 18px var(--font-head); color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bet-ticket-legs { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0; }
@@ -832,4 +843,67 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
   .filter-line:first-child:not(:only-child) { gap: 1px; }
   .filter-line:first-child:not(:only-child) .bet-filter { font-size: 12px; }
   .bet-line .club-mark { width: 18px; height: 18px; }
+}
+
+/* ---------------- Picks: one prediction card per game ----------------
+   Flat cards on hairlines, like the rest of the section. The large number and
+   the betting answer are kept in separate rows on purpose: a likely winner and
+   a good bet are different claims, and the eye should not join them. */
+.pick-views { gap: 14px; justify-content: space-between; max-width: 470px; }
+.pick-types.pick-views button { font-size: 14px; }
+.picks .bet-filters { margin: 0 0 14px; max-width: 520px; }
+.pick-note { font: 400 13px/1.45 var(--font-body); color: var(--text-secondary); margin: 0 0 6px; max-width: 62ch; }
+.pick-none { font: 400 15px/1.45 var(--font-body); color: var(--text); margin: 14px 0; }
+.pick-h { font: 700 16px var(--font-head); margin: 26px 0 0; }
+.pick-card { padding: 18px 1px 14px; }
+.pick-card + .pick-card { border-top: 1px solid var(--border); }
+.pick-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pick-teams { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pick-teams .team-chip { padding: 0; background: transparent; }
+.pick-when { font: 600 13px var(--font-body); color: var(--text-secondary); text-align: right; }
+.pick-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-top: 12px; }
+.pick-win { min-width: 0; }
+.pick-win h3 { font: 800 21px/1.15 var(--font-head); letter-spacing: -.02em; margin: 0; }
+.pick-who { font: 500 13px/1.35 var(--font-body); color: var(--text-secondary); margin: 4px 0 0; }
+.pick-big { font: 800 34px/1 var(--font-head); font-variant-numeric: tabular-nums; letter-spacing: -.03em; white-space: nowrap; }
+.pick-second { font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); margin: 8px 0 0; }
+.pick-bet { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.pick-pill {
+  flex: none; font: 700 12px/1 var(--font-body); letter-spacing: .04em; white-space: nowrap;
+  padding: 7px 10px; border-radius: var(--r-pill); border: 1px solid var(--border-chip); color: var(--text);
+}
+.pick-pill[data-status="BET"] { color: var(--bg); background: var(--good); border-color: var(--good); }
+.pick-pill[data-status="UNAVAILABLE"] { color: var(--warning); border-color: currentColor; border-style: dashed; }
+.pick-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; flex: 1; gap: 10px; margin: 0; }
+.pick-stat dt { font: 500 12px var(--font-body); color: var(--text-secondary); }
+.pick-stat dd { font: 700 16px var(--font-body); font-variant-numeric: tabular-nums; margin: 2px 0 0; }
+.pick-stat .is-pos { color: var(--good); }
+.pick-asof { font: 400 13px/1.4 var(--font-body); color: var(--text-secondary); margin: 10px 0 0; }
+.pick-asof.is-old { color: var(--warning); }
+.pick-split { font: 600 13px/1.45 var(--font-body); color: var(--gold); margin: 8px 0 0; max-width: 62ch; }
+.pick-then { font: 400 13px/1.45 var(--font-body); color: var(--text-secondary); margin: 6px 0 0; max-width: 62ch; }
+.pick-then b { color: var(--text); font-weight: 600; }
+.pick-against, .pick-alert { font: 400 14px/1.45 var(--font-body); margin: 12px 0 0; max-width: 62ch; }
+.pick-against { color: var(--text-secondary); }
+.pick-against b { color: var(--text); font-weight: 600; }
+.pick-alert { color: var(--warning); }
+.pick-more { margin-top: 8px; }
+.pick-more summary { font: 600 13px var(--font-body); color: var(--text-secondary); cursor: pointer; padding: 10px 0; }
+.pick-more summary:focus-visible, .pick-views button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pick-part { margin: 6px 0 14px; }
+.pick-part h4 { font: 600 13px var(--font-body); color: var(--text); margin: 0 0 4px; }
+.pick-part ul { margin: 0; padding: 0; list-style: none; }
+.pick-part li, .pick-part p { font: 400 13px/1.5 var(--font-body); color: var(--text-secondary); margin: 0 0 2px; max-width: 66ch; }
+.pick-part b { color: var(--text); font-weight: 600; }
+.pick-boost { margin: 18px 0 0; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.pick-boost header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.pick-boost h3 { font: 700 16px var(--font-head); margin: 0; }
+.pick-boost p { font: 400 14px/1.45 var(--font-body); color: var(--text-secondary); margin: 0 0 4px; }
+.pick-boost b { color: var(--text); }
+.pick-boost a { color: var(--gold); }
+@media (min-width: 900px) {
+  /* Two columns, and the page column widens for this view only. */
+  #insightsView .wrap:has(.picks) { max-width: 1040px; }
+  .pick-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; align-items: start; }
+  .pick-list .pick-card:nth-child(2) { border-top: 0; }
 }

@@ -436,7 +436,7 @@ jobs:
           # keep serving a stale cached copy indefinitely even after a hard
           # refresh or app relaunch, since nothing about the URL ever changes
           # from one deploy to the next.
-          for ref in roi.js roi.css app.css shell.css insights.css app.js shell.js insights.js bets.js sport-state.js freshness.js; do
+          for ref in roi.js roi.css app.css shell.css insights.css app.js shell.js insights.js bets.js picks.js sport-state.js freshness.js; do
             sed -i "s|${ref}\"|${ref}?v=${GITHUB_SHA}\"|" site/index.html
           done
           # Fail the build rather than publish an app that cannot be busted. The

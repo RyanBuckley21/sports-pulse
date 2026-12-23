@@ -1,6 +1,7 @@
 """Offline replay, paper and journal invariants. python3 -m tools.verify.test_roi_lab
 
-Sabotage check: extending QUOTE_TTL to a day must fail test_capture.
+Sabotage check: extending QUOTE_TTL to a day must fail test_capture, and so must
+counting a game the site held back.
 """
 
 import json
@@ -128,6 +129,10 @@ class Replay(unittest.TestCase):
             self.assertAlmostEqual(result["roi"], 100 / 120, places=5)
             self.assertEqual(result["clv_n"], 1)
             self.assertEqual(result["variants"]["nfl"]["current"]["wins"], 1)
+            # A game the site held back was offered to nobody: no return on it, for any arm.
+            held = Path(tmp) / "held"
+            held.write_text(json.dumps(dict(pick, reason="Held back: his starter is unverified")) + "\n")
+            self.assertEqual(lab.forward([close], [], held)["variants"], {})
             expired = Path(tmp) / "expired"
             lab.capture(data, CONFIG, [prior] * 45, [snap], NOW + timedelta(minutes=16), expired)
             self.assertTrue(board["price_snapshots"])

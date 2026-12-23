@@ -241,7 +241,8 @@ def paper(board, games, rows, config, now, reports=()):
             home=g["home"]["abbr"],
             away=g["away"]["abbr"],
             selected=False,
-            reason="No priced lean",
+            reason="Held back: " + "; ".join(g["reliability"]["why"]) if g.get("reliability")
+            else "No priced lean",
             challengers=g.get("challengers"),
             matchup=g["away"]["abbr"] + " @ " + g["home"]["abbr"],
             odds=g.get("odds"),
@@ -351,7 +352,9 @@ def compare_forward(decisions, results, outcomes):
     """Freeze the first same-day fresh quote, including passes. Grade all arms on that quote."""
     seen, groups = set(), defaultdict(lambda: defaultdict(list))
     for r in decisions:
-        if r["version"] != VERSION or r.get("phase") != "regular":
+        # A game held back for a starter nobody could verify was never offered, so no
+        # arm has a return on it (2026-12-22; none was on file when this was added).
+        if r["version"] != VERSION or r.get("phase") != "regular" or (r.get("reason") or "").startswith("Held back"):
             continue
         key = r["sport"], r["id"]
         odds = r.get("odds") or {}

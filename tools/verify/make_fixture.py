@@ -217,7 +217,7 @@ def _with_signals(game, i):
         # A real availability note, verbatim from fetchers.nfl.qb_availability_note
         # on nflverse's 2026-09-25 injury report (see test_caution_notes).
         game["caution_notes"] = [
-            "CHI QB Caleb Williams: did not practice (hamstring) (week 3 injury report)"]
+            "CHI QB Caleb Williams: did not practice (hamstring) (week 3 practice report, no game status)"]
         # The model's pick line, shaped exactly as nfl_winprob.display returns
         # it (test_nfl_winprob pins that shape; this pins the renderer).
         game["model_pick"] = {"side": home, "chance": 0.6312, "market_chance": 0.5874,
@@ -283,6 +283,130 @@ def _bets():
     return bet_board.build(fx["entities"], config, ledger)
 
 
+#: The quarterback cards, by (case, club, week) of nfl_live_inputs_fixture.json.
+#: The first two are the cards the owner found contradicting themselves.
+NFL_CARDS = {
+    "first missed game, home": ("2026_SEA", "SEA", 9),
+    "first missed game, away": ("2026_JAX", "JAX", 15),
+    "second missed game": ("2026_NE", "NE", 13),
+    "fourth missed game": ("2026_NE", "NE", 15),
+    "carried forward": ("2026_NE", "NE", 16),
+    "reserve list": ("2020_DAL", "DAL", 7),
+    "backup out too": ("2020_DAL", "DAL", 8),
+    "backup on reserve too": ("2022_NE", "NE", 5),
+    "back from injury": ("2021_CHI", "CHI", 14),
+    "schedule named a man who sat": ("2026_JAX", "JAX", 16),
+    "nobody has started": ("2026_NE", "NE", 1),
+    # The reviewer's case, 2026-12-22: the same game with week 15's player
+    # statistics late, half published and gone; then the roster file gone.
+    "statistics delayed": ("2026_JAX", "JAX", 16, "delayed"),
+    "statistics partial": ("2026_JAX", "JAX", 16, "partial"),
+    "statistics unavailable": ("2026_JAX", "JAX", 16, "players"),
+    "roster unavailable": ("2026_MIA", "MIA", 11, "rosters"),
+    # The same day's second case: a file that answers, with nothing in it.
+    "injury report 404": ("2026_JAX", "JAX", 16, "404", "injuries"),
+    "injury report empty": ("2026_NE", "NE", 9, "empty", "injuries"),
+    "roster empty": ("2026_NE", "NE", 14, "empty", "rosters"),
+    "team statistics empty": ("2026_NE", "NE", 9, "empty", "stats"),
+}
+
+
+def _nfl_cards():
+    """{name: card}, each the REAL builder's entity for a real game, put through
+    the pipeline's own _build_games_section. run.js renders them and reads the
+    page, because every check on this defect used to read a field and pass while
+    the card contradicted itself. Their chances come from nfl_model_fixture.json,
+    which nfl_cases puts in place of the fit the weekly job rewrites."""
+    import generate_insights
+    from tools.verify import test_nfl_live_inputs as nfl_cases
+    out = {}
+    for name, (key, team, week, *missing) in NFL_CARDS.items():
+        tables, fail = nfl_cases.case(key), ()
+        if missing == ["delayed"]:
+            tables = nfl_cases.without(tables, week - 1)
+        elif missing == ["partial"]:
+            tables = nfl_cases.halved(tables, week - 1)
+        elif missing and missing[0] in ("404", "empty"):
+            tables = dict(tables, **{missing[1]: None if missing[0] == "404" else []})
+        elif missing:
+            fail = missing
+        game = next(g for g in tables["games"] if g["week"] == str(week)
+                    and team in (g["home_team"], g["away_team"]))
+        entities, _ = nfl_cases.build(tables, game["gameday"], fail=fail)
+        entity = dict(entities[game["game_id"]], gamePk=name)
+        out[name] = generate_insights._build_games_section({name: entity}, {})[0]
+    return out
+
+
+def _picks():
+    """The Picks tab's block for run.js's `picks` group, built by the REAL
+    prediction_cards.build from real games (prediction_cards_fixture.json):
+      morning  the 12 games of 2026-12-20, where nothing qualifies
+      late     the unverified quarterback and the line taken down
+      bet      EDIT: morning with WAS at -185 in the game, the snapshot and the
+               confirmed quote, the one case where a single is a BET
+      afternoon
+               EDIT: morning's own prices on a page built at 2 PM ET, hours after
+               their fifteen minutes, with four games left
+    and each board, for the boost: `boosts` is decision_log's answer to the five
+    reference promos, to a 5% boost nothing is worth, and to a five-leg one. The model is the fixture's own: the
+    weekly refit rewrites the live file.
+
+    `record` is what decision_log.py writes down for the same cards, so run.js
+    can hold every drawn card to it. `report` follows the one BET on: settled with
+    the real final (ATL 22, WAS 21) and printed by learning_report.py."""
+    import yaml
+    import bet_board
+    import boost_log
+    import decision_log
+    import learning_report
+    import nfl_winprob
+    import prediction_cards
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "prediction_cards_fixture.json"), encoding="utf-8") as fh:
+        fx = json.load(fh)
+    with open(os.path.join(REPO, "config.yaml")) as fh:
+        config = yaml.safe_load(fh)
+    live, out, promos = nfl_winprob.current_model, {}, boost_log.REFERENCE_PROMOS
+    nfl_winprob.current_model = lambda path=None: fx["model"]
+    boost_log.REFERENCE_PROMOS = promos + [("b5-3leg-300", {"boost_pct": 5, "min_legs": 3, "min_total_american": 300}),
+                                           ("b50-5leg-300", {"boost_pct": 50, "min_legs": 5, "min_total_american": 300})]
+    try:
+        for name in ("morning", "late", "bet", "afternoon"):
+            part = json.loads(json.dumps(fx["late" if name == "late" else "morning"]))
+            for g in part["games"]:
+                g["factors"] = prediction_cards.factors(dict(part["entities"][str(g["id"])], caution_notes=g.get("caution_notes")), config)
+                if name == "bet" and g["home"]["abbr"] == "WAS":
+                    g["odds"]["home_ml"] = -185
+            if name == "bet":
+                next(s for s in part["snapshots"] if s["prices"]["draftkings"]["home"] == -249)["prices"]["draftkings"]["home"] = -185
+                next(l for l in part["legs"] if l["side"] == "WAS")["shop"]["draftkings"] = -185
+            if name == "afternoon":
+                part["now"] = "2026-12-20T19:00:00+00:00"
+            data = {"generated_at": part["now"], "insights": {"games": part["games"], "bets": {"legs": part["legs"]}}}
+            now = datetime.datetime.fromisoformat(part["now"])
+            data["insights"]["picks"] = prediction_cards.build(data, part["snapshots"], fx["ledger"], config, now)
+            rows, _ = decision_log.capture(data, [], now, decision_log._iso(now + datetime.timedelta(minutes=1)))
+            # The same games as bet_board lists them, so the two tabs can be compared.
+            board = bet_board.build({str(g["id"]): dict(part["entities"][str(g["id"])], **dict(g, gamePk=g["id"])) for g in part["games"]}, config, fx["ledger"])
+            out[name] = {"now": part["now"], "legs": part["legs"], "rows": {k: board[k] for k in ("straight", "parlay")}, "picks": data["insights"]["picks"],
+                         "boosts": [r for r in rows if r["type"] == "boost"],
+                         "record": {r["key"].replace("|", ":", 1): {
+                             "views": {v: r["sides"][k]["abbr"] if k else None for v, k in r["views"].items()}, "unclear": r["unclear"],
+                             "sides": {s["abbr"]: {"status": decision_log.shown(r, k), "american": s["american"]} for k, s in r["sides"].items()}}
+                             for r in rows if r["type"] == "decision"}}
+            if name == "bet":
+                with open(os.path.join(here, "decision_log_fixture.json"), encoding="utf-8") as fh:
+                    final = json.load(fh)["results"]
+                rows += decision_log.settle(rows, lambda sport, slate, gid: final.get(sport + "|" + gid), now + datetime.timedelta(days=1))
+                bet = next(g for g in decision_log.games(rows) if g["status"] == "BET")
+                out[name]["graded"] = {k: bet["side"][k] for k in ("side", "american", "outcome", "profit")}
+                out[name]["report"] = learning_report.build([], rows, [], [], learning_report.load_register(), config, now + datetime.timedelta(days=2))[0]
+    finally:
+        nfl_winprob.current_model, boost_log.REFERENCE_PROMOS = live, promos
+    return out
+
+
 def build():
     with open(MOCK) as fh:
         mock = json.load(fh)
@@ -308,6 +432,9 @@ def build():
             "bets": _bets(),
             "ui": {},
         },
+        # Read by run.js alone; the app ignores keys it does not know.
+        "verify_nfl_cards": _nfl_cards(),
+        "verify_picks": _picks(),
     }
 
     with open(OUT, "w") as fh:
