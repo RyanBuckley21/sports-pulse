@@ -1239,7 +1239,14 @@ def matchup(pick, game):
 
 
 def priced_record_lines(all_rows):
-    """The standing record AT THE PRICES THE PICKS WERE AVAILABLE AT.
+    """The standing record AT THE LAST PRICE LISTED FOR EACH PICK.
+
+    THE RETURN IS HYPOTHETICAL AND THE LINE SAYS SO (2026-12-22, evidence.py). It
+    used to read "ROI -7.9%", under a heading here that called these "the prices the
+    picks were available at". Nobody knows that: the price is the last one the feed
+    listed, no other book was asked, and 0 of 401 graded picks had one anybody
+    confirmed could be had. What the ledger can say is how often the picks
+    won beside what those prices needed, so that comes first.
 
     THE LINE ABOVE THIS ONE IS NOT AN EDGE and never was. A hit rate answers
     "was the pick right"; only this answers "did it make money", and for a
@@ -1266,11 +1273,10 @@ def priced_record_lines(all_rows):
     hits, decided, staked, roi, need = _priced_sums(priced)
     unpriced = sum(1 for r in all_rows
                    if r.get("verdict") in ("HIT", "MISS") and r.get("price") is None)
-    line = ("At the price:      {}-{} on {} priced pick{}  ·  hit {:.1%}  ·  "
-            "needed {:.1%}  ·  ROI {:+.1%}".format(
-                hits, decided - hits, staked, "" if staked == 1 else "s",
-                (hits / decided) if decided else 0.0, need, roi))
-    out = [line]
+    out = ["Against the market: {}-{} on {} priced pick{}  ·  hit {:.1%}  ·  prices needed {:.1%}".format(
+               hits, decided - hits, staked, "" if staked == 1 else "s", (hits / decided) if decided else 0.0, need),
+           "Hypothetical:      one unit on each at the last listed price would have returned {:+.1%} (nobody "
+           "confirmed those prices could be had)".format(roi)]
     if unpriced:
         out.append("         ({} graded pick{} carry no price and are excluded)".format(
             unpriced, "" if unpriced == 1 else "s"))
@@ -1293,8 +1299,8 @@ def priced_record_lines(all_rows):
             oh, od, os_, oroi, _ = _priced_sums(over)
             uh, ud, us, uroi, _ = _priced_sums(under)
             out.append("         past the bettability cap (needs over {:.1%}; parlay pieces, never bets): "
-                       "{}-{} on {}  ·  ROI {:+.1%}".format(cap, oh, od - oh, os_, oroi))
-            out.append("         bettable picks alone: {}-{} on {}  ·  hit {:.1%}  ·  ROI {:+.1%}".format(
+                       "{}-{} on {}  ·  would have returned {:+.1%}".format(cap, oh, od - oh, os_, oroi))
+            out.append("         bettable picks alone: {}-{} on {}  ·  hit {:.1%}  ·  would have returned {:+.1%}".format(
                 uh, ud - uh, us, (uh / ud) if ud else 0.0, uroi))
     return out
 
@@ -1673,6 +1679,7 @@ def alltime_lines(all_rows, not_recorded=None):
                   else counts.get(STATUS_RECORDED, 0))
         parts.append("{} date{}".format(graded, "" if graded == 1 else "s"))
         lines.append(_label("All-time (regular):" if split else "All-time:") + "  ·  ".join(parts))
+        lines.append("         (forecast accuracy: how often the picks were right, not whether they would have paid)")
         gaps = []
         if counts.get(STATUS_NO_PICKS):
             gaps.append("{} with no pick over the bar".format(counts[STATUS_NO_PICKS]))

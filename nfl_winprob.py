@@ -92,7 +92,10 @@ writes data/nfl_winprob.json with the walk-forward scorecard beside the
 weights (invariant 8: the derivation travels with the number). It REFUSES to
 write when the new fit is not better than always-home walk-forward, or when
 it found fewer games than the file it would replace -- a broken feed must
-not be able to teach the model.
+not be able to teach the model. WHAT IT DOES NOT ASK is whether the chances
+are still calibrated: with every chance stretched by half it would accept the
+fit (measured 2026-12-22). nfl_calibration.py watches that, with --watch, and
+decides nothing.
 
 Stdlib only. Network: --audit and --fit read nflverse through fetchers/nfl
 (two fetches a season plus the schedule); predict() reads nothing.
@@ -528,6 +531,20 @@ def audit(rows):
           .format(len(pnl), 100 * m, 100 * lo, 100 * hi))
 
 
+def _watch(path, rows, new, old, refused):
+    """The calibration checks, in observation (nfl_calibration.py). Called when
+    the refit has already been written or refused, so nothing here can change
+    that; a check that breaks costs a line in the log, never a model."""
+    if not path:
+        return
+    try:
+        import nfl_calibration
+        nfl_calibration.watch(path, rows, new, old, refused)
+    except Exception as exc:  # noqa: BLE001 -- see docstring
+        print("::warning title=NFL calibration watch did not run::{}: {}. The refit is not affected.".format(
+            type(exc).__name__, str(exc)[:200]))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--audit", action="store_true")
@@ -535,6 +552,8 @@ def main(argv=None):
     parser.add_argument("--path", default=MODEL_PATH)
     parser.add_argument("--force", action="store_true",
                         help="rewrite the model even when no new game was found")
+    parser.add_argument("--watch", metavar="FILE",
+                        help="after a refit, add what the calibration checks would have said to FILE")
     parser.add_argument("--through", type=int, default=datetime.date.today().year)
     args = parser.parse_args(argv)
     if not (args.audit or args.fit):
@@ -555,6 +574,7 @@ def main(argv=None):
         why = refusal(new, old)
         if why:
             print("nfl-winprob: REFUSED to replace {} -- {}".format(args.path, why), file=sys.stderr)
+            _watch(args.watch, rows, new, old, why)
             return 1
         with open(args.path, "w", encoding="utf-8") as fh:
             json.dump(new, fh, indent=1, sort_keys=True)
@@ -564,6 +584,7 @@ def main(argv=None):
               "(always-home {:.4f}), log loss {:.4f}".format(
                   new["games"], new["seasons"][0], new["seasons"][1],
                   card["accuracy"], card["always_home_accuracy"], card["log_loss"]))
+        _watch(args.watch, rows, new, old, None)
     return 0
 
 

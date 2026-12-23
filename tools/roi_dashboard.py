@@ -41,7 +41,10 @@ def dataset(history, config):
     entries = read("entry")
     quotes = line_shop.load()
     paper = lab.forward(history, quotes)
+    # Every figure in here is a simulation at prices nobody confirmed
+    # could be had: evidence.py. The label is on the data, so the page cannot lose it.
     return dict(
+        evidence="hypothetical",
         rows=rows,
         paper=paper,
         reports={
@@ -63,7 +66,7 @@ def dataset(history, config):
 
 def build():
     data = dataset(lab.ledger(lab.signal_report.load_ledger()), lab.signal_report.load_config())
-    script = Path("web/insights/roi.js").read_text()
+    script = Path("web/insights/evidence.js").read_text() + Path("web/insights/roi.js").read_text()
     css = Path("web/insights/roi.css").read_text()
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     out = Path("output")

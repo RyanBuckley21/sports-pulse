@@ -184,6 +184,7 @@ def metrics(rows):
     return dict(
         n=n,
         wins=sum(r["won"] == 1 for r in rows),
+        needed=round(sum(1 / r["decimal"] for r in rows) / n, 6) if n and all(r.get("decimal") for r in rows) else None,
         units=round(pnl, 4),
         roi=round(pnl / n, 6) if n else None,
         drawdown=round(draw, 4),

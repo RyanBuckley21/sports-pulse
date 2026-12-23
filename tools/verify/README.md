@@ -771,7 +771,7 @@ fails 2; the split removed fails 2.
 python3 -m tools.verify.test_line_shop        # from the repo root
 ```
 
-**`test_line_shop`** (added 2026-12-03, 38 checks; five pin the owner's
+**`test_line_shop`** (added 2026-12-03, 115 checks since 2026-12-23; five pin the owner's
 DraftKings-only config, and one, since 2026-12-07, that the board's market
 `legs` get the same line as a lean, sabotaged once: 1 fail) covers
 `line_shop.py`: every
@@ -1348,7 +1348,7 @@ compares the stamps without the age.
 python3 -m tools.verify.test_workflow_clock   # from the repo root
 ```
 
-**`test_workflow_clock`** (added 2026-12-06, 40 checks) pins `workflow_clock.py`
+**`test_workflow_clock`** (added 2026-12-06, 46 checks) pins `workflow_clock.py`
 and `clock.yml`, the job that dispatches the scheduled workflows when their
 cron lines say, because GitHub's scheduler lands them hours late. The crons it
 reads are checked against PyYAML's parse of every workflow in the repo
@@ -1365,7 +1365,39 @@ that workflow (the suite found that bug: it was planned as "no runs" and
 dispatched); a failed dispatch is retried. The chain: a full run dispatches its
 successor; a crash before 30 minutes does not, so a crash cannot loop. A clock
 started on a branch does nothing. Sabotaged eleven ways (5, 4, 1, 1, 1, 1, 1,
-1, 1, 1, 1 fail; table in the docstring).
+1, 1, 1, 1 fail; table in the docstring). Six checks since 2026-12-22 pin the daily
+job's last step, which publishes the page at once instead of leaving it to the clock's
+five-minute wait. Broken eight more ways: the step removed (4 fail), before the commit,
+another workflow, every kind of run, whether or not the commit worked, no permission, a
+failed dispatch failing the job (1 each), the clock deploying again (2).
+
+## Evidence: what kind of number is it? (2026-12-22)
+
+```
+python3 -m tools.verify.test_evidence        # 33 checks: the words, the data, the reports, the verified record
+VERIFY_GROUPS=evidence node tools/verify/run.js   # 10 checks: every tab, every fold open
+```
+
+The browser group is not a list of known places. It reads every visible sentence and
+cell on every tab, on two staged mornings, and fails on any that states a result
+outside a label. It found two the review had missed: the "Against" line quoting the
+Win Model's replayed record, and "Worth +4.5% after a 2-point allowance" under a
+decision (that one only once a breakage showed the reader did not know the phrase).
+
+Broken on purpose, 20 ways in Python and 20 in the browser, each caught (and a changed
+comment in each is not):
+
+| Broken | Checks that fail |
+| --- | --- |
+| the page's words drift from the pipeline's / an unknown kind drawn as verified / not cache-busted | 1 each |
+| the search skips lists, or takes any word for a kind | 1 each |
+| the picks, the ticket record or the comparison lose their kind, or are called verified | 1 to 2 |
+| what the prices needed is wrong | 1 |
+| passes counted as bets / no bets as a zero return / an unread record stops the cards or reads as no bets / repriced cards lose it | 1 to 6 |
+| any report prints ROI, "returned", or drops the word | 1 to 2 |
+| the Win Model's replay reads as live | 1 |
+| on the page: any label or kind dropped, ROI or "unproven" back, the return back in the ticket headline, a loss said when one league is up | 1 to 6 |
+| on the page: no bet yet as a return, an unread record as no bets, few bets without the warning | 1 each |
 
 ## Price snapshots and paper decisions (2026-12-21)
 
@@ -1394,7 +1426,7 @@ history and keeping started games failed all five new browser checks.
 
 ## The Picks tab (2026-12-22)
 
-`test_prediction_cards` (89 checks) pins what the cards say; the browser group
+`test_prediction_cards` (106 checks) pins what the cards say; the browser group
 `picks` (58) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
 real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:
@@ -1434,6 +1466,11 @@ been taken down.
 | names not escaped | 2 |
 | three columns too wide for a phone | 2 |
 
+Seventeen of the checks (2026-12-23) take one card through `line_shop.attach` with one
+thing missing at a time, eleven ways. Seven failed on the code before: a missing Pinnacle
+price and a price that had run out were filed as "DraftKings' price could not be
+confirmed", and a DraftKings price that was never there as one that had moved.
+
 The other ten page breaks (a leg named by its three letters, opened cards, focus, the empty messages, the league
 filter, uncounted games, the repeated injury line, the data source) fail one to
 three each.
@@ -1444,7 +1481,7 @@ record had counted 80 to 90% only (223 games, not 238).
 
 ## The Picks tab's record (2026-12-22)
 
-`test_decision_log` (110 checks) runs the real cards of 2026-12-20 through
+`test_decision_log` (123 checks) runs the real cards of 2026-12-20 through
 `decision_log.py` and grades them with that day's real final scores. Broken 64
 ways, one line at a time, on a copy:
 
@@ -1474,7 +1511,7 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (257 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (293 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
@@ -1586,6 +1623,185 @@ control copy with one comment changed fails nothing.
 Three first passed: a pass counted though DraftKings had moved, a Win Model with two
 answers called a disagreement, and one rule registered under two names. Each has a
 check now.
+
+## The refit's calibration watch (2026-12-22)
+
+```
+python3 -m tools.verify.test_nfl_calibration   # 61 checks, about 10 s
+```
+
+`nfl_calibration.py` runs beside the weekly NFL refit and decides nothing. The suite
+runs `nfl_winprob.main` itself on 1,355 real games: watched, not watched and with
+the watch broken, on a good refit, a refused one and a quiet week. The model file
+must be the same bytes and the exit code the same.
+
+Broken on purpose, 38 ways, each caught (and a changed comment is not):
+
+| Broken | What fails |
+| --- | --- |
+| the line at 1.96, as first proposed / no line at all | 1 to 4 |
+| only the slope judged, or only the favorites / favorites counted on the home side / the home edge read as a slope / the slope the wrong way round | 1 to 6 |
+| the jump line too tight or too wide / a move without a stretch missed / the versions swapped / one read with the other's scales / asked about one season | 1 to 6 |
+| new games graded by the version that had seen them / twice / by a version the log does not describe / from the first line | 1 to 4 |
+| a refused version taken for the one on file / lines of two versions read together | 1 to 2 |
+| the running bet with an edge, knowing one story, starting again each week, or its flag going away | 1 to 2 |
+| a bad record refusing / a jump not refusing / a warning not said | 1 to 2 |
+| the log rewritten / a damaged log read as empty | 1 to 4 |
+| a broken watch stopping the job / the watch deciding / a refused refit not watched / a quiet week watched | 1 to 4 |
+| the job not watching / a refused model committed / its line lost / a page reading the watch | 1 each |
+
+Three first passed: only the slope judged, the home edge read as a slope, and a jump
+line four times too wide. Each has a check now. Four stopped the suite and now fail a
+named check.
+
+## The later price checks (2026-12-22)
+
+`test_price_checks` (177 checks) and the browser's `picks` group. The day is the real
+Sunday of December 20 (`price_day.py`). Nobody has ever checked at noon or 6 PM, so a
+later check is that morning's answer with the time and the named prices changed.
+
+Broken one at a time, with the checks that failed:
+
+| Broken | Failed |
+| --- | --- |
+| switched off still buys; scheduled checks outlive the study; bought before it begins | 1 each |
+| the reserve, the mornings or the later checks are not set aside | 2, 4, 3 |
+| the set-aside stops at the month's end; today's bought morning counted again | 1, 2 |
+| a manual check takes what is promised, or buys part of what it can | 1 each |
+| a scheduled check ignores the mornings, or the reserve between purchases; an unread balance buys | 1 each |
+| a game about to start, tomorrow's game, any price, an old price; no reason kept | 1, 4, 1, 1, 3 |
+| the same window, league or tap twice; a tap beside noon | 1, 1, 2, 1 |
+| runs do not queue; a run starts from the old commit | 1 each |
+| one failure loses the rest, or is quiet | 1, 2 |
+| the window never closes; no noon in summer; no 6 PM in winter; a skipped run stands for its slot | 1 each |
+| anybody may press; a re-run counts as the owner's; a person starts the scheduled one; a tap filed as scheduled | 1 each |
+| the key in every step, or in the deploy; the page starts the job itself | 1 each |
+| the morning's file takes the later rows, or is committed; the page or the deploy reads the morning's alone | 1, 1, 1, 2 |
+| a fault in the block costs the cards; the job does not look for its record; an empty answer is not published | 1 each |
+| a lost check is not said, not audited, or counts as recorded; no look kept; a repeated bet leaves no row | 3, 1, 1, 9, 2 |
+| a deploy from yesterday will do; a cancelled one is a failure | 1 each |
+| a worse price is not the end; an unread one is; held counts the wrong look; followed twice; another game's price | 2, 1, 2, 1, 1 |
+| the button: drawn while an answer is current, while off, with no credits, on every view, to any address, too small, or without "Owner only" | 1 each |
+| CONTROL: a comment, in each language | 0 |
+
+Two first passed and have a check now: the reserve was only compared with our own count
+of credits, never with the provider's, and the key could have been given to every step.
+
+## The price availability study (2026-12-22)
+
+`test_price_study` (150 checks). The closing prices, and the 30-day totals the verdict is
+asked about, are set by hand and said to be where they are used.
+
+| Broken | Failed |
+| --- | --- |
+| a changed plan or changed arithmetic is not noticed; a suspended study still buys, or shows its result | 1, 3, 1, 1 |
+| it counts the day it was switched on, or a day not over | 3, 1 |
+| a bet belongs to the last window; a bet from before the study counts | 2, 1 |
+| what the morning found too was missed; games only one could see are compared | 1 each |
+| a manual bet, price or credit is in the schedule | 2, 1, 1 |
+| a check nobody read is a pass, or counts as kept | 1 each |
+| a verdict before the last day; the third bet asks for nothing | 3, 1 |
+| three bets are enough whatever they were worth; too few checks is fair; a review reads as a profit | 1 each |
+| a finished report is written again; the plan filed again after it began; the first filing rules, not the last | 1 each |
+| the later checks, or only the asked-for ones, reach the registered rule test; it, or the search for new ones, is given the whole record | 3, 1, 1, 1 |
+| CONTROL: a comment | 0 |
+
+## Missing is not an answer (2026-12-22)
+
+The owner's reviewer ran a script against `81f79bf`: 10 assertions failed and 2 choices were
+questioned. All 12 were reproduced on that commit before a line was changed. **They were one
+mistake made in several places: something that never arrived was read as an answer.** Reading
+the code again for that one mistake found more of them.
+
+| Broken | Noticed |
+| --- | --- |
+| the follower runs with the checks off, after the study, or without asking | yes |
+| the recorder calls what it found the whole check; an incomplete reading is final; a worse one replaces a better | yes |
+| one side of a card is a card; a card on another check's price passes; one right to doubt the price is a hole | yes |
+| a page nobody can date, or from before the check, is its page; a check replaced unread, or on no page, is recorded | yes |
+| a broken card is passed over, or stops the rest; a listed game has no card; the run ends green all the same | yes |
+| a league that did not load is a day off: to the build, the 5 AM purchase, the noon check, the recorder or the study | yes |
+| a failed call is not made again, is an answer, loses the others' paid rows, or is quiet; a refused or charged one is repeated | yes |
+| a partial answer is whole; one reference is enough | yes |
+| an unchanged price is worse by rounding; one cent worse is not; silence is a price that held; an old look is a last look | yes |
+| a tap beside noon, 6 PM or 5 AM buys; it is stopped only 5 minutes before; it takes the place of a failed check | yes |
+| the last evening of a month spends the next one's; a month has thirty days | yes |
+| too few checks, or no games, is a fair test; mornings make up for lost checks; no credits is nothing to look at | yes |
+| no closing price is a bad one; an average hides how many it rests on; the last report does not wait; nothing is asked for again | yes |
+| a live book's close, half a close, or an unfinished game's; one outage loses the rest | yes |
+| raw prices, or another side's answer, in the comparison; a pass is a return | yes |
+| the third bet waits for its week, is not announced, or starts no deploy; the link stays after the study, or goes with the button | yes |
+| a club is judged as if it were the only one; three leagues are one look; an opponent rated with later games; an unrecorded day is a rest day | yes |
+| a correction fitted on nothing, or tested on old games | yes |
+| CONTROL: a comment, in each language | nothing fails |
+
+Twelve first passed and have a check now: five in the recorder (a page with no date, one from
+before the check, one side of a card, a broken card with no check, a single reference), five in
+the closing-price reader, one in the passes, and the review link after the study.
+
+## Whose answer is it (2026-12-23)
+
+The same reviewer's second script against `dd5d250`: 11 assertions failed, all reproduced
+there first. Two were live with the extra checks off: one bad start time in the second
+league's paid answer lost the first league's prices, and one empty entry on ESPN's
+scoreboard stopped the weekly report. The rest are one mistake: **an answer was taken for a
+check's without proof that it was, and a comparison was made with an answer nobody had.**
+
+| Broken | Noticed |
+| --- | --- |
+| one bad event loses its league; one bad answer loses the others; either is passed over, or cost nothing | yes |
+| a start that is no time, a club with no name, an answer that is no list; our own bad list found out after buying | yes |
+| a failed call leaves no row, at 5 AM or noon; a charged one is owed; a free one is charged; no balance means free | yes |
+| an uncertain cost is never looked into, or never tried again; the credits came back and it was free; another purchase is taken for its price, or one made before it for one after | yes |
+| the button buys at once after a charged failure, or is held all day; lost credits, 5 AM's or the owner's, are in no count; an uncertain one is sure | yes |
+| one bad event ends the closing prices; the unread are not counted; a close still missing is not said | yes |
+| a stamp is proof enough; a check nobody lists is 5 AM's; the receipts are not read, or not handed over | yes |
+| the recorder does not ask what the job asks; a card on another check, or with no receipt, is whole; an answer that can now be named is no news | yes |
+| a page put up too late is whole; one only read late is late; a late one turns the recorder red | yes |
+| an answer on another check, or from a game listed as not whole, counts; its pair of prices is verified | yes |
+| a bet nobody can place is its stamp's, wipes the game, or is not mentioned; its page is 5 AM's, or gone; the record itself is blanked | yes |
+| two bought prices are a matched pair; another day's answer matches; UNAVAILABLE is an answer; a 5 AM check made after noon missed noon's bet | yes |
+| every added bet was missed at 5 AM: in the count, the table, the finding or the verdict; the review waits for matched ones | yes |
+| an empty 5 AM answer is whole; one that does not say what it was for is; no game that day is a gap; any reason is nothing to look at | yes |
+
+80 of them, beside the 167 from before. Ten of the 80 and one of the earlier ones first
+passed. One of those had been aimed at nothing; the other ten have a check now.
+
+## The receipt behind each bet (2026-12-23)
+
+The same reviewer's third audit, against `b7a730e`: 5 findings, all reproduced there first.
+The links from a purchase to a bet are broken one at a time in `test_price_study`, before the
+page is read and after; the billing cases are in `test_line_shop` and `test_price_checks`.
+Only the new safeguards were broken, 13 of them:
+
+| Broken | Noticed |
+| --- | --- |
+| our estimate of the balance is evidence, in the same job or the next; a call of assumed cost explains it; a cost not named is nothing spent | yes |
+| the registered test takes the row's word for its receipt | yes |
+| a game the receipt does not have; a price it does not have, on the row or on the look; a page from before the purchase, on either | yes |
+| the page's own list of its games is believed; the study believes the recorder | yes |
+| a game left out does not go first | yes |
+
+Two first passed (a page from before the purchase, and the page's own list, on the
+recorder's own row): the study caught both anyway. The row itself has a check now.
+
+## The switch (2026-12-22)
+
+`test_price_switch` (37 checks, about 45 seconds). `price_job.py` runs the steps of the REAL
+workflow files, their shell and their git, in a throwaway repository; only the provider, ESPN,
+GitHub's API and the clock are stood in for. Nothing is asked of any of them.
+
+- `config.yaml` as committed, with one word changed, in each position. The seven suites that
+  read it pass both ways.
+- OFF: a bet at 5 AM, noon, 6 PM and the owner's button. Nothing bought, published or followed.
+- ON: from the first run to the third added bet, the review, a score posted the wrong way round
+  and corrected the next day, the weekly learning report and the study's own.
+- A page that loses its NBA cards once, and for good. A league that fails to load once, and for
+  good. A provider that refuses one league.
+
+Broken: one round of publishing; green in spite of a hole; the board built once; no commit when
+one league failed; no deploy for the review; a follower for any bet; the study's report or the
+closing prices not committed; the switch read as on. All noticed.
 
 ## From the drawn card to the report (2026-12-22)
 

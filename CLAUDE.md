@@ -38,6 +38,7 @@ python3 -m tools.roi_dashboard                   # rebuild the Bets comparison d
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
+python3 -m tools.verify.test_nfl_calibration     # the refit's calibration watch: cannot reach the refit, no game graded by a version that had seen it, the lines, append-only
 python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat; missing, empty or stale statistics, roster or injury report: unverified, no bet
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
@@ -55,9 +56,10 @@ python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when 
 python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
+python3 -m tools.verify.test_evidence            # what kind of number each result is: one set of words, no return without a kind, only a BET is verified, the reports say it too
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
-python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order, a drafted test registered before its games and suspended if it changes, a proposed rule beside what the page really recommended, at verified prices, over its own days only, at a bar fixed when it begins, read once; calibration as said against happened; nothing reads them
+python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order and two more, the furthest club against fair seasons, missing closing prices counted and never read as an answer, a drafted test registered before its games and suspended if it changes, a proposed rule beside what the page really recommended, at verified prices, over its own days only, at a bar fixed when it begins, read once; calibration as said against happened; nothing reads them
 python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
@@ -66,12 +68,16 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "473 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "501 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
 python3 signal_report.py --sport mlb --date YYYY-MM-DD --no-record  # read-only grading look
 python3 signal_report.py --date D --rev <sha> --no-record           # grade from a past store
+python3 -m tools.verify.test_price_checks       # noon, 6 PM and "Check prices now": reserve then mornings then schedule then the owner, never twice, the morning's file untouched, no key on the page, every game paid for found on its page or the job is red, a league that did not load is not a day off, an unchanged price is not a worse one at any price
+python3 -m tools.verify.test_price_switch       # config.yaml as committed with the switch BOTH ways, through the real workflow files in a throwaway git world: off does nothing, the third added bet asks the same hour, one bet from the page to a corrected score and the reports
+python3 -m tools.verify.test_price_study        # the 30-day study: plan and arithmetic fixed first, one recommendation one bet, morning only against all three on the same games, the owner's own apart, no verdict early, 3 bets a review, what was not collected is not evidence, no average without its count; later checks kept out of the registered rule tests
+python3 -m tools.price_availability            # what fresher prices would cost and find, from our own records (read-only, offline)
 python3 -m tools.moneyline_rules --nfl --paths  # the 2026-12-07 search for a positive-ROI moneyline rule (read-only; --nfl fetches nflverse)
 ```
 
@@ -183,14 +189,24 @@ days later in an append-only file. Most have a test. Don't weaken them.
 14. **Odds API credit safety (since 2026-12-03).** The key is the owner's FREE
     one (500 credits a month; owner: "don't go wasting all 500 credits").
     `line_shop.py` makes at most one 1-credit `/odds` call per sport per
-    Eastern day (write-once run rows), none for a sport with no game still to
-    start, and none at or below `line_shop.reserve_credits` (150), which a
+    Eastern day (write-once run rows; a call that FAILED leaves a row with its
+    cost, and is made again only when it cost nothing, 2026-12-23), none for a
+    sport with no game still to start, and none at or below `line_shop.reserve_credits` (150), which a
     FREE `/sports` call reads first. Name at most 9 books plus the reference:
     10 bookmakers count as one region, 11 cost double. `ODDS_API_KEY` is set
     only in `daily-stats-and-grade.yml`; anywhere else (especially
     `deploy-pages.yml`, which runs on every push) it would buy prices nobody
     commits. Ad-hoc probing from a session spends the same credits: the
     2026-12-03 build spent 2, then worked from the fixture.
+    **Later checks have their own file and their own rules (2026-12-22,
+    `price_checks.py`), and are off.** They write `data/price_checks.jsonl` and never
+    `data/line_prices.jsonl`: the forward test reads that one from `main`, and its
+    "one look a day" would have changed without a word of it changing. Order of
+    claim on a credit: the 150, then every morning to come, then noon and 6 PM,
+    then the owner's button, which stops 20 minutes before each scheduled check
+    (11:54 by hand and 12:01 on schedule bought the same sports twice). Credits
+    come back on the 1st (the provider's FAQ). The key is also in `price-check.yml` (one step) and
+    passed to it by `check-prices.yml` and `check-prices-now.yml`; nowhere else.
 
 ## Conventions the owner expects
 
@@ -198,6 +214,14 @@ days later in an append-only file. Most have a test. Don't weaken them.
   on purpose: dates, measured numbers, incident references, and what would break
   otherwise. Match that density and tone in any code you touch. Don't strip or
   "tidy" these blocks, and when behaviour changes, update the comment's facts.
+- **Every result says what kind of number it is** (2026-12-22, `evidence.py`):
+  verified, hypothetical, forecast accuracy, against the market, or an estimate.
+  Only a BET the Picks tab gave is verified, and there is none yet. Everything else
+  called "ROI", "returned" or "lost money" in this file is hypothetical: a listed
+  price nobody confirmed could be had. A new return in a payload needs `evidence` on it or
+  above it, and on a page needs `data-evidence` and its label. The browser group
+  `evidence` opens every fold on every tab and fails on one without. Don't use "ROI",
+  "proven" or "unproven" on the page.
 - **Measure, don't reason.** Verify claims against live feeds or real data
   before building on them, as PR #61 did when it measured ESPN's range rejection
   across nine widths. When scoping shows a feature can't work, say so; PR #61
@@ -1012,6 +1036,16 @@ gains `insights.picks`. Rules that must hold:
 - **The books' average is used only while DraftKings' price is unchanged since
   that snapshot.** An average from before a quarterback was ruled out, against a
   price from after it, prints a large value that is not there.
+- **UNAVAILABLE says which thing is missing, each by its own code (2026-12-23).**
+  `no_pinnacle`, `no_draftkings` (it had no price when the others were bought),
+  `prices_disagree` (it has moved since), `comparison_expired` (the oldest price is
+  over 15 minutes old), and `price_not_confirmed` for the rest: the page could not
+  read DraftKings' price again. That last one used to cover any reason: on 12-23 six
+  NBA games Pinnacle had not priced blamed DraftKings. The 12 sides on file keep that
+  code, and their row's empty `market.pinnacle` tells them apart. Decided by
+  `prediction_cards.stands` and `missing`, **never in `bet`: it is in the fingerprint of
+  `no-allowance-2` and of the price study**, and editing it suspends both. `gap` and
+  `consensus` are in the dated rule's own digest (`test_learning_report`).
 - **Three words, one meaning each (owner, 2026-12-22), for singles, boosts, the
   site, the record and the reports.** BET: every requirement checked and met. NO
   BET: everything needed was checked, and it failed. UNAVAILABLE: something needed
@@ -1051,6 +1085,116 @@ Open on it:
 - `MARKET_HISTORY`, `MODEL_HISTORY` and the rest are frozen counts. Re-run
   `experiment/research/card_history.py` after a season, and after any refit that
   moves the win model.
+
+**Later price checks and their 30-day study (2026-12-22, `price_checks.py`,
+`price_study.py`; owner-approved, BUILT AND SWITCHED OFF).** Noon and 6 PM Eastern and a
+"Check prices now" link, on the free plan. To start: set
+`line_shop.extra_checks.active: true`. The next run writes the first day (tomorrow) to
+`data/price_study.jsonl`, and every extra check stops by itself 30 days later.
+
+- **Corrected the same day, before anything was bought** (owner's reviewer: 10 failed
+  assertions, 2 policy concerns, all reproduced on `81f79bf`). The lesson in all of
+  them is one: *missing was read as an answer*. No bets because no check ran was "no
+  improvement"; no closing price was "not better decisions"; three cards gone was
+  "recorded"; no price read was "still good". Whatever you add here, ask what it says
+  when nothing came back.
+- **Corrected again on 2026-12-23, still before anything was bought** (the same reviewer:
+  11 more, all reproduced on `dd5d250`). The rule that came out of it: *an answer belongs
+  to a check only when its own record proves it*.
+  - `decision_log.purchase` names the paid check behind every price, from the receipts
+    (both price files), and never one whose price outlives it. What
+    cannot be named stays on record and is in no comparison (`check_unknown` in `decision_log.audit`,
+    `price_study.unplaced`, a blank page in `learning_report.one_look`).
+  - **One question, one function**: whether a check is whole is `price_checks.held`, asked
+    by the recorder, the job and the study. They used to ask apart and disagree. A page that
+    went up after the prices ran out is a hole too.
+  - **Added is not missed.** `added_bets` is the owner's list and the third-bet trigger.
+    `missed_bets` is those whose 5 AM page of the same day had a verified NO BET.
+    `compared`'s `same` means both answers verified, never both bought.
+  - **An answer is held to what it was for, 5 AM's too** (`wanted` on every run row). An
+    empty one on a day of games is `partial`. A morning row without `wanted` (all of them
+    up to 2026-12-22) is lost: "its own record does not say enough to judge it".
+  - **Nothing after a purchase may raise** (`line_shop.bought`, for both paths): a bad
+    event costs that event, a bad answer that league. `charge` on a failed row is
+    `charged`, `free` or `unknown`. The next run's free balance settles `unknown`, and
+    when it cannot, the league is not bought twice.
+- **And a third time that day** (the same reviewer: 5 findings, all reproduced on
+  `b7a730e`; `test_price_study`, `test_line_shop` and `test_price_checks` pin each). *A label
+  is not evidence, and nor is an estimate of ours*.
+  - **A receipt is the game, the side's DraftKings price, Pinnacle's chance and the time.**
+    The league and the minute used to do, so a bet counted with no receipt for its game, with
+    one at -150 for a card at -112, and on a page up before the purchase. The page's own list
+    of its checks proves nothing now. DraftKings moving after a purchase is still not a hole:
+    the page then shows no confirmed price.
+  - **`one_look` checks the 5 AM label against `line_prices.jsonl`** before the registered
+    tests see it. `None` for the prices means "labels only" and is for tests; an empty file
+    proves nothing. The tests' own code did not change (`method` f7db5b6affe5c583).
+  - **`line_shop.Purse` keeps the provider's balance apart from what we allow for.** They
+    were one number, so an unknown cost hid the next league's charge and it was bought twice.
+    `credits_left` on a row is only ever the provider's, or None. `cost_from` on a run row is
+    `balance` or `assumed` when the answer did not name its cost.
+  - **Two calls lost in one job, one of them free, and neither is bought again**: the
+    balance shows that one was charged and not which. A missed check costs less than one paid
+    for twice.
+  - **`closing_prices` asks first for whoever was left out last time** (`turn` rows in its
+    file). `MOST` (60) counts requests, not games.
+- **Day 30 ends all of it, the owner's button too** (his decision, 2026-12-23;
+  `price_study.closed`), with the switch still on. The review link stays until the last
+  report is written, and a later edit to the study's code no longer turns a run red
+  (`price_study.over`). **`check` asks `due` again before every paid request**, by the clock
+  at that moment: waits between tries run to minutes, and a tap at 11:59:55 PM bought two
+  leagues on day 31. There is no extension: `register` and `begin` refuse a second start,
+  so going on is a new study, and needs his word.
+- **Both positions of the switch are tested** (`test_price_switch`, `price_job.py`).
+  Never read `extra_checks.active` in a fixture: `price_day.OFF` and `ON` are the two.
+- **A check is on record only WHOLE** (`decision_log.looks`: `expected`, `absent`,
+  `complete`; `price_checks.holes`). One that is not is published and read once more,
+  then is red, and the study counts it as lost.
+- **An empty league is not a day off until something says so.** The build names the
+  leagues that failed (`insights.games_failed`), and a game 5 AM priced that is gone
+  from the noon list is `not_loaded`. Found rereading this, after the review.
+- **Four findings, never two** (`price_study.finding`), and every average carries its
+  count (`worth`). `became` says what happened to each scheduled check.
+- **The third added bet writes `reports/price-checks/review.md` the same hour**, warns
+  in the run, and deploys the page again with a link to it.
+- **There is no evidence that it helps.** 0 of 2,665 in-range prices cleared the betting
+  rule on 15 mornings. The plan says when to stop, and stopping is the likely end.
+- **The plan and the arithmetic are digested** (`price_study.method`). Editing any
+  function it lists, `prediction_cards.PRODUCTION` or `learning/price_checks.json`
+  suspends the study and stops the buying. Before its first day, file a correction
+  (`python3 price_study.py --register` adds a row); after it, that is a new study.
+- **Two workflows on purpose.** The clock takes any run since a slot as that slot's run,
+  so a tap at 12:01 would have cancelled noon. For the same reason a SKIPPED run no
+  longer stands for its slot (`workflow_clock._counts`).
+- **The job checks out `main`, never its own commit**: a queued run otherwise misses
+  the rows of the one before it and buys twice.
+- **A dispatch with the job's token wakes nothing**, so the job starts the deploy, then
+  the recorder, then checks its own row is there (`--recorded`) and is red if not.
+- **`look` rows** in `data/decisions/`: what a page said of every game at each paid
+  check, or `missed`. `news()` also writes a row when a BET rests on a newer check.
+  One bet a game still (`games`).
+- **`learning_report.one_look`** keeps these pages out of the registered rule tests.
+
+Open on it:
+- **None of it has run in Actions.** After switching on: the first run writes `begin` and
+  buys nothing; the next day read the noon run's summary, and that the recorder has a
+  `look` row for it.
+- **Credits return on the 1st; the hour is not given** and has not been seen. On a
+  month's last day taps are held to the whole next month's checks as well. Left open:
+  if they return after 10:40 AM Eastern and every spare one is gone, that morning goes
+  without its check.
+- **A game postponed after 5 AM looks like one that did not load**: that league's noon
+  check is short by it, or red if it was the only one.
+- **Whether an ordinary 5 AM page beats its prices' expiry has not been measured on the
+  Picks record.** December 22 was launch day: prices read at 05:04:42 Eastern, first page
+  recorded at 08:18:33, so all of it was UNAVAILABLE and none of it is a measurement. The
+  deploys of 12-07 to 12-22 took about 6 of the 15 minutes. Read it off the first ordinary
+  morning. If the page loses, 5 AM has nothing verified and the study can only end
+  INCONCLUSIVE on what 5 AM misses; `claude/price-availability` shortens the wait.
+- **The raw log may be outside the provider's terms**: `docs/odds-data-storage.md`.
+  Ask them before switching this on.
+- The price-edge record (`line_shop.py --report`) still counts mornings only.
+- ESPN is read every 2 minutes for an hour after a BET. It has no published terms.
 
 **The Picks tab's record and the learning reports (2026-12-22, `decision_log.py`,
 `learning_report.py`, `record-picks.yml`).** Owner: learn from bets AND passes,
@@ -1115,7 +1259,7 @@ page back (a rebuild a minute later can say something else) and appends to
   The day is the DECISION's, never the result's; nothing is read while a result
   can still be corrected; and the end of a test is judged by the last day the
   report has seen (`until`), not by the day it was written.
-- **The report opens with the owner's ten questions** (`QUESTIONS`, `answers`),
+- **The report opens with the owner's ten questions and two more** (`QUESTIONS`, `answers`),
   then forecasts, bets, passes, what could not be judged and boosts, each apart.
   Yes or no needs 100 picks and 20 days and a range clear of zero. Passes count
   only on verified prices.
@@ -1137,6 +1281,14 @@ page back (a rebuild a minute later can say something else) and appends to
   one with no verdict (`against`): it is never scored against the new one.
 - **Leaving picks out is judged in wins against their prices**, not in money:
   leaving out anything at all saves the vig.
+- **Clubs and situations** (`learning_patterns.py`, 2026-12-22). The furthest club is set
+  beside 1,000 seasons of fair prices, over the number of leagues: one club in eighty
+  always looks bad. Opponent strength reads earlier games only; an unrecorded day is not
+  a rest day. A calibration miss past its bar becomes a `forecast` proposal, judged by log
+  loss on future games.
+- **An average at the close says how many it rests on** (`of_known`), and past
+  `MAX_DARK` missing it supports nothing. `closing_prices.fill` asks for the missing ones
+  again before a report, bets first. The registered tests never read those.
 - **`learning_report.due` decides what to write**, not the workflow. The file is
   the record that a report was written; a missed Tuesday is made up on Wednesday.
 
@@ -1170,8 +1322,9 @@ same answer to 45,000 made-up prices.
   book, so they can say NO BET or UNAVAILABLE and nothing else. A later capture
   costs about 3 credits a day.
 - **The rule has never had a price to accept.** On 13 game days to 12-22, 0 of
-  101 sides between −250 and +100 were worth more than DraftKings' price by the
-  average of the other books, even with no allowance. The best was 1.7% short.
+  101 sides between −250 and +100 (in 88 games, each on its own day) were worth more
+  than DraftKings' price by the average of the other books, even with no allowance.
+  The best was 1.7% short.
   Loosening the rule would not change that.
 
 Open on it: `docs/backlog.md` has the gap assessment and the backlog. **First run checked
@@ -1358,6 +1511,46 @@ nothing, makes no AI call, and nothing on the site reads it.
 - **A finished game is asked about again for a week.** A corrected score is a new
   row in `results.jsonl` (`type: correction`); readers take a game's last row.
 
+**The refit's calibration watch (`nfl_calibration.py`, 2026-12-22). In observation:
+it decides nothing.** The refit's own gate accepts a model whose every chance is
+stretched by half. After each refit, three checks add one line to
+`data/nfl_calibration.jsonl` saying what they would have done. The measurements are
+in the file's docstring; `tools/nfl_calibration_study.py` re-derives them.
+
+- **Only a jump would refuse.** This week's weights and last week's on the same
+  games: 0 of 206 real refits and 0 of 156,600 simulated ones moved that far.
+- **A bad record would only warn.** Refusing keeps last week's version, which has
+  the same record on all but 16 games. The rule first proposed (a 95% range, weekly)
+  would have refused valid refits in 15% of weeks, usually for 34 weeks at a time.
+- **Results are slow.** A model that becomes a quarter too sure is noticed within
+  two seasons one time in four. No check on results alone does better.
+- **Nothing may read the log to decide anything** without the owner. `JUMP` can be
+  proposed after 20 watched refits with no flag nobody can explain, and it then
+  needs a way to say "yes, that change was meant".
+- **Don't move a line because of what it flagged.** A new line is a new `VERSION`.
+
+**One standard for every performance figure (`evidence.py`, 2026-12-22).** The learning
+reports counted a return only at a price somebody could have had (0 of 401 picks), and
+the site still printed ROI for the same picks. What the review of every tab found:
+
+- **The ticket record's headline was "+36% per $1"**: 16 winners among 60 tickets for
+  promos nobody was offered, where luck alone reaches −55% to +121%. The return is now
+  inside the fold, beside that range.
+- **"Record at listed odds · W–L & ROI" and "lost money in every league".** Nobody staked
+  anything. The wins now sit beside what the prices needed, with the return beneath, labelled.
+- **"Unproven" vanished at 30 picks**, so every other row looked proven. Now "too few to
+  judge" under 30, and only a count above.
+- **The Win Model's history read as live since 2015.** It is a replay, and says so.
+- **The ticket builder multiplied past win rates into a second chance** ("18% from
+  records"). Removed; the market's chance is the one shown.
+- **Model comparison put filters on results already known** in a column headed ROI.
+
+Open on it:
+- **The verified record is empty**, and stays so while no bet qualifies.
+- **The archived replays (`docs/replays/`) do not carry what their prices needed**, so
+  those rows show wins alone. Rebuilding them would add it.
+- Older notes in this file still say ROI. They are history and were left.
+
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we
 need to change the weights". The answer was **no**, and the report now prints
@@ -1477,7 +1670,12 @@ Open on it:
 - **One snapshot a day, from the first daily run** (about 5-11 AM ET). Prices
   move by game time, and the page prints the capture time. An afternoon
   capture would cost about one more credit per sport per day, still inside the
-  budget, but it is the owner's call.
+  budget, but it is the owner's call. **Costed 2026-12-22 in
+  `docs/price-availability.md`** (`python3 -m tools.price_availability`): noon and
+  6 PM ET too is 206 credits a month against 93. Under the Picks rule, 0 of 2,665
+  prices at nine books cleared the margin on 15 mornings, so nothing here says to pay.
+- **Don't use Kalshi's data here.** Its developer agreement (3.1) allows it only for
+  your own trading there: no storing, no showing. Pinnacle's own feed closed in 2025.
 - **NBA names**: 13 of 30 were seen in the feed; the other 17 come from
   `team_meta` comments. A mismatch shows as `games_unjoined` in the run row.
 - **No alarm** if the step stops or a sport stops joining.
@@ -1539,6 +1737,12 @@ Open on it:
   minutes later. A daily run dispatched by a person (47545813526, 12-05) did
   start one (47545859490), as GitHub documents for `GITHUB_TOKEN` events.
   So rule (b) is the deploy path on clock days; don't remove it.
+  **Since 2026-12-22 the daily job starts that deploy itself** ("Publish the site
+  now", its last step, `actions: write`), because rule (b)'s five-minute wait came
+  out of the fifteen minutes a price comparison is good for: the page went up 6.1 to
+  6.9 minutes after the capture on 13 clock days, 0.6 to 0.9 on the 7 others. Rule
+  (b) is now the fallback. Not yet seen in production: read the first clock day's
+  deploy time.
 - **It holds one runner all day.** Standard runners cost nothing on a public
   repository, which this is (checked 2026-12-06); it does take one of the
   account's concurrent job slots. **If the repository ever goes private, stop

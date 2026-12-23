@@ -1,5 +1,11 @@
 # Sports Pulse | Pick quality and ROI review
 
+> **Every return on this page is hypothetical** (added 2026-12-22; the figures are as
+> first written). They are simulations at a price that was listed, which nobody
+> confirmed could be had, and nobody was told to make these bets. `evidence.py` has
+> the standard. A better row here is a place to look and not evidence: the rules were
+> compared on results already known.
+
 [GitHub snapshot 8320a67](https://github.com/RyanBuckley21/sports-pulse/tree/8320a67) · December 20, 2026 · graded through December 19
 
 ## What Sports Pulse is doing

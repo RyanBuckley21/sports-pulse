@@ -460,7 +460,7 @@ def summary(rows, kind=None, rule=None):
     log does not have (see the block above). `rule` keeps one leg pool's
     tickets (ticket_rule); None is every ticket."""
     tickets, graded, reduced = _graded(rows, kind, rule)
-    out = {"logged": len(tickets), "settled": len(graded), "reduced": reduced,
+    out = {"evidence": "hypothetical", "logged": len(tickets), "settled": len(graded), "reduced": reduced,
            "cashed": sum(1 for _, r in graded if r["outcome"] == "won"),
            "cash_rate": None, "expected_rate": None, "roi": None, "expected_roi": None,
            "unboosted_roi": None, "boost_lift": None, "games": 0,
@@ -496,7 +496,7 @@ RULES = (("market", "EVERY PRICED SIDE (the page's rule since 2026-12-07)"),
 
 
 def report(rows):
-    lines = []
+    lines = ["HYPOTHETICAL. These are tickets for typical promos. Nobody was offered them, and nobody confirmed these prices could be had."]
     for rule, title in RULES:
         if lines:
             lines.append("")
@@ -519,7 +519,7 @@ def _rule_lines(rows, rule):
         nl = s["null"]
         lines.append(
             "{:<12} {} settled of {} logged ({} reduced): cashed {:.1%} against {:.1%} stated "
-            "(if the prices were right: {:.1%} to {:.1%}, p {:.2f}); returned {:+.1%} per $1 against "
+            "(if the prices were right: {:.1%} to {:.1%}, p {:.2f}); would have returned {:+.1%} per $1 against "
             "{:+.1%} stated ({:+.1%} to {:+.1%}, p {:.2f})".format(
                 label, s["settled"], s["logged"], s["reduced"], s["cash_rate"], s["expected_rate"],
                 nl["cash"][0], nl["cash"][1], nl["cash_p"],

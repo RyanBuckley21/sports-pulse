@@ -68,3 +68,8 @@ Limits that are known and small. In rough order of use to a reader.
    to show it.** They matter only when a game's player statistics are missing.
 9. **`MARKET_HISTORY` and `MODEL_HISTORY` are frozen counts.** Re-run
    `experiment/research/card_history.py` after a season.
+10. **Say more clearly when suggested tickets lean on the same games** (owner,
+   2026-12-23). That morning all five sample boosts had Oregon State and Louisiana
+   in them, and three were the same ticket: five answers, and close to one bet. The
+   Bets tab names a leg shared by its two tickets. The five sample boosts, and what a
+   reader stands to lose when one leg does, are said nowhere.

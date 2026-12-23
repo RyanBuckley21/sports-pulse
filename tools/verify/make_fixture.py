@@ -338,7 +338,7 @@ def _nfl_cards():
     return out
 
 
-def _picks():
+def _picks(logs=None):
     """The Picks tab's block for run.js's `picks` group, built by the REAL
     prediction_cards.build from real games (prediction_cards_fixture.json):
       morning  the 12 games of 2026-12-20, where nothing qualifies
@@ -354,7 +354,8 @@ def _picks():
 
     `record` is what decision_log.py writes down for the same cards, so run.js
     can hold every drawn card to it. `report` follows the one BET on: settled with
-    the real final (ATL 22, WAS 21) and printed by learning_report.py."""
+    the real final (ATL 22, WAS 21) and printed by learning_report.py. `logs`, a
+    dict, is given each set's recorded rows (test_evidence counts bets in them)."""
     import yaml
     import bet_board
     import boost_log
@@ -402,6 +403,8 @@ def _picks():
                 bet = next(g for g in decision_log.games(rows) if g["status"] == "BET")
                 out[name]["graded"] = {k: bet["side"][k] for k in ("side", "american", "outcome", "profit")}
                 out[name]["report"] = learning_report.build([], rows, [], [], learning_report.load_register(), config, now + datetime.timedelta(days=2))[0]
+            if logs is not None:
+                logs[name] = rows
     finally:
         nfl_winprob.current_model, boost_log.REFERENCE_PROMOS = live, promos
     return out
