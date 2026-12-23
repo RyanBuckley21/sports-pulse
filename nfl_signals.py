@@ -215,15 +215,6 @@ def score_game(config, sport_key, inputs, availability=None):
             # Penalize the team that lost its starting QB, toward the
             # opponent -- same fixed-penalty shape betting_signals applies
             # to a scratched probable starter.
-            #
-            # Backtested 2026-12-22 (tools/nfl_qb_rule.py, 241 QB-out games
-            # 2010-2026). Keeping offence in, a league-average offence, a
-            # fitted penalty (0.538) and a veto on a club without its own QB
-            # were each tested once on 2018-2026: every interval spans zero, so
-            # 0.30 and the dropped off_epa stay. Known and unfixed: with
-            # off_epa gone, turnovers and defence (16% of the weight) carry the
-            # whole base and can outweigh this penalty, which names a club
-            # without its own quarterback about once every season or two.
             base = 0.0 if L is None else L
             if availability.get("home_qb_out"):
                 base -= 0.30

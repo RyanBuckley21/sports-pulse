@@ -207,13 +207,27 @@ def quote_gap(q, lean, odds, now):
     return None
 
 
+HELD = "Held back"
+
+
+def held(r):
+    """Whether the site held this game back when the row was written: a starter nobody
+    could verify, or statistics that were missing. It was offered to nobody."""
+    return (r.get("reason") or "").startswith(HELD)
+
+
 def usable_quote(r):
     """A logged observation compare_forward can grade on: a DraftKings price
-    for both sides, read within the last QUOTE_TTL and before the start."""
+    for both sides, read within the last QUOTE_TTL and before the start, on a
+    game that was not held back. `capture` stops at the first one of the day by
+    THIS test, so a row that cannot be graded must never pass it: a held game's
+    price did, and the quote after its starter was confirmed was not kept
+    (found by the owner's reviewer, 2026-12-23)."""
     odds = r.get("odds") or {}
     at, captured = instant(r["at"]), instant(odds.get("captured_at"))
     return bool(
         captured
+        and not held(r)
         and at - line_shop.QUOTE_TTL < captured <= at < instant(r["start"])
         and not odds.get("moneyline_off")
         and odds.get("home_ml")
@@ -241,7 +255,7 @@ def paper(board, games, rows, config, now, reports=()):
             home=g["home"]["abbr"],
             away=g["away"]["abbr"],
             selected=False,
-            reason="Held back: " + "; ".join(g["reliability"]["why"]) if g.get("reliability")
+            reason=HELD + ": " + "; ".join(g["reliability"]["why"]) if g.get("reliability")
             else "No priced lean",
             challengers=g.get("challengers"),
             matchup=g["away"]["abbr"] + " @ " + g["home"]["abbr"],
@@ -328,14 +342,13 @@ def capture(data, config, history, snapshots, now, path=LOG):
         if (*key, r["at"]) in seen:
             continue
         if key in picked:
-            # An early selection is locked, but still observe its first game-day price.
-            if slate_clock.eastern_date(now) != slate_clock.eastern_date(instant(r["start"])) or any(
-                (v["version"], v["sport"], v["id"]) == key
-                and slate_clock.eastern_date(instant(v["at"])) == slate_clock.eastern_date(now)
-                for v in old
-            ):
+            # An early selection is locked, but still observe its first usable game-day
+            # price. ANY row used to end that day's watch, a stale or held one too, and
+            # a hold was filed as "Already selected", so compare_forward graded a game
+            # the site had not offered (2026-12-23; no such row was on file).
+            if today != slate_clock.eastern_date(instant(r["start"])) or key in logged:
                 continue
-            r.update(selected=False, reason="Already selected")
+            r.update(selected=False, reason=r["reason"] if held(r) else "Already selected")
         elif key in logged and not r["selected"]:
             continue
         batch.append(json.dumps(r, sort_keys=True) + "\n")
@@ -353,8 +366,8 @@ def compare_forward(decisions, results, outcomes):
     seen, groups = set(), defaultdict(lambda: defaultdict(list))
     for r in decisions:
         # A game held back for a starter nobody could verify was never offered, so no
-        # arm has a return on it (2026-12-22; none was on file when this was added).
-        if r["version"] != VERSION or r.get("phase") != "regular" or (r.get("reason") or "").startswith("Held back"):
+        # arm has a return on it (2026-12-22; usable_quote says so).
+        if r["version"] != VERSION or r.get("phase") != "regular":
             continue
         key = r["sport"], r["id"]
         odds = r.get("odds") or {}

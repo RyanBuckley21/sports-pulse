@@ -1,7 +1,9 @@
 """Offline replay, paper and journal invariants. python3 -m tools.verify.test_roi_lab
 
 Sabotage check: extending QUOTE_TTL to a day must fail test_capture, and so must
-counting a game the site held back.
+counting a game the site held back. test_a_held_game_does_not_use_up_the_day must
+fail when a held row passes usable_quote, when any game-day row ends an early pick's
+watch, and when its hold is filed as "Already selected".
 """
 
 import json
@@ -178,6 +180,59 @@ class Replay(unittest.TestCase):
             self.assertEqual(run(24), 3)  # a new Eastern day
             self.assertEqual(run(25), 3)
 
+    def test_a_held_game_does_not_use_up_the_day(self):
+        """The quote that counts is the day's first that was fresh AND offered, whatever came
+        before it, and whether or not the game was picked on an earlier day.
+
+        Every order of four captures (held back, stale or fresh), each at its own price, so
+        the return names the capture that was graded."""
+        import contextlib
+        import io
+        import itertools
+
+        import bet_board
+
+        first = NOW - timedelta(hours=1)
+        decimals = {step: 1 + 100 / (120 + step) for step in range(4)}
+
+        def data(step, at, state):
+            odds = dict(home_ml=-(120 + step), away_ml=100 + step, provider="Draft Kings",
+                        captured_at=(at - timedelta(hours=2) if state == "stale" else at).isoformat())
+            side = dict(side="H", score=80)
+            game = dict(sport="nfl", id="g", start_utc=START, home=dict(abbr="H"), away=dict(abbr="A"), season_phase="regular",
+                        odds=odds, betting_signals=dict(moneyline=side), standout=dict(side, market="moneyline"))
+            if state == "held":
+                why = "H starting quarterback unverified"
+                game.update(reliability=dict(level="reduced", why=[why]), no_bet=dict(reason="starter_unverified", why=why))
+            board = bet_board.build({"g": dict(game, gamePk="g")}, CONFIG, [])
+            self.assertEqual(len(board["held"]), state == "held")
+            return dict(insights=dict(bets=board, games=[game]))
+
+        early = dict(sport="nfl", id="g", version=lab.VERSION, selected=True, reason="Selected", phase="regular", start=START,
+                     at=(first - timedelta(days=2)).isoformat(), home="H", away="A", side="H", price=-120, decimal=1.8333, odds={})
+        for old in ([], [early]):
+            for states in itertools.product(("held", "stale", "fresh"), repeat=4):
+                with self.subTest(picked_earlier=bool(old), states=states), tempfile.TemporaryDirectory() as tmp, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    path = Path(tmp) / "paper"
+                    before = "".join(json.dumps(r) + "\n" for r in old)
+                    path.write_text(before)
+                    for step, state in enumerate(states):
+                        at = first + timedelta(hours=step)
+                        lab.capture(data(step, at, state), CONFIG, [], [], at, path)
+                    self.assertTrue(path.read_text().startswith(before))  # what was on file is untouched
+                    rows = [json.loads(x) for x in path.read_text().splitlines()][len(old):]
+                    self.assertEqual([r["selected"] for r in rows], [False] * len(rows))
+                    self.assertEqual([r["reason"].startswith("Held back") for r in rows],
+                                     [s == "held" for s in states[:len(rows)]])
+                    graded = lab.compare_forward(rows, {}, {("nfl", "g"): "won"})
+                    if "fresh" in states:
+                        step = states.index("fresh")
+                        self.assertEqual(len(rows), step + 1)  # and nothing after it
+                        self.assertAlmostEqual(graded["nfl"]["current"]["units"], decimals[step] - 1, places=4)
+                    else:
+                        self.assertEqual(graded, {})  # offered to nobody at a price that stood
+
     def test_one_feed_down_keeps_the_other_sports(self):
         """Through the real resolver: a college outage must not lose the NBA result."""
         import contextlib
@@ -251,23 +306,6 @@ class Replay(unittest.TestCase):
                 (Path(tmp) / "nba_replay_2027.json").write_text(json.dumps(dict(games=[saved], prior={})))
                 nba_challenger.attach(CONFIG, "2026-12-21", [game], {})
             self.assertEqual("no box-score summary (1)" in out.getvalue(), warned)
-
-    def test_qb_rule_backtest_scores_production(self):
-        """tools/nfl_qb_rule's lean IS the shipped score with a QB out, and its veto drops only own-QB picks."""
-        from tools import nfl_qb_rule as rule
-
-        weights = set(CONFIG["betting_signals"]["nfl"]["bet_types"]["moneyline"])
-        for i in range(-6, 7):
-            inp = nfl_signals.build_inputs("A", "H", -0.1, 0.02 * i, 0.03, 0.01 * i, 0.3, -0.2 * i, 1, 2, 7, 7)
-            for home, away in ((True, False), (False, True), (True, True)):
-                live = nfl_signals.score_game(CONFIG, "nfl", inp, dict(home_qb_out=home, away_qb_out=away))
-                mine = rule.lean(CONFIG, inp, weights - {"off_epa"}, 0.3 * (away - home))
-                self.assertEqual(rule.signal_core.round_half_up(100 * abs(mine)), live["moneyline"]["score"])
-        row = dict(lean=dict(current=0.7), dec=dict(home=1.8, away=2.1), out=dict(home=True, away=False),
-                   won=1, fair=0.54, home="H", away="A")
-        rows = [row, dict(row, out=dict(home=False, away=True))]
-        self.assertEqual([p["own_out"] for p in rule.bets(rows, "current", CONFIG)], [True, False])
-        self.assertEqual([p["own_out"] for p in rule.bets(rows, "current", CONFIG, veto=True)], [False])
 
     def test_future_reports(self):
         report = dict(sport="nfl", id="1", home="H", away="A", source="test", captured_at=START)

@@ -72,7 +72,6 @@ python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "
 python3 generate_stats.py && git checkout -- data/
 python3 signal_report.py --sport mlb --date YYYY-MM-DD --no-record  # read-only grading look
 python3 signal_report.py --date D --rev <sha> --no-record           # grade from a past store
-python3 -m tools.nfl_qb_rule CACHE_DIR           # the 2026-12-22 backtest of the QB-out rule (read-only; fetches nflverse once)
 python3 -m tools.moneyline_rules --nfl --paths  # the 2026-12-07 search for a positive-ROI moneyline rule (read-only; --nfl fetches nflverse)
 ```
 
@@ -741,24 +740,17 @@ See `SPORTS_PULSE_REVIEW.md` for the comparisons and uncertainty.
 - **A pass names its gate.** "Outside reference range" (Pinnacle's price is
   outside −250..+100) and "Line pulled" were both logged as "No fresh pair".
 - **One usable observation per game per Eastern day.** Repeats were 78% of the
-  file; `compare_forward` gives the same answer on the 12-21 log without them.
+  file; `compare_forward` gives the same answer without them on all 548 rows to
+  12-22 (90 kept). **Usable means offered**: a game held back for its starter
+  keeps being logged until a fresh quote comes after the hold, and so does one
+  picked on an earlier day (`usable_quote`; found by the owner's reviewer
+  2026-12-23, before any such row was on file).
 - **Still true: the paper rule will almost never pick.** It needs a 3% modelled
   return (2 of 283 replayed picks) and a DraftKings price better than
   Pinnacle's chance (0 of the 66 graded leans with a snapshot). The gates were
   left alone. Do not read its empty record as a result either way.
 - **Open:** a wrong cron order fails `test_roi_lab`, but if the 09:20 slot
   itself fails, those three models still miss that day (with a warning).
-
-**A quarterback out: the rule was backtested and kept (2026-12-22,
-`tools/nfl_qb_rule.py`).** The score drops offence for both clubs and moves
-0.30, so turnovers and defence can carry a club without its own starter: the
-live WAS +170 and MIN +164, both lost. Rules and test were fixed before
-looking, trained on 2010-2017 and tested on 2018 on. No replacement score
-beats it (each interval spans zero, each was worse in training). Own-QB-out
-picks win less often than priced in both periods, but 12 picks in 17 seasons
-gives −16.2pp [−44.2, +14.9]. What is worth knowing: on the 130 test games the
-score is barely better than a coin (log loss 0.690 against 0.693; the price
-0.618).
 
 **The owner's betting constraints, measured (2026-11-10).** Singles: nothing
 shorter than −150. Parlays: only with a DraftKings profit boost, whose terms
