@@ -64,3 +64,5 @@
 {"event":"new","fact":{"qb":["Jayden Daniels","Marcus Mariota","Athan Kaliakmanis"]},"key":"WSH","scope":"nfl","seen_at":"2026-12-22T05:51:39Z","source":"espn_depth"}
 {"event":"changed","fact":{"game":"2026_16_TB_ATL","player":"Daniel Jones","player_id":"00-0035710","team":"ATL","week":16},"key":"2026_16_TB_ATL|ATL","scope":"nfl","seen_at":"2026-12-22T17:02:58Z","source":"nflverse_schedule"}
 {"event":"changed","fact":{"qb":["Daniel Jones","Andy Dalton","Jack Strand","Michael Penix Jr."]},"key":"ATL","scope":"nfl","seen_at":"2026-12-22T17:02:58Z","source":"espn_depth"}
+{"event":"changed","fact":{"qb":["Tanner McKee","Cole Payton","Jalen Hurts","Joe Milton III"]},"key":"PHI","scope":"nfl","seen_at":"2026-12-23T17:04:58Z","source":"espn_depth"}
+{"event":"changed","fact":{"qb":["Will Howard","Drew Allar","Mason Rudolph"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-23T17:04:58Z","source":"espn_depth"}
