@@ -1044,7 +1044,7 @@ Open on it:
 `price_study.py`; owner-approved, BUILT AND SWITCHED OFF).** Noon and 6 PM Eastern and a
 "Check prices now" link, on the free plan. To start: set
 `line_shop.extra_checks.active: true`. The next run writes the first day (tomorrow) to
-`data/price_study.jsonl`, and scheduled checks stop by themselves 30 days later.
+`data/price_study.jsonl`, and every extra check stops by itself 30 days later.
 
 - **Corrected the same day, before anything was bought** (owner's reviewer: 10 failed
   assertions, 2 policy concerns, all reproduced on `81f79bf`). The lesson in all of
@@ -1092,9 +1092,11 @@ Open on it:
     for twice.
   - **`closing_prices` asks first for whoever was left out last time** (`turn` rows in its
     file). `MOST` (60) counts requests, not games.
-- **After day 30 the owner's button still buys** (`price_study.closed` stops the schedule
-  alone), up to a credit a league a tap, until the switch is off. Stated in the plan and
-  in `config.yaml`. Whether it should is the owner's decision, not made yet.
+- **Day 30 ends all of it, the owner's button too** (his decision, 2026-12-23;
+  `price_study.closed`), with the switch still on. The review link stays until the last
+  report is written, and a later edit to the study's code no longer turns a run red
+  (`price_study.over`). There is no extension: `register` and `begin` refuse a second start,
+  so going on is a new study, and needs his word.
 - **Both positions of the switch are tested** (`test_price_switch`, `price_job.py`).
   Never read `extra_checks.active` in a fixture: `price_day.OFF` and `ON` are the two.
 - **A check is on record only WHOLE** (`decision_log.looks`: `expected`, `absent`,

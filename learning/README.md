@@ -90,13 +90,14 @@ listed apart, still ask for the review, and prove nothing about 5 AM. With fewer
 be compared, the study is INCONCLUSIVE on that question. The mornings are held to the games
 they were bought for, as the later checks are.
 
-The owner's button is not part of the 30 days and goes on working after them, until the checks
-are switched off.
+The owner's button is in no comparison, and ends with the 30 days as the scheduled checks do.
+Going on for longer would be a new study, filed on the owner's word.
 
 `data/price_study.jsonl` keeps every registration as it was written. The first called missing
 evidence a negative result. The second called a game matched when 5 AM had only bought its
 price. The third took the league and the minute for proof that a price had been paid for: now
-the receipt has to have that game at that price, and the page has to have gone up after it.
+the receipt has to have that game at that price, and the page has to have gone up after it. The
+fourth let the owner's button go on after the last day, and he decided that it should not.
 Each was corrected by another line before anything was bought.
 
 ## What may be counted as money

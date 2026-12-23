@@ -4,7 +4,7 @@ ask for (owner, 2026-12-22). OFF until `line_shop.extra_checks.active` is true.
 WHY. The day's one paid check is at 5 AM and its answer lasts 15 minutes, a median 14
 hours before the games (docs/price-availability.md). Whether a later look finds better
 bets, or only more of them, is what price_study.py measures. IT RUNS 30 DAYS AND STOPS:
-after its last day this file buys nothing on a schedule.
+after its last day this file buys nothing, on a schedule or for the owner.
 
 THE FILE IS ITS OWN, data/price_checks.jsonl, and append-only. The morning's rows stay
 in data/line_prices.jsonl and nothing is added there, because the forward test reads
@@ -169,12 +169,11 @@ def _done(rows, day):
     return {(r["window"], r["sport"]) for r in rows if r["type"] == "run" and r["trigger"] == SCHEDULE and r["capture_date"] == str(day) and line_shop.paid_for(r)}
 
 
-def _first_call(now, config, morning, rows, study):
+def _first_call(now, config, morning, rows):
     """The scheduled check that comes before anything asked for now, or None. One that is
     20 minutes off or less, or whose hour has begun and which is not in yet."""
     day, sports = _day(now), set(line_shop.settings(config)["sports"])
-    names = [MORNING] + ([] if price_study.closed(study, SCHEDULE, day) else sorted(settings(config)["windows"]))
-    for name in names:
+    for name in [MORNING] + sorted(settings(config)["windows"]):
         if not _opens(day, name, config) - BEFORE <= now < _opens(day, name, config) + OPEN_FOR:
             continue
         # The morning buys every league it is going to in one go, and leaves no row for
@@ -189,12 +188,12 @@ def due(trigger, now, config, rows, study, morning=()):
     """(window, None), or (None, why not). Free, and asked before anything is built."""
     if not settings(config)["active"]:
         return None, "extra price checks are switched off (config.yaml, line_shop.extra_checks.active)"
-    why = price_study.closed(study, trigger, _day(now))
+    why = price_study.closed(study, _day(now))
     if why:
         return None, why
     every = {s for s in line_shop.settings(config)["sports"]}
     if trigger == MANUAL:
-        name = _first_call(now, config, list(morning), rows, study)
+        name = _first_call(now, config, list(morning), rows)
         if name:
             return None, "the {} check comes first, and will be on the page a few minutes after it runs. If it does not, ask again after {} Eastern".format(
                 {"evening": "6 PM"}.get(name, name), (_opens(_day(now), name, config) + OPEN_FOR).astimezone(EASTERN).strftime("%-I %p"))
@@ -230,7 +229,7 @@ def budget(left, now, config, morning, rows, study):
         for sport in cfg["sports"]:
             counted[MORNING] += (sport, str(day)) not in taken
             counted["near"] += day <= near and (sport, str(day)) not in taken
-            if windows["active"] and not price_study.closed(study, SCHEDULE, day):
+            if windows["active"] and not price_study.closed(study, day):
                 counted["later"] += sum((name, sport) not in done and _at(day, hour) + OPEN_FOR > now for name, hour in windows["windows"].items())
         day += datetime.timedelta(days=1)
     scheduled = counted[MORNING] + counted["later"]
@@ -437,14 +436,17 @@ def page_block(config, now, morning, rows, study):
     """What the page says about checks, and what the recorder needs to name them. No
     key, and nothing the reader could not see on the page or in the repository."""
     since = _iso(now - datetime.timedelta(hours=36))
-    live = settings(config)["active"] and not price_study.closed(study, MANUAL, _day(now))
+    on = settings(config)["active"]
+    live, review = on and not price_study.closed(study, _day(now)), review_asked(study) if on else None
     money = budget(last_balance(morning, rows), now, config, morning, rows, study)
     coming = [_opens(day, name, config) for day in (_day(now), _day(now) + datetime.timedelta(days=1))
               for name in [MORNING] + sorted(settings(config)["windows"])
-              if name == MORNING or settings(config)["active"] and not price_study.closed(study, SCHEDULE, day)]
-    return {"active": live, "url": NOW_URL if live else None, "next": _iso(min(at for at in coming if at > now)),
+              if name == MORNING or on and not price_study.closed(study, day)]
+    # `active`: there is something to draw. The review outlives the button by the days the
+    # last report waits for results.
+    return {"active": live or bool(review), "url": NOW_URL if live else None, "next": _iso(min(at for at in coming if at > now)),
             "hold": int(BEFORE.total_seconds() // 60), "spare": money["spare"] if live else None, "most": len(line_shop.settings(config)["sports"]),
-            "review": review_asked(study) if live else None,
+            "review": review,
             "checks": [{k: v for k, v in c.items() if k not in ("games", "short", "asked", "code")} for c in checks(morning, rows) if c["captured_at"] >= since]}
 
 
@@ -731,7 +733,8 @@ def main(argv=None):
         _tell(["{}: {}.".format(sport.upper(), why) for sport, why in missing])
         return 1 if missing else 0
     if args.due or args.check:
-        broken = price_study.broken(study) if settings(config)["active"] else None
+        # Once it is over nothing can be bought, so a later change to its code is no alarm.
+        broken = price_study.broken(study) if settings(config)["active"] and not price_study.over(study, _day(now)) else None
         if broken:
             print("::error title=Price checks stopped::" + broken)
             _output("go", "false")

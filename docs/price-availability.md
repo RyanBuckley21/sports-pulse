@@ -94,7 +94,7 @@ Approved December 22, built on `claude/price-checks`. `line_shop.extra_checks.ac
 - **"Check prices now"**, a link on Picks to GitHub, where only the owner can start it. It
   may spend only what no scheduled check needs, and buys nothing in the 20 minutes before one.
 - **A 30-day study**, its plan and arithmetic fixed first: `learning/price_checks.json`.
-  Scheduled checks stop by themselves when it ends.
+  Every extra check stops by itself when it ends, the button too.
 
 ## Before paying
 

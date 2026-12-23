@@ -1931,9 +1931,9 @@ line_shop:
   # Eastern, and the owner's "Check prices now". `active: false` buys nothing:
   # no scheduled check, no button on the page. Turning it on is the owner's
   # decision, and starts the 30-day study registered in data/price_study.jsonl
-  # from the next day. Scheduled checks stop by themselves after its last day.
-  # THE BUTTON DOES NOT: on day 31 a tap still buys, up to a credit a league,
-  # until this is false again. Left open for the owner (2026-12-23).
+  # from the next day. IT ALL STOPS BY ITSELF AFTER ITS LAST DAY, the button
+  # too (the owner's decision, 2026-12-23), with this still true. Nothing here
+  # extends it: a longer run is a new study, registered on his word.
   # The hours are Eastern; check-prices.yml carries both UTC forms of each, for
   # winter and summer. A free balance check comes before every purchase, and a
   # later check never touches the reserve above or the mornings still to come.

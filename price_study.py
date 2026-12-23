@@ -6,7 +6,7 @@ each result leads to. It was registered, with the code that measures it, before 
 later check was bought: data/price_study.jsonl holds both digests. Change either and
 price_checks.py buys nothing more (`broken`), because the answer would no longer be to
 the question that was asked. The study counts from the day after it is switched on, and
-its scheduled checks stop after the last day.
+every extra check stops after the last day.
 
 WHAT IT READS. decision_log's record of what the page said, so a bet here is a bet a
 reader could have placed; both price files; the closing prices (closing_prices.py). It
@@ -158,8 +158,16 @@ def days(filed):
     return row and (datetime.date.fromisoformat(row["from"]), datetime.date.fromisoformat(row["to"]))
 
 
-def closed(filed, trigger, day):
-    """Why no check may be bought on this day, or None."""
+def over(filed, day):
+    """Whether the study's last day is behind us."""
+    span = days(filed)
+    return span is not None and day > span[1]
+
+
+def closed(filed, day):
+    """Why no check may be bought on this day, or None. The schedule and the owner's button
+    ask the same question, and end on the same day (his decision, 2026-12-23): leaving the
+    switch on cannot carry either past it."""
     if registration(filed) is None:
         return "the study these checks belong to is not registered"
     span = days(filed)
@@ -167,8 +175,8 @@ def closed(filed, trigger, day):
         return "the study has not begun"
     if day < span[0]:
         return "the study begins on {}".format(span[0])
-    if trigger == SCHEDULE and day > span[1]:
-        return "the study ended on {}, and its scheduled checks with it".format(span[1])
+    if over(filed, day):
+        return "the study ended on {}, and every extra check with it".format(span[1])
     return None
 
 

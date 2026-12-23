@@ -33,8 +33,7 @@ reload Picks in about 3 minutes. The button stops 20 minutes before a scheduled 
 comes first. The third bet that 5 AM did not show puts a link to the owner's review on Picks the
 same hour. No key is on the page. The study's plan, fixed before the
 first check, is `learning/price_checks.json`; its reports go to `reports/price-checks/`.
-Scheduled checks stop by themselves after the 30 days. **The button does not**: it works
-until `active` is false again.
+**Everything stops by itself after the 30 days**, the button too, even with `active` left on.
 
 **What earns BET on Picks.** A DraftKings price between −250 and +100,
 confirmed in the last 15 minutes, worth more than it costs against both

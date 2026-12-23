@@ -2,7 +2,7 @@
   "id": "price-checks",
   "title": "Checking prices at noon and 6 PM Eastern as well as at 5 AM",
   "drafted": "2026-12-22",
-  "corrects": "The registration of 2026-12-23T01:04:57Z, which had corrected those of 2026-12-22T22:53:10Z and 20:14:04Z, before anything was bought. A third outside review showed that the league and the minute were enough to call a price paid for: a bet counted with no receipt for its game, with a receipt at another price, and on a page that went up before the purchase, and a game missing from the page and from the page's own list was missed by the paying job alone. Now every bet and every pass has to match its own receipt, game, side, price and time, and the study asks that again of whatever the recorder wrote. The question, the 30 days, the two hours, the betting rule, the three-bet trigger and every limit are the same.",
+  "corrects": "The registration of 2026-12-23T04:47:40Z, which had corrected those of 2026-12-23T01:04:57Z, 2026-12-22T22:53:10Z and 20:14:04Z, before anything was bought. The owner decided that his button ends with the 30 days as the scheduled checks do, where it had gone on until the switch was turned off. Nothing is counted differently: the button's checks were in no comparison and still are not. The question, the 30 days, the two hours, the betting rule, the three-bet trigger and every limit are the same.",
   "days": 30,
   "windows": {
     "noon": 12,
@@ -52,7 +52,7 @@
     "Not enough evidence": "It was collected and does not settle the question. For what 5 AM missed: 3 or more were added, and fewer than 3 of them can be compared with a verified 5 AM answer.",
     "Evidence not collected": "Fewer than 8 in 10 of what should be there is there. Never read as an answer."
   },
-  "manual": "Checks the owner asks for are counted in a table of their own and in no comparison: somebody presses the button when something looks good. The button is not part of the 30 days: it goes on working after the last of them, until the owner switches the checks off. Whether it should is the owner's to decide, and is not decided here.",
+  "manual": "Checks the owner asks for are counted in a table of their own and in no comparison: somebody presses the button when something looks good. The button ends with the 30 days, as the scheduled checks do (the owner's decision, 2026-12-23).",
   "decide": [
     "Fewer than 8 in 10 of the checks with something to look at are on record whole, counting the later ones and the mornings apart: INCONCLUSIVE. The evidence was not collected.",
     "Fewer than 100 games on 20 days have a verified answer at noon or 6 PM: INCONCLUSIVE. Too few games.",
@@ -64,6 +64,6 @@
   ],
   "review": "The third added bet asks the owner to look at the list, on whatever day it comes: the recorder runs after every check, writes reports/price-checks/review.md, and puts a link on the Picks page. The study goes on to its last day either way.",
   "not_shown": "Nothing here can establish a profit or justify a subscription. Telling a true 2% edge from luck takes thousands of bets.",
-  "ends": "Scheduled checks stop by themselves after the last day, whatever the verdict, an inconclusive one included. The last report waits 3 to 10 days for results and closing prices. Only the owner starts them again. The owner's button does not stop with them.",
+  "ends": "Every extra check stops by itself after the last day, the owner's button too, whatever the verdict, an inconclusive one included. The last report waits 3 to 10 days for results and closing prices. Going on for longer is a new study, and only the owner starts one.",
   "undo": "Set line_shop.extra_checks.active to false in config.yaml. The morning check never depended on it."
 }

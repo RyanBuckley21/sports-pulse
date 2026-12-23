@@ -124,6 +124,12 @@ heard = io.StringIO()
 with contextlib.redirect_stdout(heard):
     stopped = [pc.main(["--due", "--trigger", t]) for t in ("schedule", "manual")] + [pc.main(["--check"])]
 ps.load, pc.settings, pc._now = kept
+ps.load, pc.settings, pc._now = lambda: [dict(reg, method="x"), STUDY[1]], lambda config: {"active": True, "windows": PLAN["windows"]}, lambda: at(12, 3) + datetime.timedelta(days=30)
+said = io.StringIO()
+with contextlib.redirect_stdout(said):
+    quiet = [pc.main(["--due", "--trigger", t]) for t in ("schedule", "manual")] + [pc.main(["--check", "--trigger", "manual"])]
+ps.load, pc.settings, pc._now = kept
+ok("AFTER THE LAST DAY A RUN SAYS THE STUDY HAS ENDED, buys nothing and is no error, whatever has changed in the code since", quiet == [0, 0, 0] and said.getvalue().count("Nothing bought: the study ended on 2027-01-18") == 3 and "::error" not in said.getvalue(), (quiet, said.getvalue()))
 ok("no check is bought while it is suspended, on a schedule or by hand, and the run is an error", stopped == [1, 1, 1] and heard.getvalue().count("::error title=Price checks stopped::the code that measures") == 3, heard.getvalue())
 
 # ----------------------------------------------------------------- 2. whole days

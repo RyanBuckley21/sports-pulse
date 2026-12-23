@@ -1617,7 +1617,7 @@ of credits, never with the provider's, and the key could have been given to ever
 
 ## The price availability study (2026-12-22)
 
-`test_price_study` (149 checks). The closing prices, and the 30-day totals the verdict is
+`test_price_study` (150 checks). The closing prices, and the 30-day totals the verdict is
 asked about, are set by hand and said to be where they are used.
 
 | Broken | Failed |

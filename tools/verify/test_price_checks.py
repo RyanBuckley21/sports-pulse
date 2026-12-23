@@ -85,8 +85,11 @@ ok("  off, neither a scheduled check nor the owner's is due", all("switched off"
 ok("  only the word true switches them on", not pc.settings({"line_shop": {"extra_checks": {"active": "yes"}}})["active"] and not pc.settings({})["active"])
 ok("on, and with no registered study, nothing is bought", "not registered" in pc.due("schedule", at(12, 3), ON, [], [])[1])
 ok("  nor before its first day", "begins on 2026-12-20" in pc.due("schedule", at(12, 3, day=19), ON, [], STUDY)[1])
-ok("  scheduled checks stop by themselves after its last day, and the owner's do not",
-   "ended on 2027-01-18" in pc.due("schedule", at(12, 3) + 30 * DAY, ON, [], STUDY)[1] and pc.due("manual", at(15) + 30 * DAY, ON, [], STUDY) == ("manual", None))
+# THE OWNER'S BUTTON ENDS WITH IT (his decision, 2026-12-23). It went on buying until the
+# switch was turned off.
+ok("  EVERY CHECK STOPS BY ITSELF AFTER ITS LAST DAY, the owner's too", all(pc.due(t, when, ON, [], STUDY)[0] is None and "ended on 2027-01-18" in pc.due(t, when, ON, [], STUDY)[1]
+   for t, when in (("schedule", at(12, 3) + 30 * DAY), ("manual", at(15) + 30 * DAY), ("manual", at(0, 1) + 30 * DAY), ("manual", at(15) + 400 * DAY))))
+ok("    and works on the last of them, to midnight Eastern", pc.due("manual", at(23, 59) + 29 * DAY, ON, [], STUDY) == ("manual", None) and pc.due("schedule", at(12, 3) + 29 * DAY, ON, [], STUDY) == ("noon", None))
 ok("a window opens on the hour and closes an hour later",
    [pc.window_now(at(*t), ON) for t in ((11, 59), (12, 0), (12, 59), (13, 0), (17, 59), (18, 0), (18, 59), (19, 0), (5, 0))]
    == [None, "noon", "noon", None, None, "evening", "evening", None, None])
@@ -353,7 +356,6 @@ ok("  once every league has its answer for noon, a tap is a tap again", taps((12
 ok("  a league whose call failed has not had its answer", taps((12, 6), rows=NOON[:2] + [dict(NOON[2], failed="503")]) == [False])
 ok("  the same before 5 AM, by the hour the morning job runs at", taps((4, 39), (4, 40), (5, 30), (5, 59), (6, 0), morning=[]) == [True, False, False, False, True] and taps((5, 30), morning=MORN[:1]) == [True])
 ok("    which is 6 AM in summer", [bool(pc.due("manual", datetime.datetime(2027, 6, 15, *t, tzinfo=UTC), ON, [], Y2027, [])[0]) for t in ((9, 39), (9, 41), (10, 30), (11, 0))] == [True, False, False, True])
-ok("  after the study's last day there is no noon check to wait for, and still a morning", [bool(pc.due("manual", at(*t) + 30 * DAY, ON, [], STUDY, [])[0]) for t in ((11, 54), (4, 54))] == [True, False])
 why = pc.due("manual", at(11, 54), ON, [], STUDY, MORN)[1]
 ok("  and the owner is told which check, and when to try again", "the noon check comes first" in why and "after 1 PM Eastern" in why, why)
 for name, before, after in (("morning", at(4, 54, day=21), at(5, 1, day=21)), ("noon", at(11, 54), at(12, 1)), ("evening", at(17, 54), at(18, 1))):
@@ -577,7 +579,14 @@ with tempfile.TemporaryDirectory() as tmp_:
     open(os.path.join(tmp_, "reports", "price-checks", "review.md"), "w").close()
     ok("  the owner's review is linked while there is one to do: not before the list, with the checks off, or once the study is closed",
        (before_, pc.page_block(ON, noon, [], [], STUDY)["review"], pc.page_block(OFF, noon, [], [], STUDY)["review"], pc.review_asked(STUDY + [{"type": "verdict"}])) == (None, pc.REVIEW_URL, None, None))
+    last_, after_ = [pc.page_block(ON, at(15) + n * DAY, [], [], STUDY) for n in (29, 30)]
+    ok("  THE DAY AFTER THE LAST THERE IS NO BUTTON, AND THE REVIEW IS STILL LINKED until the last report is written", (last_["active"], last_["url"], last_["review"]) == (True, pc.NOW_URL, pc.REVIEW_URL)
+       and (after_["active"], after_["url"], after_["spare"], after_["review"]) == (True, None, None, pc.REVIEW_URL), (last_, after_))
+    shut_ = pc.page_block(ON, at(15) + 40 * DAY, [], [], STUDY + [{"type": "verdict"}])
+    ok("    then nothing is, and the next check is a morning's", (shut_["active"], shut_["url"], shut_["review"], shut_["next"]) == (False, None, None, "2027-01-30T10:00:00Z"), shut_)
     pc.ROOT = root_
+after_ = pc.page_block(ON, at(15) + 30 * DAY, [], [], STUDY)
+ok("    with no review to do there is nothing to draw at all", (after_["active"], after_["url"]) == (False, None), after_)
 ok("  the next check it names is the next one that will run", [pc.page_block(ON, t, [], [], STUDY)["next"] for t in (at(6), at(12, 30), at(19))]
    == ["2026-12-20T17:00:00Z", "2026-12-20T23:00:00Z", "2026-12-21T10:00:00Z"])
 
