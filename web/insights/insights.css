@@ -642,6 +642,11 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .bets .bet-authority { margin-top: 12px; }
 .bet-authority a { color: var(--gold); }
 .bet-hypo { font: 600 12px var(--font-body); color: var(--text-secondary); border: 1px dashed var(--border); border-radius: 999px; padding: 1px 7px; margin-right: 3px; white-space: nowrap; }
+/* What kind of number is it (evidence.js): the same quiet pill everywhere. */
+.ev { display: inline-block; font: 600 12px/1.5 var(--font-body); color: var(--text-secondary); border: 1px dashed var(--border); border-radius: 999px; padding: 0 7px; margin-right: 3px; white-space: nowrap; }
+.ev[data-kind="verified"] { border-style: solid; color: var(--text); }
+.graded-grid span:not(.ev) { display: block; }
+.pick-record .pick-h .ev { margin-left: 4px; vertical-align: 2px; }
 .bet-boost-says { font: 400 13px/1.5 var(--font-body); color: var(--text-secondary); margin: 8px 0 10px; }
 .bet-boost-says .pick-pill { display: block; width: fit-content; margin: 14px 0 8px; }      /* its own line: inline, it covered the words below it */
 .bet-boost-says b { color: var(--text); font-weight: 600; }
@@ -854,6 +859,12 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
 .picks .bet-filters { margin: 0 0 14px; max-width: 520px; }
 .pick-note { font: 400 13px/1.45 var(--font-body); color: var(--text-secondary); margin: 0 0 6px; max-width: 62ch; }
 .pick-none { font: 400 15px/1.45 var(--font-body); color: var(--text); margin: 14px 0; }
+.pick-check { margin: 0 0 14px; }
+.pick-check-now { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--text-tertiary); color: var(--text); font: 600 15px/1.2 var(--font-body); text-decoration: none; }
+.pick-check p { font: 400 13px/1.45 var(--font-body); color: var(--text-secondary); margin: 8px 0 0; max-width: 62ch; }
+.pick-check .pick-check-review { margin: 0 0 10px; }
+.pick-check-review a { color: var(--text); font-weight: 600; }
 .pick-h { font: 700 16px var(--font-head); margin: 26px 0 0; }
 .pick-card { padding: 18px 1px 14px; }
 .pick-card + .pick-card { border-top: 1px solid var(--border); }

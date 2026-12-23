@@ -128,7 +128,7 @@ ok("NBA's all-time report carries the section",
    any(l.startswith("Against the market, by score") for l in nba_report))
 cfb_rows = [dict(r, sport="cfb") for r in ROWS]
 ok("another sport's report does not",
-   not any("Against the market" in l for l in sr.alltime_lines(cfb_rows)))
+   not any("Against the market, by score" in l for l in sr.alltime_lines(cfb_rows)))
 ok("no measurable row prints nothing, not 0.0pp",
    sr.market_band_lines([dict(r, odds=None) for r in ROWS[:5]]) == [])
 
@@ -145,11 +145,11 @@ ok("all misses at even money: interval is below zero",
 
 # 6. Every line of the all-time block reads each slate's LATEST run
 # (2026-12-06). regrade_fixture.json is CFB's 2026-10-17, graded by two runs
-# on 10-18, 25 priced picks each (real, unedited). The "At the price" line used
+# on 10-18, 25 priced picks each (real, unedited). The priced line used
 # to read every run and printed 34-16 on 50.
 REGRADE = json.load(open(os.path.join(_ROOT, "tools", "verify", "regrade_fixture.json")))["rows"]
 rg = sr.alltime_lines(REGRADE)
-priced = next((l for l in rg if l.startswith("At the price")), "")
+priced = next((l for l in rg if l.startswith("Against the market: ")), "")
 ok("a slate graded twice is priced once: 17-8 on 25, as in the headline above it",
    "17-8 on 25 priced picks" in priced and any("17-8 (68%) on 25 picks" in l for l in rg), rg)
 ok("  and so does the book-open drift line (14 of 25 moved toward the pick, not 28 of 50)",
@@ -157,11 +157,11 @@ ok("  and so does the book-open drift line (14 of 25 moved toward the pick, not 
 # The same real slate carries leans past CFB's bettability cap (-1600, -1450
 # twice, -1350) that the grader recorded although the card withheld them, and
 # one at exactly -1000, whose stored break-even (0.9091) IS the cap.
-ok("past-cap leans are split out of the priced record: 2-2 on 4, ROI -46.7%",
-   any("past the bettability cap (needs over 90.9%; parlay pieces, never bets): 2-2 on 4  ·  ROI -46.7%" in l
+ok("past-cap leans are split out of the priced record: 2-2 on 4, would have returned -46.7%",
+   any("past the bettability cap (needs over 90.9%; parlay pieces, never bets): 2-2 on 4  ·  would have returned -46.7%" in l
        for l in rg), rg)
 ok("  and the bettable picks are printed alone, the -1000 lean (exactly the cap) among them: 15-6 on 21",
-   any("bettable picks alone: 15-6 on 21  ·  hit 71.4%  ·  ROI -9.3%" in l for l in rg), rg)
+   any("bettable picks alone: 15-6 on 21  ·  hit 71.4%  ·  would have returned -9.3%" in l for l in rg), rg)
 ok("  a sport with no cap (synthetic rows default to MLB) prints no split",
    not any("bettability cap" in l for l in sr.priced_record_lines(
        [dict(r, sport="mlb") for r in sr.latest_run_rows(REGRADE)[("2026-10-17", "cfb")]])))

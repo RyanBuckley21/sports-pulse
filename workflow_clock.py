@@ -26,14 +26,17 @@ TICK_SECONDS, and for every workflow that has an active cron line and a
     (owed). A run created at or after the instant covers it, whatever its event
     (GitHub's own late cron, a manual dispatch, this clock) and its outcome, so
     a failed run is NOT retried: that is the next entry's job, exactly as it was
-    under cron. A cancelled run does not count; the run that replaced it does.
+    under cron. A cancelled run does not count; the run that replaced it does. Nor
+    does one that skipped its jobs.
 
 Plus one rule that is not a cron: after each daily update finishes, the site is
 deployed (deploy_owed). deploy-pages.yml already listens for that with
 `workflow_run`, so this fires only when no deploy has started within
 DEPLOY_WAIT of the daily run finishing. Whether `workflow_run` fires for a run
 started by this clock's GITHUB_TOKEN dispatch was not measurable before this
-merged; this rule makes the answer not matter.
+merged; this rule makes the answer not matter. (Measured 2026-12-07: it does not.
+Since 2026-12-22 the daily job starts that deploy itself as its last step, and this
+rule is the fallback for when it could not.)
 
 THE CRON LINES STAY THE SCHEDULE. Every reason recorded beside each entry
 (grade after the last late game, every entry before the first pitch, the
@@ -218,7 +221,10 @@ def _ts(s):
 
 
 def _counts(run):
-    return run.get("conclusion") != "cancelled"
+    """A SKIPPED RUN DID NOTHING EITHER (2026-12-22). The recorder skips itself after a
+    failed deploy, and check-prices.yml when a person starts it: each would have stood
+    for the slot it landed in, and the slot's own run would never have come."""
+    return run.get("conclusion") not in ("cancelled", "skipped")
 
 
 def owed(crons, runs, now):

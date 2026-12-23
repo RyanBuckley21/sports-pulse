@@ -19,6 +19,8 @@ WHY THIS IS PINNED. A report that calls luck a pattern does more harm than none:
     difference of zero, and a bet the page made earlier is the page's.
   * CALIBRATION IS SAID AGAINST HAPPENED, and nothing about the market.
   * A TEST'S CONDITIONS ARE FIXED WHEN IT BEGINS. Later tests do not move its bar.
+  * A MISSING CLOSING PRICE SUPPORTS NOTHING, and every average says how many it rests on.
+  * ONE CLUB IN EIGHTY ALWAYS LOOKS BAD. The furthest is set beside seasons of fair prices.
   * EVERY REPORT IS WRITTEN ONCE, and a day of failed runs does not lose one.
   * A FINISHED TEST STAYS FINISHED. Only decisions made for its own days count,
     whenever their results are posted, and its verdict is read once and kept.
@@ -40,9 +42,12 @@ import io
 import json
 import os
 import random
+import subprocess
 import sys
 
+import closing_prices
 import espn_odds
+import learning_patterns as pat
 import learning_report as lr
 import prediction_cards as pc
 
@@ -67,7 +72,12 @@ readers = [os.path.relpath(p, REPO) for ext in ("py", "js", "yml", "html", "yaml
            if any(w in open(p, encoding="utf-8", errors="ignore").read() for w in ("learning_report", "learning/register"))]
 ok("only its tests, their fixture and its scheduled job name it",
    set(readers) <= {"learning_report.py", "tools/verify/test_learning_report.py", "tools/verify/test_decision_log.py", "tools/verify/make_fixture.py",
-                      ".github/workflows/record-picks.yml"}, sorted(set(readers)))
+                      "price_study.py", "tools/verify/test_price_study.py", ".github/workflows/record-picks.yml",
+                      # Its own two parts. Neither is read by anything but reports (below).
+                      "learning_patterns.py", "closing_prices.py", "tools/verify/test_price_switch.py"}, sorted(set(readers)))
+loaded = subprocess.run([sys.executable, "-c", "import sys, generate_stats, generate_insights, prediction_cards, bet_board, price_checks, decision_log; print(sorted(m for m in sys.modules if m in "
+                         "('learning_report', 'learning_patterns', 'closing_prices')))"], cwd=REPO, capture_output=True, text=True, timeout=120)
+ok("...and the site is built without loading any of it", loaded.stdout.strip() == "[]", loaded.stdout + loaded.stderr[-300:])
 R = lr.load_register()
 ok("every idea is in one of the seven states, and names what is known and what comes next",
    all(h["state"] in lr.STATES and h["evidence"] and h["next"] for h in R["hypotheses"]) and len({h["id"] for h in R["hypotheses"]}) == len(R["hypotheses"]))
@@ -87,6 +97,8 @@ code = "".join(inspect.getsource(f) for f in (pc.bet, pc.judged, pc.consensus, p
 # when NO BET stopped being said without verified prices (pc.LABELS 2): over
 # 400,000 made-up cards the same ones are a BET, at the same value.
 PINNED = {"2026-12-22": "b3a63f8251d28937"}
+CAUSES = ("no_pinnacle", "no_draftkings", "prices_disagree", "comparison_expired", "price_not_confirmed", "line_off", "no_price", "no_comparison", "one_other_book")
+ok("each thing that can be missing has words of its own in the reports", len({lr.RULES[c] for c in CAUSES}) == len(CAUSES))
 digest = hashlib.sha256(code.encode()).hexdigest()[:16]
 ok("the betting rule is the one its date names", PINNED.get(pc.RULE) == digest, "{} {}".format(pc.RULE, digest))
 page_code = inspect.getsource(pc).replace(inspect.getsource(pc.bet), "")
@@ -167,7 +179,7 @@ def begun(proposals):
 
 
 def text(decisions, monthly=False, now=NOW, folder=None, ledger=LEDGER, register=R, filed=None):
-    return lr.build(ledger, decisions, [], [], register, T.CONFIG, now, monthly, folder, None, begun(register["proposals"]) if filed is None else filed)
+    return lr.build(ledger, decisions, [], None, register, T.CONFIG, now, monthly, folder, None, begun(register["proposals"]) if filed is None else filed)
 
 
 def section(body, title):
@@ -253,7 +265,7 @@ def unsure(data):
             g["reliability"] = {"level": "reduced", "reason": "unverified_starter", "why": ["x"]}
 
 
-away, _ = T.dl.capture(T.page(was=-185, change=unsure), [], T.NOW, T.BUILT)
+away, _ = T.capture(T.page(was=-185, change=unsure), [], T.NOW, T.BUILT)
 away += T.dl.settle(away, T.answer(), T.day2)
 got = text(away)[0]
 ok("UNAVAILABLE is in no betting table, and is listed with why", row(got, "Recommended bets", "All time")[2] == "0" and sum(int(r[2]) for r in lr.passes(lr.sides(T.dl.games(away), "NO BET", {}))) == 7
@@ -290,7 +302,9 @@ faint = next(m for m in (shuffled(many("lost", k) + many("won", 150 - k)) for k 
 ok("...the more reasons are weighed at once, the higher the bar", [lr.weigh(faint, n_)[0] for n_ in (1, 10)] == [lr.SAVES, "No measurable effect yet"], lr.weigh(faint))
 ok("...and beside it, what the prices alone expected, whoever won", lr.margin(many("lost", 3)) == lr.margin([dict(i, won=1, outcome="won") for i in many("lost", 3)]) and abs(
     lr.margin(many("lost", 3)) - (many("lost", 1)[0]["fair"] * many("lost", 1)[0]["decimal"] - 1)) < 1e-9 and [r[6] for r in rows] == [lr.pct(lr.margin(m), True) for _, m in lr.by_reason(hyp)], [r[6] for r in rows])
-ok("...right to pass goes by the closing price, whatever the score", lr.passes([dict(p, close=-.03) for p in many("won", 3)] + [dict(p, close=.01) for p in many("lost", 1)])[0][5] == "3 of 4")
+ok("...right to pass goes by the closing price, whatever the score", lr.passes([dict(p, close=-.03) for p in many("won", 3)] + [dict(p, close=.01) for p in many("lost", 1)])[0][5] == "3 of 4; 4 of 4 known (100%)")
+ok("...with how many closing prices that rests on, and none is not zero", lr.passes([dict(p, close=-.03) for p in many("won", 1)] + many("lost", 3))[0][5] == "1 of 1; 1 of 4 known (25%)"
+   and lr.passes(many("lost", 3))[0][5] == "0 of 3 known (0%)", lr.passes(many("lost", 3))[0][5])
 b = [dict(many("won", 1)[0], price=-150, decimal=1.6667, profit=.6667, close=.02), dict(many("lost", 1)[0], price=300, decimal=4.0, profit=-1.0, close=.01)]
 got = lr.comparable(b, [dict(many("lost", 1)[0], price=-160, profit=-1.0, close=-.04), dict(many("won", 1)[0], price=-120, profit=.8333, close=-.02), dict(many("won", 1)[0], price=-900, profit=.11, close=.05)])
 ok("a bet is set against passes at a similar price only, and one with none like it is left out", len(got) == 1 and abs(got[0]["x"] - (.6667 - (-1 + .8333) / 2)) < 1e-6
@@ -319,7 +333,7 @@ def turned_down(data):
 
 
 def boosts_of(change, seen, up):
-    raw = T.dl.capture(T.page(change=change), [], T.dl.instant(seen), up)[0]
+    raw = T.capture(T.page(change=change), [], T.dl.instant(seen), up)[0]
     settled = raw + T.dl.settle(raw, T.answer(), T.day2)
     mine = [r for r in raw if r["type"] == "boost"]
     return ({r["status"] for r in mine}, len(mine), len({tuple(sorted(l["id"] for l in r["legs"])) for r in mine if r["legs"]}),
@@ -345,7 +359,7 @@ def near(share):
     """The real Sunday, with WAS's price a little better than its chance but inside
     the allowance: today's rule passes and the proposed one bets."""
     src = T.page(was=-220)
-    rows_, _ = T.dl.capture(src, [], T.NOW, T.BUILT)
+    rows_, _ = T.capture(src, [], T.NOW, T.BUILT)
     return rows_ + T.dl.settle(rows_, T.answer({T.WAS: T.score(24, 20)} if share else {}), T.day2)
 
 
@@ -361,7 +375,7 @@ ok("THE PROPOSED RULE ON THE SAME GAMES AND PRICES: every game compared, one dif
 ok("...the rule in use, run the same way, gives back what the page said", all(lr._choice(g["primary"], None) == (g["side"]["key"] if g["status"] == "BET" else None) for g in TAB if g["primary"]))
 ok("...games from before it was written down are never used", lr.trial(T.dl.games(N), dict(P, registered="2026-12-20"), CLOSE) == [])
 ok("...nor games under another rule", lr.trial(T.dl.games(N), dict(EARLY, against="2026-01-01"), CLOSE) == [])
-hidden, _ = T.dl.capture(T.page(was=-220), [], T.NOW, "2026-12-20T10:17:04Z")
+hidden, _ = T.capture(T.page(was=-220), [], T.NOW, "2026-12-20T10:17:04Z")
 ok("...nor a price that had run out before the page went up", not [i for i in lr.trial(T.dl.games(hidden), EARLY, CLOSE) if i["new"]])
 
 
@@ -434,7 +448,7 @@ with T.tempfile.TemporaryDirectory() as shut_:
     def told(decisions, tuesday, book, folder=shut_, others=0, by=None):
         """(state, the whole row) as that Tuesday's report prints it."""
         mine = dict(SIX, plan=dict(SIX["plan"], by=by)) if by else SIX
-        body_ = lr.build([], decisions, [], [], dict(R, proposals=[mine] + [dict(SIX, id="other" + str(i), title="Other") for i in range(others)]), T.CONFIG,
+        body_ = lr.build([], decisions, [], None, dict(R, proposals=[mine] + [dict(SIX, id="other" + str(i), title="Other") for i in range(others)]), T.CONFIG,
                          T.dl.instant(tuesday + "T12:00:00Z"), False, folder, book, begun([mine] + [dict(SIX, id="other" + str(i), title="Other") for i in range(others)]))[0]
         line = row(section(body_, "Would another rule have done better?"), P["title"])
         return line[6], line, body_
@@ -475,33 +489,37 @@ with T.tempfile.TemporaryDirectory() as shut_:
     got = told(FIVE, "2027-01-22", [], by="2027-01-20")
     ok("...nor does one written after the last day close it on days it has not seen", got[0] == "Under test" and "No verdict before then" in got[1][7], got[1])
 
-# ------------------------------------------------------- 8. the ten questions
+# ------------------------------------------------------- 8. the owner's questions
 sun = lambda rows_: [r for r in rows_ if r["slate"] == "2026-12-20"]     # noqa: E731    Monday's game had no page of its own here
 
 
 def asked(body_):
     """{number: (question, answer)} as the report prints them."""
-    return {int(n): (q, a) for n, q, a in lr.re.findall(r"(?m)^(\d+)\. \*\*(.+?)\*\* (.+)$", section(body_, "The ten questions"))}
+    return {int(n): (q, a) for n, q, a in lr.re.findall(r"(?m)^(\d+)\. \*\*(.+?)\*\* (.+)$", section(body_, "Your questions"))}
 
 
 weekly_, monthly_ = text(sun(WITH), folder=None)[0], text(sun(WITH), monthly=True, now=T.dl.instant("2027-01-02T11:00:00Z"))[0]
-ok("EVERY REPORT, WEEKLY OR MONTHLY, ANSWERS THE OWNER'S TEN QUESTIONS FIRST AND IN ORDER", all(
-    [q for _, (q, _) in sorted(asked(b).items())] == list(lr.QUESTIONS) and len(lr.QUESTIONS) == 10 and all(len(a) > 5 for _, a in asked(b).values())
-    and b.index("## The ten questions") < b.index("# Part 1") for b in (weekly_, monthly_, text([])[0])), asked(weekly_))
+ok("EVERY REPORT, WEEKLY OR MONTHLY, ANSWERS THE OWNER'S TEN QUESTIONS FIRST AND IN ORDER, then the two kept from before", all(
+    [q for _, (q, _) in sorted(asked(b).items())] == list(lr.QUESTIONS) and len(lr.QUESTIONS) == 12 and all(len(a) > 5 for _, a in asked(b).values())
+    and b.index("## Your questions") < b.index("# Part 1") for b in (weekly_, monthly_, text([])[0])), asked(weekly_))
 heads = [l for l in weekly_.splitlines() if l.startswith("# Part")]
 ok("...then forecasts, bets, passes, what could not be judged and boosted tickets, each in its own part", heads == [
     "# Part 1: Forecasts", "# Part 2: Bets", "# Part 3: Passes", "# Part 4: What could not be judged", "# Part 5: Boosted tickets"], heads)
 Q = {n: a for n, (_, a) in asked(weekly_).items()}
-ok("one lost bet is told as one lost bet, and as too early to say", Q[3].startswith("Too early to say. 1 recommended, 1 finished: −1.0 units"), Q[3])
-ok("...with the passes counted on verified prices only, and nothing claimed for them", "None shown yet." in Q[5] and "None shown yet." in Q[6] and "Verified passes finished so far" in Q[5], (Q[5], Q[6]))
-ok("...the game nobody could check, by what was missing", "1 game (1 this week): the book's price moved after the comparison (1)" in Q[7], Q[7])
-ok("NO CHANGE JUSTIFIED is said in those words, with what stays and on what evidence", Q[9].startswith("**NO CHANGE JUSTIFIED.**") and "2-point allowance (" in Q[10] and "−250 to +100" in Q[10] and "Pinnacle" in Q[10], (Q[9], Q[10]))
+print("asks: " + " | ".join(lr.QUESTIONS[:10]))
+ok("what was predicted is said before how it went, each list with what its prices expected", Q[1].startswith("This week: ") and "expected" in Q[1] and "Bets recommended: 1." in Q[1] and "right" not in Q[1]
+   and " right (" in Q[2] and "where prices expected" in Q[2] and "Bets this period: 0 won, 1 lost" in Q[2], (Q[1], Q[2]))
+ok("one lost bet is told as one lost bet, and as too early to say", Q[5].startswith("Too early to say. 1 recommended, 1 finished.") and "Return: −1.0 units" in Q[5] and "too few to call" in Q[5], Q[5])
+ok("...whose price is worth nothing anybody knows, with no closing price on file", "No closing price is known for any of the 1, so their worth is unknown." in Q[5], Q[5])
+ok("...with the passes counted on verified prices only, and nothing claimed for them", Q[6].count("none shown yet.") == 2 and "Verified passes finished so far" in Q[6] and "Right to pass, by the closing price: 0 of 7 known (0%)." in Q[6], Q[6])
+ok("...the game nobody could check, by what was missing, and its share of all of them", "1 game (1 this week): the book's price moved after the comparison (1)" in Q[11] and "That is 11% of the 9 games the page has answered for." in Q[11], Q[11])
+ok("NO CHANGE JUSTIFIED is said in those words, with what stays and on what evidence", Q[9].startswith("**NO CHANGE JUSTIFIED.**") and "2-point allowance (" in Q[12] and "−250 to +100" in Q[12] and "Pinnacle" in Q[12], (Q[9], Q[12]))
 # Then each answer when there is enough to say yes or no. MADE UP repeats of real rows.
-blank = dict(when="This week", within=lambda x: [], offered=[], bets=[], passed=[], likely=[], ours=[], moved=[], unsure=[], unclear=0, wrong={}, change=[], tests=None)
+blank = dict(when="This week", within=lambda x: [], offered=[], bets=[], passed=[], likely=[], model=[], ours=[], unsure=[], unclear=0, wrong={}, change=[], tests=None)
 say = lambda n, **kw: lr.answers(**dict(blank, **kw))[n - 1]     # noqa: E731
 wide = lambda items, step=1: [dict(b_, day=str(datetime.date(2026, 1, 1) + datetime.timedelta(days=i % 50))) for i, b_ in enumerate(items)]     # noqa: E731
-ok("winners: accuracy, and apart from it whether that beat the prices, only when the range says so", "**Accuracy.** Published picks: 264 of 600 right (44.0%)" in say(1, offered=picks(600, -.12))
-   and "right less often than their prices expected" in say(1, offered=picks(600, -.12)) and "about as often as their prices expected" in say(1, offered=picks(600)) and "too few" in say(1, offered=picks(99, -.5)).lower(), say(1, offered=picks(600, -.12)))
+ok("winners: accuracy, and apart from it whether that beat the prices, only when the range says so", "published picks 264 of 600 right (44.0%), where prices expected 360.0" in say(2, offered=picks(600, -.12))
+   and "right less often than their prices expected" in say(2, offered=picks(600, -.12)) and "about as often as their prices expected" in say(2, offered=picks(600)) and "too few" in say(2, offered=picks(99, -.5)).lower(), say(2, offered=picks(600, -.12)))
 
 
 # CALIBRATION IS WHAT WAS SAID AGAINST WHAT HAPPENED. Until 2026-12-22 it was the gap
@@ -513,7 +531,7 @@ def said(chances, market=.95, days_=100):
     return [dict(i, day=str(datetime.date(2026, 1, 1) + datetime.timedelta(days=n * days_ // len(out)))) for n, i in enumerate(out)]
 
 
-calib = lambda *chances, **kw: say(2, ours=said(chances, **kw))     # noqa: E731
+calib = lambda *chances, **kw: say(3, ours=said(chances, **kw))     # noqa: E731
 got = calib((.72, .60, 200))
 ok("SAID 72%, WON 60%: the answer is no, however much worse the market did, with the games and the range", got.startswith("No. 200 finished games") and "72.0% on average, and that side won 60.0%" in got
    and "too sure" in got and lr.re.search(r"\(5\d\.\d% to 6\d\.\d%\)", got), got)
@@ -533,24 +551,131 @@ honest = [[{"day": str(datetime.date(2026, 1, 1) + datetime.timedelta(days=n // 
 wrong_ = sum(lr.calibrated(h)["state"] == lr.OFF for h in honest)
 ok("an honest forecaster is told no about one time in twenty, over all the places it looks", wrong_ <= 12, wrong_)
 ok("...and one 8 points too sure of itself nearly always", sum(lr.calibrated([dict(i, fair=i["fair"] + (.08 if i["fair"] > .5 else -.08)) for i in h])["state"] == lr.OFF for h in honest[:40]) >= 36)
-got = say(1, ours=said([(.9, .60, 200)], market=.6))
-ok("whether it beat the market is said in the first answer, by log loss", "worse than the market’s on the same 200 games (log loss" in got and "better than the market’s" in say(1, ours=said([(.6, .6, 400)], market=.95)), got)
+got = say(2, ours=said([(.9, .60, 200)], market=.6))
+ok("whether it beat the market is said beside the results, by log loss", "worse than the market’s on the same 200 games (log loss" in got and "better than the market’s" in say(2, ours=said([(.6, .6, 400)], market=.95)), got)
 ok("a finished test that met its conditions is evidence for a change, and one that only began is not", say(9, change=["x"]).startswith("1 finished test met every condition set before it began")
-   and "NO CHANGE JUSTIFIED" not in say(9, change=["x"], begun=1) and say(9, begun=1).startswith("**NO CHANGE JUSTIFIED.** No finished test has met its conditions. A new test began on paper"), (say(9, change=["x"]), say(9, begun=1)))
+   and "NO CHANGE JUSTIFIED" not in say(9, change=["x"], begun=1) and say(9, begun=1).startswith("**NO CHANGE JUSTIFIED.** No finished test has met its conditions.")
+   and say(10, begun=1).startswith("**Yes, to test, and not yet to change.** A new test began on paper") and say(10).startswith("**No.** Nothing new has cleared the bar"), (say(9, change=["x"]), say(10, begun=1)))
 lost_, won_ = many("lost", 140) + many("won", 10), many("won", 140) + many("lost", 10)
-ok("bets: a profit or a loss is claimed only past its range", say(3, bets=won_).startswith("Yes. 150 recommended") and say(3, bets=lost_).startswith("No. 150 recommended") and say(3, bets=lost_[:50]).startswith("Too early"), say(3, bets=won_))
+ok("bets: a profit or a loss is claimed only past its range", "a profit beyond luck" in say(5, bets=won_) and "a loss beyond luck" in say(5, bets=lost_) and "too few to call a profit or a loss" in say(5, bets=lost_[:50]), say(5, bets=won_))
 good = [dict(b_, close=.02 + .01 * (i % 3)) for i, b_ in enumerate(lost_)]
-ok("prices: favorable ones are yes though the bets lost", say(4, bets=good).startswith("Yes. 150 of 150 recommended bets beat the closing price") and say(3, bets=good).startswith("No."), say(4, bets=good))
+ok("prices: worth it is yes though the bets lost, because the price is what was decided", say(5, bets=good).startswith("Yes. 150 recommended, 150 finished. Closing prices are known for 150 of 150 (100%): 150 of those were worth more than was paid")
+   and "a loss beyond luck" in say(5, bets=good) and say(5, bets=[dict(b_, close=-b_["close"]) for b_ in good]).startswith("No."), say(5, bets=good))
+# THE OWNER'S REVIEWER'S OWN CASE (2026-12-22): three bets, one closing price, printed as +9.8% for all three.
+three = [dict(lost_[0], close=.098), dict(lost_[1], close=None), dict(won_[0], close=None)]
+ok("ONE KNOWN CLOSING PRICE IN THREE IS NEVER THE WORTH OF ALL THREE", "Closing prices are known for 1 of 3 (33%): 1 of those was worth more than was paid, by +9.8% on average. Nothing is known of the other 2." in say(5, bets=three)
+   and say(5, bets=three).startswith("Too early") and lr.quality("Bet", three)[-1] == ["Bet: all", 1, 2, "+9.8%; 1 of 3 known (33%)"] and lr.quality("Bet", three)[2] == ["Bet: not known: no closing price", 1, 1, "—"], (say(5, bets=three), lr.quality("Bet", three)))
+some = lambda k: [dict(b_, close=b_["close"] if i % 20 >= k else None) for i, b_ in enumerate(good)]     # noqa: E731    k in twenty missing
+ok("...and with more than one in ten missing nothing is concluded, however good the rest look", say(5, bets=some(3)).startswith("Too early") and "126 of 150 (84%)" in say(5, bets=some(3)) and say(5, bets=some(1)).startswith("Yes."), (say(5, bets=some(3)), say(5, bets=some(1))))
+called = [dict(three[0], outcome="void", won=None, close=None)]
+ok("...while a game called off has no closing price to miss", lr.of_known(three[:1] + called) == "+9.8%; 1 of 1 known (100%)" and lr.of_known(called) == "—", lr.of_known(three[:1] + called))
 ok("restrictions: one whose passes keep losing is named as preventing losses, and one whose passes keep winning as shutting out winners",
-   say(5, passed=lost_).startswith("“The price needs more than the market's chance”: 150 passes returned −") and "None shown yet." in say(6, passed=lost_)
-   and say(6, passed=won_).startswith("“The price needs more") and "None shown yet." in say(5, passed=won_), (say(5, passed=lost_), say(6, passed=won_)))
-dark = [{"day": "2026-12-22", "code": "comparison_expired", "then": t, "close": c} for t, c in (("BET", .03), ("NO BET", -.02), (None, None))]
-ok("missing information: what it might have changed, from the last answer and the closing price", "1 of the 2 unanswered games had been a BET" in say(8, unsure=dark) and "1 of 2 unanswered games were worth taking" in say(8, unsure=dark)
-   and lr.missing(dark, lambda x: x[:1]) == [["The comparison was over 15 minutes old", 1, 3, "1 of 2", "1 of 2"]] and "in 2 games our winner depended on it" in say(8, unclear=2), say(8, unsure=dark))
+   say(6, passed=lost_).startswith("**Avoided losses:** “The price needs more than the market's chance”: 150 passes returned −") and "**Missed opportunities:** none shown yet." in say(6, passed=lost_)
+   and "**Missed opportunities:** “The price needs more" in say(6, passed=won_) and "**Avoided losses:** none shown yet." in say(6, passed=won_), (say(6, passed=lost_), say(6, passed=won_)))
+dark = [{"day": "2026-12-22", "code": "comparison_expired", "then": t, "close": c, "outcome": o} for t, c, o in (("BET", .03, "won"), ("NO BET", -.02, "lost"), (None, None, "won"), (None, None, None))]
+ok("missing information: what it might have changed, from the last answer and the closing price", "1 of the 2 unanswered games had been a BET" in say(11, unsure=dark) and "which nobody had confirmed: 1 of 2; 2 of 3 known (67%)." in say(11, unsure=dark)
+   and lr.missing(dark, lambda x: x[:1]) == [["The comparison was over 15 minutes old", 1, 4, "1 of 2", "1 of 2; 2 of 3 known (67%)"]] and "In 2 games our winner depended on a quarterback nobody could confirm" in say(7, unclear=2), say(11, unsure=dark))
 
-ok("AN EMPTY RECORD IS NOT A CLEAN ONE: before the first decision, “nothing was missing” cannot be said", all("on record yet" in say(n) for n in (7, 8)), (say(7), say(8)))
+ok("AN EMPTY RECORD IS NOT A CLEAN ONE: before the first decision, “nothing was missing” cannot be said", "on record yet" in say(11), say(11))
 shown_ = [dict(lost_[0], close=.01)]
-ok("...and with verified answers on record, it can", say(7, bets=shown_).startswith("None: every answer on file was verified") and say(8, bets=shown_) == "Nothing was missing.", (say(7, bets=shown_), say(8, bets=shown_)))
+ok("...and with verified answers on record, it can", say(11, bets=shown_).startswith("None: every answer on file was verified"), say(11, bets=shown_))
+ok("later checks: nothing is known while they are off, and the study speaks for itself once it has begun", say(8).startswith("**Not known.**") and "switch them on" in say(8)
+   and say(8, later=("inconclusive: too few games", "Only 12 of 100.")) == "**Inconclusive: too few games.** Only 12 of 100.", say(8))
+
+# ------------------------------------------------- 8b. teams and situations
+
+
+def season(n=1200, off=None, by=0.0, seed=1, clubs_=30, days_=150):
+    """MADE UP: a season between 30 clubs at chances of 30 to 80%, every one true but
+    the games of club `off`, which wins `by` more often than priced."""
+    rng, out = random.Random(seed), []
+    for i in range(n):
+        a, b_ = rng.sample(["C{:02d}".format(k) for k in range(clubs_)], 2)
+        p_ = rng.uniform(.3, .8)
+        real = p_ + (by if a == off else -by if b_ == off else 0)
+        won = int(rng.random() < real)
+        out.append(lr._item(str(datetime.date(2026, 1, 1) + datetime.timedelta(days=i * days_ // n)), "nba", "won" if won else "lost", p_, 1 / p_, -150, teams=(a, b_), tags={}))
+    return out
+
+
+NBA_ = {"nba": "NBA"}
+draws_, pat.DRAWS = pat.DRAWS, 200        # a thousand in use: the test needs the shape and not the third decimal
+fair_ = [pat.clubs(season(300, seed=n), NBA_)[0] for n in range(60)]
+ok("SOMEBODY IS ALWAYS THE FURTHEST: of 60 records with nothing wrong in them, at most about one in twenty has a club called beyond luck", sum(c["beyond"] for c in fair_) <= 6, sum(c["beyond"] for c in fair_))
+naive = sum(abs(c["z"]) > 1.96 for c in fair_)
+ok("...where each club on its own would have been called off in most of them", naive > 40, naive)
+got = [pat.clubs(season(1200, "C07", .22, seed=n), NBA_)[0] for n in range(4)]
+ok("a club that wins 22 points more often than priced is found, by name, and as underrated", all(c["club"] == "C07" and c["beyond"] and c["z"] > 0 for c in got), got)
+got = [pat.clubs(season(1200, "C07", -.22, seed=n), NBA_)[0] for n in range(4)]
+ok("...and one that wins less often, as overrated, whichever side of it we took", all(c["club"] == "C07" and c["beyond"] and c["z"] < 0 for c in got), got)
+one = season(300, seed=4)
+ok("which side was picked is no part of it: the same games told from the other side give the same club", [
+    pat.clubs([dict(i, teams=i["teams"][::-1], fair=1 - i["fair"], won=1 - i["won"]) for i in one], NBA_)[0][k] for k in ("club", "n", "won")] == [pat.clubs(one, NBA_)[0][k] for k in ("club", "n", "won")])
+edge_ = next(g for g in (season(300, "C07", .2, seed=n) for n in range(99)) if .02 < pat.clubs(g, NBA_)[0]["luck"] < .045)
+three_ = pat.clubs(edge_ + [dict(i, sport="nfl") for i in one] + [dict(i, sport="cfb") for i in one], lr.NAMES)
+ok("...and the more leagues are asked, the higher the bar", pat.clubs(edge_, NBA_)[0]["beyond"] and len(three_) == 3 and not [c for c in three_ if c["beyond"]], three_)
+few = lr.groups([dict(i, tags={"side": "home" if n % 2 else "away"}) for n, i in enumerate(season(1200))])
+ok("A CLUB WITH TOO FEW PICKS IS NOT A LOOK: it cannot be judged and must not raise the bar for what can", not [k for k in few if k[1].startswith("picked")] and len(few) == 5, list(few))
+many_ = lr.groups(season(1200, clubs_=6))
+ok("...and one with a hundred is", ("NBA", "picked: C01") in many_ and ("NBA", "picked against: C01") in many_, list(many_))
+told = say(4, clubs=pat.clubs(season(1200, "C07", .22), NBA_))
+ok("the answer names it, which way, and on how many games", "**C07 (underestimated)** beyond luck" in told and "games we took a side in" in told, told)
+
+pat.DRAWS = draws_
+
+# WHAT WAS KNOWN BEFORE THE GAME, AND NO MORE
+G_ = [("2026-12-{:02d}".format(d), h, a, p_) for d, h, a, p_ in ((1, "BOS", "NY", .70), (3, "BOS", "LAL", .80), (5, "BOS", "MIA", .75), (8, "NY", "BOS", .10), (9, "NY", "LAL", .5))]
+seen_ = {"fair": {}, "days": {"nba": {"2026-12-08", "2026-12-09"}}}
+for d, h, a, p_ in G_:
+    seen_["fair"].setdefault(("nba", h), {})[d] = p_
+    seen_["fair"].setdefault(("nba", a), {})[d] = 1 - p_
+ok("an opponent's usual price is from its earlier games only", pat.around(seen_, "nba", "2026-12-08", "NY", "BOS")["opponent"] == "usually rated 60% or more" and pat.around(seen_, "nba", "2026-12-05", "MIA", "BOS")["opponent"] is None,
+   pat.around(seen_, "nba", "2026-12-08", "NY", "BOS"))
+ok("back to back: who played the day before is known when that day was recorded", pat.around(seen_, "nba", "2026-12-09", "NY", "LAL")["the day before"] == "our pick played" and pat.around(seen_, "nba", "2026-12-09", "LAL", "NY")["the day before"] == "its opponent played"
+   and pat.around(seen_, "nba", "2026-12-10", "MIA", "BOS")["the day before"] == "neither played" and pat.around(seen_, "nba", "2026-12-09", "NY", "BOS")["the day before"] == "both played", pat.around(seen_, "nba", "2026-12-09", "NY", "LAL"))
+ok("...A DAY NOBODY RECORDED IS NOT A DAY OFF, and no other league plays on consecutive days", pat.around(seen_, "nba", "2026-12-04", "MIA", "NY")["the day before"] is None and pat.around(seen_, "nfl", "2026-12-09", "NY", "LAL")["the day before"] is None)
+past_ = lr.ledger_picks(LEDGER, T.CONFIG)
+homes_ = {"{}|{}".format(x["sport"], x["id"]): x["matchup"].split(" @ ") for x in lr.roi_lab.ledger(LEDGER)}
+ok("every graded pick knows its two clubs, its own first", past_ and all(list(i["teams"]) == homes_[i["key"]][::-1 if i["tags"]["side"] == "home" else 1] for i in past_), past_[:1])
+told = say(7, found=[("published picks", ("NBA", "the day before: our pick played"), picks(300, -.1), "Worth testing", lr.spread(picks(300, -.1), lr.gap)), ("published picks", ("NFL", "price: −200 to −110"), picks(300), "Continue monitoring", lr.spread(picks(300), lr.gap))])
+ok("each factor answers for its own groups, and one that is not on record is not cleared", "**Scheduling.** Beyond luck: NBA, published picks, the day before: our pick played" in told and "**Opponent strength.** 1 group with enough picks, and none" in told
+   and "**Injuries.** Too early to say." in told and "cannot be ruled out" in told, told)
+
+# ------------------------------------------ 8c. our own chance, corrected on paper
+
+
+def spoken(n=400, stretch=1.0, shift=0.0, start="2026-01-01", days_=100, seed=2, name="m"):
+    """MADE UP: n games where the page's chance is the true one pulled by the opposite of
+    a correction, so that (shift, stretch) would mend it."""
+    rng, out = random.Random(seed), []
+    for i in range(n):
+        ours_ = rng.uniform(.12, .88)
+        home = int(rng.random() < pat.corrected(ours_, shift, stretch))
+        out.append({"day": str(datetime.date.fromisoformat(start) + datetime.timedelta(days=i * days_ // n)), "key": "nfl|{}{}".format(name, i), "sport": "nfl", "teams": ("A", "B"), "ours": ours_, "market": .5,
+                    "home": home, "won": home, "winner": "home" if home else "away"})
+    return out
+
+
+got = pat.correction(spoken(20000, .6, .3))
+ok("a correction is found from the games: too sure of itself, and the home side too low", abs(got[0] - .3) < .06 and abs(got[1] - .6) < .06, got)
+ok("...and one that needs none is left nearly as it was", all(abs(x - y) < .06 for x, y in zip(pat.correction(spoken(20000)), (0, 1))), pat.correction(spoken(20000)))
+write_ = lambda ours_: lr.drafts([], [], [], 1, 2, at_("2026-05-01T12:00:00Z"), ours_)     # noqa: E731
+at_ = T.dl.instant
+(made,), none_ = write_(spoken(1200, .45, 0))
+ok("CHANCES THAT DO NOT COME TRUE BECOME A TEST: one correction, its numbers, its length and its last day fixed first", made["forecast"]["stretch"] < .7 and made["plan"]["bets"] >= lr.MIN_N and not none_ and lr.incomplete(made) == []
+   and "Old games: a reason to test, not to change." in made["evidence"] and "None claimed" in made["expected"]["profitability"] and "closing price" not in made["adopt_if"], (made, none_))
+ok("...and chances that do, do not", write_(spoken(1200)) == ([], []), write_(spoken(1200)))
+row_ = []
+filed_ = lr.file_test(row_, made, at_("2026-05-01T12:00:00Z"), True, T.CONFIG)
+place_ = row_[0]["place"]
+run_ = lambda stretch: lr.verdict(lr.trial_chances(spoken(made["plan"]["bets"] + 60, stretch, 0, "2026-05-02", 60, 9), dict(made, registered="2026-05-01"), "2026-12-31"), dict(made, registered="2026-05-01"), place_, "2026-12-31")     # noqa: E731
+ok("ON GAMES PLAYED AFTER IT WAS WRITTEN: a miss that was real goes to the owner", run_(.45)[0] == "Your decision" and run_(.45)[2]["kinds"][0]["kind"] == "chance", run_(.45)[:2])
+ok("...and one that was luck is rejected, and kept on file as rejected", run_(1.0)[0] == "Rejected", run_(1.0)[:2])
+ok("...games from before it was written are not in it", lr.trial_chances(spoken(400, .45), dict(made, registered="2026-05-01")) == [])
+ok("no money is claimed for it anywhere", lr.valued(.0123, 40, 40, chance=True) == "+0.0123 of log loss a game, on 40", lr.valued(.0123, 40, 40, chance=True))
+ok("a hand edit to its numbers stops it", "its words" in lr.tampered(row_[0], dict(made, forecast=dict(made["forecast"], stretch=.5))) or lr.tampered(row_[0], dict(made, forecast=dict(made["forecast"], stretch=.5))) != "", lr.tampered(row_[0], made))
+ok("...and with nothing touched it runs", lr.tampered(row_[0], made) == "")
+ok("a proposal that leaves out one of its two numbers is not tested", lr.incomplete(dict(made, forecast={"from": "x", "shift": 0.0})) == ["forecast: stretch"], lr.incomplete(dict(made, forecast={"from": "x", "shift": 0.0})))
 
 # WHAT THE PAGE ONCE CALLED NO BET AND COULD NOT KNOW (2026-12-22: 78 sides and 5
 # boosts). EDIT: the first day's rows as they were written, with no comparison.
@@ -563,8 +688,8 @@ for r_ in old_:
 frozen = json.dumps(old_, sort_keys=True)
 old_ += T.dl.settle(old_, T.answer(), T.day2)
 got, was = text(sun(old_))[0], sum(s_["status"] == "NO BET" for r_ in sun(old_) if r_["type"] == "decision" for s_ in r_["sides"].values())
-ok("A NO BET NOBODY HAD CHECKED IS NAMED AS ONE, IN NO CONCLUSION ABOUT PASSING", was > 10 and "{} answers printed NO BET on 2026-12-20 rested on prices nobody had confirmed".format(was) in asked(got)[7][1]
-   and "None settled." in section(got, "What we passed on") and "No verified pass has finished." in asked(got)[5][1] and row(got, "2026-12-20", str(was)), (was, asked(got)[7]))
+ok("A NO BET NOBODY HAD CHECKED IS NAMED AS ONE, IN NO CONCLUSION ABOUT PASSING", was > 10 and "{} answers printed NO BET on 2026-12-20 rested on prices nobody had confirmed".format(was) in asked(got)[11][1]
+   and "None settled." in section(got, "What we passed on") and "No verified pass has finished." in asked(got)[6][1] and row(got, "2026-12-20", str(was)), (was, asked(got)[11]))
 ok("...and its row is kept as it was written", json.dumps(old_[:len(json.loads(frozen))], sort_keys=True) == frozen)
 
 ok("a finished test is put to the owner; holes in the record are apart from any change; a corrected score is not a hole",
@@ -614,16 +739,16 @@ def closing_at(shut__):
 
 
 JAN, four_in_five = datetime.date(2026, 1, 5), lambda n: n % 5 != 0
-stale_, _ = T.dl.capture(T.page(), [], T.later(hours=3), "2026-12-20T13:10:00Z")      # the page three hours after its price check
+stale_, _ = T.capture(T.page(), [], T.later(hours=3), "2026-12-20T13:10:00Z")      # the page three hours after its price check
 dark_, shut_dark = again(stale_, JAN, 40, four_in_five, close=.08)
 tab_dark = T.dl.games(dark_)
 ok("fixture: 360 games, not one of them an answer", len(tab_dark) == 360 and {g["status"] for g in tab_dark} == {"UNAVAILABLE"} and lr.sides(tab_dark, "BET", {}) == lr.sides(tab_dark, "NO BET", {}) == [])
 filed_, shelf = [], []
 with closing_at(shut_dark):
-    got = lr.build([], dark_, [], [], dict(R, proposals=[]), T.CONFIG, T.dl.instant("2026-02-17T15:00:00Z"), False, None, shelf, filed_)[0]
+    got = lr.build([], dark_, [], None, dict(R, proposals=[]), T.CONFIG, T.dl.instant("2026-02-17T15:00:00Z"), False, None, shelf, filed_)[0]
 ok("PRICES NOBODY VERIFIED PROPOSE NO BET: 360 such games, winning four in five and beating the close, begin no test of a bet", not [f for f in filed_ if (f["proposal"].get("picks") or {}).get("do") == "bet" or f["proposal"].get("rule")]
    and "Needs your decision" not in got and "NO CHANGE JUSTIFIED" in got, [f["proposal"]["title"] for f in filed_])
-ok("...though they beat the market as forecasts, which is said, with why it cannot be bet", row(section(got, "Did we name the winner?"), "Picks tab: likely winners", "All time")[2] == "360" and "None of them had a verified price" in got, section(got, "The ten questions")[-1500:])
+ok("...though they beat the market as forecasts, which is said, with why it cannot be bet", row(section(got, "Did we name the winner?"), "Picks tab: likely winners", "All time")[2] == "360" and "None of them had a verified price" in got, section(got, "Your questions")[-1500:])
 ok("...and have no return anywhere", all(row(section(got, title), who, "All time")[2] == "0" for title, who in (("Published picks at a verified price", "All"), ("Recommended bets", "Recommended bets"))) and "None settled." in section(got, "What we passed on"))
 bet_on = lambda where, league="NFL", group="all": dict(P, id="bet", registered="2025-12-31", picks={"from": where, "league": league, "group": group, "do": "bet"}, rule=None, plan={"bets": 100, "days": 20, "by": "2026-12-31"})     # noqa: E731
 for where in (lr.PUBLISHED, *lr.VIEWS):
@@ -688,7 +813,7 @@ ok("...and so for another rule that would have made them too", count(loose) == {
 ok("...so profits already made are evidence for nothing: of every change looked at, none has a single different bet", all(lr._differ(c["items"])[0] == [] for c in lr.changes(tab_b, T.CONFIG, shut_b) if c["id"] != "tighter-allowance"))
 
 # The four ways to differ, each on its own.
-moved_rows, shut_m = again(T.dl.capture(T.page(was=-220), [], T.NOW, T.BUILT)[0], JAN, 1, only_=T.WAS)
+moved_rows, shut_m = again(T.capture(T.page(was=-220), [], T.NOW, T.BUILT)[0], JAN, 1, only_=T.WAS)
 g_, h_ = tab_b[1], T.dl.games(moved_rows)[0]
 cheap, dear_ = g_["basis"], dict(copy.deepcopy(g_["basis"]))
 dear_["sides"]["home"].update(american=-220, decimal=1 + 100 / 220)
@@ -705,7 +830,7 @@ ok("...one with no result yet has no worth, and is waited for", lr.against(dict(
 mixed_ = [lr.against(g, *w, shut_b) for w in ways.values() for g in tab_b[:2]]
 n_ = lr.verdict(mixed_, bet_on(lr.PUBLISHED), 1, "2026-06-30")[2]
 ok("...and counted apart in the evidence, unchanged games in none of it", [(k["kind"], k["n"]) for k in n_["kinds"]] == [("new", 2), ("removed", 2), ("side", 2), ("price", 2), ("unchanged", 2)] and n_["different"] == 8 and n_["compared"] == 10, n_["kinds"])
-tight = lr.trial(T.dl.games(again(T.dl.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], JAN, 3, only_=T.WAS)[0]), dict(P, registered="2025-12-31", rule=lr.TIGHTER[0], plan=dict(P["plan"], by="2026-12-31")), shut_b)
+tight = lr.trial(T.dl.games(again(T.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], JAN, 3, only_=T.WAS)[0]), dict(P, registered="2025-12-31", rule=lr.TIGHTER[0], plan=dict(P["plan"], by="2026-12-31")), shut_b)
 ok("...a tighter rule on real pages removes a bet, and is charged the profit it gives up", count(tight) == {"removed": 3} and all(i["x"] == -.5 for i in tight), tight)
 
 # A BET THE PAGE MADE EARLIER IS THE PAGE'S, whatever a later page said of the same game.
@@ -744,7 +869,7 @@ for code, blocked in (("inside_allowance", (-110, .53, .53)), ("outside_range", 
     ok("...the looser rule for “{}” lets through what it stopped".format(code), side_at(*blocked)["code"] == code and side_at(*blocked, **lr.LOOSER[code][0])["status"] == "BET", side_at(*blocked))
 
 # A change to the betting rule, from 120 verified passes inside the allowance (WAS -220).
-inside_, _ = T.dl.capture(T.page(was=-220), [], T.NOW, T.BUILT)
+inside_, _ = T.capture(T.page(was=-220), [], T.NOW, T.BUILT)
 tried = lambda rows_, close, wins=four_in_five, n=120: (lambda r_, c_: lr.changes(T.dl.games(r_), T.CONFIG, c_))(*again(rows_, JAN, n, wins, T.WAS, close))     # noqa: E731
 ids = lambda made_: sorted(d["id"] for d in made_[0])     # noqa: E731
 got = draft(tried_out=tried(inside_, .75))
@@ -755,13 +880,13 @@ ok("...nor on 99 of them, or 19 days", ids(draft(tried_out=tried(inside_, .75, n
 one_way = [dict(next(c for c in tried(inside_, .75) if c["id"] == "looser-inside-allowance"), items=edge)]
 ok("...and the more changes looked at, the higher the bar", (ids(draft(tried_out=one_way, looked=1)), ids(draft(tried_out=one_way, looked=400))) == (["looser-inside-allowance"], []))
 ok("PROFITS THE PAGE ALREADY MADE PROPOSE NOTHING: 120 of its own bets, winning and beating the close", ids(draft(tried_out=tried(T.one, .75))) == [])
-got = draft(tried_out=tried(T.dl.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60))
-ok("bets that keep losing to the close propose twice the allowance only if dropping them gained units too", ids(got) == [] and ids(draft(tried_out=tried(T.dl.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60, lambda n: n % 5 == 0))) == ["tighter-allowance"], ids(got))
+got = draft(tried_out=tried(T.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60))
+ok("bets that keep losing to the close propose twice the allowance only if dropping them gained units too", ids(got) == [] and ids(draft(tried_out=tried(T.capture(T.page(was=-200), [], T.NOW, T.BUILT)[0], .60, lambda n: n % 5 == 0))) == ["tighter-allowance"], ids(got))
 filed_ = []
 with closing_at(again(inside_, JAN, 120, four_in_five, T.WAS, .75)[1]):
     for props, want in (([dict(P, registered="2025-12-31", plan=dict(P["plan"], by="2026-12-31"))], True), ([], False)):
         filed_ = begun(props)
-        body = lr.build([], again(inside_, JAN, 120, four_in_five, T.WAS, .75)[0], [], [], dict(R, proposals=props), T.CONFIG, T.dl.instant("2026-05-12T15:00:00Z"), False, None, [], filed_)[0]
+        body = lr.build([], again(inside_, JAN, 120, four_in_five, T.WAS, .75)[0], [], None, dict(R, proposals=props), T.CONFIG, T.dl.instant("2026-05-12T15:00:00Z"), False, None, [], filed_)[0]
         ok("...a rule already under test is not begun again by another name" if want else "...and the report begins it by itself where nothing like it is running, still saying that no change is justified",
            ("looser-inside-allowance" in [f["proposal"]["id"] for f in filed_]) is False if want else (len(filed_) == 1 and "New test on paper" in body and "NO CHANGE JUSTIFIED" in body and "A new test began on paper" in body),
            [f["proposal"]["id"] for f in filed_])
@@ -788,7 +913,7 @@ real_, planted = lr.ledger_picks, [dict(i, sport="nba", offered=True, key="nba|"
 filed_, shelf = begun(R["proposals"]), []
 
 
-def flawed(rows_, config=None, shut_=None):
+def flawed(rows_, config=None, shut_=None, seen=None):
     return planted + later_
 
 
@@ -818,7 +943,7 @@ for field, new_value in (("rule", {"allowance": .01}), ("plan", dict(P["plan"], 
        and "**Look into it:**" in got and "NO CHANGE JUSTIFIED" in got, section(got, "Would another rule have done better?")[:900])
 done_ = dict(EARLY, plan={"bets": 1, "days": 1, "by": "2026-12-20"})
 shelf_ = []
-lr.build(LEDGER, N, [], [], dict(R, proposals=[dict(done_, undo="x")]), T.CONFIG, T.later(days=16), False, None, shelf_, begun([done_]))
+lr.build(LEDGER, N, [], None, dict(R, proposals=[dict(done_, undo="x")]), T.CONFIG, T.later(days=16), False, None, shelf_, begun([done_]))
 ok("...and no verdict is kept for it", shelf_ == [])
 real_, lr.method = lr.method, lambda p_: "another"
 try:
@@ -878,7 +1003,7 @@ PAIR = [EARLY, wide]
 def alone(filed__, config=T.CONFIG, extra=(), book=None):
     """The two tests' own rows, their bars and conditions, whatever else is on file."""
     book = [] if book is None else book
-    got_ = lr.build(LEDGER, N, [], [], dict(R, proposals=PAIR + list(extra)), config, T.later(days=16), False, None, book, filed__)[0]
+    got_ = lr.build(LEDGER, N, [], None, dict(R, proposals=PAIR + list(extra)), config, T.later(days=16), False, None, book, filed__)[0]
     part_ = section(got_, "Would another rule have done better?")
     return [row(part_, p_["title"]) for p_ in PAIR], [(v["proposal"], v["state"], v["place"], v["figures"]["bar"], v["figures"]["units"], v["figures"]["compared"]) for v in book], got_
 
@@ -910,7 +1035,7 @@ for field, value in (("place", 1), ("from", "2026-10-01"), ("cutoffs", {"nfl": {
     got = alone(edited)
     ok("...and a hand edit to the {} on file stops it too".format(field), got[0][1][6] == "Suspended" and "the row it was registered in was edited" in got[0][1][7] and got[1] == [], got[0][1])
 reused = [EARLY, dict(wide, title="Something else now", plan={"bets": 1, "days": 1, "by": "2027-12-31"})]
-got = lr.build(LEDGER, N, [], [], dict(R, proposals=reused), T.CONFIG, T.later(days=16), False, None, copy.deepcopy(book_), copy.deepcopy(first_))[0]
+got = lr.build(LEDGER, N, [], None, dict(R, proposals=reused), T.CONFIG, T.later(days=16), False, None, copy.deepcopy(book_), copy.deepcopy(first_))[0]
 ok("A FINISHED TEST'S VERDICT STAYS WITH THE WORDS IT WAS GIVEN FOR: its id cannot be used for another question", row(section(got, "Would another rule have done better?"), "Leave these out")
    and not row(section(got, "Would another rule have done better?"), "Something else now") and "“Something else now” uses the id of the finished test “Leave these out”" in got)
 
@@ -999,6 +1124,10 @@ with T.tempfile.TemporaryDirectory() as tmp:
        and lr._at_close({"key": T.WAS, "sport": "nfl", "slate": "2026-12-20", "home": "WAS"}, {"key": "home", "decimal": 1.5}, shut) is not None
        and all(lr._at_close({"key": r["key"], "sport": "nba", "slate": "x", "home": "x"}, {"key": "away", "decimal": 2.0}, shut) is not None
                for r in FW["closing"] if r["fact"]["sport"] == "nba"), sorted(shut))
+    more = [{"sport": "nba", "id": "77", "day": "2026-12-22", "home": "X", "home_close": -150, "away_close": 130}, dict(sport="nba", id=next(gid for lg, *gid in shut if lg == "nba")[0], day="x", home="x", home_close=-900, away_close=600)]
+    both_ = closing_prices.known(tmp, more)
+    ok("THE CLOSING PRICES READ AGAIN JOIN THE FORWARD TEST'S LOG, whose own number stands where both have one", ("nba", more[1]["id"]) in shut and len(both_) == len(shut) + 1
+       and all(both_[k] == v for k, v in shut.items()) and ("nba", "77") in both_, (sorted(map(str, both_)), sorted(map(str, shut))))
     got = text(WITH, folder=tmp)[0]
     ok("...and the report says how many it found", "**Closing price on file:** 1 of 8" in got, section(got, "Data and grading problems"))
 
@@ -1018,20 +1147,24 @@ with T.tempfile.TemporaryDirectory() as tmp:
         @classmethod
         def now(cls, tz=None):
             return at("2027-01-02T12:00:00Z")
-    real = lr.datetime.datetime
-    lr.datetime.datetime = Clock
+    real, asked_ = (lr.datetime.datetime, lr.decision_log.load, closing_prices.fill), []
+    lr.datetime.datetime, lr.decision_log.load = Clock, lambda folder=None: WITH
+    closing_prices.fill = lambda games_, folder, now: asked_.append([g["status"] for g in games_]) or closing_prices.known(folder, [])
     try:
         with contextlib.redirect_stdout(io.StringIO()) as heard:
             codes_ = [lr.main(["--due", tmp]) for _ in range(2)]
     finally:
-        lr.datetime.datetime = real
+        lr.datetime.datetime, lr.decision_log.load, closing_prices.fill = real
+    ok("BEFORE A REPORT IS WRITTEN the closing prices it lacks are asked for once more, the bets first, and not on a day without one", len(asked_) == 1 and asked_[0][0] == "BET"
+       and asked_[0] == sorted(asked_[0], key=lambda x: {"BET": 0, "NO BET": 1}.get(x, 2)) and len(asked_[0]) > 5, asked_)
     ok("the job's own command writes both once, and the second run writes nothing", codes_ == [0, 0] and heard.getvalue().count("wrote") == 2 and heard.getvalue().strip().endswith("nothing due")
        and sorted(os.listdir(tmp)) == ["monthly-2026-12.md", "registrations.jsonl", "weekly-2026-12-22.md", "weekly-2026-12-29.md"]
        and [json.loads(l)["proposal"]["id"] for l in open(os.path.join(tmp, "registrations.jsonl"), encoding="utf-8")] == [p["id"] for p in lr.load_register()["proposals"]], heard.getvalue())
 with T.tempfile.TemporaryDirectory() as tmp:
     file_ = os.path.join(tmp, lr.VERDICTS)
     ended = dict(P, registered="2026-12-01", plan={"bets": 1, "days": 1, "by": "2026-12-20"})
-    real = lr.datetime.datetime, lr.load_register, lr.decision_log.load
+    real = lr.datetime.datetime, lr.load_register, lr.decision_log.load, closing_prices.fill
+    closing_prices.fill = lambda games_, folder, now: closing_prices.known(folder, [])
     with open(os.path.join(tmp, lr.REGISTRATIONS), "w", encoding="utf-8") as fh:
         fh.write(json.dumps(begun([ended])[0], ensure_ascii=False) + "\n")
     lr.load_register, lr.decision_log.load = lambda path=None: dict(R, proposals=[ended]), lambda folder=None: T.first
@@ -1042,12 +1175,12 @@ with T.tempfile.TemporaryDirectory() as tmp:
                 lr.main(["--due", tmp])
                 lr.datetime.datetime = real[0]
     finally:
-        lr.datetime.datetime, lr.load_register, lr.decision_log.load = real
+        lr.datetime.datetime, lr.load_register, lr.decision_log.load, closing_prices.fill = real
     lines = open(file_, encoding="utf-8").read().splitlines() if os.path.exists(file_) else []
     ok("the job writes a finished test down once, over three runs and two weeks", [json.loads(l)["proposal"] for l in lines] == [P["id"]] and len(glob.glob(tmp + "/weekly-*.md")) == 2, lines)
 job = open(os.path.join(REPO, ".github", "workflows", "record-picks.yml"), encoding="utf-8").read()
 ok("...and the workflow runs that command, one run at a time", "learning_report.py --forward forward-data --due reports/learning" in job and "group: record-picks" in job and "cancel-in-progress: false" in job)
-ok("...and refuses to commit a change to a verdict already written", "-- 'data/decisions/*.jsonl' 'reports/learning/*.jsonl'" in job)
+ok("...and refuses to commit a change to a verdict already written", "-- 'data/decisions/*.jsonl' 'data/*.jsonl' 'reports/learning/*.jsonl'" in job)
 
 print("\nlearning reports: {} checks pass".format(_passed) if not _failed else "\n{} FAILED: {}".format(len(_failed), "; ".join(_failed)))
 sys.exit(1 if _failed else 0)

@@ -25,6 +25,16 @@ commits its own state back to the repo.
 | **Players** (`#/players`) | Top players by Pulse, with signals and matchup angles. | `insights.players` |
 | **Teams** (`#/teams`) | Team Pulse profiles built from the same slate. | `insights.teams` |
 
+**Checking prices later in the day (built, switched off).** Prices are compared with other
+books once a day, at 5 AM ET. `line_shop.extra_checks.active: true` in `config.yaml` adds
+noon and 6 PM ET for 30 days, and a **Check prices now** link on Picks. The link opens
+GitHub, where only the repository's owner can start the check: tap **Run workflow**, then
+reload Picks in about 3 minutes. The button stops 20 minutes before a scheduled check, which
+comes first. The third bet that 5 AM did not show puts a link to the owner's review on Picks the
+same hour. No key is on the page. The study's plan, fixed before the
+first check, is `learning/price_checks.json`; its reports go to `reports/price-checks/`.
+**Everything stops by itself after the 30 days**, the button too, even with `active` left on.
+
 **What earns BET on Picks.** A DraftKings price between −250 and +100,
 confirmed in the last 15 minutes, worth more than it costs against both
 Pinnacle and the average of the other books after 2 points come off each one's
@@ -151,10 +161,15 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
   The grading report's headline is first-capture movement, with a 95% bootstrap
   interval and a verdict. The book-open figure is still printed, but it is always
   labelled **market drift, not a model result**.
-- **The first real ROI number is negative.** On 2026-10-29 CFB became the first
-  sport with enough priced picks to read: 94-39 on 133, a 70.7% hit rate against
-  the 76.2% its prices needed, **ROI −10.3%**. Right more often than not, and
-  still losing money. That is what "hit rate is not edge" looks like in practice.
+- **Every result says what kind of number it is** (since 2026-12-22,
+  `evidence.py`). See "What kind of number is it?" below. No return on this site or
+  in this file is one anybody made: the picks were never bets, and 0 of 401 had a
+  price somebody confirmed could be had.
+- **The picks win less often than their prices need.** On 2026-10-29 CFB became the
+  first sport with enough priced picks to read: 94-39 on 133, a 70.7% hit rate
+  against the 76.2% its prices needed. One unit on each at the listed price would
+  have returned −10.3% (hypothetical). That is what "hit rate is not edge" looks
+  like in practice.
 - **NBA's report compares each score band with the market** (since
   2026-12-03). Under its all-time record, the grading report prints hit rate
   minus the no-vig market chance of the same side, overall and for scores
@@ -188,6 +203,7 @@ python3 signal_report.py --sport cfb --date 2026-09-20 --no-record   # read-only
 python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record   # NBA's record ends with "Against the market, by score"
 python3 roi_lab.py                   # offline strategy replay
 python3 -m tools.roi_dashboard       # rebuild the Bets comparison
+python3 price_study.py --report      # what the noon and 6 PM checks have added so far (offline)
 python3 line_shop.py --report        # how the logged price edges have done, and the 8-book survey's count (no request, no credit)
 python3 -m tools.moneyline_rules --nfl --paths   # re-run the 2026-12-07 search for a moneyline rule that beats the vig (none does)
 python3 boost_log.py --report        # the logged boost tickets against the range their prices imply, and their legs
@@ -245,13 +261,16 @@ change touches locally first anyway.
 
 | Workflow | When (UTC) | What | Writes |
 | --- | --- | --- | --- |
-| `clock.yml` | always (one chained job; restarted by its own crons every 3 h) | **Fires the scheduled workflows on time.** Reads every workflow's own cron lines and dispatches each slot that has no run, plus a deploy after a daily run nothing followed (`workflow_clock.py`). To stop it, disable the workflow | nothing (`actions: write`, `contents: read`) |
+| `clock.yml` | always (one chained job; restarted by its own crons every 3 h) | **Fires the scheduled workflows on time.** Reads every workflow's own cron lines and dispatches each slot that has no run, plus a deploy after a daily run nothing followed (`workflow_clock.py`; the daily update now starts its own, so prices are on the page about a minute and a half after they are read). To stop it, disable the workflow | nothing (`actions: write`, `contents: read`) |
 | `daily-stats-and-grade.yml` | 10:00, 12:00, 13:40, 15:40 | **Grades first** (MLB strict; EPL, CFB and NFL `continue-on-error`), **then** regenerates | ledger, `insights*.json`, `boxscores.json` |
 | `capture-nba-prices.yml` | hourly at :20, 13:20–04:20 (a starting cadence, not yet measured) | **Capture only.** Appends pre-game NBA prices to an append-only file. NBA prices vanish when a game ends, so this runs before NBA is built. Touches no gate, store or page | `data/nba_prices.jsonl` |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35 and 00:10 | **Forward test.** Runs three frozen models and a rule-based reviewer from one pinned commit and writes their predictions and objections down before each game, beside what the live page said. Nothing on the site reads it. Tick `pilot` for a trial run that is never counted | only the branch `claude/forward-test-data` |
-| `record-picks.yml` | after each deploy, and 10:25, 12:25, 14:10, 16:05 | **Records the Picks tab.** Reads the published page back, writes down each card's decision before the game, settles finished games, and writes the learning reports (weekly on Tuesdays, monthly on the 2nd) | `data/decisions/`, `reports/learning/` (with `verdicts.jsonl`, each finished rule test once) |
+| `check-prices.yml` | noon and 6 PM Eastern (16:00, 17:00, 22:00, 23:00) | **Off until `extra_checks.active`.** Buys prices for sports with a game left today, publishes them, and fails unless the recorder read back every game it paid for, both sides | `data/price_checks.jsonl`, `data/price_study.jsonl` |
+| `check-prices-now.yml` | the owner's button | The same job (`price-check.yml`), only for the repository's owner and only with credits no scheduled check needs | `data/price_checks.jsonl` |
+| `follow-bets.yml` | when a new BET is recorded, only while the study runs | Reads ESPN's copy of DraftKings' price every 2 minutes for an hour, free, to see how long the bet lasted | `data/price_follow.jsonl` |
+| `record-picks.yml` | after each deploy and price check, and 10:25, 12:25, 14:10, 16:05 | **Records the Picks tab.** Reads the published page back, writes down each card's decision before the game, settles finished games, and writes the learning reports (weekly on Tuesdays, monthly on the 2nd) | `data/decisions/`, `data/closing_prices.jsonl`, `reports/learning/` (with `verdicts.jsonl`, each finished rule test once), `reports/price-checks/` |
 | `check-nba-builder.yml` | **manual only** | Read only. Builds one NBA slate against the live feed and prints it; commits nothing. For checking the builder before activation, or why a slate came out empty | none |
-| `refit-nfl-winprob.yml` | Tue + Wed 11:37 | **The learning step.** Refits the NFL win-probability model on every completed game since 2010, re-grades it walk-forward, and commits the weights with their scorecard. Refuses a fit that is no better than always-home; rewrites nothing in a week with no new games | `data/nfl_winprob.json` |
+| `refit-nfl-winprob.yml` | Tue + Wed 11:37 | **The learning step.** Refits the NFL win-probability model on every completed game since 2010, re-grades it walk-forward, and commits the weights with their scorecard. Refuses a fit that is no better than always-home; rewrites nothing in a week with no new games. Then writes down what three calibration checks would have said (`nfl_calibration.py`), which decide nothing | `data/nfl_winprob.json`, `data/nfl_calibration.jsonl` |
 | `capture-training-data.yml` | **manual only** while MLB is stood down (its six crons are commented out, to be restored with MLB) | MLB pre-game features and post-game outcomes | `data/training/` |
 | `deploy-pages.yml` | 14:00, on push to `main`, and after each daily run | Builds `data.json` and deploys Pages. Also hosts the "missed day" alarms. | nothing (`contents: read`) |
 | `fetch-logos.yml` | manual | Caches team logos into `assets/logos/`. Its `sports` input fetches one league alone (`nba`); blank runs all of them, which spends a CFBD call and installs Chromium for MLB | `assets/logos/` |
@@ -290,14 +309,20 @@ espn_odds.py             price capture, bettability filter, CLV
 nba_signals.py           NBA Signal Score: points margin per game, last season's as the cold-start fallback
 nba_backtest.py          NBA signal measurements, and `--fit` for the numbers config.yaml ships
 nfl_winprob.py           NFL win probability: price-blind, refit weekly from results, graded against the closing price
+nfl_calibration.py       watches each weekly refit: did the chances jump, are they still right? In observation: it decides nothing
 parlay_boost.py          boosted-parlay arithmetic: no-vig chance, promo terms, value of a profit boost
 espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ranges 2026-09-15)
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window
 training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
+price_checks.py          the noon, 6 PM and asked-for price checks: when, for which sports, with which credits (off by default)
+price_study.py           the 30-day study of those checks: morning only against all three on the same games, the owner's own apart; for, against, not enough evidence, or evidence not collected
+closing_prices.py        DraftKings' closing prices the forward test's log lacks, read again free before a report (data/closing_prices.jsonl)
+learning_patterns.py     what the learning report looks for beyond groups of picks: clubs, opponents, back-to-backs, and a correction to our chances
 prediction_cards.py      the Picks tab: one card per game, whose chance is whose, and the test a bet has to pass (display only)
 decision_log.py          writes down what the published Picks tab said before each game, then grades it: bets a reader could take, passes apart (data/decisions/)
-learning_report.py       weekly and monthly learning reports (reports/learning/): ten questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
+evidence.py              what kind of number each result is (verified, hypothetical, forecast, market, estimate), and the verified betting record
+learning_report.py       weekly and monthly learning reports (reports/learning/): twelve questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
 learning/                the register of ideas, rules under test and approved changes, and the steps a change goes through
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
@@ -327,6 +352,8 @@ docs/                    schema, league how-to, MLB API field maps, dev notes
 - [`docs/mlb-api-field-map.md`](docs/mlb-api-field-map.md), [`docs/mlb-availability-field-map.md`](docs/mlb-availability-field-map.md): StatsAPI reality checks
 - [`docs/mlb-training-data-phase-1-plan.md`](docs/mlb-training-data-phase-1-plan.md): the training-data capture design
 - [`docs/dev-notes.md`](docs/dev-notes.md): process lessons
+- [`docs/odds-data-storage.md`](docs/odds-data-storage.md): whether the odds log may be public, what to ask the provider, and where else it could live
+- [`docs/price-availability.md`](docs/price-availability.md): where fresher prices could come from, what each way costs, and what to see before paying
 - [`CLAUDE.md`](CLAUDE.md): working agreement for AI coding sessions in this repo
 
 ## Honest caveats
@@ -354,7 +381,7 @@ leaderboards failed to build in this update", with the error, instead of
 the line meant for a league that has no boards (`data.json`'s
 `boards_failed`, written by `generate_stats.boards_failed_payload`).
 
-**NBA picks are accurate and unproven.** On the held-out 2025-26 season the
+**NBA picks are often right, which is forecast accuracy and not a result.** On the held-out 2025-26 season the
 NBA lean named a side in 43% of games and was right 77.9% of the time, against
 61.5% for always picking the home team in those games. A 78% pick is a heavy
 favourite, and whether it beats its price cannot be measured yet: NBA prices
@@ -370,14 +397,14 @@ been the better guide.
 **Singles have no measured edge; boosted parlays are priced from the market.**
 Over 1,245 NFL picks at closing prices the model's win rate minus the no-vig
 closing probability is +0.01pp [−2.5, +2.4]: it knows nothing the price does
-not. At −150 or longer its picks returned −7.4% [−19.9, +5.7]. A profit boost
+not. At −150 or longer its picks would have returned −7.4% [−19.9, +5.7]. A profit boost
 can still make a parlay worth more than its stake, and the Bets tray works
 that out from the book's own prices. That value comes from the boost, not
 from the picks.
 
-**The Bets tab offers no model pick as a bet (2026-12-07).** Graded at the
-prices they were offered, the model's leans had lost money in every active
-sport (NFL 39-25, −13.7%; CFB 186-67, −7.4%; NBA 61-29, −10.7%), and against
+**The Bets tab offers no model pick as a bet (2026-12-07).** One unit on each at the
+last listed price would have lost in every active sport (hypothetical: NFL 39-25,
+−13.7%; CFB 186-67, −7.4%; NBA 61-29, −10.7%), and against
 the market's own chance they won 2.9 points less often than priced (413 picks,
 interval −6.5 to +0.5). So the boost tickets are now built from every priced
 side, chosen by the price alone. Replayed on the 24 game days from 2026-11-12
@@ -385,8 +412,8 @@ to 12-06, that left a ticket worth its stake on every day (against 20 of 24
 from the leans) and on 107 of 120 promo-days (against 49). These values are
 arithmetic on the book's prices and the boost. The tickets the page has
 actually named so far (103 settled, all from the leans) cashed 9.7% against
-22.7% stated, inside the range their shared legs allow, so the promise is not
-yet proven either way.
+22.7% stated, inside the range their shared legs allow, so there is no evidence
+either way.
 
 **Leans priced past the bettability cap are graded, and reported apart.** The
 card withholds a pick priced past what the model has ever cleared (−1000 in
@@ -394,7 +421,7 @@ college and pro football, about −520 in the NBA) but the grader still records
 the lean, because the Bets tab lists those games as parlay pieces and their
 record at that price is the evidence beside them. The record prints them on
 their own line, with the bettable picks alone beneath (CFB on 2026-12-06:
-past the cap 34-7, bettable 152-60, ROI −6.4%). Every line of the all-time
+past the cap 34-7, bettable 152-60, which would have returned −6.4%). Every line of the all-time
 record reads each slate's latest grading run, so a date graded twice counts
 once.
 
@@ -405,6 +432,22 @@ if every leg won as often as its price said, simulated with each distinct leg
 drawn once. On 2026-12-06: 103 settled tickets cashed 9.7% against 22.7%
 stated, inside a 6.8%–49.5% range; their 72 legs won 58.3% against 64.9% by
 their prices (−6.5 points, −19.3 to +3.8). Not yet evidence either way.
+
+### What kind of number is it?
+
+One standard, everywhere (`evidence.py`; the page draws the labels from
+`web/insights/evidence.js`):
+
+| Label | What it is | Where |
+| --- | --- | --- |
+| **Verified** | A bet Picks recommended, at a price two other sources backed within 15 minutes and still good when the page went up | Picks → Best value, "Betting record". The only one: no bet yet |
+| **Hypothetical** | What one unit on each would have returned at a price nobody confirmed could be had | Bets: past picks, the ticket record, Model comparison. The grading, ticket and price-edge reports |
+| **Forecast accuracy** | How often a forecast was right. The Win Model's history is a replay of past seasons, and says so | Picks: Track record. The grading report's first line |
+| **Against the market** | Wins beside what the prices needed | Bets: past picks and every row. The grading report |
+| **Estimate** | What today's price is worth if a chance is right. Not a result | "Est. value", "worth", every ticket |
+
+A figure with no label is drawn as hypothetical. Stored records did not change; only
+the words beside them did.
 
 The ledger records hit rates, and a hit rate is not an edge. `nfl_odds_backtest.py`
 found that the NFL picks **do not beat the closing line**, and a walk-forward

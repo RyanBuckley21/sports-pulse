@@ -125,21 +125,26 @@ def record_for(table, sport, break_even):
 
 
 def lean_record(table, sports=None):
-    """{sport: {"hits", "n", "roi"}} -- every graded, priced lean in the record
+    """{sport: {"hits", "n", "needed", "roi"}} -- every graded, priced lean in the record
     (record_table's rows), settled at its own price: a hit returns 1/break_even
     - 1 per $1 (break_even is 1/decimal, vig in), a miss loses the $1. The
-    numbers the report's "At the price" line prints (checked on the ledger of
+    numbers the grading report's own lines print (checked on the ledger of
     2026-12-07: CFB 186 of 253, -7.4%; NBA 61 of 90, -10.7%; NFL 39 of 64,
     -13.7%), so the page can say what the leans have done without a second
     definition of the record. `sports` (the picks gate) keeps a stood-down
     sport out: MLB's 7 priced picks read +11.9%, which is noise from a sport
-    with no picks on the page."""
+    with no picks on the page.
+
+    `needed` is what those prices had to win to break even, and is what the page
+    sets the wins beside. `roi` is HYPOTHETICAL (2026-12-22, evidence.py): the price
+    is the last one listed, and nobody confirmed it could be had."""
     out = {}
     for sport, picks in sorted(table.items()):
         if not picks or (sports is not None and sport not in sports):
             continue
         ret = sum((1.0 / be - 1.0) if hit else -1.0 for be, hit in picks)
-        out[sport] = {"hits": sum(1 for _, hit in picks if hit), "n": len(picks),
+        out[sport] = {"evidence": "hypothetical", "hits": sum(1 for _, hit in picks if hit), "n": len(picks),
+                      "needed": round(sum(be for be, _ in picks) / len(picks), 4),
                       "roi": round(ret / len(picks), 4),
                       "sport_label": SPORT_LABELS.get(sport, sport.upper())}
     return out

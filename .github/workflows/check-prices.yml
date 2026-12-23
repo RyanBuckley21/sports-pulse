@@ -1,0 +1,37 @@
+name: Check prices at noon and 6 PM
+
+# The 30-day price availability study's scheduled checks (price_checks.py,
+# price_study.py, learning/price_checks.json). OFF until line_shop.extra_checks.active
+# in config.yaml is true: until then, and after the study's last day, each run ends in
+# seconds and buys nothing.
+#
+# FOUR LINES FOR TWO TIMES. Crons are UTC and the times are Eastern: noon is 17:00 in
+# winter and 16:00 in summer, 6 PM is 23:00 and 22:00. price_checks.window_now reads the
+# Eastern clock, so the wrong one of each pair finds no window open. clock.yml starts
+# these on time; GitHub's own copies come hours late and find no window open either.
+#
+# ITS OWN FILE, APART FROM THE OWNER'S BUTTON. clock.yml takes any run of a workflow
+# since its time as that time's run, so a tap at 12:01 would have cancelled the noon
+# check. And only the clock or GitHub's scheduler may start this one: a person choosing
+# the moment is what the study keeps out of these windows.
+
+on:
+  schedule:
+    - cron: "0 16 * * *"     # noon Eastern, March to November
+    - cron: "0 17 * * *"     # noon Eastern, November to March
+    - cron: "0 22 * * *"     # 6 PM Eastern, March to November
+    - cron: "0 23 * * *"     # 6 PM Eastern, November to March
+  workflow_dispatch: {}
+
+permissions:
+  contents: write            # data/price_checks.jsonl and data/price_study.jsonl
+  actions: write             # starts the deploy and the recorder
+
+jobs:
+  scheduled:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && github.triggering_actor == 'github-actions[bot]')
+    uses: ./.github/workflows/price-check.yml
+    with:
+      trigger: schedule
+    secrets:
+      ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}

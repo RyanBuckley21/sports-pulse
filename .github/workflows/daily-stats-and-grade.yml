@@ -161,6 +161,7 @@ on:
 # are unchanged.
 permissions:
   contents: write
+  actions: write              # one dispatch: the last step, "Publish the site now"
 
 # Never let two runs (the two cron entries, or a manual dispatch overlapping
 # a scheduled one) race on the same commits.
@@ -460,6 +461,25 @@ jobs:
           done
           echo "push failed after 3 attempts"
           exit 1
+
+      # PRICES ARE GOOD FOR FIFTEEN MINUTES, AND FIVE OF THEM WERE SPENT WAITING.
+      # deploy-pages follows this workflow through `workflow_run`, which GitHub
+      # does not start for a run dispatched with a GITHUB_TOKEN, and the clock
+      # dispatches this one. So the clock waited DEPLOY_WAIT (5 minutes) for a
+      # deploy that never came before starting it. Measured 2026-12-03..22: page
+      # up 0.6 to 0.9 minutes after the price capture when GitHub's own cron or a
+      # person started the run (7 days), 6.1 to 6.9 when the clock did (13 days).
+      #
+      # Only for the clock's runs, so the others do not deploy twice. After the
+      # commit, because the deploy builds from `main`. Never fails the job: with
+      # no deploy the clock still starts one, as before (workflow_clock.deploy_owed).
+      - name: Publish the site now
+        if: ${{ !cancelled() && steps.commit_stats.outcome == 'success' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-pages.yml/dispatches" -f ref=main \
+            || echo "::warning title=Site not published at once::The clock will start the deploy in about five minutes."
 
       # Backstop annotation so any failure in either half is always
       # diagnosable from the summary, not just the logs -- same standard as

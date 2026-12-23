@@ -1,5 +1,11 @@
 # Sports Pulse model comparison
 
+> **Every return on this page is hypothetical** (added 2026-12-22; the figures are as
+> first written). They are simulations at a price that was listed, which nobody
+> confirmed could be had, and nobody was told to make these bets. `evidence.py` has
+> the standard. A better row here is a place to look and not evidence: the rules were
+> compared on results already known.
+
 This study starts at Git revision `8320a67` with results through December 19, 2026. The production Signal Scores and thresholds stay in place. The Bets tab orders the existing picks by score, with the old price-band history shown only for context. The new models run in parallel. None places wagers.
 
 ## Read the results

@@ -142,6 +142,8 @@ def test_one_sport_fails_the_other_builds():
           len(games) == len(r["entities"]), "%d games" % len(games))
     check("A: and carries nothing from the failed sport",
           all(g.get("sport") == "mlb" for g in games))
+    check("A: AND SAYS WHICH ONE FAILED, so that nobody takes it for a day off",
+          (r["data"].get("insights") or {}).get("games_failed") == ["nfl"])
     check("A: THE FAILED SPORT'S PARTITION IS FROZEN, byte for byte",
           r["games"].get("nfl") == r["before_games"].get("nfl"))
     check("A: the healthy sport's partition was rewritten",
@@ -153,6 +155,7 @@ def test_one_sport_fails_the_other_builds():
 def test_a_genuine_off_day_still_clears():
     r = _scenario({"mlb": "ok", "nfl": "offday"})
     check("B: run() returns", r["raised"] is None, repr(r["raised"]))
+    check("B: a day off is not called a failure", (r["data"].get("insights") or {}).get("games_failed") == [])
     check("B: AN OFF DAY'S PARTITION IS STILL CLEARED -- unchanged behaviour",
           r["games"].get("nfl") == {}, repr(r["games"].get("nfl"))[:60])
     # Without this the check above would pass trivially on an empty seed, and
