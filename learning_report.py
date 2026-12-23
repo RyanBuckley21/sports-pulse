@@ -1837,10 +1837,10 @@ def build(ledger, decisions, tickets, prices, register, config, now, monthly=Fal
         out += table(["All time", "Won", "Lost", "Average value at the close"], quality("Bet", bets))
         against = comparable(bets, passed)
         if against:
-            priced = [i for i in against if i["c"] is not None]
+            both = [i for i in against if i["c"] is not None]
             out += ["**Against verified passes at similar prices in the same league:** {} bets, {} a unit better or worse on results ({}){}. {}.".format(
                 len(against), pct(mean(i["x"] for i in against), True), span(spread(against, lambda i: i["x"])),
-                ", {} by the closing price, on the {} of {} where both have one ({})".format(pct(mean(i["c"] for i in priced), True), len(priced), len(against), span(spread(priced, lambda i: i["c"]))) if priced else "",
+                ", {} by the closing price, on the {} of {} where both have one ({})".format(pct(mean(i["c"] for i in both), True), len(both), len(against), span(spread(both, lambda i: i["c"]))) if both else "",
                 judged(against)), ""]
         else:
             out += ["**Against verified passes at similar prices:** nothing to compare yet.", ""]
