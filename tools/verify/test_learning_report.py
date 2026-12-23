@@ -97,6 +97,8 @@ code = "".join(inspect.getsource(f) for f in (pc.bet, pc.judged, pc.consensus, p
 # when NO BET stopped being said without verified prices (pc.LABELS 2): over
 # 400,000 made-up cards the same ones are a BET, at the same value.
 PINNED = {"2026-12-22": "b3a63f8251d28937"}
+CAUSES = ("no_pinnacle", "no_draftkings", "prices_disagree", "comparison_expired", "price_not_confirmed", "line_off", "no_price", "no_comparison", "one_other_book")
+ok("each thing that can be missing has words of its own in the reports", len({lr.RULES[c] for c in CAUSES}) == len(CAUSES))
 digest = hashlib.sha256(code.encode()).hexdigest()[:16]
 ok("the betting rule is the one its date names", PINNED.get(pc.RULE) == digest, "{} {}".format(pc.RULE, digest))
 page_code = inspect.getsource(pc).replace(inspect.getsource(pc.bet), "")

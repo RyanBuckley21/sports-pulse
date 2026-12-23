@@ -1000,6 +1000,16 @@ gains `insights.picks`. Rules that must hold:
 - **The books' average is used only while DraftKings' price is unchanged since
   that snapshot.** An average from before a quarterback was ruled out, against a
   price from after it, prints a large value that is not there.
+- **UNAVAILABLE says which thing is missing, each by its own code (2026-12-23).**
+  `no_pinnacle`, `no_draftkings` (it had no price when the others were bought),
+  `prices_disagree` (it has moved since), `comparison_expired` (the oldest price is
+  over 15 minutes old), and `price_not_confirmed` for the rest: the page could not
+  read DraftKings' price again. That last one used to cover any reason: on 12-23 six
+  NBA games Pinnacle had not priced blamed DraftKings. The 12 sides on file keep that
+  code, and their row's empty `market.pinnacle` tells them apart. Decided by
+  `prediction_cards.stands` and `missing`, **never in `bet`: it is in the fingerprint of
+  `no-allowance-2` and of the price study**, and editing it suspends both. `gap` and
+  `consensus` are in the dated rule's own digest (`test_learning_report`).
 - **Three words, one meaning each (owner, 2026-12-22), for singles, boosts, the
   site, the record and the reports.** BET: every requirement checked and met. NO
   BET: everything needed was checked, and it failed. UNAVAILABLE: something needed

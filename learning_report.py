@@ -113,6 +113,7 @@ RULES = {
     "no_second_book": "No current price from a second book",
     "no_comparison": "No other book checked in the last day",
     "comparison_expired": "The comparison was over 15 minutes old",
+    "no_draftkings": "DraftKings had no price beside the other books",
     "prices_disagree": "The book's price moved after the comparison",
     "one_other_book": "Only one other book had a price",
     "no_pinnacle": "Pinnacle had no price",

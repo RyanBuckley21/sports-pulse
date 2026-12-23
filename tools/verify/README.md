@@ -1389,7 +1389,7 @@ history and keeping started games failed all five new browser checks.
 
 ## The Picks tab (2026-12-22)
 
-`test_prediction_cards` (89 checks) pins what the cards say; the browser group
+`test_prediction_cards` (106 checks) pins what the cards say; the browser group
 `picks` (58) reads the drawn page. Both use `prediction_cards_fixture.json`, 15
 real games. **Sabotaged 40 ways in Python and 29 in the page**, each on a copy
 with one line broken:
@@ -1428,6 +1428,11 @@ been taken down.
 | our picks ordered by Signal Score alone / every list upside down | 2 / 7 |
 | names not escaped | 2 |
 | three columns too wide for a phone | 2 |
+
+Seventeen of the checks (2026-12-23) take one card through `line_shop.attach` with one
+thing missing at a time, eleven ways. Seven failed on the code before: a missing Pinnacle
+price and a price that had run out were filed as "DraftKings' price could not be
+confirmed", and a DraftKings price that was never there as one that had moved.
 
 The other ten page breaks (a leg named by its three letters, opened cards, focus, the empty messages, the league
 filter, uncounted games, the repeated injury line, the data source) fail one to
@@ -1469,7 +1474,7 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (292 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (293 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
