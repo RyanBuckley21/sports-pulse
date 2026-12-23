@@ -245,7 +245,7 @@ change touches locally first anyway.
 
 | Workflow | When (UTC) | What | Writes |
 | --- | --- | --- | --- |
-| `clock.yml` | always (one chained job; restarted by its own crons every 3 h) | **Fires the scheduled workflows on time.** Reads every workflow's own cron lines and dispatches each slot that has no run, plus a deploy after a daily run nothing followed (`workflow_clock.py`). To stop it, disable the workflow | nothing (`actions: write`, `contents: read`) |
+| `clock.yml` | always (one chained job; restarted by its own crons every 3 h) | **Fires the scheduled workflows on time.** Reads every workflow's own cron lines and dispatches each slot that has no run, plus a deploy after a daily run nothing followed (`workflow_clock.py`; the daily update now starts its own, so prices are on the page about a minute and a half after they are read). To stop it, disable the workflow | nothing (`actions: write`, `contents: read`) |
 | `daily-stats-and-grade.yml` | 10:00, 12:00, 13:40, 15:40 | **Grades first** (MLB strict; EPL, CFB and NFL `continue-on-error`), **then** regenerates | ledger, `insights*.json`, `boxscores.json` |
 | `capture-nba-prices.yml` | hourly at :20, 13:20–04:20 (a starting cadence, not yet measured) | **Capture only.** Appends pre-game NBA prices to an append-only file. NBA prices vanish when a game ends, so this runs before NBA is built. Touches no gate, store or page | `data/nba_prices.jsonl` |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35 and 00:10 | **Forward test.** Runs three frozen models and a rule-based reviewer from one pinned commit and writes their predictions and objections down before each game, beside what the live page said. Nothing on the site reads it. Tick `pilot` for a trial run that is never counted | only the branch `claude/forward-test-data` |
@@ -327,6 +327,7 @@ docs/                    schema, league how-to, MLB API field maps, dev notes
 - [`docs/mlb-api-field-map.md`](docs/mlb-api-field-map.md), [`docs/mlb-availability-field-map.md`](docs/mlb-availability-field-map.md): StatsAPI reality checks
 - [`docs/mlb-training-data-phase-1-plan.md`](docs/mlb-training-data-phase-1-plan.md): the training-data capture design
 - [`docs/dev-notes.md`](docs/dev-notes.md): process lessons
+- [`docs/price-availability.md`](docs/price-availability.md): where fresher prices could come from, what each way costs, and what to see before paying
 - [`CLAUDE.md`](CLAUDE.md): working agreement for AI coding sessions in this repo
 
 ## Honest caveats

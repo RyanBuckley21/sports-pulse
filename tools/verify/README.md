@@ -1348,7 +1348,7 @@ compares the stamps without the age.
 python3 -m tools.verify.test_workflow_clock   # from the repo root
 ```
 
-**`test_workflow_clock`** (added 2026-12-06, 40 checks) pins `workflow_clock.py`
+**`test_workflow_clock`** (added 2026-12-06, 46 checks) pins `workflow_clock.py`
 and `clock.yml`, the job that dispatches the scheduled workflows when their
 cron lines say, because GitHub's scheduler lands them hours late. The crons it
 reads are checked against PyYAML's parse of every workflow in the repo
@@ -1365,7 +1365,11 @@ that workflow (the suite found that bug: it was planned as "no runs" and
 dispatched); a failed dispatch is retried. The chain: a full run dispatches its
 successor; a crash before 30 minutes does not, so a crash cannot loop. A clock
 started on a branch does nothing. Sabotaged eleven ways (5, 4, 1, 1, 1, 1, 1,
-1, 1, 1, 1 fail; table in the docstring).
+1, 1, 1, 1 fail; table in the docstring). Six checks since 2026-12-22 pin the daily
+job's last step, which publishes the page at once instead of leaving it to the clock's
+five-minute wait. Broken eight more ways: the step removed (4 fail), before the commit,
+another workflow, every kind of run, whether or not the commit worked, no permission, a
+failed dispatch failing the job (1 each), the clock deploying again (2).
 
 ## Price snapshots and paper decisions (2026-12-21)
 
