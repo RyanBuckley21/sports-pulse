@@ -306,8 +306,9 @@ def _refused(exc):
     return status is not None and 400 <= status < 500 and status not in (408, 429)
 
 
-def _tried(call, sleep, stop=lambda: False):
-    """(answer, None), or (None, what went wrong) after the last try."""
+def _tried(call, sleep, stop=lambda: False, late=lambda: None):
+    """(answer, None), or (None, what went wrong) after the last try. `late` says why it may
+    not be made again now, after the wait."""
     for wait in AGAIN_AFTER + (None,):
         try:
             return call(), None
@@ -316,12 +317,23 @@ def _tried(call, sleep, stop=lambda: False):
             if stop() or wait is None or _refused(exc):
                 return None, why
             sleep(wait)
+            if late():
+                return None, "{}; not asked again, {}".format(why, late())
 
 
 def check(data, trigger, window, client, config, now, morning, rows, study, run=None, live=False, sleep=None):
-    """(rows to add, notes, errors). Buys at most one credit a sport."""
+    """(rows to add, notes, errors). Buys at most one credit a sport.
+
+    WHETHER IT MAY BUY IS ASKED AGAIN BEFORE EVERY PAID REQUEST (`late`), by the clock at
+    that moment and in the words the job was let in by (`due`). It was asked once, at the
+    start, and the waits between tries run to minutes: a tap at 11:59:55 PM on day 30 bought
+    two leagues on day 31 (found by the owner's reviewer, 2026-12-23)."""
     cfg, today = line_shop.settings(config), str(_day(now))
-    sleep = sleep or (time.sleep if live else lambda seconds: None)
+    sleep, clock = sleep or (time.sleep if live else lambda seconds: None), _now if live else lambda: now
+
+    def late():
+        open_, why = due(trigger, clock(), config, rows, study, morning)
+        return None if open_ == window else why or "its hour is over"
     out, notes, errors, wanted, unsure = [], [], [], {}, {}
 
     def kept(sport, **more):
@@ -343,9 +355,9 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
         age = _still_good(sport, now, morning + rows) if trigger == MANUAL and not no else None
         if age is not None:
             no = "still_good", "its prices were checked {} minute{} ago and are still good".format(age, "" if age == 1 else "s")
-        lost = next((r for r in reversed(rows) if r["type"] == "run" and (r["sport"], r["window"], r["capture_date"]) == (sport, window, today) and r.get("charge")), None)
+        lost = next((r for r in reversed(rows) if r["type"] == "run" and (r["sport"], r["window"]) == (sport, window) and (trigger == MANUAL or r["capture_date"] == today) and r.get("charge")), None)
         if lost and trigger == MANUAL and now - line_shop._instant(lost["captured_at"]) >= line_shop.QUOTE_TTL:
-            lost = None         # the owner's button has no window to be used up: a tap an hour later is a new question
+            lost = None         # the owner's button has no window to be used up, nor a day: a tap an hour later is a new question
         if lost and lost["charge"] == line_shop.CHARGED and not no:
             no = "still_good", "its call at {} UTC failed and was charged. Another is not made within 15 minutes of it".format(lost["captured_at"][11:16])
         if lost and lost["charge"] == line_shop.UNKNOWN:
@@ -378,9 +390,16 @@ def check(data, trigger, window, client, config, now, morning, rows, study, run=
         if free < 1 or purse.left <= money["reserve"]:
             passed_over(sport, "no_credits", "{} credits left, {} in reserve and {} promised to the mornings".format(purse.left, money["reserve"], money["mornings"]))
             continue
+        shut = late()
+        if shut and trigger == SCHEDULE:        # the study is owed an answer: an error
+            failed(sport, shut, code="not_run")
+        elif shut:
+            passed_over(sport, "not_run", shut)
+        if shut:
+            continue
         # What was bought before this league is kept, and what this one cost, whatever comes of it.
-        got, why = line_shop.bought(client, data, sport, purse, today, cfg, _now if live else lambda: now,
-                                    ask=lambda call, charged: _tried(call, sleep, charged), balance=lambda: _tried(client.credits_left, sleep)[0])
+        got, why = line_shop.bought(client, data, sport, purse, today, cfg, clock,
+                                    ask=lambda call, charged: _tried(call, sleep, charged, late), balance=lambda: _tried(client.credits_left, sleep)[0])
         lost = bool(got[-1].get("failed"))
         got[-1].update(run=run, wanted=wanted[sport], **({"code": "provider"} if lost else {}))
         spent = got[-1]["credits_used"]

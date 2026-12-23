@@ -506,6 +506,48 @@ class Unsaid(Feed):
         return events, None, left
 
 
+# THE CLOCK IS ASKED BEFORE EVERY PAID REQUEST (the owner's reviewer, 2026-12-23). It was
+# asked once. A tap at 11:59:55 PM on day 30 whose first call broke off bought two leagues
+# on day 31.
+def ticking(start, trigger, window, study, slow=0, **kw):
+    """One check with a clock that runs through its waits: (the feed, when it asked for each
+    league, rows, notes, errors). `slow`: seconds each answer takes to come."""
+    clock_, asked_ = [start], []
+
+    class Timed(Flaky):
+        def odds(self, sport_key, books):
+            asked_.append((sport_key, clock_[0]))
+            clock_[0] += datetime.timedelta(seconds=slow)
+            return super().odds(sport_key, books)
+
+    feed, real_ = Timed(start, **kw), pc._now
+    pc._now = lambda: clock_[0]
+    try:
+        out_ = pc.check(board(start), trigger, window, feed, ON, start, [], [], study, live=True, sleep=lambda s: clock_.__setitem__(0, clock_[0] + datetime.timedelta(seconds=s)))
+    finally:
+        pc._now = real_
+    return (feed, asked_) + out_
+
+
+SHORT, LONG = begun("2026-11-20", "2026-12-19"), begun("2026-11-20", "2027-01-18")
+MIDNIGHT = at(0, 0)
+EVE = MIDNIGHT - datetime.timedelta(seconds=5)
+feed, asked_, rows_, notes, errors = ticking(EVE, "manual", "manual", SHORT, times=1)
+ok("A CALL THAT FAILS IN THE LAST SECONDS OF DAY 30 IS NOT MADE AGAIN ON DAY 31, nor is the next league asked for", feed.left == 430 and [when for _, when in asked_] == [EVE], (feed.left, asked_))
+ok("  the failure is on file at no cost, and both say why", [(r["sport"], r.get("charge"), r["credits_used"]) for r in rows_] == [("nfl", "free", 0)] and "not asked again, the study ended on 2026-12-19" in " ".join(errors) and any(n.startswith("NBA: not bought, the study ended on 2026-12-19") for n in notes), (rows_, notes, errors))
+feed, asked_, rows_, notes, errors = ticking(EVE, "manual", "manual", SHORT, times=0, slow=6)
+ok("  WHAT WAS BOUGHT BEFORE MIDNIGHT IS KEPT, and nothing after it", feed.left == 429 and len(asked_) == 1 and [r["credits_used"] for r in rows_ if r["type"] == "run"] == [1] and len([r for r in rows_ if r["type"] == "snapshot"]) == 6 and {r["sport"] for r in rows_} == {"nfl"} and errors == [], (feed.left, asked_, notes))
+feed, asked_, rows_, _, errors = ticking(EVE, "manual", "manual", LONG, times=1)
+ok("  a midnight inside the study stops nobody", feed.left == 428 and len(asked_) == 3 and asked_[-1][1] > MIDNIGHT and errors == [], (feed.left, asked_))
+_, _, rows_, _, _ = ticking(EVE, "manual", "manual", LONG, times=1, charge=True)
+soon_ = Feed(MIDNIGHT + datetime.timedelta(minutes=5), left=428)
+pc.check(board(soon_.when), "manual", "manual", soon_, ON, soon_.when, [], rows_, LONG)
+ok("  the 15 minutes after a charged failure do not end at midnight either", [r.get("charge") for r in rows_ if r["type"] == "run" and r["sport"] == "nfl"] == ["charged"] and NFL not in soon_.asked, soon_.asked)
+feed, asked_, _, notes, errors = ticking(at(11, 40) - datetime.timedelta(seconds=10), "manual", "manual", STUDY, times=1)
+ok("  nor does a tap run on into the 20 minutes kept for noon", feed.left == 430 and len(asked_) == 1 and any("the noon check comes first" in n for n in notes), (feed.left, asked_, notes))
+feed, asked_, rows_, _, errors = ticking(at(13) - datetime.timedelta(seconds=5), "schedule", "noon", STUDY, times=1)
+ok("  nor noon's check past its hour", feed.left == 430 and len(asked_) == 1 and "not a check time" in " ".join(errors), (feed.left, asked_, errors))
+
 client = Unsaid(at(10))
 rows_, notes, _ = run_at(at(10), client, [], "manual", "manual")
 ok("A COST THE ANSWER LEAVES OUT IS COUNTED ALL THE SAME, from the balances", client.left == 428 and [(r["credits_used"], r["cost_from"]) for r in rows_ if r["type"] == "run"] == [(1, "balance")] * 2 and sum(", 1 credit, " in n for n in notes) == 2, (rows_[-1], notes))

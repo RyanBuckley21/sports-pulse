@@ -1584,7 +1584,7 @@ check now.
 
 ## The later price checks (2026-12-22)
 
-`test_price_checks` (167 checks) and the browser's `picks` group. The day is the real
+`test_price_checks` (177 checks) and the browser's `picks` group. The day is the real
 Sunday of December 20 (`price_day.py`). Nobody has ever checked at noon or 6 PM, so a
 later check is that morning's answer with the time and the named prices changed.
 

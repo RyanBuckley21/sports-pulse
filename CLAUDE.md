@@ -1095,7 +1095,9 @@ Open on it:
 - **Day 30 ends all of it, the owner's button too** (his decision, 2026-12-23;
   `price_study.closed`), with the switch still on. The review link stays until the last
   report is written, and a later edit to the study's code no longer turns a run red
-  (`price_study.over`). There is no extension: `register` and `begin` refuse a second start,
+  (`price_study.over`). **`check` asks `due` again before every paid request**, by the clock
+  at that moment: waits between tries run to minutes, and a tap at 11:59:55 PM bought two
+  leagues on day 31. There is no extension: `register` and `begin` refuse a second start,
   so going on is a new study, and needs his word.
 - **Both positions of the switch are tested** (`test_price_switch`, `price_job.py`).
   Never read `extra_checks.active` in a fixture: `price_day.OFF` and `ON` are the two.
