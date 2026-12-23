@@ -341,3 +341,7 @@
 {"event":"new","fact":{"player":"Jaylin Lane","position":"WR","status":"RES","team":"WAS","week":16},"key":"WAS|00-0040164","scope":"nfl","seen_at":"2026-12-22T18:11:01Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"Ale Kaho","position":"LB","status":"RES","team":"WAS","week":16},"key":"WAS|00-0040318","scope":"nfl","seen_at":"2026-12-22T18:11:01Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"Drew Stevens","position":"K","status":"RES","team":"WAS","week":16},"key":"WAS|00-0041182","scope":"nfl","seen_at":"2026-12-22T18:11:01Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Teagan Quitoriano","position":"TE","status":"RES","team":"ARI","week":16},"key":"ARI|00-0037277","scope":"nfl","seen_at":"2026-12-23T13:09:26Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Grover Stewart","position":"DL","status":"RES","team":"IND","week":16},"key":"IND|00-0033952","scope":"nfl","seen_at":"2026-12-23T13:09:26Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"CJ Allen","position":"LB","status":"RES","team":"IND","week":16},"key":"IND|00-0041039","scope":"nfl","seen_at":"2026-12-23T13:09:26Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Cole Van Lanen","position":"OL","status":"RES","team":"JAX","week":16},"key":"JAX|00-0036655","scope":"nfl","seen_at":"2026-12-23T13:09:26Z","source":"nflverse_rosters"}
