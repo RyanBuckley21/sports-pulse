@@ -1362,7 +1362,8 @@ The notes say which kind of word they are: "official week 13 injury report",
 "practice report, no game status", or "Out in week 15, carried forward (no
 official week 16 status yet)". Pinned by `test_nfl_live_inputs` and, on the
 rendered page, the browser group `nfl starters` (27 checks). **When a check
-guards what a reader sees, read the page.**
+guards what a reader sees, read the page.** (Again on 2026-12-23: the models'
+disagreement was printed over the teams' names on Games. **Look at the picture too.**)
 
 **The schedule names men who did not play (found the same night, while building
 the forward test).** nflverse's games.csv has Lawrence starting JAX at HOU, a

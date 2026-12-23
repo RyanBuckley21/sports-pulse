@@ -1978,7 +1978,7 @@ async function picksChecks(browser, base) {
     card.split = split;
     i.bets.straight = [Object.assign({}, leg, { sport: "nfl", id: card.id, away: "NE", home: "NYJ", side: "NYJ", start_utc: card.start_utc })];
     i.ui.sport_labels = { nfl: "NFL" };
-    i.games = [Object.assign({}, i.games[0], { sport: "nfl", id: card.id, start_utc: card.start_utc, model_pick: { side: "NE", chance: 0.55 }, best_angle: { market: "Moneyline", side: "NYJ", score: 58 } })];
+    i.games = [Object.assign({}, i.games[0], { sport: "nfl", id: card.id, start_utc: card.start_utc, pulse: null, model_pick: { side: "NE", chance: 0.55 }, best_angle: { market: "Moneyline", side: "NYJ", score: 58 } })];
   } });
   c = await cards(p);
   ok("THE TWO MODELS DISAGREEING IS SAID ON THE FACE OF THE CARD", (await p.$$eval(".pick-card .pick-split", (n) => n.map((x) => [x.closest(".pick-card").getAttribute("data-pick").slice(-6), x.textContent, !!x.closest("details")]))).join("|") === "NE_NYJ," + split + ",false");
@@ -1986,6 +1986,11 @@ async function picksChecks(browser, base) {
   ok("  on that game's row on Bets", (await p.$$eval(".bet-split", (n) => n.map((x) => x.textContent))).join("|") === split);
   await goRoute(p, "#/games");
   await p.click('#insightsRoot [data-sport="nfl"]');
+  // Every word was right, and printed over the teams' names, on production, for a day.
+  // Every element inside is asked, because the row of names was squeezed to no width and
+  // spilled out of it: its own box overlapped nothing.
+  const over = await p.$eval(".gr-row", (r) => { const s = r.querySelector(".gi-split").getBoundingClientRect(); return [...r.querySelectorAll("*")].filter((x) => { const b = x.getBoundingClientRect(); return x.className !== "gi-split" && b.top < s.bottom && s.top < b.bottom && b.left < s.right && s.left < b.right; }).map((x) => x.className); });
+  ok("  in the closed row, over nothing (no game on the site has the badge that used to hold it off)", !over.length && !(await p.$(".gr-row .gr-pulse")), over.join(" "));
   await p.click(".gr-row"); await p.waitForTimeout(120);
   const seen = text(await p.$eval("#insightsRoot", (x) => x.textContent));
   ok("  and on its Games card, open or closed, where each pick is named for the model that made it",

@@ -1828,3 +1828,11 @@ The same workflow runs every Python suite, found by glob, under
 any non-loopback connection, so the "offline and deterministic" claim above is
 enforced, not just stated. It then runs `git diff --exit-code`, so a suite that
 writes to a committed file fails CI.
+
+## The disagreement line on Games (2026-12-23)
+
+"Our two models disagree" was printed over the teams' names in the closed row on Games,
+from 2026-12-22, with every check green: they read its words, and the fixture's game had a
+badge that held it off. No game on the site has that badge. The browser group `picks` now
+asks whether the line covers anything inside the row, on a game without one. Without the
+fix it fails, naming the two teams, the @ and the time.
