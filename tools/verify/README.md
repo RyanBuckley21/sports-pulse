@@ -1582,6 +1582,36 @@ Three first passed: a pass counted though DraftKings had moved, a Win Model with
 answers called a disagreement, and one rule registered under two names. Each has a
 check now.
 
+## The refit's calibration watch (2026-12-22)
+
+```
+python3 -m tools.verify.test_nfl_calibration   # 61 checks, about 10 s
+```
+
+`nfl_calibration.py` runs beside the weekly NFL refit and decides nothing. The suite
+runs `nfl_winprob.main` itself on 1,355 real games: watched, not watched and with
+the watch broken, on a good refit, a refused one and a quiet week. The model file
+must be the same bytes and the exit code the same.
+
+Broken on purpose, 38 ways, each caught (and a changed comment is not):
+
+| Broken | What fails |
+| --- | --- |
+| the line at 1.96, as first proposed / no line at all | 1 to 4 |
+| only the slope judged, or only the favorites / favorites counted on the home side / the home edge read as a slope / the slope the wrong way round | 1 to 6 |
+| the jump line too tight or too wide / a move without a stretch missed / the versions swapped / one read with the other's scales / asked about one season | 1 to 6 |
+| new games graded by the version that had seen them / twice / by a version the log does not describe / from the first line | 1 to 4 |
+| a refused version taken for the one on file / lines of two versions read together | 1 to 2 |
+| the running bet with an edge, knowing one story, starting again each week, or its flag going away | 1 to 2 |
+| a bad record refusing / a jump not refusing / a warning not said | 1 to 2 |
+| the log rewritten / a damaged log read as empty | 1 to 4 |
+| a broken watch stopping the job / the watch deciding / a refused refit not watched / a quiet week watched | 1 to 4 |
+| the job not watching / a refused model committed / its line lost / a page reading the watch | 1 each |
+
+Three first passed: only the slope judged, the home edge read as a slope, and a jump
+line four times too wide. Each has a check now. Four stopped the suite and now fail a
+named check.
+
 ## From the drawn card to the report (2026-12-22)
 
 In the browser suite's `picks` group. `decision_log.py` reads `data.json`, not the
