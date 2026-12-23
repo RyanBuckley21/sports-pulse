@@ -151,10 +151,15 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
   The grading report's headline is first-capture movement, with a 95% bootstrap
   interval and a verdict. The book-open figure is still printed, but it is always
   labelled **market drift, not a model result**.
-- **The first real ROI number is negative.** On 2026-10-29 CFB became the first
-  sport with enough priced picks to read: 94-39 on 133, a 70.7% hit rate against
-  the 76.2% its prices needed, **ROI −10.3%**. Right more often than not, and
-  still losing money. That is what "hit rate is not edge" looks like in practice.
+- **Every result says what kind of number it is** (since 2026-12-22,
+  `evidence.py`). See "What kind of number is it?" below. No return on this site or
+  in this file is one anybody made: the picks were never bets, and 0 of 401 had a
+  price somebody confirmed could be had.
+- **The picks win less often than their prices need.** On 2026-10-29 CFB became the
+  first sport with enough priced picks to read: 94-39 on 133, a 70.7% hit rate
+  against the 76.2% its prices needed. One unit on each at the listed price would
+  have returned −10.3% (hypothetical). That is what "hit rate is not edge" looks
+  like in practice.
 - **NBA's report compares each score band with the market** (since
   2026-12-03). Under its all-time record, the grading report prints hit rate
   minus the no-vig market chance of the same side, overall and for scores
@@ -298,6 +303,7 @@ training_capture.py      MLB append-only feature/outcome stores
 nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
 prediction_cards.py      the Picks tab: one card per game, whose chance is whose, and the test a bet has to pass (display only)
 decision_log.py          writes down what the published Picks tab said before each game, then grades it: bets a reader could take, passes apart (data/decisions/)
+evidence.py              what kind of number each result is (verified, hypothetical, forecast, market, estimate), and the verified betting record
 learning_report.py       weekly and monthly learning reports (reports/learning/): ten questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
 learning/                the register of ideas, rules under test and approved changes, and the steps a change goes through
 boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
@@ -356,7 +362,7 @@ leaderboards failed to build in this update", with the error, instead of
 the line meant for a league that has no boards (`data.json`'s
 `boards_failed`, written by `generate_stats.boards_failed_payload`).
 
-**NBA picks are accurate and unproven.** On the held-out 2025-26 season the
+**NBA picks are often right, which is forecast accuracy and not a result.** On the held-out 2025-26 season the
 NBA lean named a side in 43% of games and was right 77.9% of the time, against
 61.5% for always picking the home team in those games. A 78% pick is a heavy
 favourite, and whether it beats its price cannot be measured yet: NBA prices
@@ -372,14 +378,14 @@ been the better guide.
 **Singles have no measured edge; boosted parlays are priced from the market.**
 Over 1,245 NFL picks at closing prices the model's win rate minus the no-vig
 closing probability is +0.01pp [−2.5, +2.4]: it knows nothing the price does
-not. At −150 or longer its picks returned −7.4% [−19.9, +5.7]. A profit boost
+not. At −150 or longer its picks would have returned −7.4% [−19.9, +5.7]. A profit boost
 can still make a parlay worth more than its stake, and the Bets tray works
 that out from the book's own prices. That value comes from the boost, not
 from the picks.
 
-**The Bets tab offers no model pick as a bet (2026-12-07).** Graded at the
-prices they were offered, the model's leans had lost money in every active
-sport (NFL 39-25, −13.7%; CFB 186-67, −7.4%; NBA 61-29, −10.7%), and against
+**The Bets tab offers no model pick as a bet (2026-12-07).** One unit on each at the
+last listed price would have lost in every active sport (hypothetical: NFL 39-25,
+−13.7%; CFB 186-67, −7.4%; NBA 61-29, −10.7%), and against
 the market's own chance they won 2.9 points less often than priced (413 picks,
 interval −6.5 to +0.5). So the boost tickets are now built from every priced
 side, chosen by the price alone. Replayed on the 24 game days from 2026-11-12
@@ -387,8 +393,8 @@ to 12-06, that left a ticket worth its stake on every day (against 20 of 24
 from the leans) and on 107 of 120 promo-days (against 49). These values are
 arithmetic on the book's prices and the boost. The tickets the page has
 actually named so far (103 settled, all from the leans) cashed 9.7% against
-22.7% stated, inside the range their shared legs allow, so the promise is not
-yet proven either way.
+22.7% stated, inside the range their shared legs allow, so there is no evidence
+either way.
 
 **Leans priced past the bettability cap are graded, and reported apart.** The
 card withholds a pick priced past what the model has ever cleared (−1000 in
@@ -396,7 +402,7 @@ college and pro football, about −520 in the NBA) but the grader still records
 the lean, because the Bets tab lists those games as parlay pieces and their
 record at that price is the evidence beside them. The record prints them on
 their own line, with the bettable picks alone beneath (CFB on 2026-12-06:
-past the cap 34-7, bettable 152-60, ROI −6.4%). Every line of the all-time
+past the cap 34-7, bettable 152-60, which would have returned −6.4%). Every line of the all-time
 record reads each slate's latest grading run, so a date graded twice counts
 once.
 
@@ -407,6 +413,22 @@ if every leg won as often as its price said, simulated with each distinct leg
 drawn once. On 2026-12-06: 103 settled tickets cashed 9.7% against 22.7%
 stated, inside a 6.8%–49.5% range; their 72 legs won 58.3% against 64.9% by
 their prices (−6.5 points, −19.3 to +3.8). Not yet evidence either way.
+
+### What kind of number is it?
+
+One standard, everywhere (`evidence.py`; the page draws the labels from
+`web/insights/evidence.js`):
+
+| Label | What it is | Where |
+| --- | --- | --- |
+| **Verified** | A bet Picks recommended, at a price two other sources backed within 15 minutes and still good when the page went up | Picks → Best value, "Betting record". The only one: no bet yet |
+| **Hypothetical** | What one unit on each would have returned at a price nobody confirmed could be had | Bets: past picks, the ticket record, Model comparison. The grading, ticket and price-edge reports |
+| **Forecast accuracy** | How often a forecast was right. The Win Model's history is a replay of past seasons, and says so | Picks: Track record. The grading report's first line |
+| **Against the market** | Wins beside what the prices needed | Bets: past picks and every row. The grading report |
+| **Estimate** | What today's price is worth if a chance is right. Not a result | "Est. value", "worth", every ticket |
+
+A figure with no label is drawn as hypothetical. Stored records did not change; only
+the words beside them did.
 
 The ledger records hit rates, and a hit rate is not an edge. `nfl_odds_backtest.py`
 found that the NFL picks **do not beat the closing line**, and a walk-forward

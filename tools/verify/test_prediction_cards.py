@@ -391,7 +391,7 @@ ok("...and a Win Model with two answers is unclear, not in disagreement", all(c[
 
 # ------------------------------------------------------- 5. the argument against
 ok("our chance well above the market's: the history of exactly that",
-   side(M["CLE@NYG"], "NYG")["against"] == "The market says 58%. When the Win Model stood this far above it, it said 64% and won 48% (930 games).",
+   side(M["CLE@NYG"], "NYG")["against"] == "The market says 58%. On past seasons, when the Win Model stood this far above it, it said 64% and won 48% (930 games, replayed).",
    side(M["CLE@NYG"], "NYG")["against"])
 ok("our model on the other side: how often it has been right there",
    side(M["CIN@CAR"], "CIN")["against"].startswith("Our Win Model picks CAR, at 51%. It has been right 41%"), side(M["CIN@CAR"], "CIN")["against"])
@@ -453,10 +453,10 @@ ok("no inputs, no reasons, no crash", pc.factors({"sport": "nfl"}, CONFIG) == []
 ok("a favorite is judged by its own ten points of chance",
    WAS["record"] == "Favorites the market put at 60–70% have won 64% (1,471 NFL games since 2010).", WAS["record"])
 ok("an underdog gets no favorites' record", all(s["record"] is None for c in M.values() for s in c["sides"].values() if s["market"] < .5))
-ok("the win model is judged by its own band", WAS["model_record"].startswith("When the Win Model said 70–80%, it won 72%"), WAS["model_record"])
+ok("the win model is judged by its own band", WAS["model_record"] == "On past seasons it had not seen, when the Win Model said 70–80%, it won 72% (593 games since 2015, replayed).", WAS["model_record"])
 rec = bet_board.record_for(bet_board.record_table(FX["ledger"]), "nba", side(M["SAC@MIA"], "MIA")["break_even"])
 ok("an NBA pick is judged by graded picks at its price",
-   rec["proven"] and side(M["SAC@MIA"], "MIA")["model_record"] == "Our NBA picks at this price: {} of {} won.".format(rec["hits"], rec["n"]))
+   rec["proven"] and side(M["SAC@MIA"], "MIA")["model_record"] == "Our NBA picks whose price needed {}: {} of {} won.".format(rec["band"], rec["hits"], rec["n"]))
 few = [r for r in FX["ledger"] if r["sport"] == "nba" and .8 <= r["break_even"] < .9][:5]
 data, now, snaps, _ = payload("morning")
 card = next(c for c in pc.build(data, snaps, few, CONFIG, now)["cards"] if c["home"]["abbr"] == "MIA" and c["sport"] == "nba")

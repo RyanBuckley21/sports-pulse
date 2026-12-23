@@ -90,6 +90,8 @@
   var lastRoot = null;
 
   function legKey(l) { return l.sport + ":" + l.id + ":" + l.side; }
+  // What kind of number is it: evidence.js draws the label.
+  function tag(kind) { return SP.evidence.tag(kind); }
 
   // Every side the reader can tap, each once: the market legs, then any lean
   // they do not cover (an older payload has leans only). A lean and a leg on
@@ -206,14 +208,14 @@
     var win = legs.reduce(function (p, l) { return p * l.fair; }, 1);
     var gross = win * dec;
     var need = gross > win ? (1 - gross) / (gross - win) : null;
-    lines.push('<div class="bet-tray-ev">Market chance ' + (100 * win).toFixed(1) + "% \u00b7 unboosted " +
+    lines.push('<div class="bet-tray-ev" data-evidence="estimate">' + tag("estimate") + ' Market chance ' + (100 * win).toFixed(1) + "% \u00b7 unboosted " +
       pct(gross - 1, 1) + " per $1" +
       (need == null ? "" : need > 0 ? " \u00b7 breaks even at a " + Math.ceil(100 * need) + "% boost"
                                     : " \u00b7 already worth its stake") + "</div>");
     if (boost != null && boost >= 0) {
       var boosted = 1 + (dec - 1) * (1 + boost / 100);
       var ev = win * boosted - 1;
-      lines.push('<div class="bet-tray-ev bet-tray-boosted ' + (ev > 0 ? "is-pos" : "is-neg") + '">With a ' +
+      lines.push('<div class="bet-tray-ev bet-tray-boosted ' + (ev > 0 ? "is-pos" : "is-neg") + '" data-evidence="estimate">With a ' +
         boost + "% boost: pays " + toAmerican(boosted) + ", worth " + pct(ev, 1) + " per $1</div>");
     }
     // The caveat on these chances (the market's, not the model's, about
@@ -267,13 +269,14 @@
   // state for nearly every band until priced picks accumulate (capture began
   // 2026-09-24) -- it is shown rather than hidden so the absence of evidence
   // is on screen next to every price.
-  // "unproven" alone since 2026-12-10: the floor it falls short of is in
-  // helpBox, not repeated on every row.
+  // WINS BESIDE WHAT THE PRICE NEEDED (2026-12-22). It read "17–5 (77%) at
+  // 70-80% prices", and "unproven" under 30 picks, so that a row without the
+  // word looked proven. `proven` is a sample size and nothing more: a band that
+  // has it can still be losing.
   function recordText(r) {
     if (!r || !r.n) return "no graded picks at this price yet";
-    var w = r.hits + "–" + (r.n - r.hits) + " (" + r.rate_display + ")";
-    return r.proven ? w + " at " + r.band + " prices"
-                    : w + " at " + r.band + " prices · unproven";
+    return "past picks at similar prices: won " + r.hits + " of " + r.n + " (" + r.rate_display + "), needed " + r.band +
+      (r.proven ? "" : " · too few to judge");
   }
 
   // The sharp reference's name for the row's shop line, set by render from
@@ -347,7 +350,7 @@
       (l.past_cap ? '<span class="bet-cap">past ' + capText + ' cap</span>' : "") +
       picksSays(l) +
       "</div>" +
-      '<div class="bet-record">' + esc(recordText(l.record)) + "</div>" +
+      '<div class="bet-record" data-evidence="market">' + esc(recordText(l.record)) + "</div>" +
       shopLine(shop) +
       (snapshotLines.get(key) || "") +
       (splitOf(l) ? '<div class="bet-warn bet-split">' + esc(splitOf(l)) + "</div>" : "") +
@@ -456,7 +459,7 @@
     }
     if (!parts.length) return "";
     var line = parts.join(" · ");
-    return '<div class="bet-shop" data-quote-until="' + esc(s.expires_at) + '">' +
+    return '<div class="bet-shop" data-evidence="estimate" data-quote-until="' + esc(s.expires_at) + '">' +
       line.charAt(0).toUpperCase() + line.slice(1) + esc(quoteDetails(s)) + "</div>";
   }
 
@@ -473,7 +476,7 @@
       '<section class="bet-section bet-edges">' +
       '<h2 class="bet-h">Price edges <span class="bet-count">' + shown.length + "</span></h2>" +
       (shown.length
-        ? '<p class="bet-note">Hypothetical: ' + esc(ref) +
+        ? '<p class="bet-note">' + tag("estimate") + ' ' + esc(ref) +
           ' alone says so. Picks also needs the other books to agree.</p>'
         : '<p class="bet-note">' + noEdges + '</p>') +
       (shown.length
@@ -485,7 +488,7 @@
               '<span class="bet-price">' + esc(a(e.best_american)) + "</span></div>" +
               '<div class="bet-facts"><span>at ' + esc(e.best_book) + "</span>" +
               "<span>" + esc(ref) + " chance " + (100 * e.fair).toFixed(1) + "%</span>" +
-              '<span class="is-pos">worth ' + pct(e.edge, 1) + " per $1</span>" + picksSays(e) +
+              '<span class="is-pos" data-evidence="estimate">worth ' + pct(e.edge, 1) + " per $1</span>" + picksSays(e) +
               "<span>" + esc(quoteDetails(e)) + "</span></div></div></li>";
           }).join("") + "</ul>"
         : "") +
@@ -568,25 +571,31 @@
   // price, and says in words when every sport's is below zero. The picks stay
   // price-blind (invariant 1): nothing here re-ranks them by a price.
   //
-  // THE VERDICT IS PRINTED ONLY WHEN IT IS TRUE: "lost money in every sport"
-  // when every sport's record at the price is below zero (the ledger of
-  // 2026-12-07: NFL -13.7%, CFB -7.4%, NBA -10.7%). A sport above zero turns
-  // the sentence into the figures alone -- a positive ROI on a few dozen picks
-  // is not an edge, and a blanket "lost money" would then be false.
+  // TWO KINDS OF NUMBER, EACH UNDER ITS OWN LABEL (2026-12-22, evidence.js).
+  // This read "Record at listed odds · W–L & ROI", with "Standalone picks lost
+  // money in every league". Nobody staked anything, and 0 of 401 graded picks
+  // had a price anybody confirmed could be had. So the headline is
+  // what the ledger can say, wins beside what the prices needed, and the return
+  // is kept (it is why the picks are not bets) as the simulation it is.
+  // THE VERDICT IS PRINTED ONLY WHEN IT IS TRUE: "a loss in every league" when
+  // every league is below zero.
   function gradedResults(board) {
     var rec = board.lean_record || {};
     var keys = Object.keys(rec);
     if (!keys.length) return '<p class="bet-note">No pick has been graded at a price yet.</p>';
     var lost = keys.every(function (k) { return rec[k].roi < 0; });
-    return '<div class="graded"><div>Record at listed odds · W–L &amp; ROI</div>' +
+    var share = function (x) { return Math.round(100 * x) + "%"; };
+    return '<div class="graded"><div data-evidence="market"><div>' + tag("market") + ' How often past picks won, and what their prices needed</div>' +
       '<div class="graded-grid">' + keys.map(function (k) {
-        var r = rec[k];
-        var tone = r.roi < 0 ? "loss" : r.roi > 0 ? "gain" : "";
-        return '<div><b>' + esc(r.sport_label) + '</b> ' + esc(r.hits) + '–' + esc(r.n - r.hits) +
-          ' <strong class="' + tone + '">' + esc(pct(r.roi, 1)) + '</strong></div>';
-      }).join("") + '</div>' +
-      (lost ? '<div class="graded-warning">Standalone picks lost money in every league.</div>' : '') +
-      '</div>';
+        var r = rec[k], short = r.needed != null && r.hits / r.n < r.needed;
+        return '<div><b>' + esc(r.sport_label) + '</b> ' + esc(r.hits) + ' of ' + esc(r.n) +
+          ' <strong' + (short ? ' class="loss"' : "") + '>' + share(r.hits / r.n) + '</strong>' +
+          (r.needed == null ? "" : '<span>needed ' + share(r.needed) + '</span>') + '</div>';
+      }).join("") + '</div></div>' +
+      '<div class="graded-warning" data-evidence="' + SP.evidence.known(rec[keys[0]].evidence) + '">' + tag(rec[keys[0]].evidence) +
+      ' One unit on each at the last listed price would have returned ' + keys.map(function (k) {
+        return esc(rec[k].sport_label) + " " + esc(pct(rec[k].roi, 1));
+      }).join(", ") + (lost ? ": a loss in every league" : "") + '. Nobody confirmed those prices could be had.</div></div>';
   }
 
   function picksSection(board, sub) {
@@ -836,7 +845,7 @@
     var whole = function (x) { return (100 * x).toFixed(0) + "%"; };
     var text = lead + ": " + log.cashed + " of " + log.settled +
       " reference tickets cashed (" + whole(log.cash_rate) + ", against " + whole(log.expected_rate) +
-      " stated), returning " + pct(log.roi, 0) + " per $1 against " + pct(log.expected_roi, 0) + " stated.";
+      " stated). Nobody was offered these promos. $1 on each would have returned " + pct(log.roi, 0) + ", against " + pct(log.expected_roi, 0) + " stated.";
     var nl = log.null;
     if (nl && nl.cash && nl.roi) {
       var inside = log.cash_rate >= nl.cash[0] - 1e-9 && log.cash_rate <= nl.cash[1] + 1e-9 &&
@@ -852,14 +861,17 @@
         (lg.gap_ci ? ", " + pct(lg.gap_ci[0], 0).replace("%", "") + " to " + pct(lg.gap_ci[1], 0).replace("%", "") : "") +
         ").";
     }
-    return '<p class="bet-note bet-log">' + esc(text) + "</p>";
+    return '<p class="bet-note bet-log" data-evidence="' + SP.evidence.known(log.evidence) + '">' + tag(log.evidence) + " " + esc(text) + "</p>";
   }
 
   // THE RECORD, FOLDED (2026-12-10). The two sentences above ran to about
   // 130 words at the foot of every visit. They are kept word for word inside
   // a closed section whose summary carries the headline: the current rule's
-  // cashed count and return against what was stated (the old lean-only
-  // record's, on a board where the current rule has logged nothing).
+  // cashed count against what was stated (the old lean-only record's, on a board
+  // where the current rule has logged nothing). THE RETURN IS NOT IN IT since
+  // 2026-12-22: "+36% per $1" headlined a page of bets, from 16 winners among 60
+  // tickets for promos nobody was offered, where luck alone reaches from -55% to
+  // +121%. It is inside, beside that range.
   var recordOpen = false;
 
   function recordBox(board) {
@@ -869,11 +881,10 @@
     if (!body) return "";
     var head = cur && cur.logged ? cur : old;
     var sum = !head.settled ? head.logged + " logged, none settled yet"
-      : head.cashed + " of " + head.settled + " cashed · " + pct(head.roi, 0) + " per $1 against " +
-        pct(head.expected_roi, 0) + " stated";
+      : head.cashed + " of " + head.settled + " cashed (" + Math.round(100 * head.cash_rate) + "%), " + Math.round(100 * head.expected_rate) + "% stated";
     return (
       '<details class="bet-fold bet-recordbox"' + (recordOpen ? " open" : "") + ">" +
-      '<summary class="bet-fold-h">Ticket record <span class="bet-count">' + esc(sum) + "</span></summary>" +
+      '<summary class="bet-fold-h" data-evidence="' + SP.evidence.known(head.evidence) + '">Ticket record ' + tag(head.evidence) + ' <span class="bet-count">' + esc(sum) + "</span></summary>" +
       body + "</details>"
     );
   }
@@ -892,13 +903,14 @@
         "shopped a row shows " + ref + "’s chance instead, the sharper estimate, and “worth” is what $1 at " +
         book + "’s price returns if that chance is right."],
       ["Score", "the Signal Score. It cannot see the price, so a high score is not value."],
-      ["Record at this price", "how the model’s graded picks did at similar prices (a ten-point band of " +
-        "what the price needs). This history does not measure the edge on today’s price."],
+      ["Past picks at similar prices", "how often the model’s graded picks won where the price needed the same ten-point band of " +
+        "wins. It says nothing about today’s price. Under " + (board.proven_min_n || 30) + " picks it is too few to judge, and over that it is still only a count."],
       ["Price edges", "where " + book + " pays more than " + ref + "’s price says the side is worth (its two " +
         "prices with the vig removed). Market against market: the model is not consulted. Only sides " + ref +
         " prices from −250 to +100, where that chance was measured unbiased. Not yet proven here: each one " +
         "is logged and settled. Comparisons expire within 15 minutes. The minimum price gives positive " +
-        "estimated value if the reference probability holds."],
+        "estimated value if the reference probability holds."]
+    ].concat(Object.keys(SP.evidence.KINDS).map(function (k) { return SP.evidence.KINDS[k]; })).concat([
       ["Picks", "the only tab that recommends a bet. BET and NO BET mean every price behind the answer was checked in " +
         "the last 15 minutes. UNAVAILABLE means something it needs is missing or too old, so nobody can say. Everything " +
         "on this page is hypothetical, for working out prices."],
@@ -917,7 +929,7 @@
         "treated as independent: the market’s, not the model’s. Each leg’s is only known to about ±3.5 points."],
       ["Days", "each day chip holds the games starting that day, Eastern time, and everything on the page " +
         "follows the chip. A game that has started leaves the board."]
-    ];
+    ]);
     return (
       '<details class="bet-fold bet-help"' + (helpOpen ? " open" : "") + ">" +
       '<summary class="bet-fold-h">How to read this page</summary>' +
@@ -933,7 +945,7 @@
 
   function ticketCard(kind, title, t, shared, opposed) {
     return (
-      '<div class="bet-ticket" data-ticket="' + kind + '">' +
+      '<div class="bet-ticket" data-ticket="' + kind + '" data-evidence="estimate">' +
       '<div class="bet-ticket-head"><span class="bet-ticket-title"><span class="bet-hypo">Hypothetical</span> ' + esc(title) + "</span>" +
       '<span class="bet-ticket-pays">pays ' + esc(t.pays) + "</span></div>" +
       '<div class="bet-ticket-legs">' + t.legs.map(function (l) {
@@ -1038,10 +1050,10 @@
     var dec = legs.reduce(function (p, l) { return p * l.decimal; }, 1);
     var american = dec >= 2 ? "+" + Math.round((dec - 1) * 100) : "−" + Math.round(100 / (dec - 1));
     var needs = Math.round(100 / dec) + "%";
-    var proven = legs.every(function (l) { return l.record && l.record.proven; });
-    var est = proven
-      ? Math.round(100 * legs.reduce(function (p, l) { return p * l.record.rate; }, 1)) + "% from records"
-      : "no proven record for every leg";
+    // ONE CHANCE, THE MARKET'S (2026-12-22). This line also multiplied the win
+    // rates of past picks in each leg's price band and printed "18% from
+    // records", beside "no proven record for every leg" where it could not: a
+    // second chance for the same ticket, from picks that do not beat their prices.
     return (
       '<div class="bet-tray">' +
       '<div class="bet-tray-main">' +
@@ -1050,8 +1062,7 @@
       '<span class="bet-tray-needs">needs ' + needs + "</span>" +
       '<button type="button" class="bet-clear">Clear</button>' +
       "</div>" +
-      '<div class="bet-tray-sub">' + esc(legs.map(function (l) { return l.side + " " + l.display; }).join(" · ")) +
-      " — " + esc(est) + "</div>" +
+      '<div class="bet-tray-sub">' + esc(legs.map(function (l) { return l.side + " " + l.display; }).join(" · ")) + "</div>" +
       boostLines(legs, dec) +
       "</div>"
     );
@@ -1152,7 +1163,7 @@
       '<div class="bets">' +
       chips +
       '<p class="bet-note bet-authority">A calculator, not advice. Only <a href="#/picks">Picks</a> recommends a bet. <span>' + authority() + "</span></p>" +
-      '<details class="bet-review"><summary>Compare picks and ROI</summary><div>Loading replay…</div></details>' +
+      '<details class="bet-review"><summary>Model comparison <span class="bet-count">simulated</span></summary><div>Loading replay…</div></details>' +
       boostSection(board) +
       edgesSection(board) +
       snapshotSection(board) +

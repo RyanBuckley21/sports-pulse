@@ -56,6 +56,7 @@ python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when 
 python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
 python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
+python3 -m tools.verify.test_evidence            # what kind of number each result is: one set of words, no return without a kind, only a BET is verified, the reports say it too
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
 python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order, a drafted test registered before its games and suspended if it changes, a proposed rule beside what the page really recommended, at verified prices, over its own days only, at a bar fixed when it begins, read once; calibration as said against happened; nothing reads them
@@ -200,6 +201,14 @@ days later in an append-only file. Most have a test. Don't weaken them.
   on purpose: dates, measured numbers, incident references, and what would break
   otherwise. Match that density and tone in any code you touch. Don't strip or
   "tidy" these blocks, and when behaviour changes, update the comment's facts.
+- **Every result says what kind of number it is** (2026-12-22, `evidence.py`):
+  verified, hypothetical, forecast accuracy, against the market, or an estimate.
+  Only a BET the Picks tab gave is verified, and there is none yet. Everything else
+  called "ROI", "returned" or "lost money" in this file is hypothetical: a listed
+  price nobody confirmed could be had. A new return in a payload needs `evidence` on it or
+  above it, and on a page needs `data-evidence` and its label. The browser group
+  `evidence` opens every fold on every tab and fails on one without. Don't use "ROI",
+  "proven" or "unproven" on the page.
 - **Measure, don't reason.** Verify claims against live feeds or real data
   before building on them, as PR #61 did when it measured ESPN's range rejection
   across nine widths. When scoping shows a feature can't work, say so; PR #61
@@ -1351,6 +1360,28 @@ in the file's docstring; `tools/nfl_calibration_study.py` re-derives them.
   proposed after 20 watched refits with no flag nobody can explain, and it then
   needs a way to say "yes, that change was meant".
 - **Don't move a line because of what it flagged.** A new line is a new `VERSION`.
+
+**One standard for every performance figure (`evidence.py`, 2026-12-22).** The learning
+reports counted a return only at a price somebody could have had (0 of 401 picks), and
+the site still printed ROI for the same picks. What the review of every tab found:
+
+- **The ticket record's headline was "+36% per $1"**: 16 winners among 60 tickets for
+  promos nobody was offered, where luck alone reaches −55% to +121%. The return is now
+  inside the fold, beside that range.
+- **"Record at listed odds · W–L & ROI" and "lost money in every league".** Nobody staked
+  anything. The wins now sit beside what the prices needed, with the return beneath, labelled.
+- **"Unproven" vanished at 30 picks**, so every other row looked proven. Now "too few to
+  judge" under 30, and only a count above.
+- **The Win Model's history read as live since 2015.** It is a replay, and says so.
+- **The ticket builder multiplied past win rates into a second chance** ("18% from
+  records"). Removed; the market's chance is the one shown.
+- **Model comparison put filters on results already known** in a column headed ROI.
+
+Open on it:
+- **The verified record is empty**, and stays so while no bet qualifies.
+- **The archived replays (`docs/replays/`) do not carry what their prices needed**, so
+  those rows show wins alone. Rebuilding them would add it.
+- Older notes in this file still say ROI. They are history and were left.
 
 **NBA picks against the market, per score band (2026-12-03,
 `signal_report.market_band_lines`).** Owner: "review the picks and see if we

@@ -77,7 +77,7 @@
   function thenLine(b, alerted) {
     var words = b.then ? "On the " + esc(clock(b.then.at)) + " prices: <b>" + esc(b.then.status) + "</b>. " + esc(b.then.why)
       : b.status === "UNAVAILABLE" && !alerted ? esc(b.why) : "";
-    return words && '<p class="pick-then">' + words + "</p>";
+    return words && '<p class="pick-then" data-evidence="estimate">' + words + "</p>";
   }
   function rank(c) {
     var s = c.sides[featured(c)];
@@ -94,7 +94,7 @@
     return '<span class="team-chip team-ink"' + tint + ">" + esc(t.abbr) + "</span>";
   }
   function stat(label, value, cls) {
-    return '<div class="pick-stat"><dt>' + esc(label) + "</dt><dd" + (cls ? ' class="' + cls + '"' : "") + ">" + value + "</dd></div>";
+    return '<div class="pick-stat"' + (/^Est/.test(label) ? ' data-evidence="estimate"' : "") + "><dt>" + esc(label) + "</dt><dd" + (cls ? ' class="' + cls + '"' : "") + ">" + value + "</dd></div>";
   }
 
   // AN UNVERIFIED STARTER GIVES TWO ANSWERS, not one: the model's with him out
@@ -167,9 +167,9 @@
     if (c.market && c.market.source === "books") fresh.push("<li>Average of " + c.market.books + " other books: " + esc(clock(c.market.seen_at)) + "</li>");
     if (c.built_at) fresh.push("<li>Team numbers and injuries: " + esc(clock(c.built_at)) + "</li>");
     return part("In their favor", reasons.length ? rows(reasons) : "<p>Nothing in our numbers favors " + esc(s.abbr) + ". The chance comes from the market.</p>") +
-      part("Why " + b.status.toLowerCase(), "<p>" + esc(b.why) + "</p>") +
+      part("Why " + b.status.toLowerCase(), '<p data-evidence="estimate">' + esc(b.why) + "</p>") +
       part("Who picks whom", voices.length ? rows(voices) : "") +
-      part("Track record", record.length ? rows(record) : "") +
+      part("Track record", record.length ? '<div data-evidence="forecast">' + SP.evidence.tag("forecast") + rows(record) + "</div>" : "") +
       part("Who is playing", health ? "<ul>" + health + "</ul>" : "") +
       part("How fresh", fresh.length ? rows(fresh) : "");
   }
@@ -193,9 +193,9 @@
       '<div class="pick-bet">' + pill(b) + '<dl class="pick-stats">' +
         stat("Price", s.american == null ? "—" : odds(s.american)) +
         stat("Needs", s.break_even == null ? "—" : pct(s.break_even)) +
-        stat("Value per $1", s.value == null ? "—" : signedPct(s.value), s.value > 0 ? "is-pos" : s.value < 0 ? "is-neg" : "") + "</dl></div>" + priceAge(c) + thenLine(b, c.unverified) +
+        stat("Est. value per $1", s.value == null ? "—" : signedPct(s.value), s.value > 0 ? "is-pos" : s.value < 0 ? "is-neg" : "") + "</dl></div>" + priceAge(c) + thenLine(b, c.unverified) +
       (c.unverified ? '<p class="pick-alert">' + esc(s.against) + "</p>"
-        : '<p class="pick-against"><b>Against:</b> ' + esc(s.against || "No strong argument found.") + "</p>") +
+        : '<p class="pick-against" data-evidence="forecast"><b>Against:</b> ' + esc(s.against || "No strong argument found.") + "</p>") +
       '<details class="pick-more"' + (open[id] ? " open" : "") + "><summary>Reasons, record and sources</summary>" + details(c, key, s, b) + "</details>" +
       "</article>"
     );
@@ -294,6 +294,21 @@
       : "These prices have not been compared with another book’s.") + "</p>";
   }
 
+  // THE ONLY BETTING RECORD ON THE SITE (2026-12-22, evidence.py): what this page
+  // told people to bet, at prices it had checked. "No bets yet" and "could not be
+  // read" are different answers, and neither is a zero.
+  function betting(block) {
+    var r = block.betting_record, say;
+    if (!r) return "";
+    var games = r.games + (r.games === 1 ? " game" : " games"), since = r.since && new Date(r.since + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
+    if (r.unread) say = "The record could not be read in this update.";
+    else if (!r.bets) say = "No bet yet" + (since ? " in " + games + " recorded since " + since : "") + ", so there is no betting result to show. Any return elsewhere on this site is hypothetical.";
+    else say = "Since " + since + ": " + r.bets + (r.bets === 1 ? " bet, " : " bets, ") + r.won + " won, " + r.lost + " lost" +
+      (r.pushed ? ", " + r.pushed + " pushed" : "") + (r.given_back ? ", " + r.given_back + " called off" : "") + (r.waiting ? ", " + r.waiting + " not finished" : "") +
+      (r.roi == null ? "." : ". One unit on each returned " + signedPct(r.roi) + "." + (r.won + r.lost < 100 ? " Too few to tell from luck." : ""));
+    return '<section class="pick-record" data-evidence="verified"><h3 class="pick-h">Betting record ' + SP.evidence.tag("verified") + '</h3><p class="pick-note">' + esc(say) + "</p></section>";
+  }
+
   function list(cards) { return '<div class="pick-list">' + cards.map(card).join("") + "</div>"; }
 
   function body(data, shown, allowance) {
@@ -310,7 +325,8 @@
       " points their numbers can be off.</p>" +
       (bets.length ? list(bets) : nothing(shown)) +
       boost(data, allowance) +
-      (rest.length ? '<h3 class="pick-h">Closest to qualifying</h3>' + list(rest.slice(0, 3)) : "");
+      (rest.length ? '<h3 class="pick-h">Closest to qualifying</h3>' + list(rest.slice(0, 3)) : "") +
+      betting(data.insights.picks);
   }
 
   function controls(cards) {

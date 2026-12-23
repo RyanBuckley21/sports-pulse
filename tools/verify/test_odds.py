@@ -337,8 +337,12 @@ ok("nothing priced yet says NOTHING, rather than printing a 0.0% ROI",
 win = signal_report.priced_record_lines(
     [{"verdict": "HIT", "price": -180, "break_even": 0.6429},
      {"verdict": "HIT", "price": -180, "break_even": 0.6429},
-     {"verdict": "MISS", "price": -180, "break_even": 0.6429}])[0]
-ok("2-1 at -180 clears its break-even and shows a profit", "+3.7%" in win, win)
+     {"verdict": "MISS", "price": -180, "break_even": 0.6429}])
+win, paid = win[0], win[1]
+ok("2-1 at -180 clears its break-even and would have returned +3.7%", "would have returned +3.7%" in paid, paid)
+# 2026-12-22 (evidence.py): the wins and the return are two kinds of number, so two
+# lines, and the return says what it is.
+ok("  on its own line, which says it is hypothetical", paid.startswith("Hypothetical:") and "%" in win and "return" not in win and "ROI" not in win + paid, [win, paid])
 ok("  reporting the hit rate beside it", "66.7%" in win, win)
 ok("  and what that price NEEDED", "64.3%" in win, win)
 
@@ -348,15 +352,16 @@ ok("  and what that price NEEDED", "64.3%" in win, win)
 lose = signal_report.priced_record_lines(
     [{"verdict": "HIT", "price": -250, "break_even": 0.7143},
      {"verdict": "HIT", "price": -250, "break_even": 0.7143},
-     {"verdict": "MISS", "price": -250, "break_even": 0.7143}])[0]
-ok("the SAME 2-1 record at -250 is a LOSS", "-6.7%" in lose, lose)
+     {"verdict": "MISS", "price": -250, "break_even": 0.7143}])
+lose, cost = lose[0], lose[1]
+ok("the SAME 2-1 record at -250 would have been a LOSS", "-6.7%" in cost, cost)
 ok("  even though the hit rate is identical", "66.7%" in lose, lose)
 ok("  because the price needed more than it got", "71.4%" in lose, lose)
 
 # A push returns the stake -- it is neither a win nor a loss, and counting it as
 # either would misreport the record.
 push = signal_report.priced_record_lines(
-    [{"verdict": "PUSH", "price": -110, "break_even": 0.5238}])[0]
+    [{"verdict": "PUSH", "price": -110, "break_even": 0.5238}])[1]
 ok("a push returns the stake exactly", "+0.0%" in push, push)
 
 # An unpriced pick SITS OUT rather than counting as a loss: it was a real pick,
@@ -364,8 +369,8 @@ ok("a push returns the stake exactly", "+0.0%" in push, push)
 mixed = signal_report.priced_record_lines(
     [{"verdict": "HIT", "price": 150, "break_even": 0.40},
      {"verdict": "MISS", "price": None}, {"verdict": "HIT", "price": None}])
-ok("unpriced picks are excluded, not counted as losses", "+150.0%" in mixed[0], mixed)
-ok("  and their exclusion is stated out loud", "2 graded picks carry no price" in mixed[1], mixed)
+ok("unpriced picks are excluded, not counted as losses", "+150.0%" in mixed[1], mixed)
+ok("  and their exclusion is stated out loud", "2 graded picks carry no price" in mixed[2], mixed)
 
 # A row whose grade is not a settlement (UNRESOLVED, POSTPONED) never reaches
 # the stake count, whatever price it carries.

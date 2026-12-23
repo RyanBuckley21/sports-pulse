@@ -32,6 +32,7 @@ import bet_board
 import boost_log
 import line_shop
 import espn_odds
+import evidence
 import prediction_cards
 import signal_report  # read-only: the ledger reader bet_board judges picks by
 import slate_clock
@@ -718,7 +719,7 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
         # THE PICKS TAB: one card per game, from the games section and the board
         # above. Isolated for the same reason as the board: display only.
         try:
-            data["insights"]["picks"] = prediction_cards.build(data, line_shop.load(), signal_report.load_ledger(), config)
+            data["insights"]["picks"] = evidence.attach(prediction_cards.build(data, line_shop.load(), signal_report.load_ledger(), config))
         except Exception as exc:  # noqa: BLE001 -- display-only section
             detail = "{}: {}".format(type(exc).__name__, str(exc)[:200])
             print("insights(picks): cards FAILED ({}); the Picks tab shows its empty state this run".format(detail))
