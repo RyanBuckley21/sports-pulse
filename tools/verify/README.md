@@ -1858,7 +1858,8 @@ clock is set by the test and nothing in them is a real offer or wager.
 
 ### What the first review found (2026-12-24)
 
-Groups `offer slip` (18 checks) and `offer record` (11). The owner's reviewer ran `8ed5572`
+Groups `offer slip` (18 checks) and `offer record` (11). (Seven checks in the four older groups
+changed their steps, words or counts with the second review, below.) The owner's reviewer ran `8ed5572`
 and every finding was reproduced on it before anything changed. **Against that commit's
 `web/`, 15 of the 18 and 9 of the 11 fail.** The other 5 are the two privacy and two
 no-errors checks and "nothing is cleared while the slip is the same", which guards the
@@ -1876,6 +1877,24 @@ all of them: copy this `run.js` over an old tree and use `VERIFY_GROUPS`.
 - **Sabotaged 30 ways** in the corrected code, each in its own copy, and 29 fail at least one
   check. The thirtieth, letting an unconfirmed bet into the totals, changes nothing alone:
   such a bet cannot be given a result, on the page or by a file, and both of those are caught.
+
+### What the second review found (2026-12-24)
+
+Groups `offer limits` (13 checks) and `offer count` (15), on `d5fb2d9`. **Against that commit's
+`web/`, 10 of the 13 and 13 of the 15 fail.** The other 5 are the two privacy and two no-errors
+checks, and the stake limit on the slip, which already held. Of the 23, five fail only because
+what they test was not there yet (the shared-payout function, the Done button twice, and the
+fields that say how a comparison was finished, twice); the other 18 show a fault. Its own figures appear in the
+failures: +$0.41 at $80, a boost of −$25.00, a $140.45 bet gone after a restore, and HOU + LAL
+at 4.25 against LIB + STAN at 5.73.
+
+- **Why the first review's checks missed them.** The payout check typed a figure far past the
+  limit ($165 for $97), never one just past it. The restore checks changed one copy and not the
+  other. Every evening check typed its games in one order.
+- **Two of the first review's checks had pinned the old restore**: a newer file with nothing new
+  in it counted as "1 updated". It is now "already here".
+- **Not sabotaged again** (the owner asked for no second round). What shows these can fail is
+  the old commit.
 
 ## The disagreement line on Games (2026-12-23)
 

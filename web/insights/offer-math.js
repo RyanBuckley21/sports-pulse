@@ -80,42 +80,75 @@
     var wanted = slip.stake != null ? slip.stake : t.stake;
     var stake = t.maxStake != null ? Math.min(wanted, t.maxStake) : wanted;
     if (!(stake > 0) || !(dec > 1)) return null;    // a $0 stake divided by itself printed NaN (2026-12-24)
-    var base = stake * (dec - 1), full = base * t.boost, extra = full, limit = null;
-    if (t.maxExtra != null && extra > t.maxExtra + EPS) { extra = t.maxExtra; limit = "extra"; }
-    if (t.maxWin != null && base + extra > t.maxWin + EPS) { extra = t.maxWin - base; limit = "win"; }
-    var out = { dec: dec, stake: stake, wanted: wanted, base: base, full: full, limit: limit, worked: stake + base + extra };
-    if (slip.payout != null) { extra = slip.payout - stake - base; out.fromSlip = true; }
-    out.extra = extra;
-    out.profit = base + extra;
+    var c = capped(stake * (dec - 1), t);
+    var out = { dec: dec, stake: stake, wanted: wanted, base: c.base, full: c.full, limit: c.limit, extra: c.extra, worked: stake + c.base + c.extra };
+    if (slip.payout != null) {
+      var s = share(stake, dec, slip.payout, t);
+      out.base = s.own; out.extra = s.extra; out.clash = s.clash; out.fromSlip = true;
+    }
+    out.profit = out.base + out.extra;
     out.payout = stake + out.profit;
     out.boosted = 1 + out.profit / stake;
     out.need = stake / out.payout;                 // the win rate it breaks even at
     return out;
   }
 
+  // What the boost adds to a win of `base`, after both limits on winnings.
+  function capped(base, t) {
+    var full = base * t.boost, extra = full, limit = null;
+    if (t.maxExtra != null && extra > t.maxExtra + EPS) { extra = t.maxExtra; limit = "extra"; }
+    if (t.maxWin != null && base + extra > t.maxWin + EPS) { extra = t.maxWin - base; limit = "win"; }
+    return { base: base, full: full, extra: extra, limit: limit };
+  }
+
+  // A PAYOUT OFF A SLIP, SHARED BETWEEN THE TICKET AND THE BOOST, and whether the offer as
+  // typed can have paid it. The one place a payout is divided: the page, the journal and
+  // the question it asks before saving all read this.
+  //
+  // A LIMIT IN THE SMALL PRINT IS NOT ROUNDED AWAY (2026-12-24, the owner's reviewer). One
+  // allowance of 3% or 50 cents covered everything, so with the boost held to $5 a $78.25
+  // payout typed as $80 was worth +$0.41 instead of -$0.15, and credited the boost $6.75.
+  //   stake   more was staked than the offer takes, to half a cent
+  //   win     it wins more than the limit on winnings. Exact too
+  //   extra   the boost would have added more than its limit. The ticket's own part is only
+  //           known to half a point of the odds shown (+193 is 192.5 to 193.5: 13 cents on
+  //           $25), and those cents are the TICKET'S. The boost is never given over its limit
+  //   under   less than the ticket pays with no boost at all, and no limit typed explains it
+  //   payout  over what the terms work out to by more than a slip rounds (LOOSE)
+  // Between the ticket alone and the worked-out figure nothing is refused: a limit nobody
+  // typed does that, and the smaller figure is the one used.
+  var LOOSE = 0.03, HALF_CENT = 0.005 + EPS;
+  function near(a, b) { return Math.abs(a - b) <= Math.max(0.5, LOOSE * b) + EPS; }
+  function rounding(dec) { return dec >= 2 ? 0.005 : 0.005 * (dec - 1) * (dec - 1); }     // half a point of American odds, per $1
+  function share(stake, dec, payout, t) {
+    var c = capped(stake * (dec - 1), t), extra = payout - stake - c.base, slack = stake * rounding(dec) + HALF_CENT;
+    var least = Math.min(0, c.extra), most = t.maxExtra == null ? Infinity : t.maxExtra, worked = stake + c.base + c.extra;
+    var why = t.maxStake != null && stake > t.maxStake + HALF_CENT ? "stake" : t.maxWin != null && payout - stake > t.maxWin + HALF_CENT ? "win" : extra > most + slack ? "extra" : extra < least - slack ? "under"
+      : payout > worked && !near(payout, worked) ? "payout" : null;
+    var held = why ? extra : Math.min(most, Math.max(least, extra));
+    return { extra: held, own: payout - stake - held, worked: worked, clash: why };
+  }
+
   // A SLIP'S OWN FIGURES HAVE TO BELONG TOGETHER before anything is worked out from them
   // (2026-12-24, the owner's reviewer). The total and payout of a three-leg ticket left on a
   // two-leg one were worth $27.54 where the ticket was worth $5.97, and could be saved as
-  // a bet. Three cents in the dollar, or 50 cents, covers how a slip rounds.
-  //   odds    the total typed is not what these legs make
-  //   payout  more than the offer can pay. Less is not refused: a limit nobody typed does
-  //           that, and the smaller figure is the one used
-  var LOOSE = 0.03;
-  function near(a, b) { return Math.abs(a - b) <= Math.max(0.5, LOOSE * b) + EPS; }
-  function clash(legs, paid, told) {
+  // a bet. "odds" is a total these legs do not make; the rest are `share`'s.
+  function clash(legs, paid, told, t) {
     var made = legs.reduce(function (d, l) { return d * l.dec; }, 1);
     if (told.dec != null && legs.length && Math.abs(told.dec / made - 1) > LOOSE) return "odds";
-    if (told.payout != null && told.payout > paid.worked && !near(told.payout, paid.worked)) return "payout";
-    return null;
+    return told.payout == null ? null : share(paid.stake, paid.dec, told.payout, t).clash;
   }
 
   // WINNINGS IN CENTS, SPLIT ONCE. The ticket's own part is rounded and the boost's is the
   // rest, so the two always add up to the total printed beside them. Rounded apart,
-  // $140.45 read as $93.64 and $46.82.
+  // $140.45 read as $93.64 and $46.82. A payout the offer cannot have paid is not split:
+  // the money is real and whose it is cannot be said.
   function cents(x) { return Math.round(100 * x) / 100; }
-  function split(stake, dec, payout) {
-    var profit = cents(payout - stake), own = cents(stake * (dec - 1));
-    return { profit: profit, own: own, promo: cents(profit - own) };
+  function split(stake, dec, payout, t) {
+    var s = share(stake, dec, payout, t), profit = cents(payout - stake), own = cents(s.own), promo = cents(profit - own);
+    if (s.clash) return { profit: profit, own: null, promo: null, clash: s.clash };
+    if (t.maxExtra != null && promo > t.maxExtra) { promo = cents(t.maxExtra); own = cents(profit - promo); }     // nor by a rounded cent
+    return { profit: profit, own: own, promo: promo, clash: null };
   }
 
   function product(chances, off) {
@@ -218,5 +251,5 @@
     return out;
   }
 
-  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, clash: clash, near: near, cents: cents, split: split, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
+  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, share: share, clash: clash, near: near, cents: cents, split: split, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
 })();

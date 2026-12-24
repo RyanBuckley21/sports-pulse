@@ -3,14 +3,20 @@
 // This repository and its site are public: nothing here is sent anywhere, and there is
 // no code in this file that could send it. tools/wager_log.py stays what it was.
 //
-// SIX RULES, each because the record would otherwise flatter somebody:
+// SEVEN RULES, each because the record would otherwise flatter somebody:
 //   * AN OFFER IS SAVED WHEN IT IS WORKED OUT, not when it turned out well. One with no
 //     ticket that fits is saved too. What was never typed in cannot be counted, and the
 //     page says so.
-//   * THE FIRST TICKET NAMED FOR AN OFFER IS THE ONE THAT COUNTS, with whose prices it
-//     came from. A later answer is kept beside it (`latest`) and is in no total: until
-//     2026-12-24 a DraftKings-only one at noon took the place of the morning's
-//     independent one, and nothing said so.
+//   * THE FIRST FINISHED COMPARISON IS THE ONE THAT COUNTS, with whose prices it came
+//     from, and "nothing fits" is one too. A later answer is kept beside it (`latest`) and
+//     is in no total: until 2026-12-24 a DraftKings-only one at noon took the place of the
+//     morning's independent one, and nothing said so.
+//   * FINISHED MEANS ONE OF TWO THINGS (`by`). "page": the page's own prices made the
+//     answer and nobody typed one, so every game was there at once. "done": he typed prices
+//     and tapped Done entering prices. Before that tap it is a "preview" and counts for
+//     nothing. Prices are typed a game at a time, and the first two games to be typed used
+//     to be the answer: HOU + LAL ($4.25) or STAN + LIB ($5.73) on one and the same board.
+//     An offer never marked done is counted out loud as that, not dropped.
 //   * NOTHING IS SAVED ONCE A GAME IN IT HAS STARTED (`lock`). One that carries a later
 //     time than its own first game is dropped, on a restore as well.
 //   * WHAT WAS SUGGESTED AND WHAT WAS BET ARE SETTLED APART, by separate taps. The one
@@ -24,7 +30,7 @@
   "use strict";
   var SP = (window.SP = window.SP || {});
   var KEY = "sp.offers.v1", FORMAT = "sports-pulse-offers", VERSION = 1, MOST = 2000;
-  var STATUS = ["open", "used", "declined", "expired"], RESULT = ["won", "lost", "refunded", "other"], LEG = ["won", "lost", "void"];
+  var STATUS = ["open", "used", "declined", "expired"], BY = ["page", "done", "preview"], RESULT = ["won", "lost", "refunded", "other"], LEG = ["won", "lost", "void"];
   var memory = null;              // what is held when the browser will not store anything
 
   function iso(ms) { return new Date(ms).toISOString(); }
@@ -55,12 +61,16 @@
   }
   function suggestion(s, t) {
     if (!s || typeof s !== "object" || !time(s.at) || ["ticket", "none", "old", "uncovered"].indexOf(s.kind) < 0) return null;
-    var out = { at: s.at, kind: s.kind, why: text(s.why, 200), source: text(s.source, 12), allowance: number(s.allowance), best: ticket(s.best), simpler: ticket(s.simpler) };
+    var out = { at: s.at, kind: s.kind, why: text(s.why, 200), source: text(s.source, 12), by: oneOf(s.by, BY), from: number(s.from), of: number(s.of),
+                allowance: number(s.allowance), best: ticket(s.best), simpler: ticket(s.simpler) };
     if (out.kind !== "ticket") { out.best = out.simpler = null; return out; }
     if (!out.best) return null;
     out.lock = iso(lockOf(out, t));
     return Date.parse(out.at) < Date.parse(out.lock) ? out : null;       // made after the fact: not kept
   }
+  // A finished comparison: a ticket, or "nothing fits" after Done. The page's own "nothing
+  // fits" is not one: it can rest on prices too old to use.
+  function final(s) { return !!s && s.by !== "preview" && (s.kind === "ticket" || (s.kind === "none" && s.by === "done")); }
   // The first moment the suggestion could be looking backwards: the offer's end or the
   // first game in it, whichever is sooner.
   function lockOf(s, t) {
@@ -81,8 +91,9 @@
     var out = { id: e.id, saved_at: e.saved_at, updated_at: time(e.updated_at) || e.saved_at, terms: t, status: oneOf(e.status, STATUS) || "open",
                 decided_at: time(e.decided_at), suggestion: suggestion(e.suggestion, t), latest: null, results: {}, actual: actual(e.actual), log: [] };
     if (out.status === "used" && !out.actual) out.status = "open";
-    var first = out.suggestion, last = first && first.kind === "ticket" ? suggestion(e.latest, t) : null;
-    if (last && last.kind === "ticket" && last.at >= first.at && Date.parse(last.at) < Date.parse(first.lock)) out.latest = last;
+    if (out.suggestion && out.suggestion.kind === "ticket" && !final(out.suggestion)) out.suggestion = null;       // a preview is never the one that counts
+    var first = out.suggestion, last = suggestion(e.latest, t);
+    if (last && last.kind === "ticket" && (!final(first) || (last.at >= first.at && !(Date.parse(first.lock) <= Date.parse(last.at))))) out.latest = last;
     var r = e.results && typeof e.results === "object" ? e.results : {};
     Object.keys(r).slice(0, 40).forEach(function (k) { if (text(k, 90) && oneOf(r[k], LEG)) out.results[k] = r[k]; });
     (Array.isArray(e.log) ? e.log.slice(-60) : []).forEach(function (x) { if (x && time(x.at) && text(x.what, 200)) out.log.push({ at: x.at, what: x.what }); });
@@ -151,10 +162,10 @@
     }, now);
   }
 
-  // WHAT THE CALCULATOR SAID. The first ticket stays as it was, whoever's prices it came
-  // from. While the offer is open and none of its games has begun, the newest different
-  // one is kept as `latest`, for looking back and for no total: an offer asked about ten
-  // times is one piece of evidence. "Prices too old" replaces neither.
+  // WHAT THE CALCULATOR SAID. The first finished comparison stays as it was, whoever's
+  // prices it came from. While the offer is open and none of its games has begun, the
+  // newest different ticket is kept as `latest`, for looking back and for no total: an
+  // offer asked about ten times is one piece of evidence. "Prices too old" replaces neither.
   function same(a, b) {
     function k(s) { return JSON.stringify([s.kind, s.source, [s.best, s.simpler].map(function (t) { return t && [t.legs.map(function (l) { return [l.key, l.american, l.p]; }), t.stake, t.payout]; })]); }
     return k(a) === k(b);
@@ -163,10 +174,12 @@
     var had = get(id);
     if (!had || locked(had, now)) return false;
     var next = suggestion(Object.assign({}, s, { at: iso(now) }), had.terms);
-    var first = had.suggestion;
-    if (!next || (first && same(had.latest || first, next))) return false;
-    if (!first || first.kind !== "ticket") return !!change(id, function (e) { e.suggestion = next; }, now);
-    return next.kind === "ticket" && !!change(id, function (e) { e.latest = same(first, next) ? null : next; }, now);
+    var first = had.suggestion, preview = !!next && next.kind === "ticket" && !final(next);
+    if (!next) return false;
+    if (final(first)) return next.kind === "ticket" && !same(had.latest || first, next) && !!change(id, function (e) { e.latest = same(first, next) ? null : next; }, now);
+    if (preview) return !(had.latest && same(had.latest, next)) && !!change(id, function (e) { e.latest = next; }, now);
+    if (first && !final(next) && first.by === next.by && same(first, next)) return false;
+    return !!change(id, function (e) { e.suggestion = next; if (final(next)) e.latest = null; }, now);
   }
 
   function decide(id, what, bet, now) {
@@ -223,16 +236,17 @@
   }
 
   // PROFIT, SPLIT, in whole cents. A loss is the ticket's own: without the boost the stake
-  // was gone too.
-  function money(paid, result, returned) {
-    var won = SP.offerMath.split(paid.stake, paid.dec, paid.payout);
+  // was gone too. A win the offer as typed cannot have paid is counted and not split: the
+  // boost was credited -$25 that way, from a payout left over from other odds (2026-12-24).
+  function money(paid, result, returned, t) {
+    var won = SP.offerMath.split(paid.stake, paid.dec, paid.payout, t);
     if (result === "won") return { stake: paid.stake, profit: won.profit, own: won.own, promo: won.promo };
     if (result === "lost") return { stake: paid.stake, profit: -paid.stake, own: -paid.stake, promo: 0 };
     if (result === "refunded") return { stake: paid.stake, profit: 0, own: 0, promo: 0 };
     if (result === "other") return { stake: paid.stake, profit: SP.offerMath.cents(returned - paid.stake), own: null, promo: null };
     return null;
   }
-  function bet(e) { return e.actual && e.actual.confirmed ? money(e.actual, e.actual.result, e.actual.returned) : null; }
+  function bet(e) { return e.actual && e.actual.confirmed ? money(e.actual, e.actual.result, e.actual.returned, e.terms) : null; }
   // A GAME CALLED OFF TAKES THE TICKET OUT, WIN OR LOSE: what was left is another ticket at
   // another price. And one lost leg does not settle it alone: every leg has to be marked
   // first, as a winning ticket's must be. Until 2026-12-24 a void beside a loser counted
@@ -242,7 +256,7 @@
     var r = t.legs.map(function (l) { return e.results[l.key]; });
     return r.indexOf("void") >= 0 ? "reduced" : r.some(function (x) { return !x; }) ? null : r.indexOf("lost") >= 0 ? "lost" : "won";
   }
-  function paper(e, t) { return money(t, outcome(e, t)); }
+  function paper(e, t) { return money(t, outcome(e, t), null, e.terms); }
 
   function total(list) {
     return list.reduce(function (s, m) {
@@ -261,11 +275,12 @@
     return Object.keys(root).filter(function (x) { return root[x] === x; }).length;
   }
   function summary(now) {
-    var b = load(), count = { open: 0, used: 0, declined: 0, expired: 0 }, none = 0, old = 0, uncovered = 0, tickets = [], seen = {}, repeats = 0, reduced = 0, unsettled = 0, due = 0;
+    var b = load(), count = { open: 0, used: 0, declined: 0, expired: 0 }, none = 0, old = 0, uncovered = 0, unfinished = 0, tickets = [], seen = {}, repeats = 0, reduced = 0, unsettled = 0, due = 0;
     b.entries.slice().sort(function (x, y) { return x.saved_at < y.saved_at ? -1 : 1; }).forEach(function (e) {
       count[status(e, now)]++;
       var s = e.suggestion;
-      if (!s || s.kind === "old") old++;
+      if (!final(s) && (e.latest || (s && s.by === "preview"))) unfinished++;   // prices typed, never marked done
+      else if (!s || s.kind === "old") old++;
       else if (s.kind === "none") none++;
       else if (s.kind === "uncovered") uncovered++;
       else {
@@ -283,7 +298,7 @@
       }
     });
     var bets = b.entries.filter(bet), listed = bets.filter(function (e) { return e.actual.legs.length; });
-    return { offers: b.entries.length, count: count, none: none, old: old, uncovered: uncovered, removed: b.removed, exported_at: b.exported_at,
+    return { offers: b.entries.length, count: count, none: none, old: old, uncovered: uncovered, unfinished: unfinished, removed: b.removed, exported_at: b.exported_at,
              bets: total(bets.map(bet)), betSets: sets(listed.map(function (e) { return e.actual; })) + bets.length - listed.length,
              waiting: b.entries.filter(function (e) { return e.actual && e.actual.confirmed && !e.actual.result; }).length,
              unconfirmed: b.entries.filter(function (e) { return e.actual && !e.actual.confirmed; }).length, unsettled: unsettled, due: due,
@@ -302,24 +317,71 @@
   }
   // Told apart from making the file: an iPhone's share sheet can be closed without saving.
   function kept(now) { var b = load(); b.exported_at = iso(now); save(b); }
-  // A RESTORE ADDS. It never empties what is here: the copy changed last wins, offer by
-  // offer, and a file that is not one of ours changes nothing.
+  // TWO COPIES OF ONE OFFER, MADE ONE (2026-12-24, the owner's reviewer). The copy changed
+  // last used to replace the other whole. A phone where the suggestion was marked a day later
+  // knew nothing of the bet settled on this one, and restoring it deleted the bet and its
+  // $140.45. The other way round, a bet in the file was "already here" and never came in.
+  // So the rule is one: WHAT IS HERE STAYS, WHAT IS MISSING IS ADDED, AND WHERE THE TWO
+  // DISAGREE THIS ONE IS KEPT AND IT IS SAID. That is all of it: nothing is synchronised.
+  //   the bet       the copy with one (with confirmed amounts before one without) is the
+  //                 base. A result fills a blank and never replaces a result
+  //   the marks     the same, leg by leg. One cleared on purpose can come back from a file
+  //   the ticket    the earliest finished comparison counts, wherever it was made
+  //   the terms     corrected on one device only: the copy changed last, unless this one
+  //                 already has a bet or marks
+  function held(e) { return !e.actual ? 0 : e.actual.confirmed ? 2 : 1; }
+  function betWords(a) { return "$" + a.stake.toFixed(2) + " at " + a.dec.toFixed(2) + " to get back $" + a.payout.toFixed(2) + (a.result ? ", " + a.result : ""); }
+  function meet(mine, its) {
+    var a = held(mine), b = held(its), newer = Date.parse(its.updated_at) > Date.parse(mine.updated_at), alike = JSON.stringify(mine.terms) === JSON.stringify(its.terms);
+    var marked = Object.keys(mine.results).length > 0, base = a !== b ? (a > b ? mine : its) : a === 2 || (!alike && marked) ? mine : newer || (!alike && Object.keys(its.results).length) ? its : mine;
+    var other = base === mine ? its : mine, out = JSON.parse(JSON.stringify(base)), odds = [];
+    if (a === 2 && b === 2) {
+      var x = mine.actual, y = its.actual, legsOf = function (z) { return z.legs.map(function (l) { return l.key; }).sort().join("|"); };
+      if (Math.abs(x.stake - y.stake) > 0.004 || Math.abs(x.payout - y.payout) > 0.004 || Math.abs(x.dec - y.dec) > 0.004 || (x.legs.length && y.legs.length && legsOf(x) !== legsOf(y))) odds.push("the file has another bet on it, " + betWords(y));
+      else {
+        if (x.result && y.result && (x.result !== y.result || x.returned !== y.returned)) odds.push("the file has the bet as " + y.result + (y.returned == null ? "" : " with $" + y.returned.toFixed(2) + " back") + ", not " + x.result);
+        if (!x.result && y.result) { out.actual.result = y.result; out.actual.returned = y.returned; out.actual.settled_at = y.settled_at; }
+        if (!x.legs.length) out.actual.legs = y.legs;
+      }
+    } else if (base.actual && (other.status === "declined" || other.status === "expired") && other.decided_at > base.actual.at) odds.push((other === its ? "the file" : "this copy") + " had it as " + other.status + ", and the bet is kept");
+    if (!alike) {
+      if (held(other) || Object.keys(other.results).length || Date.parse(other.updated_at) > Date.parse(base.updated_at) && (held(base) || Object.keys(base.results).length)) odds.push("the terms differ, so " + (base === mine ? "the file’s copy was left out" : "the file’s copy, which has " + (b ? "the bet" : "the results") + ", took this one’s place"));
+    } else {
+      Object.keys(its.results).forEach(function (k) { if (mine.results[k] && mine.results[k] !== its.results[k]) odds.push("the file has " + k.split(":").pop() + " as " + its.results[k] + ", not " + mine.results[k]); });
+      out.results = Object.assign({}, its.results, mine.results);
+      var both = [mine.suggestion, its.suggestion, mine.latest, its.latest].filter(Boolean).sort(function (p, q) { return p.at < q.at ? -1 : p.at > q.at ? 1 : 0; });
+      var first = both.filter(final)[0], last = both.filter(function (s) { return s.kind === "ticket" && s !== first && !(first && same(first, s)); }).pop();
+      if (first) out.suggestion = first;
+      out.latest = last || null;
+      if (first && marked && final(mine.suggestion) && !same(first, mine.suggestion)) odds.push("the file has an earlier finished comparison, and that is now the one counted");
+    }
+    var have = {}; mine.log.forEach(function (l) { have[l.at + l.what] = true; });
+    var more = its.log.filter(function (l) { return !have[l.at + l.what]; });
+    out.log = more.length ? mine.log.concat(more).sort(function (p, q) { return p.at < q.at ? -1 : p.at > q.at ? 1 : 0; }) : mine.log;
+    out.updated_at = newer ? its.updated_at : mine.updated_at;
+    return { entry: out, conflicts: odds, changed: ["terms", "status", "suggestion", "latest", "results", "actual"].some(function (k) { return JSON.stringify(sorted(out[k])) !== JSON.stringify(sorted(mine[k])); }) };
+  }
+  var CONFLICT = "Restore: ";
+  function conflicts(e) { return e.log.filter(function (l) { return l.what.indexOf(CONFLICT) === 0; }).map(function (l) { return l.what.slice(CONFLICT.length); }); }
+  function sorted(v) { return v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().map(function (k) { return [k, v[k]]; }) : v; }
+
+  // A RESTORE ADDS. It never empties what is here, and a file that is not one of ours
+  // changes nothing.
   function restore(raw, now) {
     var data;
     try { data = JSON.parse(raw); } catch (err) { return { error: "That file is not a journal export." }; }
     if (!data || data.format !== FORMAT || !Array.isArray(data.entries)) return { error: "That file is not a journal export." };
     if (data.version !== VERSION) return { error: "That file is from another version of this page." };
-    var came = book(data), b = load(), by = {}, out = { added: 0, updated: 0, same: 0, unread: data.entries.length - came.entries.length };
+    var came = book(data), b = load(), by = {}, out = { added: 0, updated: 0, same: 0, conflicts: 0, unread: data.entries.length - came.entries.length };
     b.entries.forEach(function (e, i) { by[e.id] = i; });
     came.entries.forEach(function (e) {
-      if (by[e.id] == null) { b.entries.push(e); out.added++; }
-      else if (Date.parse(e.updated_at) > Date.parse(b.entries[by[e.id]].updated_at)) {
-        // The newer copy of the offer, with the older of the two first answers.
-        var mine = b.entries[by[e.id]].suggestion, its = e.suggestion;
-        if (mine && its && mine.kind === "ticket" && its.kind === "ticket" && mine.at < its.at && JSON.stringify(b.entries[by[e.id]].terms) === JSON.stringify(e.terms)) { e.latest = its; e.suggestion = mine; }
-        b.entries[by[e.id]] = e; out.updated++;
-      }
-      else out.same++;
+      if (by[e.id] == null) { b.entries.push(e); out.added++; return; }
+      var m = meet(b.entries[by[e.id]], e);
+      // Kept with the entry too: the line on the page is gone after a reload.
+      m.conflicts.forEach(function (c) { var what = CONFLICT + c; if (!m.entry.log.some(function (l) { return l.what === what; })) note(m.entry, now, what); });
+      if (m.conflicts.length) out.conflicts++;
+      if (m.changed) out.updated++; else out.same++;
+      b.entries[by[e.id]] = m.entry;
     });
     b.removed = Math.max(b.removed, came.removed);
     if (!save(b)) out.error = trouble;
@@ -328,7 +390,7 @@
 
   SP.offerJournal = {
     KEY: KEY, load: load, get: get, add: add, correct: correct, freeze: freeze, same: same, decide: decide, confirm: confirm, reopen: reopen, settle: settle, mark: mark, remove: remove,
-    status: status, locked: locked, legs: all, bet: bet, outcome: outcome, paper: paper, summary: summary, riding: riding, exported: exported, kept: kept, restore: restore,
+    status: status, locked: locked, final: final, conflicts: conflicts, legs: all, bet: bet, outcome: outcome, paper: paper, summary: summary, riding: riding, exported: exported, kept: kept, restore: restore,
     trouble: function () { return trouble; }
   };
 })();

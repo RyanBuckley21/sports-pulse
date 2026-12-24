@@ -871,6 +871,22 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
     not repeat BET or NO BET next to another. The minute timer redraws labels: it must too.
   - **"Highest" is of the tickets checked.** $25 at 100% on up to four legs names three worth
     $15.17; four are worth $15.30 and were not tried. The owner wants it said, not searched.
+- **Corrected again the same day, on `d5fb2d9`** (same reviewer, all four reproduced; groups
+  `offer limits` and `offer count`). The lesson: *an allowance made for rounding is not an
+  allowance for anything else, and "newest wins" is not a rule for money.*
+  - **`offerMath.share` is the one place a payout is divided** between ticket and boost, and
+    the one judge of whether the offer can have paid it. A typed limit is exact to half a
+    cent. The only slack is half a point of the odds shown (+193: 13 cents on $25), and
+    those cents are the ticket's: the boost is never credited past its limit. The 3% or 50
+    cents (`LOOSE`) is for the unlimited sum alone. It used to cover the limits as well, and
+    $80 typed for a $78.25 payout was worth +$0.41 instead of -$0.15.
+  - **Refused on the slip is not refused in the journal.** A real receipt that contradicts
+    the offer is asked about once and kept on the second tap. Its money counts and is not
+    split (`own` and `promo` null): no boost is ever said to have cost $25.
+  - **The payout rests on the total odds typed too.** With no legs they are all there is.
+  - **A restore keeps what is here, adds what is missing, and says where they disagree**
+    (`meet`). The newer copy used to replace the other whole, bet and all, and a bet in an
+    older file was "already here". Don't make this a sync.
 - **A chance needs both sides at prices under 15 minutes old.** Most visits have none, so
   it names games to look up and asks for the prices. It still says what a ticket pays and
   needs. Pinnacle's chance is used only while the morning's snapshot is itself current:
@@ -883,8 +899,13 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
 - **The journal never leaves the browser** (`localStorage`, key `sp.offers.v1`). This
   repository is public: no offer, stake or result of his may be committed, logged or put
   in a fixture. A check fails on any request the page makes.
-- **The first ticket named for an offer is the one that counts**, with its source. A later
-  one is kept beside it (`latest`) and is in no total. Nothing is saved after its first game
+- **The first finished comparison of an offer is the one that counts**, with its source, and
+  "nothing fits" is one (`final`). The page's own current prices finish it by themselves
+  (`by: page`, the independent morning benchmark). Typed prices are a preview until he taps
+  **Done entering prices** (`by: done`): they come a game at a time, and HOU, LAL, STAN, LIB
+  counted $4.25 where STAN, LIB, HOU, LAL counted $5.73. Done waits for every game started
+  and counts only what was on screen. An offer never marked done is in the summary as that.
+  A later answer is kept beside it (`latest`) and is in no total. Nothing is saved after its first game
   or the offer's end, whichever is sooner, and one dated later is dropped, on a restore too.
 - **A bet is in dollars only when `confirmed`**: stake, odds and payout all typed off the
   slip. Anything else is used, unsettleable and in no total until he types them.
@@ -905,10 +926,17 @@ Open on it:
 - **Two readings of the small print are assumed**: lowest total odds is before the boost,
   and a cap on total winnings leaves the stake out. No real offer has been read yet.
 - **A wrong sign on a near-even game is not caught** (+105 and −113 is a possible pair).
-- **"First" can come early in an evening.** Prices are typed one game at a time, so the first
-  ticket named may rest on two games typed out of three. It is what was on screen, and the
-  fuller one is kept beside it.
-- **Correcting an offer's terms starts its suggestion over** (logged in the entry, and only
+- **Done is his to tap, and he has seen the answer by then.** He can add games until one looks
+  good, or leave a poor one unfinished. Nothing has been played, so it is not hindsight, but
+  the counted tickets are "the best of the games he chose to price": `from` and `of` are kept
+  with each and the unfinished are counted. Read a record with many unfinished as partial.
+- **A bet or a pass saved without Done has no counted comparison.** The page warns first. He
+  may prefer that saving the bet finishes it; that is his call.
+- **With no limit typed, a payout up to 3% over the terms is still taken**, with a warning, and
+  the boost is credited with it. How DraftKings rounds has not been seen.
+- **A mark or result cleared here comes back from a file that has it**, and one offer entered
+  on two phones is two offers.
+- **Correcting an offer's terms starts its comparison over** (logged in the entry, and only
   before the first game).
 - **`boost_log.settle` still counts a void beside a loser as a loss** (docs/backlog.md 11).
 - **Underdogs, kept for later, on purpose not used.** On 17 stored mornings (12-03 to

@@ -134,13 +134,19 @@
       out.source = s[0]; out.search = r;
       return !!r.best;
     });
-    var s = out.search;
+    // WHO MADE THE BOARD. `hand` is the games whose prices were typed, `wait` those of them
+    // that are not in the comparison: one side missing, a pair that cannot be, or over 15
+    // minutes old. `from` is how many games the answer was chosen from.
+    var s = out.search, pick = out.source === "market" ? "market" : "dk", first = function (g) { return legsOf(g, now)[0]; };
+    out.from = mine.filter(function (g) { return first(g)[pick] != null; }).length;
+    out.left = mine.length - out.from;
+    out.hand = mine.filter(function (g) { var l = first(g); return l.byHand || l.half; });
+    out.wait = out.hand.filter(function (g) { return first(g).dk == null; });
     if (s.best) {
       out.best = ticket(s.best.legs, t, out.source);
       out.simpler = s.simpler ? ticket(s.simpler.legs, t, out.source) : null;
       out.kind = out.source === "old" ? "old" : "ticket";
       out.why = out.kind === "old" ? "No current prices for both sides of these games." : "";
-      out.left = mine.filter(function (g) { return legsOf(g, now)[0][out.source === "market" ? "market" : "dk"] == null; }).length;
       return out;
     }
     var known = all.map(function (g) { return g.sport; });
@@ -168,6 +174,15 @@
     return { legs: k.legs.map(function (l) { return { key: l.key, game: l.game, sport: l.sport, side: l.side, opponent: l.opponent, at_home: l.at_home, start: l.start, american: l.american, other: l.other, p: round(k.source === "market" ? l.market : l.dk, 6) }; }),
              reading: w.reading, limit: k.paid.limit, dec: round(k.paid.dec, 6), stake: k.paid.stake, base: round(k.paid.base, 4), extra: round(k.paid.extra, 4), payout: round(k.paid.payout, 4),
              p: round(w.p, 6), ev: round(w.ev, 4), under: round(w.under, 4), added: round(w.added, 4), evOff: round(w.evOff, 4), room: round(w.room, 5) };
+  }
+
+  // What the journal is told. `by` says whether the comparison is finished: the page's own
+  // prices, all read at once, are; typed ones are a preview until he taps Done. Then "the
+  // ticket to look up", which rests on old prices, is "nothing fits" of what he priced.
+  function answer(r, tapped) {
+    var ticket = r.kind === "ticket", none = tapped && !ticket;
+    return { kind: none ? "none" : r.kind, why: none ? "None of the " + plural(r.from, "game") + " you priced makes a ticket that fits." : r.why || null, source: none ? "dk" : r.source, by: tapped ? "done" : r.hand.length ? "preview" : "page",
+             from: r.from, of: r.games.length, allowance: allowance(), best: ticket ? stored(r.best) : null, simpler: ticket ? stored(r.simpler) : null };
   }
 
   // ---------------------------------------------------------------- words
@@ -225,7 +240,7 @@
   // THE FULL ANSWER FOR ONE TICKET. With no chance it still says what the ticket pays and
   // needs, and leaves every line out that would need one.
   function facts(k, t) {
-    var paid = k.paid, w = k.worth, out = "", won = M.split(paid.stake, paid.dec, paid.payout);
+    var paid = k.paid, w = k.worth, out = "", won = M.split(paid.stake, paid.dec, paid.payout, t);
     if (w) {
       out += '<div class="of-main"><div><span>Expected profit</span><strong class="' + color(w.ev) + '">' + gain(w.ev) + "</strong><small>" + gainPct(w.per) + " of the stake</small></div>" +
         "<div><span>With " + points(w.allowance) + " points off each leg</span><strong class=\"" + color(w.evOff) + '">' + gain(w.evOff) + "</strong><small>a test, not a range</small></div></div>";
@@ -388,13 +403,15 @@
   // again, a game that began by itself, the offer corrected, the stake.
   //   stake    the offer's stake and its limit
   //   odds     the legs and their prices
-  //   payout   the legs, their prices, the stake and every term
+  //   payout   the legs, their prices, the total odds typed, the stake and every term. With no
+  //            legs the total is all there is: a $100 payout at +200 stayed at +400, and gave
+  //            the ticket $100 and the boost -$25 (the owner's reviewer, 2026-12-24)
   var TYPED = { stake: "stake", odds: "total odds", payout: "payout" };
   function basis(t, now) {
     var by = {}, typedStake = M.money(slip.stake);
     games(now).forEach(function (g) { legsOf(g, now).forEach(function (l) { by[l.key] = l.american; }); });
     var legs = slip.keys.map(function (k) { return k + "@" + (by[k] == null ? "gone" : by[k]); }).sort().join("|");
-    return { stake: JSON.stringify([t.stake, t.maxStake]), odds: legs, payout: JSON.stringify([legs, typedStake > 0 ? typedStake : t.maxStake != null ? Math.min(t.stake, t.maxStake) : t.stake, t]) };
+    return { stake: JSON.stringify([t.stake, t.maxStake]), odds: legs, payout: JSON.stringify([legs, M.odds(slip.odds), typedStake > 0 ? typedStake : t.maxStake != null ? Math.min(t.stake, t.maxStake) : t.stake, t]) };
   }
   function putSlip(field, value, now) {
     var e = offer();
@@ -435,9 +452,9 @@
     var typedTerms = told.stake != null ? Object.assign({}, t, { maxStake: null }) : t;       // what was staked is what was staked
     var sure = M.price(dec, typedTerms, { stake: told.stake });
     if (!stop.length && told.payout != null && told.payout <= sure.stake) stop.push("The payout is not more than the stake. Put in the whole amount you get back, stake included.");
-    var clash = stop.length ? null : M.clash(legs, sure, told);
+    var clash = stop.length ? null : M.clash(legs, sure, told, t);
     if (clash === "odds") stop.push("The slip’s total is " + american(dec) + ", and these legs make " + american(made) + ". Check the legs and their prices.");
-    if (clash === "payout" && !no.length) stop.push("The slip’s payout, " + usd(told.payout) + ", is more than this offer can pay on this ticket, " + usd(sure.worked) + ". Check the payout, the odds, the stake and the offer.");
+    else if (clash && !no.length) stop.push(cannot(clash, sure.stake, dec, told.payout, t) + " Check the payout, the odds, the stake and the offer.");
     var why = legs.some(tooLong) ? "No chance: " + legs.filter(tooLong).map(function (l) { return l.side; }).join(" and ") + " is longer than +100, which this page does not judge." : null;
     var source = why ? "old" : legs.length && legs.every(function (l) { return l.market != null; }) ? "market" : legs.length && legs.every(function (l) { return l.dk != null; }) ? "dk" : "old";
     var k = stop.length ? { legs: legs, source: "old", worth: null }
@@ -447,6 +464,13 @@
     k.confirmed = !stop.length && !no.length && told.dec != null && told.payout != null && told.stake != null;
     return k;
   }
+  // Why the offer as typed cannot have paid that, for the slip and for a bet written down later.
+  function cannot(clash, stake, dec, payout, t) {
+    var s = M.share(stake, dec, payout, t), most = " can pay on this ticket, " + usd(s.worked) + ".";
+    return clash === "under" ? "The payout, " + usd(payout) + ", is less than this ticket pays with no boost, " + usd(stake * dec) + "."
+      : "The slip’s payout, " + usd(payout) + ", is more than this offer" + most + (clash === "extra" ? " The boost adds at most " + usd(t.maxExtra) + ", and this would need " + usd(s.extra) + "."
+        : clash === "win" ? " It wins at most " + usd(t.maxWin) + " in all, and this would be " + usd(payout - stake) + "." : "");
+  }
   function slipIn() {
     var v = split(slip.odds, "+");
     return "<h2>Your slip</h2>" + '<p class="of-note">Put in what DraftKings shows before you place it. Tap + on a side above to change the legs.</p>' +
@@ -455,8 +479,8 @@
       '<label class="of-field"><span>Payout with boost $</span><input id="of-slip-payout" data-of-slip="payout" type="text" inputmode="decimal" autocomplete="off" value="' + esc(slip.payout) + '"></label></div>' +
       '<p class="of-note">The payout is the whole amount you get back, stake included.</p><div class="of-slip-out"></div>';
   }
-  function slipOut(k) {
-    var note = slip.note ? '<p class="of-warn" role="status">' + esc(slip.note) + "</p>" : "", passed = '<button type="button" class="of-btn is-quiet" data-of="declined">I passed on this offer</button>';
+  function slipOut(k, undone) {
+    var note = (slip.note ? '<p class="of-warn" role="status">' + esc(slip.note) + "</p>" : "") + (undone ? '<p class="of-note" data-undone>You have not tapped Done entering prices. If you save this offer now, your journal has no counted comparison for it.</p>' : ""), passed = '<button type="button" class="of-btn is-quiet" data-of="declined">I passed on this offer</button>';
     if (!k || !k.legs) return note + '<div class="of-row">' + passed + "</div>";
     var warn = function (x) { return '<p class="of-warn">' + esc(x) + "</p>"; }, blocked = k.stop.length || k.no.length;
     return note + '<article class="of-card" data-ticket="slip" data-evidence="estimate">' + (k.legs.length ? legList(k) : "") + reading(k.worth, k.no.length ? "unfit" : null) +
@@ -489,32 +513,34 @@
   // Amounts that do not fit the offer are asked about once, never entered without a word. The
   // slip can still be right and the offer mistyped, so the second tap takes them.
   function doubt(e, bet) {
-    var t = e.terms, out = [], paid = M.price(bet.dec, Object.assign({}, t, { maxStake: null }), { stake: bet.stake });
+    var t = e.terms, out = [], open = Object.assign({}, t, { maxStake: null }), paid = M.price(bet.dec, open, { stake: bet.stake });
     var legs = (e.actual ? e.actual.legs : []).map(function (l) { return { dec: R().toDecimal(l.american) }; });
     if (M.clash(legs, paid, { dec: bet.dec })) out.push("the legs saved with this bet do not make " + american(bet.dec));
-    if (!M.near(bet.payout, paid.worked)) out.push("these terms work out to " + usd(paid.worked) + " back, not " + usd(bet.payout));
-    if (t.maxStake != null && bet.stake > t.maxStake + 0.004) out.push("the offer takes at most " + usd(t.maxStake));
+    var clash = M.clash([], paid, bet, open), over = t.maxStake != null && bet.stake > t.maxStake + 0.004;
+    if (clash) out.push(cannot(clash, bet.stake, bet.dec, bet.payout, open).replace(/\.$/, "").replace(/^The/, "the"));
+    else if (!M.near(bet.payout, paid.worked)) out.push("these terms work out to " + usd(paid.worked) + " back, not " + usd(bet.payout));
+    if (over) out.push("the offer takes at most " + usd(t.maxStake));
     if (t.total != null && bet.dec < R().toDecimal(t.total) - 1e-9) out.push("the offer needs " + R().signed(t.total) + " or more");
-    return out.length ? "Check this first: " + out.join("; ") + ". If the slip really says it, tap Save again." : null;
+    return out.length ? "Check this first: " + out.join("; ") + ". If the slip really says it, tap Save again" + (clash || over ? ": the bet is kept as it was paid, with nothing said about how much of it the boost was." : ".") : null;
   }
   function entryBody(e, now) {
     var s = e.suggestion, a = e.actual, out = '<p class="of-entry-terms">' + esc(said_terms(e.terms)) + "</p>", status = J.status(e, now);
     out += '<section data-evidence="hypothetical"><h4>What the calculator said ' + SP.evidence.tag("hypothetical") + "</h4>";
-    if (!s) out += "<p>Nothing before the offer ended.</p>";
-    else if (s.kind !== "ticket") out += "<p>" + (s.kind === "old" ? "No estimate: no current prices were typed in." : esc((s.kind === "none" ? "No ticket fitted. " : "") + s.why)) + " (" + esc(clock(Date.parse(s.at))) + ")</p>";
+    var seen = e.latest, last = !seen ? "" : esc(clock(Date.parse(seen.at))) + ", from " + whose(seen) + ": " + esc(seen.best.legs.map(function (x) { return x.side + " " + R().signed(x.american); }).join(" + ")) + ", expected " + gain(seen.best.ev);
+    if (!J.final(s) && (seen || (s && s.by === "preview"))) {
+      out += '<p data-unfinished><b>Not finished, so nothing is counted.</b> Prices were typed and Done entering prices was ' + (status === "open" ? "not tapped yet." : "never tapped.") + (seen ? " The last preview, " + last + ". It is not settled and is in no total." : "") + "</p>";
+    } else if (!s) out += "<p>Nothing before the offer ended.</p>";
+    else if (s.kind !== "ticket") out += "<p>" + (s.kind === "old" ? "No estimate: no current prices were typed in." : esc((s.kind === "none" ? "No ticket fitted. " : "") + s.why)) + " (" + esc(clock(Date.parse(s.at))) + ")" + (s.by === "done" ? " This is the answer that counts." : "") + "</p>" + (seen ? '<p class="of-note" data-latest>Its last answer, from ' + last + ". Kept to look back at. It is not settled and is in no total.</p>" : "");
     else {
-      out += '<p class="of-note">Its first answer, from ' + esc(clock(Date.parse(s.at))) + ", before " + (e.terms.expires != null && Date.parse(s.lock) === e.terms.expires ? "the offer ended" : "its first game") + ", from " + whose(s) + ". This is the one that counts.</p>" +
+      out += '<p class="of-note">' + (s.by === "done" ? "Its answer when you tapped Done entering prices, at " : "Its first answer, from ") + esc(clock(Date.parse(s.at))) + ", before " + (e.terms.expires != null && Date.parse(s.lock) === e.terms.expires ? "the offer ended" : "its first game") + ", from " + whose(s) + (s.from ? " in " + s.from + " of " + plural(s.of, "game") : "") + ". This is the one that counts.</p>" +
         savedTicket(e, "Highest value among those checked", s.best) + (s.simpler ? savedTicket(e, "Simpler", s.simpler) : "");
       out += '<ul class="of-settle">' + J.legs(e).map(function (l) {
         return "<li><span><b>" + esc(l.side) + "</b> " + (l.at_home ? "vs " : "@ ") + esc(l.opponent) + "</span>" + (Date.parse(l.start) <= now ? results3('data-of="mark" data-key="' + esc(l.key) + '"', [["won", "Won"], ["lost", "Lost"], ["void", "Off"]], e.results[l.key])
           : '<span class="of-note">starts ' + esc(clock(Date.parse(l.start))) + "</span>") + "</li>";
       }).join("") + "</ul>";
-      if (e.latest) {
-        var l = e.latest;
-        out += '<p class="of-note" data-latest>Its last answer before then, from ' + esc(clock(Date.parse(l.at))) + ", from " + whose(l) + ": " + esc(l.best.legs.map(function (x) { return x.side + " " + R().signed(x.american); }).join(" + ")) + ", expected " + gain(l.best.ev) + ". Kept to look back at. It is not settled and is in no total.</p>";
-      }
+      if (seen) out += '<p class="of-note" data-latest>Its last answer before then, from ' + last + ". Kept to look back at. It is not settled and is in no total.</p>";
     }
-    out += "</section>";
+    out += J.conflicts(e).map(function (c) { return '<p class="of-warn" data-conflict>When you restored a file, ' + esc(c) + ".</p>"; }).join("") + "</section>";
     if (a && !a.confirmed) {
       out += '<section data-evidence="estimate" data-unconfirmed><h4>What you bet ' + SP.evidence.tag("estimate") + "</h4><p><b>Amounts not confirmed.</b> " + (a.legs.length ? esc(a.legs.map(function (l) { return l.side + " " + R().signed(l.american); }).join(" + ")) + ". " : "") +
         "This page worked out " + usd(a.stake) + " at " + american(a.dec) + " to get back " + usd(a.payout) + ". That was not read off your slip, so it is in no total and cannot be settled. Type what DraftKings accepted.</p>" + amounts(e) + "</section>";
@@ -524,7 +550,7 @@
         usd(a.stake) + " at " + american(a.dec) + " before the boost, to get back " + usd(a.payout) + ", as your slip showed. Entered " + esc(clock(Date.parse(a.at))) + ".</p>" +
         results3('data-of="settle"', [["won", "Won"], ["lost", "Lost"], ["refunded", "Refunded"], ["other", "Other"]], open["other:" + e.id] ? "other" : a.result) +
         (open["other:" + e.id] ? '<div class="of-other"><label class="of-field"><span>Amount you got back $</span><input id="of-back-' + e.id + '" type="text" inputmode="decimal" autocomplete="off" value="' + (a.returned == null ? "" : a.returned) + '"></label><button type="button" class="of-btn" data-of="other">Save</button></div>' : "") +
-        (m ? "<p>" + gain(m.profit) + split2(m) + ", " + gain(m.profit / m.stake) + " per $1." + (m.own == null ? " What came from the boost cannot be told apart." : "") + "</p>" : '<p class="of-note">Not settled yet.</p>') + "</section>";
+        (m ? "<p>" + gain(m.profit) + split2(m) + ", " + gain(m.profit / m.stake) + " per $1." + (m.own == null ? " What came from the boost cannot be told apart" + (a.result === "won" ? ": the offer as you entered it cannot have paid this." : ".") : "") + "</p>" : '<p class="of-note">Not settled yet.</p>') + "</section>";
     }
     // A bet placed in the app and written down afterwards, perhaps after the offer ended.
     // Without this the only word left for it would be "expired".
@@ -553,10 +579,10 @@
       (s.exported_at ? "Last export: " + esc(clock(Date.parse(s.exported_at))) + "." : s.offers ? "<b>Never exported.</b>" : "") + "</p>";
     if (s.offers) {
       out += '<div class="of-sum"><p>' + plural(s.offers, "offer") + " you entered: " + c.used + " used, " + c.declined + " declined, " + c.expired + " expired, " + c.open + " open." +
-        (s.none ? " " + s.none + " had no ticket that fit." : "") + (s.old ? " " + s.old + " had no current prices." : "") + (s.uncovered ? " " + s.uncovered + " in a sport not covered here." : "") + (s.removed ? " " + s.removed + " removed." : "") +
+        (s.none ? " " + s.none + " had no ticket that fit." : "") + (s.old ? " " + s.old + " had no current prices." : "") + (s.unfinished ? " <b>" + s.unfinished + " with prices typed and Done never tapped</b>, so nothing is counted for " + (s.unfinished === 1 ? "it" : "them") + "." : "") + (s.uncovered ? " " + s.uncovered + " in a sport not covered here." : "") + (s.removed ? " " + s.removed + " removed." : "") +
         " Offers you got and did not enter are not in any number here.</p>" +
         money("", "yours", '<span class="ev" data-kind="yours">Your bets</span>', s.bets, (s.waiting ? " " + s.waiting + " waiting." : "") + (s.unconfirmed ? " " + s.unconfirmed + " used with amounts not confirmed, in no dollar figure here." : "") + (s.betSets && s.betSets < s.bets.n ? " They rest on " + plural(s.betSets, "separate set") + " of games." : "")) +
-        money("First ticket it named for each offer", "hypothetical", SP.evidence.tag("hypothetical"), s.paper, (s.unsettled ? " <b>" + s.unsettled + " not settled</b> and in no figure here" + (s.due ? ", " + s.due + " of them with a game that has started or passed and no result marked" : ", none of whose games has started") + "." : "") + (s.paperSets && s.paperSets < s.paper.n ? " They rest on " + plural(s.paperSets, "separate set") + " of games, because tickets that share a game win and lose together." : "") +
+        money("First finished comparison of each offer","hypothetical", SP.evidence.tag("hypothetical"), s.paper, (s.unsettled ? " <b>" + s.unsettled + " not settled</b> and in no figure here" + (s.due ? ", " + s.due + " of them with a game that has started or passed and no result marked" : ", none of whose games has started") + "." : "") + (s.paperSets && s.paperSets < s.paper.n ? " They rest on " + plural(s.paperSets, "separate set") + " of games, because tickets that share a game win and lose together." : "") +
           (s.repeats ? " " + plural(s.repeats, "repeat") + " of a ticket already counted left out." : "") + (s.reduced ? " " + s.reduced + " left out for a game called off, win or lose." : "")) +
         (s.bets.n + s.paper.n ? '<p class="of-note">A few tickets say nothing about whether this works. Most lose even when the numbers are right.</p>' : "") + "</div>";
     }
@@ -578,7 +604,7 @@
       ["Points off each leg", "the same sum with " + points(allowance()) + " points taken off every leg’s chance. It shows how much the answer leans on them. It is not a likely range and does not show the offer makes money."],
       ["Lowest total odds", "read as the ticket’s odds before the boost."],
       ["Legs", "up to +100, as on Bets. The stake is the smaller of yours and the offer’s limit, and every limit you typed is in the choice of ticket."],
-      ["What the journal counts", "the first ticket named for each offer, once every game in it is marked. A game called off takes the ticket out, win or lose. Your own bets count only with the stake, odds and payout off your slip."],
+      ["What the journal counts", "the first finished comparison of each offer. When this page’s own prices are current it is finished by itself. When you type them it is a preview until you tap Done entering prices, so it does not matter which game you typed first. A ticket is settled once every game in it is marked. A game called off takes the ticket out, win or lose. Your own bets count only with the stake, odds and payout off your slip."],
       ["Picks", "the only tab that recommends a bet. Its answer on a leg is about that leg as a single bet, not about this offer."],
       ["Not here", "bonus bets, same-game parlays, legs longer than +100, and boosts that change a bet’s odds themselves."]
     ].map(function (x) { return "<dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl></details>";
@@ -602,8 +628,9 @@
     checking = checking.filter(function (k) { return by[k]; });
     if (!r.games.length && !checking.length) { box.innerHTML = ""; return; }
     if (!list) {
-      box.innerHTML = '<h2>Prices now</h2><p class="of-note">A chance needs both sides of a game, read in the last 15 minutes. Type what DraftKings shows, or tap Still the same.</p><ul class="of-games"></ul><div class="of-more"></div>';
+      box.innerHTML = '<h2>Prices now</h2><p class="of-note">A chance needs both sides of a game, read in the last 15 minutes. Type what DraftKings shows, or tap Still the same.</p><ul class="of-games"></ul><div class="of-more"></div><div class="of-done"></div>';
       list = box.querySelector(".of-games");
+      painted.more = painted.done = null;
     }
     [].forEach.call(list.children, function (li) { if (checking.indexOf(li.dataset.game) < 0) li.remove(); });
     checking.forEach(function (k) { if (![].some.call(list.children, function (li) { return li.dataset.game === k; })) list.insertAdjacentHTML("beforeend", gameRow(by[k], now)); });
@@ -623,6 +650,18 @@
     }).join("") + "</div></details>";
     if (painted.more !== html) { painted.more = html; more.innerHTML = html; }
   }
+  // DONE ENTERING PRICES. Until it is tapped the answer below is a preview and the journal
+  // counts nothing (2026-12-24, the owner's reviewer: four games typed in another order
+  // counted another ticket). It waits for every game that was started, because one left at
+  // one price, or read 16 minutes ago, is silently not in the comparison.
+  function doneBox(e, r) {
+    var s = e.suggestion;
+    if (J.final(s)) return s.by !== "done" ? "" : '<p class="of-note" data-finished>Done at ' + esc(clock(Date.parse(s.at))) + ", from " + plural(s.from || 0, "game") + ". That comparison is the one your journal counts. Prices typed now change the answer below and not that one.</p>";
+    if (!r.hand.length) return "";
+    var names = r.wait.map(function (g) { return g.sides[0].side + " @ " + g.sides[1].side; });
+    return '<button type="button" class="of-btn is-main" data-of="finish"' + (names.length ? " disabled" : "") + '>Done entering prices</button><p class="of-note">' + (names.length ? "First finish " + esc(names.join(", ")) + ": both sides, read in the last 15 minutes. " : "") +
+      "The answer below is a preview" + (r.from ? " from " + plural(r.from, "game") : "") + ". Your journal counts nothing for this offer until you tap this, and then keeps the first answer, even if nothing fits.</p>";
+  }
   function refresh() {
     clearTimeout(timer); timer = null;
     if (!root || !root.querySelector(".offer")) return;
@@ -632,28 +671,32 @@
     if (e && J.status(e, now) !== "open") { active = null; e = null; saidTop = "That offer has ended. It is in your journal."; remember(); }
     paint("said", saidTop && '<p class="of-said" role="status">' + esc(saidTop) + "</p>");
     paint("terms", termsPart(now));
-    if (!e) { ["games", "results", "slip"].forEach(function (p) { root.querySelector('[data-part="' + p + '"]').innerHTML = ""; painted[p] = painted.more = painted.slipOut = null; }); }
+    if (!e) { ["games", "results", "slip"].forEach(function (p) { root.querySelector('[data-part="' + p + '"]').innerHTML = ""; painted[p] = painted.more = painted.done = painted.slipOut = null; }); }
     else {
       var r = work(e.terms, now), k;
       last = r;
-      J.freeze(e.id, { kind: r.kind, why: r.why || null, source: r.source, allowance: allowance(), best: r.kind === "ticket" ? stored(r.best) : null, simpler: r.kind === "ticket" ? stored(r.simpler) : null }, now);
+      J.freeze(e.id, answer(r), now);
+      e = J.get(e.id);
       gamesList(r, now);
-      paint("results", resultsPart(r) + keptWords(J.get(e.id), r, now));
+      var tap = root.querySelector(".of-done"), words = doneBox(e, r);
+      if (tap && painted.done !== words) { painted.done = words; tap.innerHTML = words; }
+      paint("results", resultsPart(r) + keptWords(e, r, now));
       if (!root.querySelector(".of-slip-out")) root.querySelector('[data-part="slip"]').innerHTML = slipIn();
       k = mySlip(e.terms, now);
-      var html = slipOut(k), box = root.querySelector(".of-slip-out");
+      var html = slipOut(k, r.hand.length > 0 && !J.final(e.suggestion)), box = root.querySelector(".of-slip-out");
       if (painted.slipOut !== html) { painted.slipOut = html; box.innerHTML = html; }
     }
     paint("journal", journalPart(now));
     paint("help", helpPart());
   }
-  // The journal counts the first ticket. When the one on screen is another, say so.
+  // The journal counts the first finished comparison. When the one on screen is another, say so.
   function keptWords(e, r, now) {
     var s = e && e.suggestion;
-    if (!s || s.kind !== "ticket") return "";
+    if (!J.final(s)) return "";
+    if (s.kind !== "ticket") return r.kind === "ticket" ? '<p class="of-note" data-first>Your journal counts your comparison at ' + esc(clock(Date.parse(s.at))) + ", when no ticket fitted. This newer answer is kept beside it and not counted.</p>" : "";
     if (J.locked(e, now)) return '<p class="of-warn">A game in the first ticket named for this offer has begun, so your journal has stopped. This newer answer is not saved.</p>';
     return r.kind === "ticket" && !J.same(s, { kind: "ticket", source: r.source, best: stored(r.best), simpler: stored(r.simpler) })
-      ? '<p class="of-note" data-first>Your journal counts the first ticket named for this offer, at ' + esc(clock(Date.parse(s.at))) + " from " + whose(s) + ": " + esc(s.best.legs.map(function (l) { return l.side; }).join(" + ")) + ". This newer one is kept beside it and not counted.</p>" : "";
+      ? '<p class="of-note" data-first>Your journal counts the first finished comparison for this offer, at ' + esc(clock(Date.parse(s.at))) + " from " + whose(s) + ": " + esc(s.best.legs.map(function (l) { return l.side; }).join(" + ")) + ". This newer one is kept beside it and not counted.</p>" : "";
   }
   var last = null;
   function soon() { clearTimeout(timer); timer = setTimeout(refresh, 250); }
@@ -668,7 +711,7 @@
   }
 
   // ---------------------------------------------------------------- taps and typing
-  function reset() { typed = {}; signs = {}; checking = []; slip = blankSlip(); open.edit = false; painted.slipOut = null; var s = root.querySelector('[data-part="slip"]'); if (s) s.innerHTML = ""; }
+  function reset() { typed = {}; signs = {}; checking = []; slip = blankSlip(); open.edit = false; painted.slipOut = painted.done = null; var s = root.querySelector('[data-part="slip"]'); if (s) s.innerHTML = ""; }
   function toTop(sel) { var el = root.querySelector(sel); if (el) el.scrollIntoView({ block: "start" }); }
   function setPrice(row, input, now) {
     var side = input.closest("[data-side]").dataset.side, g = row.dataset.game, sign = input.parentNode.querySelector(".of-sign").textContent;
@@ -746,6 +789,13 @@
       slip.note = "";
     },
     game: function (b) { checking.push(b.dataset.game); },
+    // Worked out again on the tap, and counted only if it is what was on screen: a price typed
+    // a moment ago, or a game that has just begun, can change it. Then the tap only shows it.
+    finish: function (b, now) {
+      var e = offer(), r = e && work(e.terms, now), was = last;
+      if (!r || !r.hand.length || r.wait.length || !was || !J.same(answer(was, true), answer(r, true)) || was.from !== r.from) return;
+      if (J.freeze(e.id, answer(r, true), now)) open.more = false;
+    },
     use: function (b) {
       var k = last && last[b.dataset.ticketId];
       if (!k) return;
@@ -837,7 +887,7 @@
     var reader = new FileReader();
     reader.onload = function () {
       var r = J.restore(String(reader.result), Date.now());
-      said = r.error || "Restored: " + r.added + " added, " + r.updated + " updated, " + r.same + " already here." + (r.unread ? " " + r.unread + " could not be read." : "");
+      said = r.error || "Restored: " + r.added + " added, " + r.updated + " updated, " + r.same + " already here." + (r.conflicts ? " " + plural(r.conflicts, "offer") + " did not agree with the file: what was here is kept, and the offer says how." : "") + (r.unread ? " " + r.unread + " could not be read." : "");
       refresh();
     };
     reader.readAsText(e.target.files[0]);
