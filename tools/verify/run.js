@@ -1924,11 +1924,11 @@ async function parlayChecks(browser, base) {
   let fit = await estimate(offer);
   ok("A BOOST, 50% on $25, three legs, +300, nothing past −250: the likeliest ticket that fits it, every figure by hand", fit.every(Boolean) && b.legs.length >= 3, JSON.stringify([fit, d]));
   ok("  A GAIN NEVER APPEARS WITHOUT THE TIME OF ITS ODDS, what it is with 2 points off each team, and to check the slip",
-     b.ev > 0 && /^Est\. gain \$[\d.]+ per \$25, at 5:02 AM odds ?On average, if the chances are right\. If each team is 2 points less likely, it (gains|loses) [\d.$¢]+\. Not a verified bet: check the odds on your slip\.$/.test(d.cost) && d.cost.includes((b.off < 0 ? "loses " : "gains ") + small(b.off)), d.cost);
+     b.ev > 0 && /^Est\. gain \$[\d.]+ per \$25, at 5:02 AM odds ?On average, if the chances are right\. If each team is 2 points less likely, it (gains|loses) [\d.$¢]+\. Not a verified bet\. A different parlay is: see below\.$/.test(d.cost) && d.cost.includes((b.off < 0 ? "loses " : "gains ") + small(b.off)), d.cost);
   const checked = async () => p.$eval(".pick-boost", (x) => ({ status: x.dataset.status, code: x.dataset.code, title: x.querySelector("h3").textContent, pill: x.querySelector(".pick-pill").textContent, text: x.textContent.replace(/\s+/g, " ").trim(), apart: !x.closest(".pl-ticket") })).catch(() => ({ text: "", none: true }));
   let v = await checked();
-  ok("  THE VERIFIED ANSWER IS ANOTHER BOX, under its own question, with its own ticket: BET, Hawks + Giants + Bengals, worth +10.5% after the allowance",
-     v.apart && v.title === "Is it a verified bet?" && v.pill === "BET" && /Hawks −106 \+ Giants −147 \+ Bengals −171\. .*worth \+10\.5% per \$1 after 2 points come off each team’s chance\. ?Skip it if the slip pays less than \+\d+\. Good until 5:1\d AM ET\.$/.test(v.text), v.text);
+  ok("  THE VERIFIED ANSWER IS ANOTHER BOX, which says first that it is another ticket: BET, Hawks + Giants + Bengals, worth +10.5% after the allowance",
+     v.apart && v.title === "A different parlay is a verified bet" && v.pill === "BET" && /Hawks −106 \+ Giants −147 \+ Bengals −171 ?Those odds were checked at 5:02 AM ET\. Good until 5:17 AM ET\. ?Pays \+\d+ with the boost, wins about \d+%, worth \+10\.5% per \$1 after 2 points off each team’s chance\. Skip it if the slip pays less than \+\d+\.$/.test(v.text), v.text);
   // decision_log.py writes this answer down from Python, for the same terms.
   const kept = sets.morning.boosts.find((x) => x.promo_id === "b50-3leg-300-floor250");
   ok("  and it is the one the record keeps", kept.status === "BET" && Math.abs(100 * kept.value - 10.5) < 0.051 && kept.legs.length === 3 && kept.legs.every((l) => v.text.includes(signed(l.american))), JSON.stringify(kept.legs));
@@ -2034,6 +2034,156 @@ async function parlayChecks(browser, base) {
   ok("an update without cards has no ticket, says so, and still has the calculator", /No picks in this update/.test(await say(p)) && !(await p.$(".pl-ticket")) && !!(await p.$('.pl-panel [data-part="terms"]')));
   await close(p);
   ok("parlay: no errors in any of it", problems.length === 0, problems.join(" | "));
+}
+
+// ------------------------------------------------------------- parlay offer
+// AN OFFER, THE TICKET ON SCREEN AND THE VERIFIED ANSWER, held together. Each case is the
+// owner's reviewer's, on the board it was found on: 2026-12-24 at 5:05 AM ET, that day's three
+// games and Christmas Day's eight (christmas_eve_fixture.json). 50% on $10, two legs, +100.
+async function parlayOfferChecks(browser, base) {
+  const { sets, problems, open, close, say, day } = pickPages(browser, base);
+  if (!sets) { ok("parlay offer: the fixture carries the cards", !IS_SOURCE_TREE); return; }
+  const EVE = "2026-12-24", XMAS = "2026-12-25", OFFER = { boost: "50", stake: "10", min: "2", total: "+100" };
+  const one = (p, q) => p.$eval(q, (x) => x.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
+  const book = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("sp.offers.v1") || '{"entries":[]}').entries);
+  const ticket = (p) => p.$eval(".pl-ticket", (x) => { const t = (q) => { const e = x.querySelector(q); return e ? e.textContent.replace(/\s+/g, " ").trim() : ""; };
+    return { legs: [].map.call(x.querySelectorAll(".pl-legs li"), (l) => l.dataset.leg.split(":").pop()).sort().join("+"), n: ["chance", "odds", "pays", "ev"].map((k) => t('[data-n="' + k + '"]')).join(" | "), cost: t(".pl-cost"), warn: t(".of-warn") }; });
+  const checked = (p) => p.$eval(".pick-boost", (x) => ({ status: x.dataset.status, code: x.dataset.code, same: x.dataset.same, title: x.querySelector("h3").textContent, pill: x.querySelector(".pick-pill").textContent, text: x.innerText.replace(/\s+/g, " ").trim() })).catch(() => ({ none: true, text: "" }));
+  const eve = async (f, any) => {
+    const p = await open("eve", { route: "#/parlay" });
+    if (any) { await p.click(".pl-panel > summary"); await p.click('[data-of="day"][data-value="any"]'); }
+    await enterOffer(p, Object.assign({}, OFFER, f)); return p;
+  };
+  // The ticket becomes these teams, by hand.
+  const mine = async (p, sides) => {
+    if (!(await p.$("[data-pl-side]"))) await p.click('[data-pl="edit"]');
+    for (let had; (had = await p.$('[data-pl-side][aria-pressed="true"]'));) await had.click();
+    for (const s of sides) { if (/ /.test(s)) await day(p, s.split(" ")[1]); await p.click('[data-pl-side$=":' + s.split(" ")[0] + '"]'); }
+    await p.waitForTimeout(60);
+  };
+  const load = async (p, sides) => { await mine(p, sides); await p.click('[data-pl="slip"]'); await p.waitForTimeout(150); };
+  const slip = async (p, f) => { for (const k of Object.keys(f)) await p.fill('[data-of-slip="' + k + '"]', f[k]); await p.waitForTimeout(330); };
+  // A price typed off DraftKings: its sign is a button, its number a field.
+  const price = async (p, side, am) => {
+    const at = '.of-side[data-side="' + side + '"] ', want = am[0] === "-" ? "−" : "+";
+    if (!(await p.$(at + "[data-of-price]"))) {
+      const c = sets.eve.picks.cards.find((x) => x.sides.home.abbr === side || x.sides.away.abbr === side);
+      await p.$$eval('.pl-panel, [data-fold="more"]', (n) => n.forEach((x) => { x.open = true; })); await p.click('[data-of="game"][data-game="' + c.sport + ":" + c.id + '"]', { timeout: 5000 });
+    }
+    if ((await one(p, at + ".of-sign")) !== want) await p.click(at + ".of-sign");
+    await p.fill(at + "[data-of-price]", am.slice(1)); await p.waitForTimeout(330);      // the page waits a quarter of a second after typing
+  };
+  const locked = (p) => p.$eval('[data-of="used"]', (x) => x.disabled);
+  const settle = async (p) => { const id = (await book(p))[0].id; return p.evaluate((id) => { SP.offerJournal.settle(id, "won", null, Date.now()); return SP.offerJournal.summary(Date.now()).bets; }, id); };
+  const runs = [], step = (label, f) => runs.push([label, f]);
+
+  // ---- 1. the day is a term like the rest
+  step("AN OFFER FOR DECEMBER 24, LOOKING AT CHRISTMAS DAY: the suggestion leaves it out, $21.35 and −87¢, and THE SAME TEAMS TAPPED IN BY HAND are given nothing more, and say why", async () => {
+    const p = await eve(); await day(p, XMAS); const a = await ticket(p);
+    await p.click('[data-pl="edit"]'); await p.click('[data-pl-side$=":MIN"]'); await p.click('[data-pl-side$=":MIN"]'); await p.waitForTimeout(60); const b = await ticket(p);
+    return [p, a.legs === "BOS+MIN" && a.n === "43% | +114 | $21.35 | Loses 87¢ per $10 on average" && !a.warn && b.legs === a.legs && b.n === a.n && b.warn === "This does not fit the boost: Celtics and Timberwolves are not on Thu, Dec 24, the only day it is for. The figures are without it.", JSON.stringify([a, b])];
+  });
+  step("  one team from each day: the one that is not on it is named", async () => {
+    const p = await eve(); await mine(p, ["UNLV", "BOS " + XMAS]); const a = await ticket(p);
+    return [p, a.legs === "BOS+UNLV" && /^This does not fit the boost: Celtics is not on Thu, Dec 24, the only day it is for\./.test(a.warn) && /Loses/.test(a.n), JSON.stringify(a)];
+  });
+  step("  THE SLIP REFUSES IT: $10, +114 and $27.03 are not confirmed, and nothing can be saved", async () => {
+    const p = await eve(); await day(p, XMAS); await load(p, ["BOS", "MIN"]); await slip(p, { stake: "10", odds: "114", payout: "27.03" }); const t = await one(p, '[data-ticket="slip"]');
+    return [p, /Does not fit the offer: BOS and MIN are not on Thu, Dec 24, the only day it is for\./.test(t) && !/Positive|boost adds|5\.63/.test(t) && (await locked(p)) && (await book(p))[0].status === "open", t.slice(0, 400)];
+  });
+  step("  ANY DAY STILL MEANS ANY DAY: the boost is on Christmas Day's ticket, on one with both days, and on the slip", async () => {
+    const p = await eve({}, true); await day(p, XMAS); const a = await ticket(p); await mine(p, ["BOS", "MIN"]); const b = await ticket(p); await load(p, ["MIN", "UNLV " + EVE]); const c = await ticket(p);
+    return [p, /Est\. gain/.test(a.n) && !b.warn && /\$27\.03 \| Est\. gain \$1\.56/.test(b.n) && !c.warn && c.legs === "MIN+UNLV" && /Est\. gain/.test(c.n) && !/Does not fit/.test(await one(p, '[data-ticket="slip"]')) && !(await locked(p)), JSON.stringify([a.n, b, c.n])];
+  });
+  step("CORRECTING THE STAKE WITH CHRISTMAS DAY ON SCREEN LEAVES THE OFFER'S DAY ALONE, and the form shows whose day it is", async () => {
+    const p = await eve(); await day(p, XMAS); await p.click('[data-pl="terms"]'); await p.waitForTimeout(80);
+    const chips = await p.$$eval('[data-of="day"]', (n) => n.map((x) => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")).join());
+    await p.fill("#of-stake", "15"); await p.click('[data-of="work"]'); await p.waitForTimeout(80); const e = (await book(p))[0];
+    return [p, chips === "Today*,Tomorrow,Any day" && e.terms.day === EVE && e.terms.stake === 15 && /today’s games/.test(await one(p, ".pl-boost")), chips + " " + JSON.stringify(e.terms)];
+  });
+  step("  it moves when he moves it, and its log says what it was before", async () => {
+    const p = await eve(); await p.click('[data-pl="terms"]'); await day(p, XMAS); await p.click('[data-of="day"][data-value="' + XMAS + '"]'); await p.click('[data-of="work"]'); await p.waitForTimeout(80); const a = (await book(p))[0];
+    await p.click('[data-pl="terms"]'); await p.click('[data-of="day"][data-value="any"]'); await p.click('[data-of="work"]'); await p.waitForTimeout(80); const b = (await book(p))[0];
+    return [p, a.terms.day === XMAS && /Before: .*Thu, Dec 24’s games/.test(a.log[0].what) && b.terms.day === null && /Before: .*Fri, Dec 25’s games/.test(b.log.map((x) => x.what).join(" ")), JSON.stringify([a.terms.day, b.terms.day, b.log])];
+  });
+  step("  and a new offer is for the day on screen, whichever it was tapped to before", async () => {
+    const p = await open("eve", { route: "#/parlay" }); await p.click(".pl-panel > summary"); await day(p, XMAS); const chip = await one(p, '[data-of="day"]'); await enterOffer(p, OFFER); const e = (await book(p))[0];
+    return [p, chip === "Tomorrow" && e.terms.day === XMAS, chip + " " + e.terms.day];
+  });
+  step("A REAL RECEIPT THAT BREAKS IT CAN STILL BE WRITTEN DOWN: asked once, kept on the second tap with its teams, counted, and none of it called the boost's", async () => {
+    const p = await eve(); await day(p, XMAS); await load(p, ["BOS", "MIN"]);
+    await p.evaluate(() => { document.querySelector(".of-journal").open = true; }); await p.waitForTimeout(100); await p.evaluate(() => { document.querySelector(".of-entry").open = true; }); await p.waitForSelector(".of-entry section", { state: "attached" });
+    await p.click('[data-of="late"]'); await p.waitForTimeout(60); await p.fill("[data-late-stake]", "10"); await p.fill("[data-late-odds]", "114"); await p.fill("[data-late-payout]", "27.03");
+    await p.click('[data-of="wrote"]'); await p.waitForTimeout(80); const asked = await one(p, ".of-journal"), before = (await book(p))[0].actual;
+    await p.click('[data-of="wrote"]'); await p.waitForTimeout(80); const e = (await book(p))[0], b = await settle(p);
+    return [p, /BOS −231 and MIN −204, the teams on your slip are kept with it/.test(asked) && /Check this first: BOS and MIN are not on Thu, Dec 24, the only day it is for\. If the slip really says it, tap Save again: the bet is kept as it was paid/.test(asked) && !before && e.actual.confirmed && e.actual.legs.map((l) => l.side).join() === "BOS,MIN" &&
+      b.n === 1 && Math.abs(b.profit - 17.03) < 0.001 && b.promo === 0 && b.unsplit === 1, JSON.stringify([asked.slice(-420), e.actual && e.actual.legs.length, b])];
+  });
+
+  // ---- 2. a BET is for the prices it was given at
+  const FLOOR = { max: "2", floor: "-160" }, AT = "Tulane −102 + UNLV −155", BET = (v) => v.status === "BET" && v.pill === "BET" && v.text.includes(AT) && /\+339 with the boost.*\+14\.1%/.test(v.text);
+  step("THE VERIFIED TICKET, TYPED AT UNLV −161 AND SDSU +135: no BET, no value, no price to take, and which odds were checked", async () => {
+    const p = await eve(FLOOR), a = await checked(p); await load(p, ["TULN", "UNLV"]); const b = await checked(p); await price(p, "UNLV", "-161"); await price(p, "SDSU", "+135"); const c = await checked(p);
+    return [p, BET(a) && a.same === "false" && BET(b) && b.same === "true" && c.status === "UNAVAILABLE" && c.code === "typed_prices" && c.title === "Not a verified bet now" && c.pill === "Odds changed" && c.text.includes(AT) && /This was a verified bet at 5:04 AM ET\. You typed UNLV −161 \(−155 was checked\) and San Diego State \+135 \(\+130 was checked\), so that no longer holds\./.test(c.text) &&
+      !/\+339|14\.1|Skip it|Good until|below/.test(c.text) && !/verified bet too/.test((await ticket(p)).cost) && /UNLV is shorter than −160/.test(await one(p, '[data-ticket="slip"]')), JSON.stringify([a.text, c])];
+  });
+  step("  the other side's price alone is enough, and a better one too; −155 and +130 typed again bring it back", async () => {
+    const p = await eve(FLOOR); await load(p, ["TULN", "UNLV"]); await price(p, "SDSU", "+135"); const a = await checked(p); await price(p, "SDSU", "+130"); const b = await checked(p); await price(p, "UNLV", "-150"); const c = await checked(p); await price(p, "UNLV", "-155"); const d = await checked(p);
+    return [p, a.code === "typed_prices" && !/You typed UNLV/.test(a.text) && BET(b) && c.code === "typed_prices" && c.status === "UNAVAILABLE" && BET(d), [a.code, b.status, c.code, d.status].join()];
+  });
+  step("  A PRICE TYPED FOR ANOTHER GAME TAKES NOTHING AWAY", async () => {
+    const p = await eve(FLOOR); await price(p, "HOU", "-330"); const a = await checked(p); await price(p, "PHI", "+270"); const b = await checked(p);
+    return [p, BET(a) && BET(b), a.text + b.text];
+  });
+  step("  A SLIP OF THAT TICKET THAT PAYS LESS THAN ITS ODDS MAKE, more than they can, or shows other odds, takes it away; the right figures do not", async () => {
+    const p = await eve(FLOOR); await load(p, ["TULN", "UNLV"]); const seen = [];
+    for (const f of [{ payout: "43.87" }, { payout: "38" }, { payout: "60" }, { payout: "", odds: "+226" }, { odds: "+190" }, { odds: "" }]) { await slip(p, f); seen.push((await checked(p)).code); }
+    await slip(p, { payout: "38" }); const v = await checked(p);
+    return [p, seen.join() === "bet,typed_slip,typed_slip,bet,typed_slip,bet" && v.pill === "Slip does not match" && /This was a verified bet at 5:04 AM ET\. The numbers on your slip are not the ones it was checked at\./.test(v.text), seen.join() + " " + v.text];
+  });
+  step("  a slip of OTHER teams that does not add up says nothing about it", async () => {
+    const p = await eve(FLOOR); await load(p, ["HOU", "TULN"]); await slip(p, { payout: "90" }); const v = await checked(p);
+    return [p, BET(v) && (await locked(p)), v.text];
+  });
+  step("  WHEN ITS FIFTEEN MINUTES ARE UP the checked odds typed again bring back no BET", async () => {
+    const p = await eve(FLOOR); await load(p, ["TULN", "UNLV"]); await price(p, "UNLV", "-161"); await p.clock.runFor(16 * 60e3); await p.waitForTimeout(80); const a = await checked(p); await price(p, "UNLV", "-155"); const b = await checked(p);
+    return [p, a.code === "expired" && b.code === "expired" && /run out \(5:19 AM ET\)/.test(b.text), a.code + " " + b.text];
+  });
+  step("  AND TYPED PRICES NEVER MAKE ONE: an offer Picks answered No bet, at odds that would pay, is only no longer answered", async () => {
+    const p = await eve({ min: "3", total: "+400" }), a = await checked(p); await price(p, "UNLV", "+150"); await price(p, "SDSU", "-170"); const b = await checked(p);
+    return [p, a.status === "NO BET" && a.code === "no_ticket_worth_it" && b.status === "UNAVAILABLE" && b.code === "typed_prices" && /^No verified bet with this boost.*No ticket was worth its stake\. You typed/.test(b.text), JSON.stringify([a, b])];
+  });
+
+  // ---- 3. figures under the offer's limits
+  for (const [k, v] of [["maxExtra", "1"], ["maxWin", "23.58"]]) step((k === "maxExtra" ? "HELD TO $1 FROM THE BOOST" : "  HELD TO $23.58 WON IN ALL") + ": the ticket is shown at +236 and −12.7%, never +339 and +14.1%, before its prices run out and after", async () => {
+    const p = await eve({ [k]: v }), a = await checked(p); await p.clock.runFor(16 * 60e3); await p.waitForTimeout(80); const b = await checked(p), right = (x) => x.text.includes(AT) && /Pays \+236 with the boost and its limit, wins about 26%, worth −12\.7% per \$1/.test(x.text) && !/339|14\.1|Skip it/.test(x.text);
+    return [p, a.code === "limits" && a.status === "UNAVAILABLE" && right(a) && b.code === "expired" && right(b), JSON.stringify([a, b])];
+  });
+
+  // ---- 4. whose answer it is
+  step("HOUSTON + UNLV SUGGESTED, TULANE + UNLV VERIFIED: the heading says it is another, the ticket above says it is not one, and each is said when they are the same", async () => {
+    const p = await eve(), a = await ticket(p), v = await checked(p); await mine(p, ["TULN", "UNLV"]); const b = await ticket(p), w = await checked(p);
+    return [p, a.legs === "HOU+UNLV" && /Not a verified bet\. A different parlay is: see below\.$/.test(a.cost) && v.title === "A different parlay is a verified bet" && BET(v) && /Those odds were checked at 5:04 AM ET\. Good until 5:19 AM ET\./.test(v.text) && !/Is it a/.test(await say(p)) &&
+      /It is a verified bet too: see below\.$/.test(b.cost) && w.title === "This parlay is a verified bet" && BET(w), JSON.stringify([a.cost, v.text, b.cost, w.title])];
+  });
+  step("  looking at another day it says which day's games it is for, and once that day is over it says nothing", async () => {
+    const p = await eve(); await day(p, XMAS); const v = await checked(p); await p.clock.fastForward(24 * 3600e3); await p.waitForTimeout(100); const w = await checked(p);
+    return [p, BET(v) && /It is for today’s games\. Those odds/.test(v.text) && w.none && /It was for Thu, Dec 24’s games\./.test(await one(p, ".pl-boost")), JSON.stringify([v.text, w]) + (await one(p, ".pl-boost"))];
+  });
+  // Chromium keeps a page still by itself when something above changes height; Safari, which is
+  // what he has, does not. So once with that help and once without: held, and not twice.
+  step("  and a price typed in the calculator stays under his thumb when the words above it change, with the browser's help or none", async () => {
+    const p = await eve(FLOOR), out = [], q = '.of-side[data-side="UNLV"] [data-of-price]'; await load(p, ["TULN", "UNLV"]); await p.focus(q);
+    const at = () => p.$eval(q, (x) => x.getBoundingClientRect().top), tall = () => p.$eval(".pick-boost", (x) => x.offsetHeight);
+    for (const v of ["161", "155"]) { const was = await at(), h = await tall(); await p.fill(q, v); await p.waitForTimeout(400); out.push([h - (await tall()), Math.round((await at()) - was)]); if (v === "161") await p.addStyleTag({ content: "* { overflow-anchor: none !important; }" }); }
+    return [p, out[0][0] > 20 && out[1][0] < -20 && out.every((x) => Math.abs(x[1]) < 3) && (await p.evaluate(() => document.activeElement.hasAttribute("data-of-price"))), JSON.stringify(out)];
+  });
+
+  // Four pages at a time; printed in order.
+  const done = []; let next = 0;
+  await Promise.all([0, 1, 2, 3].map(async () => { while (next < runs.length) { const i = next++; try { const r = await runs[i][1](); await close(r[0]); done[i] = r.slice(1); } catch (e) { done[i] = [false, String(e.message).split("\n")[0]]; } } }));
+  runs.forEach((r, i) => ok((i ? "" : "parlay offer: ") + r[0], done[i][0], done[i][1]));
+  ok("parlay offer: no errors in any of it", problems.length === 0, problems.join(" | "));
 }
 
 // ----------------------------------------------------------------- evidence
@@ -3034,7 +3184,7 @@ async function offerChecks(browser, base) {
   await p.click('[data-of="edit"]'); await enter(p, { maxExtra: "25" });
   t = await say(p, "results");
   ok("A $25 CAP CHANGES THE TICKET: two legs, $5.97, and the page corrects the offer instead of saving a second", /Highest estimated value among tickets checked Estimate ORST −118 52\.1% LIB −170 60\.9%/.test(t) && /Expected profit \+\$5\.97/.test(t) && !/Against a simpler/.test(t) && (await book(p)).entries.length === 1, t.slice(0, 200));
-  ok("  the offer's earlier terms are kept with it", /Terms changed\. Before: 50% boost · 2\+ legs · \$25\.00 stake/.test(JSON.stringify((await book(p)).entries[0].log)));
+  ok("  the offer's earlier terms are kept with it", /Terms changed\. Before: 50% boost · 2\+ legs · Wed, Dec 23’s games · \$25\.00 stake/.test(JSON.stringify((await book(p)).entries[0].log)));
   await p.clock.setFixedTime(later(16)); await p.clock.runFor(31e3).catch(() => {}); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(80);
   t = await say(p, "results");
   ok("PRICES OVER 15 MINUTES OLD GIVE NO CHANCE: what it pays and needs, and not enough information for the rest",
@@ -3806,6 +3956,7 @@ const GROUPS = [
   ["router", routerChecks],
   ["picks", picksChecks],
   ["parlay", parlayChecks],
+  ["parlay offer", parlayOfferChecks],
   ["track record", recordPageChecks],
   ["track record by day", recordDayChecks],
   ["offers", offerChecks],

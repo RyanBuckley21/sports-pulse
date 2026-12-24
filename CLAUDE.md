@@ -877,7 +877,7 @@ bankroll growth** (Kelly).
   is unchanged; it is his line from 2026-09-25.
 
 **The offer calculator and its private journal (2026-12-24, inside Parlay; `#/offer` opens it
-there; `web/insights/offer-math.js`, `offer-journal.js`, `offers.js`).** One DraftKings
+there from inside the app; `web/insights/offer-math.js`, `offer-journal.js`, `offers.js`).** One DraftKings
 boost in dollars, with his stake, the offer's stake limit and its two winnings caps,
 checked against his slip. Owner-approved as a limited first version. Rules that must hold:
 
@@ -1143,8 +1143,10 @@ Open on it:
 
 **Two questions in five seconds (owner, 2026-12-24; `picks.js`, `parlay.js`).** "Who should I
 pick?" and "What's the suggested parlay?", on an iPhone. The app opens on Picks, which has two
-halves, Winners (`#/picks`) and Parlay (`#/parlay`). Bets left the tab bar: `#/bets` opens
-Parlay, `#/offer` opens the boost calculator inside it, and the records are on `#/record`. On the Christmas
+halves, Winners (`#/picks`) and Parlay (`#/parlay`). Bets left the tab bar: followed inside the app,
+`#/bets` opens Parlay, `#/offer` the boost calculator in it, and the records are on `#/record`. **A cold
+launch lands on Picks whatever its address** (`shell.js`, `start`; true of every tab before too), so a
+bookmark of `#/bets` does not open Parlay. An earlier report said old links all did. On the Christmas
 Day slate at 390 px, no boost entered, Picks and Bets were 5.7 phone screens and 954 words;
 Winners and Parlay are 2.3 and 313. With a 50% boost: 7.4 and 1,066 against 2.6 and 390. Front end only: no
 Python, payload, record or study changed. Rules that must hold:
@@ -1164,9 +1166,26 @@ Python, payload, record or study changed. Rules that must hold:
   18-ticket replay done while designing it used DraftKings-only chances and says nothing.
 - **A gain names the time of its odds** ("at 5:02 AM odds"), because most are hours old.
 - **Verified and estimated stay in two boxes.** The boosted ticket on screen is this page's
-  estimate. "Is it a verified bet?" is `SP.picks.boost`, which `decision_log.boost_answer`
-  mirrors, and its ticket is often a different one. A cap on winnings, which that search never
-  sees, can take its BET away (`limits`) and can never give one.
+  estimate. The other box is `SP.picks.boost`, which `decision_log.boost_answer` mirrors, and
+  its ticket is often a different one: its heading says so. A cap on winnings, which that
+  search never sees, can take its BET away (`limits`) and can never give one.
+- **Corrected 2026-12-24 after the owner's reviewer used `579e813` on that morning's prices**
+  (all reproduced; browser group `parlay offer`, on `christmas_eve_fixture.json`). The lesson:
+  *a rule kept by not listing something is not kept*, and *an answer is for the prices it was
+  given at*.
+  - **The offer's day is asked in `offerMath.misfit`**, so the ticket, the slip, the question
+    before a receipt is kept, and who gets the winnings all have it. It was kept only by hiding
+    other days' games, and a ticket made by hand put December 24's boost on Christmas.
+  - **An offer keeps its own day when it is corrected** (`dayFor`). Changing the stake with
+    another day on screen used to move it, unsaid.
+  - **A receipt the offer does not explain takes the slip's teams with it** when they make the
+    odds typed; a bet with no teams was credited to the boost. One saved without teams is still
+    split on its money alone.
+  - **A price typed for a game behind a verified answer, either side, or a slip of that ticket
+    that disagrees, withdraws it** (`withdrawn` in parlay.js). It only takes away. `SP.picks.boost`
+    is never told of a typed price: Python mirrors it. Typing the checked odds again brings the
+    answer back until it expires; another game's price does nothing.
+  - **Capped figures are worked out before the answer is**, expired ones too.
 - **`SP.bets.suggest` stays though nothing draws it**: it is `parlay_boost.suggest`'s copy, the
   verified answer is built on it, and the morning's reference log grades the same search.
 
@@ -1176,6 +1195,10 @@ Open on it:
   prices from the page, and logging the suggested parlay each morning, were both deferred.
 - **Games are taken as independent**, and nobody has measured the suggestion.
 - **"Best value" and "bankroll growth" tickets are no longer drawn.** They are still logged.
+- **A single game's label on Winners is not withdrawn by a typed price.** It is for the odds
+  printed beside it, and the slip already refuses to repeat it beside others (`tag`).
+- **Two small faults in the verified search, left alone on purpose**: a −155 floor refuses a leg
+  at −155, and "less than +284" should be +285. `docs/backlog.md` 12 and 13.
 
 **The Picks tab (`prediction_cards.py`, `web/insights/picks.js`, 2026-12-22).**
 One card per game, answering who should win and whether to bet as two separate

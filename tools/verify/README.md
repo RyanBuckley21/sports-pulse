@@ -1979,3 +1979,30 @@ least one check.
 
 One passed at first and the check was at fault: the Signal Score printed as "96%" got by a
 pattern that skipped the list it was in. It now reads the first number after the name, everywhere.
+
+### What its first review found (2026-12-24)
+
+Group `parlay offer` (21 checks), on `christmas_eve_fixture.json`: the page of 2026-12-24 at 5:05
+AM ET, that day's three games and Christmas Day's eight, with the prices, labels and reasons of
+`data/decisions` on all 22 sides. The reviewer's own cases, and what lies beside them. Run against
+`579e813`, 16 fail. Four pass there and are kept to stop a fix going too far: an offer for any
+day, a price typed for another game, a slip of other teams, and an answer already expired. (The
+last of the 21, "no errors", needs the icons beside `web/`.)
+
+**Sabotaged 15 ways**, each in its own copy of `web/`:
+
+| Broken | Fails |
+| --- | --- |
+| no day rule / an offer for any day held to one | 4 / 1 |
+| a leg on the ticket without its start time | 2 |
+| a corrected offer takes the day on screen | 1 |
+| a receipt kept without its teams / its day not asked about | 1 / 1 |
+| typed prices ignored / the slip ignored | 4 / 1 |
+| any typed price withdraws the answer / any slip does | 1 / 1 |
+| limits left out once the prices expire / only one of the two limits | 2 / 1 |
+| "this" and "a different parlay" swapped | 1 |
+| an offer whose day is over still answered | 1 |
+| the page not held still under a field being typed in | 1 |
+
+The last passed at first: Chromium keeps a page still by itself and Safari does not, so the check
+now runs a second time with that switched off.

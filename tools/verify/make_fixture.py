@@ -348,6 +348,8 @@ def _picks(logs=None):
       afternoon
                EDIT: morning's own prices on a page built at 2 PM ET, hours after
                their fifteen minutes, with four games left
+      eve      the 5 AM page of 2026-12-24, that day's 3 games and Christmas Day's 8
+               (christmas_eve_fixture.json): two days on one board, and a boosted BET
     and each board, for the boost: `boosts` is decision_log's answer to the five
     reference promos, to a 5% boost nothing is worth, and to a five-leg one. The model is the fixture's own: the
     weekly refit rewrites the live file.
@@ -373,9 +375,11 @@ def _picks(logs=None):
     boost_log.REFERENCE_PROMOS = promos + [("b5-3leg-300", {"boost_pct": 5, "min_legs": 3, "min_total_american": 300}),
                                            ("b50-5leg-300", {"boost_pct": 50, "min_legs": 5, "min_total_american": 300})]
     try:
-        for name in ("morning", "late", "bet", "afternoon"):
-            part = json.loads(json.dumps(fx["late" if name == "late" else "morning"]))
-            for g in part["games"]:
+        with open(os.path.join(here, "christmas_eve_fixture.json"), encoding="utf-8") as fh:
+            eve = json.load(fh)
+        for name in ("morning", "late", "bet", "afternoon", "eve"):
+            part = eve if name == "eve" else json.loads(json.dumps(fx["late" if name == "late" else "morning"]))
+            for g in part["games"] if name != "eve" else ():       # its reasons are the page's own
                 g["factors"] = prediction_cards.factors(dict(part["entities"][str(g["id"])], caution_notes=g.get("caution_notes")), config)
                 if name == "bet" and g["home"]["abbr"] == "WAS":
                     g["odds"]["home_ml"] = -185
@@ -389,7 +393,8 @@ def _picks(logs=None):
             data["insights"]["picks"] = prediction_cards.build(data, part["snapshots"], fx["ledger"], config, now)
             rows, _ = decision_log.capture(data, [], now, decision_log._iso(now + datetime.timedelta(minutes=1)))
             # The same games as bet_board lists them, so the two tabs can be compared.
-            board = bet_board.build({str(g["id"]): dict(part["entities"][str(g["id"])], **dict(g, gamePk=g["id"])) for g in part["games"]}, config, fx["ledger"])
+            entity = (part.get("entities") or {}).get
+            board = bet_board.build({str(g["id"]): dict(entity(str(g["id"]), {}), **dict(g, gamePk=g["id"])) for g in part["games"]}, config, fx["ledger"])
             out[name] = {"now": part["now"], "legs": part["legs"], "rows": {k: board[k] for k in ("straight", "parlay")}, "picks": data["insights"]["picks"],
                          "boosts": [r for r in rows if r["type"] == "boost"],
                          "record": {r["key"].replace("|", ":", 1): {

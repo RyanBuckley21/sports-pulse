@@ -50,7 +50,7 @@
   }
   function leg(c, k) {
     var s = c.sides[k];
-    return { key: c.sport + ":" + c.id + ":" + s.abbr, game: c.sport + ":" + c.id, sport: c.sport, side: s.abbr, name: s.name, c: c, k: k, american: s.american, dec: R().toDecimal(s.american), p: s.market };
+    return { key: c.sport + ":" + c.id + ":" + s.abbr, game: c.sport + ":" + c.id, sport: c.sport, side: s.abbr, name: s.name, start: c.start_utc, c: c, k: k, american: s.american, dec: R().toDecimal(s.american), p: s.market };
   }
   // The day's likely winners, each by the side the Winners list names.
   function winners(cards) {
@@ -169,7 +169,8 @@
     if (!had) own.push(key);
     note = "";
   }
-  // What is on screen: his ticket, or the suggestion.
+  // What is on screen: his ticket, or the suggestion. His own keeps the offer in hand whatever
+  // day it is for, so that `misfit` can say why the two do not go together.
   function ticket() {
     var o = offerFor(at.day), legs = mine();
     if (legs) return { own: true, legs: legs, o: SP.offers ? SP.offers.active() : null, why: legs.length ? "" : "No teams on it yet. Tap one below." };
@@ -203,33 +204,79 @@
       '<p class="pl-need"><span style="left:' + Math.min(78, Math.max(22, 100 * need)).toFixed(1) + '%">needs ' + pct(need) + " to break even</span></p>";
   }
   // The expected result, and what it is not.
-  function verdict(f, legs) {
+  // `checked` is Picks' BET on a boosted ticket, if there is one now: this one or another.
+  function verdict(f, legs, checked) {
     var w = f.w, off = w.evOff < 0 ? "it loses " : "it gains ";
     return '<div class="pl-cost"><b class="' + (w.ev < 0 ? "is-cost" : "") + '" data-n="ev">' + cost(f, legs) + "</b><p>" + (w.ev < 0
       ? "That is DraftKings’ cut" + (f.on ? ", even with the boost" : "") + ". Fine for fun, not a bet we recommend."
-      : "On average, if the chances are right. If each team is " + Math.round(100 * f.pts) + " points less likely, " + off + small(w.evOff) + ". Not a verified bet: check the odds on your slip.") + "</p></div>";
+      : "On average, if the chances are right. If each team is " + Math.round(100 * f.pts) + " points less likely, " + off + small(w.evOff) + ". " + (!checked ? "Not a verified bet: check the odds on your slip." : checked.same ? "It is a verified bet too: see below." : "Not a verified bet. A different parlay is: see below.")) + "</p></div>";
   }
 
   // WITH A BOOST, Picks' own answer, which is not this page's estimate: every leg checked
-  // against other books in the last 15 minutes, or no BET.
-  function checkedBoost(o) {
+  // against other books in the last 15 minutes, or no BET. It searches every side for the
+  // most value, so it is usually ANOTHER TICKET than the likeliest one above it: Houston +
+  // UNLV above, Tulane + UNLV verified, on 2026-12-24. The heading was "Is it a verified
+  // bet?", which read as an answer about the first (the owner's reviewer). `k` is the ticket
+  // on screen, and `same` says whether the two are one.
+  function answered(k, o) {
     var a = o && SP.picks.boost(data, o.t.day || null, o), b = a && a.boost;
-    if (!a || a.code === "no_terms") return "";
-    var body = b.ticket && a.code !== "old_terms"
-      ? "<p><b>" + esc(b.ticket.legs.map(a.name).join(" + ")) + "</b>. Pays " + esc(b.ticket.pays) + " with the boost, wins about " + pct(b.ticket.p) + " of the time, worth " + (b.ticket.ev >= 0 ? "+" : "−") + Math.abs(100 * b.ticket.ev).toFixed(1) + "% per $1 after " +
-        Math.round(100 * data.insights.picks.allowance) + " points come off each team’s chance.</p><p>" + (a.status === "BET" ? "Skip it if the slip pays less than " + esc(b.least) + ". Good until " + esc(F().clock(new Date(b.until).toISOString())) + "." : esc(a.line)) + "</p>"
-      : "<p>" + esc(a.line) + "</p>" + (a.code === "old_terms" ? '<button type="button" class="win-act" data-pl="today">These are still today’s terms</button>' : "");
-    return '<section class="pick-boost" data-status="' + a.status + '" data-code="' + esc(a.code) + '" data-evidence="estimate"><header><h3>Is it a verified bet?</h3>' + SP.picks.pill(a.status, a.code) + "</header>" + body + "</section>";
+    // Its games are over. The line under the offer's own name says so.
+    if (!a || a.code === "no_terms" || (o.t.day && o.t.day < F().day(Date.now()))) return null;
+    if (a.code === "old_terms") b.ticket = null;
+    a.same = !!b.ticket && b.ticket.legs.length === k.legs.length && b.ticket.legs.every(function (l) { return k.legs.some(function (m) { return m.key === keyOf(l); }); });
+    return withdrawn(a, b, o);
+  }
+  function keyOf(l) { return l.sport + ":" + l.id + ":" + l.side; }
+  // AN ANSWER IS FOR THE PRICES IT WAS GIVEN AT (2026-12-24, the owner's reviewer). With UNLV
+  // typed at −161 the slip said it broke the offer, and BET stayed in green beside it at −155.
+  // So a price typed for a game the answer rests on, either side of it, or a slip of that very
+  // ticket whose numbers do not match, takes the answer away. It only ever takes: Picks' own
+  // function is never told of a typed price, no other ticket is looked for, and typing the
+  // checked odds again brings back what was checked, while its 15 minutes last. A price typed
+  // for a game it does not rest on changes nothing. What was recorded that morning is in
+  // data/decisions and is not this page's to change; the words say what the check had found.
+  function withdrawn(a, b, o) {
+    if (a.status !== "BET" && a.code !== "no_ticket_worth_it") return a;
+    var t = b.ticket, moved = SP.offers.typed(t ? t.legs.map(function (l) { return l.sport + ":" + l.id; }) : b.games);
+    var slip = t && !moved.length && SP.offers.mismatch(t.legs.map(keyOf), M().price(t.legs.reduce(function (d, l) { return d * l.decimal; }, 1), o.t).boosted);
+    if (!moved.length && !slip) return a;
+    if (t) moved.sort(function (x, y) { return has(y) - has(x); });          // its own teams first, then the other side of a game
+    function has(x) { return t.legs.some(function (l) { return keyOf(l) === x.key; }) ? 1 : 0; }
+    var had = t ? "This was a verified bet" : "No ticket was worth its stake", when = t && time(t.legs);
+    a.status = "UNAVAILABLE"; a.code = moved.length ? "typed_prices" : "typed_slip"; a.gone = true;
+    a.line = had + (when ? " at " + when : "") + ". " + (moved.length ? "You typed " + M().listed(moved.map(function (x) { return named(x.key) + " " + R().signed(x.now) + " (" + R().signed(x.was) + " was checked)"; })) + ", so that no longer holds."
+      : "The numbers on your slip are not the ones it was checked at.");
+    return a;
+  }
+  // When the comparison behind these legs was made: the oldest of them.
+  function time(legs) {
+    var at = Math.min.apply(null, (legs || []).map(function (l) { return Date.parse((l.shop || {}).captured_at || ""); }));
+    return isNaN(at) || !isFinite(at) ? "" : F().clock(new Date(at).toISOString());
+  }
+  function checkedBoost(a, k, o) {
+    if (!a) return "";
+    var b = a.boost, t = b.ticket, bet = a.status === "BET", word = t && t.legs.length === 1 ? "pick" : "parlay", out = "";
+    var days = t ? t.legs.map(function (l) { return F().day(Date.parse(l.start_utc)); }).filter(function (d, i, all) { return all.indexOf(d) === i; }).sort() : [];
+    var far = days.some(function (d) { return d !== at.day; }) ? "t is for " + M().listed(days.map(function (d) { return F().dayLabel(d).replace(/^To/, "to"); })) + "’s games. " : "";
+    var apart = !t || a.same ? "" : bet ? far && "I" + far : "Not the " + word + " above" + (far ? ": i" + far : ". ");      // a BET's heading has said it is another
+    if (t) out += '<p class="pick-boost-t"><b>' + esc(t.legs.map(a.name).join(" + ")) + "</b></p>";
+    if (a.gone) out += "<p>" + esc(apart + a.line) + "</p>";
+    else if (t) {
+      out += "<p>" + esc(apart + (bet ? "Those odds were checked at " + time(t.legs) + ". Good until " + F().clock(new Date(b.until).toISOString()) + "." : a.line)) + "</p><p>Pays " + esc(t.pays) + " with the boost" + (t.limited ? " and its limit" : "") + ", wins about " + pct(t.p) + ", worth " + (t.ev >= 0 ? "+" : "−") + Math.abs(100 * t.ev).toFixed(1) + "% per $1 after " +
+        Math.round(100 * data.insights.picks.allowance) + " points off each team’s chance." + (bet ? " Skip it if the slip pays less than " + esc(b.least) + "." : "") + "</p>";
+    } else out += "<p>" + esc(a.line) + "</p>" + (a.code === "old_terms" ? '<button type="button" class="win-act" data-pl="today">These are still today’s terms</button>' : "");
+    return '<section class="pick-boost" data-status="' + a.status + '" data-code="' + esc(a.code) + '" data-same="' + a.same + '" data-evidence="estimate"><header><h3>' + (bet ? (a.same ? "This " : "A different ") + word + " is a verified bet" : a.gone && t ? "Not a verified bet now" : "No verified bet with this boost") + "</h3>" +
+      SP.picks.pill(a.status, a.code) + "</header>" + out + "</section>";
   }
 
   function strip(o) {
     if (!o) return "";
-    var away = o.t.day && o.t.day !== at.day && !own;
+    var away = o.t.day && o.t.day !== at.day && !own, over = o.t.day && o.t.day < F().day(Date.now());
     return '<div class="pl-boost"><b>' + esc(o.name) + "</b><span>" + esc(o.words) + '</span><span class="pl-boost-acts"><button type="button" data-pl="terms">Edit</button><button type="button" data-pl="drop">Remove</button></span>' +
-      (away ? '<p>It is for ' + esc(F().dayLabel(o.t.day)) + "’s games, so it is not on this ticket.</p>" : "") + "</div>";
+      (over ? "<p>It was for " + esc(M().date(o.t.day)) + "’s games.</p>" : away ? '<p>It is for ' + esc(F().dayLabel(o.t.day)) + "’s games, so it is not on this ticket.</p>" : "") + "</div>";
   }
 
-  function ticketPart(k) {
+  function ticketPart(k, checked) {
     var o = k.o, f = k.legs.length ? figures(k.legs, o) : null, enough = k.legs.length > 1 || (f && f.on && o.t.max === 1);
     var stake = o ? (o.t.maxStake != null ? Math.min(o.t.stake, o.t.maxStake) : o.t.stake) : STAKE;
     var out = '<section class="pl-ticket" data-evidence="estimate" data-own="' + k.own + '"><header><h2>' + (k.own ? "Your parlay" : k.legs.length === 1 ? "Suggested pick" : "Suggested parlay") + "</h2>" +
@@ -241,7 +288,7 @@
     if (f && f.no.length) out += '<p class="of-warn">This does not fit the boost: ' + esc(f.no.join("; ")) + ". The figures are without it.</p>";
     if (f && !enough) out += '<p class="pl-none">Add another team to make a parlay.</p>';
     if (f) {
-      out += numbers(f, k.legs) + verdict(f, k.legs);
+      out += numbers(f, k.legs) + verdict(f, k.legs, checked);
       if (k.legs.some(function (l) { return l.dec > SOUND + 1e-9; })) out += '<p class="pick-note">Chances for underdogs past +100 have not been checked against results, and are probably a little high.</p>';
     }
     out += '<div class="pl-acts">' + (o && k.legs.length ? '<button type="button" class="pl-main" data-pl="slip">Check my slip</button>' : o ? "" : '<button type="button" class="pl-main" data-pl="boost">Add a boost</button>') +
@@ -292,13 +339,16 @@
     if (!shown()) return;
     at = F().scope(data);
     var none = F().empty(data, at), o = SP.offers && SP.offers.active(), days = host.querySelector(".win-days"), scroll = days ? days.scrollLeft : 0;
-    var k = none ? null : ticket();
+    var k = none ? null : ticket(), a = k && answered(k, o), box = document.activeElement, typing = box && box.closest && box.closest(".pl-calc") && host.contains(box), was = typing && box.getBoundingClientRect().top;
     paint("head", F().heading("Parlay") + (none ? "" : F().controls(at)) + strip(o));
-    paint("ticket", none ? '<p class="empty-state">' + esc(none) + "</p>" : '<div class="win-cols">' + F().oddsLine(k.legs.length ? k.legs.map(function (l) { return l.c; }) : at.shown) + "<span>Market’s chance</span></div>" + ticketPart(k));
+    paint("ticket", none ? '<p class="empty-state">' + esc(none) + "</p>" : '<div class="win-cols">' + F().oddsLine(k.legs.length ? k.legs.map(function (l) { return l.c; }) : at.shown) + "<span>Market’s chance</span></div>" + ticketPart(k, a && a.status === "BET" ? a : null));
     paint("edit", none ? "" : editor(k));
-    paint("check", checkedBoost(o));
+    paint("check", checkedBoost(a, k, o));
     paint("foot", how() + '<a class="win-link" href="#/record">Track record and how this works</a>');
     if (scroll && host.querySelector(".win-days")) host.querySelector(".win-days").scrollLeft = scroll;
+    // A price typed below can change the words above it. The field stays under his thumb.
+    var by = typing ? box.getBoundingClientRect().top - was : 0;
+    if (by) window.scrollBy(0, by);
   }
   function shown() { return !!(host && host.isConnected && host.querySelector(".parlay")); }
   function render(d, root, open) {
@@ -366,6 +416,7 @@
   }, true);
   // The day or the league changed, the minute turned, or the offer did.
   ["picks:scope", "picks:lapse", "offers:terms"].forEach(function (n) { document.addEventListener(n, draw); });
+  document.addEventListener("picks:scope", function () { if (shown()) SP.offers.look(); });      // a new offer is for the day on screen
   // An offer was just entered: what he wants next is the ticket, not the form.
   document.addEventListener("offers:worked", function () {
     if (!shown()) return;

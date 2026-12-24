@@ -16,7 +16,7 @@ routes inside it:
 | Route | View | Source |
 | --- | --- | --- |
 | `#/picks` | Winners, where the app opens (`picks.js`) | `data.json` → `insights.picks`, every league |
-| `#/parlay` | Parlay, with the boost calculator inside it (`parlay.js`, `offers.js`). `#/bets` and `#/offer` open it too | `insights.picks`; the calculator reads `insights.bets.legs` |
+| `#/parlay` | Parlay, with the boost calculator inside it (`parlay.js`, `offers.js`). `#/bets` and `#/offer` open it too, from inside the app: a cold launch lands on Picks whatever its address (`shell.js`) | `insights.picks`; the calculator reads `insights.bets.legs` |
 | `#/record` | Track record (`bets.js`) | `insights.bets`, `roi.json` |
 | `#/games` | Today's Games | `data.json` → `insights.games` |
 | `#/players` | Players | `data.json` → `insights.players`, scoped to one league |

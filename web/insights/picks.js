@@ -122,7 +122,8 @@
     return '<span class="win-says" data-status="' + esc(b.status) + '" data-code="' + esc(b.code || "") + '">' + esc(word(b)) + "</span>";
   }
   // The same for a boost (`boostAnswer`), whose reasons are its own. The sentence is beside it.
-  var BOOST = { no_terms: "No boost entered", old_terms: "Confirm the terms", expired: "Comparison expired", limits: "Capped by the offer", legs_unverified: "Prices not checked" };
+  var BOOST = { no_terms: "No boost entered", old_terms: "Confirm the terms", expired: "Comparison expired", limits: "Capped by the offer", legs_unverified: "Prices not checked",
+                typed_prices: "Odds changed", typed_slip: "Slip does not match" };      // parlay.js, `withdrawn`
   function pill(status, code) {
     return '<span class="pick-pill" data-status="' + esc(status) + '">' + esc(status === "BET" ? "BET" : status === "NO BET" ? "No bet" : BOOST[code] || "Not checked") + "</span>";
   }
@@ -433,15 +434,19 @@
     if (!b.entered) return say("UNAVAILABLE", "no_terms", "No boost entered. A boost’s value depends on its exact terms.");
     if (offer.day !== day(Date.now())) return say("UNAVAILABLE", "old_terms", "These terms were not entered today. Confirm today’s.");
     if (b.ticket) {
-      if (!(b.until > Date.now())) return say("UNAVAILABLE", "expired", "The prices behind it have run out" + (isNaN(b.until) ? "" : " (" + clock(new Date(b.until).toISOString()) + ")") + ". It is a bet only if they are checked again.");
       // A LIMIT ON WHAT THE OFFER PAYS IS NOT IN THE SEARCH ABOVE, or in Python's record of it.
-      // So the ticket it names is priced again under the limits, and when they take what it is
-      // worth there is no answer rather than a BET at a price the slip will not show.
+      // So the ticket it names is priced again under the limits before anything is said of it,
+      // whatever the answer turns out to be. Until 2026-12-24 that was done only for a BET: a
+      // boost held to $1 read "Capped by the offer" over +339 and +14.1%, the figures without
+      // the limit, where the slip pays +236 and it is worth −12.7% (the owner's reviewer).
       if (offer.t && (offer.t.maxExtra != null || offer.t.maxWin != null)) {
-        var paid = SP.offerMath.price(b.ticket.legs.reduce(function (d, l) { return d * l.decimal; }, 1), offer.t), ev = paid ? b.ticket.p * paid.payout / paid.stake - 1 : -1;
-        if (!(ev > 0)) return say("UNAVAILABLE", "limits", "The offer’s limit on winnings leaves this ticket worth less than its stake, and no other was tried under it.");
-        b.ticket = Object.assign({}, b.ticket, { ev: ev, pays: SP.bets.rules.toAmerican(paid.boosted) });
+        var paid = SP.offerMath.price(b.ticket.legs.reduce(function (d, l) { return d * l.decimal; }, 1), offer.t);
+        b.ticket = paid && Object.assign({}, b.ticket, { ev: b.ticket.p * paid.payout / paid.stake - 1, pays: SP.bets.rules.toAmerican(paid.boosted), limited: !!paid.limit });
       }
+      if (!(b.until > Date.now())) return say("UNAVAILABLE", "expired", "The prices behind it have run out" + (isNaN(b.until) ? "" : " (" + clock(new Date(b.until).toISOString()) + ")") + ". It is a bet only if they are checked again.");
+      // When the limits take what it is worth there is no answer, rather than a BET at a
+      // price the slip will not show.
+      if (!b.ticket || !(b.ticket.ev > 0)) return say("UNAVAILABLE", "limits", "The offer’s limit on winnings leaves it worth less than its stake, and no other ticket was tried under it.");
       return say("BET", "bet", "");
     }
     if (cards.length < b.need) {

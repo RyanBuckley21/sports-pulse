@@ -51,9 +51,11 @@
   // Winners and Parlay, both lit up as Picks. Before that it opened on Who's Hot, whose
   // address is still "#/": a saved link keeps its meaning, and only a cold launch moved.
   //
-  // NO ADDRESS WAS DROPPED. Bets was a tab until the same day. "#/bets" opens Parlay, where
-  // its ticket building went, and "#/offer" opens Parlay with the calculator out. What Bets
-  // kept on record is at "#/record".
+  // NO ADDRESS WAS DROPPED, WHICH IS NOT THE SAME AS A BOOKMARK OPENING IT. Bets was a tab until
+  // the same day. Followed INSIDE the running app, "#/bets" opens Parlay, where its ticket
+  // building went, "#/offer" opens Parlay with the calculator out, and what Bets kept on record
+  // is at "#/record". Opened COLD, every address but "#/components" lands on Picks (`start`
+  // below), as every tab's always landed on the first one.
   var DEFAULT_HASH = "#/picks";
   var ROUTES = [
     {

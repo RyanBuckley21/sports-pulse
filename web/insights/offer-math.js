@@ -213,13 +213,26 @@
   // WHY A TICKET DOES NOT FIT THE OFFER, in words. Empty when it does. With no legs known
   // only the total can be judged. The lowest total is met by the total DraftKings shows, so
   // one worked out here within a point below it is not enough, and says what would be.
+  //
+  // THE DAY IS A TERM LIKE THE REST (2026-12-24, the owner's reviewer). It was kept only by
+  // not listing other days' games, so a ticket made by hand got round it: a boost for
+  // December 24's games went on two Christmas games, was worth +$1.56 there, passed the slip
+  // and was credited in the journal. Asked here, everything that asks whether a ticket fits
+  // has it: the ticket, the slip, the question before a receipt is saved, and who gets the
+  // winnings. `t.day` is null for an offer good on any day. A leg with no start time cannot
+  // be shown to be on the day, so it is not taken to be.
+  function eastern(iso) { var at = Date.parse(iso || ""); return isNaN(at) ? null : new Date(at).toLocaleDateString("en-CA", { timeZone: "America/New_York" }); }
+  function date(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }); }
+  function listed(names) { return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1]; }
   function misfit(legs, dec, t) {
     var out = [], floor = t.floor == null ? null : rules().toDecimal(t.floor), total = t.total == null ? null : rules().toDecimal(t.total), games = {};
     if (legs.length && legs.length < t.min) out.push("needs " + t.min + " or more legs");
     if (t.max != null && legs.length > t.max) out.push("takes at most " + t.max + (t.max === 1 ? " leg" : " legs"));
+    var off = t.day == null ? [] : legs.filter(function (l) { return eastern(l.start) !== t.day; }).map(function (l) { return l.name || l.side; });
+    if (off.length) out.push(listed(off) + (off.length === 1 ? " is" : " are") + " not on " + date(t.day) + ", the only day it is for");
     legs.forEach(function (l) {
-      if (floor != null && l.dec < floor - EPS) out.push(l.side + " is shorter than " + rules().signed(t.floor));
-      if (t.sports.length && t.sports.indexOf(l.sport) < 0) out.push(l.side + " is not in a sport it covers");
+      if (floor != null && l.dec < floor - EPS) out.push((l.name || l.side) + " is shorter than " + rules().signed(t.floor));
+      if (t.sports.length && t.sports.indexOf(l.sport) < 0) out.push((l.name || l.side) + " is not in a sport it covers");
       if (games[l.game]) out.push("two sides of one game");
       games[l.game] = true;
     });
@@ -273,5 +286,5 @@
     return out;
   }
 
-  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, share: share, clash: clash, cents: cents, split: split, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
+  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, share: share, clash: clash, cents: cents, split: split, worth: worth, misfit: misfit, date: date, listed: listed, search: search, product: product, READINGS: READINGS };
 })();
