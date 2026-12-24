@@ -279,8 +279,10 @@ for name in ("signal_core.py", "nfl_signals.py", "cfb_signals.py", "epl_signals.
     ok("  {} does not import the pricing module (invariant 1)".format(name),
        "parlay_boost" not in open(os.path.join(_ROOT, name)).read())
 JS = open(os.path.join(_ROOT, "web", "insights", "bets.js")).read()
+# The one form is the calculator's since 2026-12-24 (offers.js, inside Parlay).
+FORM = open(os.path.join(_ROOT, "web", "insights", "offers.js")).read()
 ok("the page starts with every promo field blank",
-   'var promo = { boost: "", legs: "", maxlegs: "", total: "", floor: "" };' in JS)
+   'var BLANK = { boost: "", stake: "", min: "", max: "", floor: "", total: "", maxStake: "", maxExtra: "", maxWin: "", expires: "", sports: [], day: "soonest" };' in FORM)
 
 # ------------------------------------------------- 7. which ticket (suggest)
 # The fixture board's seven favourites, and APP +440, which the owner's rule
@@ -486,7 +488,7 @@ ok("check(): two legs against Max legs 1 'takes at most 1 leg'; one leg passes",
    pb.check(legs("CWS", "CAR"), {"max_legs": 1}) == ["takes at most 1 leg"]
    and pb.check(legs("CWS"), {"max_legs": 1, "min_legs": 1}) == [])
 ok("the page's copy reads both terms: a Max legs field, and a minimum floored at 1, not 2",
-   '["maxlegs", "Max legs"' in JS and "Math.max(1, Math.floor(num(promo.legs) || 2))" in JS
+   'field("max", "Most legs"' in FORM and "num(promo.maxlegs)" in JS and "Math.max(1, Math.floor(num(promo.legs) || 2))" in JS
    and "Math.max(2," not in JS)
 
 print("parlay boost: {} checks pass".format(checks["pass"]) if not checks["fail"]

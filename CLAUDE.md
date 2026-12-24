@@ -34,7 +34,7 @@ python3 -m tools.verify.test_market_bands        # NBA hit rate vs the no-vig ma
 python3 -m tools.verify.test_line_shop           # credit budget, join, live expiry, offline snapshots, survey exclusions
 python3 -m tools.verify.test_roi_lab             # replay, shadow models, paper decisions and settlement, expired quotes
 python3 roi_lab.py                               # offline replay of model decisions
-python3 -m tools.roi_dashboard                   # rebuild the Bets comparison data and report offline
+python3 -m tools.roi_dashboard                   # rebuild the Track record comparison data and report offline
 python3 line_shop.py --publish site/data.json    # offline join from output/data.json into an existing site directory
 python3 -m tools.verify.test_nfl                 # NFL tiers + grading (tie = PUSH)
 python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leakage, price-blind, refit refusal, card line + row note
@@ -55,7 +55,7 @@ python3 -m tools.verify.test_stand_down          # stood-down sport: grades what
 python3 -m tools.verify.test_backtest_season     # backtest_season exits 1 when it skipped every date
 python3 -m tools.verify.test_workflow_clock      # the clock: crons read as YAML reads them, owed slots on real runs, no crash loop
 python3 -m tools.verify.test_mlb_odds            # MLB price join (names, doubleheaders); moneyline-only market gate
-python3 -m tools.verify.test_bet_board           # Bets split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
+python3 -m tools.verify.test_bet_board           # Track record's lists split at -200, Signal Score ranking, descriptive price bands, market legs and ROI
 python3 -m tools.verify.test_evidence            # what kind of number each result is: one set of words, no return without a kind, only a BET is verified, the reports say it too
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
@@ -68,7 +68,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "501 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "652 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -730,7 +730,8 @@ silently grading nothing since 2026-08-27, which the same change fixed; if it
 ever reports "0 dates graded" with every date skipped, treat that as a bug, not
 a quiet week.
 
-**Prices and the Bets tab** (`bet_board.py`, `web/insights/bets.js`). Both lists
+**Prices and the Track record page** (`bet_board.py`, `web/insights/bets.js`; it was the
+Bets tab until 2026-12-24, and older notes below still call it that). Both lists
 sort by descending Signal Score. Ties use matchup, with lower break-even
 first for tied parlay pieces. The ten-point price band describes graded
 picks in that sport. At 30 results the record gets `proven=True`, a sample
@@ -875,8 +876,8 @@ bankroll growth** (Kelly).
   list**, with the measured result beside it (no edge). The −200 split itself
   is unchanged; it is his line from 2026-09-25.
 
-**The offer calculator and its private journal (2026-12-24, `#/offer`, linked from
-Bets; `web/insights/offer-math.js`, `offer-journal.js`, `offers.js`).** One DraftKings
+**The offer calculator and its private journal (2026-12-24, inside Parlay; `#/offer` opens it
+there from inside the app; `web/insights/offer-math.js`, `offer-journal.js`, `offers.js`).** One DraftKings
 boost in dollars, with his stake, the offer's stake limit and its two winnings caps,
 checked against his slip. Owner-approved as a limited first version. Rules that must hold:
 
@@ -966,7 +967,8 @@ Open on it:
   saved data were checked in Chromium or not at all.
 - **An independent chance lasts about 14 minutes a morning.** Any other time it is
   DraftKings against itself. Typing a second book's two prices would fix that.
-- **Terms are typed in two places**: Picks' answer to a boost still reads the Bets form.
+- ~~Terms are typed in two places.~~ **One since 2026-12-24**: the calculator's offer is the
+  one on the parlay, and Picks' verified answer to a boost reads it too.
 - **Two readings of the small print are assumed**: lowest total odds is before the boost,
   and a cap on total winnings leaves the stake out. No real offer has been read yet.
 - **A wrong sign on a near-even game is not caught** (+105 and −113 is a possible pair).
@@ -1139,6 +1141,82 @@ Open on it:
   untested candidate: ESPN's core API may expose prop bets per event; the build
   sandbox cannot reach ESPN, so it would have to be probed from Actions.
 
+**Two questions in five seconds (owner, 2026-12-24; `picks.js`, `parlay.js`).** "Who should I
+pick?" and "What's the suggested parlay?", on an iPhone. The app opens on Picks, which has two
+halves, Winners (`#/picks`) and Parlay (`#/parlay`). Bets left the tab bar: followed inside the app,
+`#/bets` opens Parlay, `#/offer` the boost calculator in it, and the records are on `#/record`. **A cold
+launch lands on Picks whatever its address** (`shell.js`, `start`; true of every tab before too), so a
+bookmark of `#/bets` does not open Parlay. An earlier report said old links all did. On the Christmas
+Day slate at 390 px, no boost entered, Picks and Bets were 5.7 phone screens and 954 words;
+Winners and Parlay are 2.3 and 313. With a 50% boost: 7.4 and 1,066 against 2.6 and 390. Front end only: no
+Python, payload, record or study changed. Rules that must hold:
+
+- **One chance a game, the recorded one**: `sides[k].market`, the books' average, DraftKings'
+  own as the fallback. A DraftKings-only number was proposed and **the owner refused it**: the
+  page must show what `decision_log` grades.
+- **A label is a reason** (`WORDS` in picks.js, by `code`). UNAVAILABLE is not printed anywhere;
+  it is still the word on record, in `data-status`, beside `data-code`. A new code in
+  `prediction_cards.py` needs words, or the browser suite fails.
+- **"No bet at 5:04 AM" needs `bet.then`**, which Python writes only when everything had been
+  checked. Never infer one from a time or a price.
+- **Green is a verified BET and nothing else.** A positive estimate is not green.
+- **The suggested parlay** is the likeliest ticket of the day's likely winners, one a game, whose
+  WHOLE return is 2x the stake (or 3x, 5x). `likeliest` is exact: a check holds it to trying
+  every ticket. It is never forced, never a bet, and has **no record**: do not print one. An
+  18-ticket replay done while designing it used DraftKings-only chances and says nothing.
+- **A gain names the time of its odds** ("at 5:02 AM odds"), because most are hours old.
+- **Verified and estimated stay in two boxes.** The boosted ticket on screen is this page's
+  estimate. The other box is `SP.picks.boost`, which `decision_log.boost_answer` mirrors, and
+  its ticket is often a different one: its heading says so. A cap on winnings, which that
+  search never sees, can take its BET away (`limits`) and can never give one.
+- **Corrected 2026-12-24 after the owner's reviewer used `579e813` on that morning's prices**
+  (all reproduced; browser group `parlay offer`, on `christmas_eve_fixture.json`). The lesson:
+  *a rule kept by not listing something is not kept*, and *an answer is for the prices it was
+  given at*.
+  - **The offer's day is asked in `offerMath.misfit`**, so the ticket, the slip, the question
+    before a receipt is kept, and who gets the winnings all have it. It was kept only by hiding
+    other days' games, and a ticket made by hand put December 24's boost on Christmas.
+  - **An offer keeps its own day when it is corrected** (`dayFor`). Changing the stake with
+    another day on screen used to move it, unsaid.
+  - **A receipt the offer does not explain takes the slip's teams with it** when they make the
+    odds typed; a bet with no teams was credited to the boost. One saved without teams is still
+    split on its money alone.
+  - **A price typed for a game behind a verified answer, either side, or a slip of that ticket
+    that disagrees, withdraws it** (`withdrawn` in parlay.js). It only takes away. `SP.picks.boost`
+    is never told of a typed price: Python mirrors it. Typing the checked odds again brings the
+    answer back until it expires; another game's price does nothing.
+  - **Capped figures are worked out before the answer is**, expired ones too.
+- **Corrected again the same day, on `0401c29`** (same reviewer, all reproduced; same group). The
+  lesson: *a whole number off a slip is held to a ticket by rounding, and money by the cent*.
+  - **The payout on the slip decides** (`SP.offers.against`), at the checked chance. The page
+    compared what the typed ODDS work out to with the exact ones: +226 for +225.81 kept BET over
+    a slip paying $65.28 on $17, which loses, and +330 for +330.44 took BET from the page's own
+    $59.53. Whether figures belong together is still `offerMath.share`'s and `clash`'s to say.
+  - **More than the stake, never the same** (`beats`, `leastBack`, `leastOdds`): one line for the
+    withdrawal and for the least the page says to take. $65.36 on $17 beats it and is +284.47;
+    the least whole-number price is +285. Print both, and don't derive one from the other.
+  - **A BET is good until its prices or its offer run out**, whichever is first, and goes on the
+    second (`runsOut` in parlay.js), not at the next tick of a page timer.
+  - **A BET is described by the figures it was judged on** (`checkedBoost`; his next review, of
+    `a3e6ed7`). With the extra held to $10, $15 and $17 on the slip were worth +2.1% and +0.05%
+    and the box said the offer's +10.8% and $38.45 on $10. The slip's stake, payout, odds, return
+    and least payout go together or not at all, and the offer's are named as the offer's.
+- **`SP.bets.suggest` stays though nothing draws it**: it is `parlay_boost.suggest`'s copy, the
+  verified answer is built on it, and the morning's reference log grades the same search.
+
+Open on it:
+- **Not seen on a real iPhone.** Checked in Chromium at 320 to 440 px.
+- **Odds are as old as the last deploy**, and the comparison is from 5 AM. Refreshing ESPN's
+  prices from the page, and logging the suggested parlay each morning, were both deferred.
+- **Games are taken as independent**, and nobody has measured the suggestion.
+- **"Best value" and "bankroll growth" tickets are no longer drawn.** They are still logged.
+- **A single game's label on Winners is not withdrawn by a typed price.** It is for the odds
+  printed beside it, and the slip already refuses to repeat it beside others (`tag`).
+- **One small fault in the verified search, left alone on purpose**: a −155 floor refuses a leg
+  at −155. `docs/backlog.md` 12.
+- **When an offer ends, the page drops the boost and the reason is folded away**: "That offer has
+  ended" is inside the closed calculator.
+
 **The Picks tab (`prediction_cards.py`, `web/insights/picks.js`, 2026-12-22).**
 One card per game, answering who should win and whether to bet as two separate
 questions. Display only: it reads finished scores and prices, and `data.json`
@@ -1173,16 +1251,16 @@ gains `insights.picks`. Rules that must hold:
   prices, and leaves its last answer beside it (`then`). `prediction_cards.LABELS`
   is the version of these meanings; `RULE` did not change (400,000 made-up cards,
   the same ones a BET).
-- **Only Picks recommends.** Bets is a calculator: every row repeats Picks' word
+- **Only Picks recommends.** The Track record page is not advice: every row repeats Picks' word
   for that side, tickets are "Hypothetical", and `SP.picks.boost` answers the same
   promo above them, by the function `decision_log.boost_answer` mirrors.
 - **Two models, two names.** "Win Model" is the NFL's chance, "Signal Score" the
   0-100 rating. Never "our model". `card["split"]` is set only when both name a
-  winner and they differ, and Picks, Bets and Games all print it.
+  winner and they differ, and Picks, Track record and Games all print it.
 - **A boost needs terms typed today and prices under 15 minutes old, and each
   leg meets a single's standard**: another book behind its price, the lowest of
   its references as its chance, and the allowance off that. On the fixture the
-  ticket is worth +10.5% here against the +24.1% Bets states. The first cut put
+  ticket is worth +10.5% here against the +24.1% the reference search states. The first cut put
   PIT −142 on a BET ticket while PIT's own card said no other book could vouch
   for the price.
 - **No guess stated as a fact.** The first cut listed "JAX's starting
@@ -1955,7 +2033,7 @@ Open on it:
   EPL's, NFL's and MLB's) still names a replay by its UTC date (`[:10]`),
   which only labels "→ played 12-16".
 
-**The Bets tab opens on the soonest day with bets (2026-12-06; owner: "I want
+**The Bets tab (now Track record) opens on the soonest day with bets (2026-12-06; owner: "I want
 this to give me bets every day").** One chip per Eastern day on the board
 (Today, Tomorrow, Sun), then All, then the sports; the page opens on the first
 day with a game still to start and builds its tickets from that day's legs. A
@@ -1986,12 +2064,11 @@ clears zero, but nothing anywhere says the lean adds to the price. So:
   the leans, 24 of 24 days against 20, and +24.4% against +18.8% stated on
   the 49 promo-days both had. **Stated, not realised**: the arithmetic of the
   boost on the book's prices.
-- **Current mobile layout.** Keep the Liquid Glass navigation, vivid team
-  colors, flat rows and thin dividers. Bets opens on the Eastern day.
-  After filters and Compare picks and ROI, show boosted parlays, then
-  live price comparisons and collapsed snapshots, then straight bets
-  followed by parlay pieces. Keep the custom ticket builder, record and
-  help below the picks. Preserve the reader's open sections on re-render.
+- **Mobile layout.** Keep the Liquid Glass navigation, vivid team colors, flat rows
+  and thin dividers, and preserve the reader's open sections on re-render. The page
+  described here is `#/record` since 2026-12-24, without its tickets, promo form and
+  custom builder ("Two questions in five seconds", above); its two lists are named
+  Longer odds and Shorter odds, because it no longer offers bets or parlay pieces.
 - `line_shop.attach` shops the legs as well as the leans.
 - Pinned by `test_bet_board` (43), `test_parlay_boost` section 8 (94),
   `test_boost_log` (59), `test_line_shop` (38), and the browser `bets` and

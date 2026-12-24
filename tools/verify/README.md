@@ -1928,3 +1928,102 @@ from 2026-12-22, with every check green: they read its words, and the fixture's 
 badge that held it off. No game on the site has that badge. The browser group `picks` now
 asks whether the line covers anything inside the row, on a game without one. Without the
 fix it fails, naming the two teams, the @ and the time.
+
+## Two questions in five seconds (2026-12-24)
+
+The redesign of Picks and Bets (CLAUDE.md has the rules). Groups `picks` (rewritten, 67 checks)
+and `parlay` (new, 49) read the drawn pages. `track record` and `track record by day` are the old
+`bets` and `bets by day`, less what the page no longer draws. Before anything was rewritten the
+old suite was run once against the new pages: 212 passed, 70 failed and 12 groups stopped,
+nearly all because it looked for the old layout.
+
+- **Drawn against recorded.** Every winner, model pick and closest price drawn on the four
+  fixture pages (69) is held to `decision_log`'s row: the side or none, the answer, the odds, and
+  the chance.
+- **The ticket is worked out twice.** `parlay` works out each figure from `data.json` by trying
+  every ticket, and holds the page's search to the same on 400 made-up boards. It shares no code
+  with the page.
+- **Page and Python agree on a boost** for all the reference promos on three pages. The page's
+  own two codes (`old_terms`, `limits`) can only take a BET away.
+- **The fixture has two clubs called MIA on one day.** Name a side by its whole key.
+- **Run groups side by side** (`VERIFY_GROUPS="picks"` in one process, `"parlay"` in another). The
+  leak check used to write a page into `web/`, and two runs deleted it under each other; it is now
+  answered from memory. Jump the clock with `fastForward` over hours: `runFor` draws every minute.
+- **Found on the way, and live since the calculator shipped:** when two games it was pricing
+  began at the same minute, its refresh stopped, and the answer from before kickoff stayed until
+  the next tap. The loop removed rows from a list that closes up as it goes.
+
+**Sabotaged 24 ways**, each in its own copy of `web/`, by the group named. Every one failed at
+least one check.
+
+| Broken | Fails |
+| --- | --- |
+| DraftKings' own chance instead of the books' average | `picks` 3 |
+| the other club named on one game | `picks` 8 |
+| "No bet at 5:04 AM" where no answer was on file | `picks` 1 |
+| one word for every reason / "Odds changed" drawn as "No bet" | `picks` 9 / 5 |
+| an answer that never lapses / a started game that stays | `picks` 13 / 5 |
+| yesterday's time without its date | `picks` 1 |
+| the Signal Score as a percentage | `picks` 2 |
+| no word that a model picks the other club | `picks` 3 |
+| a No bet in green / an estimate in green | `picks` 2 / `parlay` 4 |
+| 2x read as winnings, not the whole return | `parlay` 9 |
+| the search stopping a little early | `parlay` 7 |
+| a ticket forced when none pays enough | `parlay` 2 |
+| both sides of one game / an unconfirmed starter on a ticket | `parlay` 4 / 2 |
+| a gain without the time of its odds | `parlay` 3 |
+| an offer for today on tomorrow's ticket / yesterday's terms still a bet | `parlay` 1 / 1 |
+| a cap the verified answer forgets / a stake limit ignored | `parlay` 1 / 1 |
+| the calculator's rows skipped again | `parlay` 1 |
+| the app opening on Who's Hot | `router` 7 |
+
+One passed at first and the check was at fault: the Signal Score printed as "96%" got by a
+pattern that skipped the list it was in. It now reads the first number after the name, everywhere.
+
+### What its first review found (2026-12-24)
+
+Group `parlay offer` (21 checks then, 28 now), on `christmas_eve_fixture.json`: the page of 2026-12-24 at 5:05
+AM ET, that day's three games and Christmas Day's eight, with the prices, labels and reasons of
+`data/decisions` on all 22 sides. The reviewer's own cases, and what lies beside them. Run against
+`579e813`, 16 fail. Four pass there and are kept to stop a fix going too far: an offer for any
+day, a price typed for another game, a slip of other teams, and an answer already expired. (The
+last of the 21, "no errors", needs the icons beside `web/`.)
+
+**Sabotaged 15 ways**, each in its own copy of `web/`:
+
+| Broken | Fails |
+| --- | --- |
+| no day rule / an offer for any day held to one | 4 / 1 |
+| a leg on the ticket without its start time | 2 |
+| a corrected offer takes the day on screen | 1 |
+| a receipt kept without its teams / its day not asked about | 1 / 1 |
+| typed prices ignored / the slip ignored | 4 / 1 |
+| any typed price withdraws the answer / any slip does | 1 / 1 |
+| limits left out once the prices expire / only one of the two limits | 2 / 1 |
+| "this" and "a different parlay" swapped | 1 |
+| an offer whose day is over still answered | 1 |
+| the page not held still under a field being typed in | 1 |
+
+The last passed at first: Chromium keeps a page still by itself and Safari does not, so the check
+now runs a second time with that switched off.
+
+**Its second review (on `0401c29`) added six**: the two slips he entered, no slip making a bet, the
+offer's end first and second, and the least it can pay. On `0401c29` five fail; the sixth ("no slip
+makes one") held there and is kept. Sabotaged 10 ways, each failing the check it is for:
+
+| Broken | Fails |
+| --- | --- |
+| the payout the typed odds make, not the slip's | 1 |
+| a payout under its odds no clash / figures that cannot go together ignored | 2 / 2 |
+| a slip can turn "capped" into BET | 4 |
+| the offer's end left out / used even when it is the later | 1 / 1 |
+| the answer goes at the next tick | 2 |
+| least odds to the nearest / least payout to the nearest cent | 1 / 1 |
+| breaking even is enough | 1 |
+
+**Its third (on `a3e6ed7`) added one**: the verified box describes the slip it was judged on, through
+three stakes under a limit, the first stake again, other teams and back, and the expiry. It fails on
+`a3e6ed7`, and when the least payout is worked out on the offer's stake.
+
+Outside the suite, `leastOdds` and `leastBack` were set against whole-number arithmetic on 87,144
+chances and 471,960 payouts: none differed.

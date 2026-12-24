@@ -1022,7 +1022,7 @@
   // components gallery is still the deferred mock -- it is a card showcase with
   // no live equivalent, and it is not in the tab bar (direct URL only).
   function sourceFor(view) {
-    var live = view === "players" || view === "games" || view === "teams" || view === "bets" || view === "picks" || view === "offer";
+    var live = view === "players" || view === "games" || view === "teams" || view === "record" || view === "picks" || view === "parlay" || view === "offer";
     return new URL(live ? "../data.json" : "mock-insights.json", SCRIPT_URL).href;
   }
 
@@ -1123,9 +1123,10 @@
     else if (view === "games") renderGames(data, root);
     else if (view === "teams") renderTeams(data, root);
     // Cross-sport, so it takes no league context -- see web/insights/bets.js.
-    else if (view === "bets" && SP.bets) SP.bets.render(data, root);
+    else if (view === "record" && SP.bets) SP.bets.render(data, root);
     else if (view === "picks" && SP.picks) SP.picks.render(data, root);
-    else if (view === "offer" && SP.offers) SP.offers.render(data, root);
+    // "offer" is the Parlay section with its boost calculator already out.
+    else if ((view === "parlay" || view === "offer") && SP.parlay) SP.parlay.render(data, root, view === "offer");
     else if (view === "components") root.innerHTML = renderGallery(data);
     else root.innerHTML = "";
   }
@@ -1155,6 +1156,10 @@
       r.setAttribute("tabindex", "0");
       r.setAttribute("aria-expanded", "false");
     });
+    // "Full matchup" on a Winners row (picks.js) asks for one game, once.
+    var want = SP.openGame, item = want && [].filter.call(root.querySelectorAll(".gr-item"), function (x) { return ctx.active + ":" + x.getAttribute("data-game-id") === want; })[0];
+    SP.openGame = null;
+    if (item) { toggleGame(item.querySelector(".gr-row")); item.scrollIntoView({ block: "start" }); }
   }
 
   // ---------------- league scoping ----------------

@@ -80,3 +80,20 @@ Limits that are known and small. In rough order of use to a reader.
    result rows are losses with a void leg, all one ticket of 2026-12-20 named under four
    sample boosts, and none is "reduced". A fix is a new rule for new rows, never a rewrite:
    the log is append-only.
+12. **A shortest-leg term refuses a leg at exactly that price** (found by the owner's reviewer,
+   2026-12-24; not changed). `bet_board` stores a leg's decimal price to six places and both
+   copies of the boost search (`parlay_boost.suggest`, `suggest` in bets.js) allow only 1e-9:
+   −155 is stored as 1.645161, the floor is 1.64516129. It is so for 145 of the 300 floors from
+   −101 to −400 (−115, −120, −145, −155, −170 and −300 among them; not −150, −200 or −250). It
+   can turn the answer round: that morning, 50% on two legs at +100 with a −155 floor says **No
+   bet**, and with −156 it is a BET on Tulane −102 and UNLV −155. The two reference promos with a
+   floor use −200 and −250, which are exact, so nothing on record is affected. The parlay above
+   it and the calculator work from the American price and are right. A fix compares American
+   prices, or allows 1e-6, in Python and the page together: that is the boost rule, so it needs
+   its own review.
+13. ~~**"Skip it if the slip pays less than +284" should say +285**~~ **Fixed 2026-12-24**
+   (`SP.offerMath.leastOdds`): the break-even price was rounded to the nearest whole number, and
+   +284 returns −0.12% at a chance of 0.260102766. It is now the shortest whole number worth more
+   than the stake, so an exact break-even is a skip too, and the smallest payout in cents that is
+   (`leastBack`) is printed first, because that is the one a slip can be held to. Page only:
+   Python records neither.

@@ -47,9 +47,17 @@
   // the standalone insights pages each carried their own <h1> and note, and the
   // shell owns that now so insights.js stays purely a content renderer.
   //
-  var DEFAULT_HASH = "#/";
+  // THE APP OPENS ON PICKS (owner, 2026-12-24), which has two halves with an address each,
+  // Winners and Parlay, both lit up as Picks. Before that it opened on Who's Hot, whose
+  // address is still "#/": a saved link keeps its meaning, and only a cold launch moved.
+  //
+  // NO ADDRESS WAS DROPPED, WHICH IS NOT THE SAME AS A BOOKMARK OPENING IT. Bets was a tab until
+  // the same day. Followed INSIDE the running app, "#/bets" opens Parlay, where its ticket
+  // building went, "#/offer" opens Parlay with the calculator out, and what Bets kept on record
+  // is at "#/record". Opened COLD, every address but "#/components" lands on Picks (`start`
+  // below), as every tab's always landed on the first one.
+  var DEFAULT_HASH = "#/picks";
   var ROUTES = [
-    { hash: "#/", id: "whos-hot", label: "Who's Hot", section: "app", tab: true },
     {
       hash: "#/picks", id: "picks", label: "Picks", tab: true,
       section: "insights", view: "picks",
@@ -60,11 +68,7 @@
       section: "insights", view: "games",
       title: "Games",
     },
-    {
-      hash: "#/bets", id: "bets", label: "Bets", tab: true,
-      section: "insights", view: "bets",
-      title: "Bets",
-    },
+    { hash: "#/", id: "whos-hot", label: "Who's Hot", section: "app", tab: true },
     {
       hash: "#/players", id: "players", label: "Players", tab: true,
       section: "insights", view: "players",
@@ -75,12 +79,25 @@
       section: "insights", view: "teams",
       title: "Teams",
     },
-    // The offer calculator and its private journal (2026-12-24). Reached from Bets and
-    // lit up as Bets: a seventh tab would not fit a phone.
     {
-      hash: "#/offer", id: "offer", label: "Offer", tab: false, under: "bets",
+      hash: "#/parlay", id: "parlay", label: "Parlay", tab: false, under: "picks",
+      section: "insights", view: "parlay",
+      title: "Parlay",
+    },
+    {
+      hash: "#/bets", id: "bets", label: "Parlay", tab: false, under: "picks",
+      section: "insights", view: "parlay",
+      title: "Parlay",
+    },
+    {
+      hash: "#/offer", id: "offer", label: "Parlay", tab: false, under: "picks",
       section: "insights", view: "offer",
-      title: "Offer calculator",
+      title: "Parlay",
+    },
+    {
+      hash: "#/record", id: "record", label: "Track record", tab: false, under: "picks",
+      section: "insights", view: "record",
+      title: "Track record",
     },
     // Development scaffolding, deliberately absent from the tab bar -- the same
     // "reach it by direct URL only" arrangement components.html has always had.
@@ -92,8 +109,10 @@
   ];
 
   function match(hash) {
-    // Tolerate a trailing slash and an empty hash landing on the default.
-    var h = (hash || "").replace(/\/$/, "") || "#";
+    // Tolerate a trailing slash. No hash at all is not "#/", which is Who's Hot: the caller
+    // sends it to the default.
+    if (!hash || hash === "#") return null;
+    var h = hash.replace(/\/$/, "") || "#";
     for (var i = 0; i < ROUTES.length; i++) {
       var r = ROUTES[i];
       if (r.hash === hash || r.hash.replace(/\/$/, "") === h) return r;
@@ -149,6 +168,9 @@
     // Token scope. On <body> rather than a descendant so `body { background }`
     // re-evaluates too -- see the header comment in insights.css.
     document.body.classList.toggle("insights-scope", route.section === "insights");
+    // Winners and Parlay head their page with their own two links, so app.css puts this
+    // page's title out of sight there (still read out) and the update time beside them.
+    document.body.setAttribute("data-route", route.id);
 
     // Symmetric [hidden] toggle (app.css:30). Both containers are permanent:
     // hidden and emptied, never removed, which is what lets both modules keep
