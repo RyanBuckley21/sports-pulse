@@ -42,7 +42,7 @@ on:
     #   * tips run from about 17:00 UTC (weekend matinees; the fixture's
     #     2026-10-31 game is 19:00Z) to 03:30 UTC (10:30 PM Eastern).
     #
-    # So: sixteen entries, from four hours before the earliest tip seen to
+    # So: sixteen entries (and 09:20, below, for the box scores), from four hours before the earliest tip seen to
     # after the last one. Each run is three small requests and a few seconds.
     # A run that sees nothing priced commits nothing.
     #
@@ -60,6 +60,15 @@ on:
     # reads these lines and dispatches each on time; they remain the schedule.
     - cron: "20 13-23 * * *"
     - cron: "20 0-4 * * *"
+    # 09:20 UTC (4:20 AM EST) IS FOR THE BOX SCORES, not the prices (2026-12-22).
+    # The shadow models' net, garbage and paint variants need last night's
+    # summaries, and the paper log freezes its comparison at the 10:00 daily
+    # run. The entries above stop at 11:20 PM Eastern and resume at 8:20 AM, so
+    # the archive was fresh in time only when GitHub ran a slot hours late: on
+    # 8 of the 23 mornings 11-29..12-21 none did. After 04:00 Eastern because
+    # the summary step holds until then (West Coast games end about 1 AM);
+    # 40 minutes ahead of the daily run. 05:20 EDT in summer time: still both.
+    - cron: "20 9 * * *"
   workflow_dispatch:
 
 permissions:

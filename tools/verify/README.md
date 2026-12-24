@@ -1411,6 +1411,15 @@ capture failed three checks.
 `python3 -m tools.verify.test_roi_lab` covers replay, paper selections,
 promo tracking and settlement. Extending the quote lifetime to a day
 failed `test_capture` because a 16-minute-old pair entered a paper record.
+Six tests added 2026-12-22 (reasons, one observation a day, one feed down,
+the 09:20 slot, the 4 AM hold, the missing-summary warning) were sabotaged 12
+ways, each in its own copy of the tree, and each failed exactly its own test:
+the band and pulled-line reasons dropped, repeats logged, unusable rows
+counted, the day ignored, the resolver's error escaping or not cached, the cron
+removed, inside the hold or after the daily run, the hold removed, the gap
+silent. A seventh (2026-12-23) runs every order of four captures of one game,
+held back, stale or fresh, picked on an earlier day or not. It failed 71 of
+its 162 cases on the code before it.
 In a temporary copy of the browser fixture, showing a duplicate price,
 dropping the market fallback, ignoring the sport filter, claiming EV on
 history and keeping started games failed all five new browser checks.

@@ -213,7 +213,15 @@ def leg_result(leg, facts, called_off):
 def adapter_resolver(session, config):
     """resolve(leg) -> won / lost / void / None, reading each (sport, Eastern
     date) slate once through the same adapters the grader uses, so a leg is
-    settled by exactly the rule its sport's picks are."""
+    settled by exactly the rule its sport's picks are.
+
+    ONE SLATE THAT CANNOT BE READ LEAVES ITS OWN GAMES OPEN AND NOTHING ELSE
+    (2026-12-22, invariant 5). The error used to escape, and all three callers
+    (this log, line_shop, tools/paper_tracking) save only after their whole
+    loop, so a college outage also threw away the NBA results already read --
+    on every run for as long as it lasted. None is the answer for "not decided
+    yet", so the game is asked about again next run. The failure is named once
+    per slate, as an Actions warning, and the slate is not requested again."""
     import signal_report
     slates = {}
 
@@ -223,7 +231,14 @@ def adapter_resolver(session, config):
             return None
         key = (leg["sport"], leg["game_date"])
         if key not in slates:
-            slates[key] = adapter["fetch_slate"](session, config, leg["game_date"])
+            try:
+                slates[key] = adapter["fetch_slate"](session, config, leg["game_date"])
+            except Exception as exc:  # noqa: BLE001 -- see the docstring
+                slates[key] = {}
+                print("{}{} results for {} unreadable ({}: {}); its games stay open and are retried "
+                      "next run".format("::warning title=Results not read::" if os.environ.get("GITHUB_ACTIONS")
+                                        else "", leg["sport"], leg["game_date"], type(exc).__name__,
+                                        " ".join(str(exc).split())[:160]))
         event = slates[key].get(str(leg["id"]))
         if event is None:
             return None

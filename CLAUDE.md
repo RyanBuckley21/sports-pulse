@@ -750,6 +750,32 @@ replays separate from forward results. Testing many variants can produce
 a lucky winner. Require independent forward evidence before promotion.
 See `SPORTS_PULSE_REVIEW.md` for the comparisons and uncertainty.
 
+**Paper-tracking fixes (2026-12-22), from a review of the betting logic:**
+- **One feed down no longer blocks every sport.** All three settlers (paper,
+  boost log, line shop) save after their whole loop, so one sport's error
+  discarded the others' results on every run. `boost_log.adapter_resolver` now
+  catches a slate it cannot read, leaves that sport's games open and warns.
+- **NBA box scores have their own slot, 09:20 UTC.** The net, garbage and paint
+  models need last night's summaries before the 10:00 run freezes the day's
+  comparison. No cron entry fell between 11:20 PM and 8:20 AM Eastern, and on
+  8 of the 23 mornings 11-29..12-21 no late run filled the gap.
+  `capture_nba_replay` also holds until 4 AM Eastern: a 00:20 run could mark
+  the night done with a West Coast game unfinished. A missing summary now warns.
+- **A pass names its gate.** "Outside reference range" (Pinnacle's price is
+  outside −250..+100) and "Line pulled" were both logged as "No fresh pair".
+- **One usable observation per game per Eastern day.** Repeats were 78% of the
+  file; `compare_forward` gives the same answer without them on all 548 rows to
+  12-22 (90 kept). **Usable means offered**: a game held back for its starter
+  keeps being logged until a fresh quote comes after the hold, and so does one
+  picked on an earlier day (`usable_quote`; found by the owner's reviewer
+  2026-12-23, before any such row was on file).
+- **Still true: the paper rule will almost never pick.** It needs a 3% modelled
+  return (2 of 283 replayed picks) and a DraftKings price better than
+  Pinnacle's chance (0 of the 66 graded leans with a snapshot). The gates were
+  left alone. Do not read its empty record as a result either way.
+- **Open:** a wrong cron order fails `test_roi_lab`, but if the 09:20 slot
+  itself fails, those three models still miss that day (with a warning).
+
 **The owner's betting constraints, measured (2026-11-10).** Singles: nothing
 shorter than −150. Parlays: only with a DraftKings profit boost, whose terms
 change daily. `nfl_odds_backtest.py` now reports both, on 1,245 NFL picks at
@@ -1985,7 +2011,8 @@ Open, in rough priority:
     **Check the first run's log line** (`N events, N pre-game, N priced`) and
     that a `Capture NBA prices` commit appears on a game day. Zero priced on a
     day with evening games means the feed's shape differs from the fixture.
-  - **The hourly cadence is not measured** (16 entries, 13:20-04:20 UTC). After
+  - **The hourly cadence is not measured** (16 entries, 13:20-04:20 UTC, plus
+    09:20 since 2026-12-22 for the box scores). After
     two weeks, re-derive it from the file: `run` rows give arrival times,
     `price` rows give how early a line appears and how often it moves.
     **Until 2026-12-06 GitHub ran only 1 to 4 of the 16 a day**, so the file so

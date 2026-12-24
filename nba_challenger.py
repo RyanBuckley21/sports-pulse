@@ -5,6 +5,7 @@ pick. A missing box score disables only the models which require that feed.
 """
 
 import json
+import os
 from collections import defaultdict
 from datetime import date, datetime
 from pathlib import Path
@@ -176,6 +177,15 @@ def attach(config, day, rows, entities):
         if all(saved.get(k) == v for k, v in g.items()):
             g = saved
         games.append(dict(g, start_utc=entities.get(g["id"], {}).get("start_utc")))
+    # A game with no summary switches off net, garbage and paint for the whole
+    # slate (forecast's `detailed`). Say so: until 2026-12-22 they just vanished
+    # from that day's comparison and the run looked like any other.
+    bare = [g["id"] for g in games if g["slate_date"] < day and nba._decided(g) and "possessions" not in g]
+    if bare:
+        print("{}nba shadow: {} finished game(s) have no box-score summary ({}); net, garbage and paint "
+              "are not forecast for {}".format("::warning title=NBA shadow models incomplete::"
+                                               if os.environ.get("GITHUB_ACTIONS") else "",
+                                               len(bare), ", ".join(bare[:5]), day))
     path = DATA / "nba_lineups.json"
     reports = json.loads(path.read_text()) if path.exists() else []
     forecasts = forecast(config, day, games, archive["prior"], reports, datetime.now().astimezone())
