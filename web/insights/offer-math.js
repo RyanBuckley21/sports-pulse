@@ -1,0 +1,188 @@
+// The offer calculator's arithmetic (2026-12-24): one DraftKings profit boost, in
+// dollars, with its own stake limit and caps. No DOM and no storage here, so
+// tools/verify/run.js calls these functions directly.
+//
+// WHY NOT bets.js's `suggest`. That one ranks tickets per $1 and knows no stake and no
+// cap, and it is pinned to parlay_boost.suggest and to the reference tickets logged
+// every morning (boost_log.py), so it must not move. A cap changes which ticket is
+// best: at $25 and 50% on the Dec 23 board three legs were worth $6.31 and two $5.92,
+// and with the boost's extra capped at $25 three were worth $2.18 and two still $5.92.
+// With no cap the two searches name the same ticket, and run.js holds them to that.
+//
+// NOTHING HERE RECOMMENDS. It returns numbers and one of four descriptions
+// (READINGS). BET, NO BET and UNAVAILABLE belong to the Picks tab.
+(function () {
+  "use strict";
+  var SP = (window.SP = window.SP || {});
+  function rules() { return SP.bets.rules; }      // num, toDecimal, the +100 leg limit: Bets' own
+  var EPS = 1e-9;
+
+  // "$25", "25.50", "1,000". Null for anything else, and the form says so: a cap
+  // that was typed and quietly dropped would be a wrong answer.
+  function money(s) {
+    var t = String(s == null ? "" : s).replace(/[$,\s]/g, "");
+    return /^\d+(\.\d{1,2})?$/.test(t) || /^\.\d{1,2}$/.test(t) ? parseFloat(t) : null;
+  }
+  // American odds: +100 or longer, -100 or shorter. "-50" is a slip of the thumb.
+  function odds(s) {
+    var n = rules().num(s);
+    return n == null || Math.abs(n) < 100 || Math.abs(n) > 100000 || /%/.test(String(s)) ? null : n;
+  }
+
+  // THE TERMS AS TYPED, READ. A blank field is not part of the offer. A field that is
+  // not blank and cannot be read is an error, never ignored.
+  function terms(raw) {
+    var errors = [], out = { errors: errors, sports: (raw.sports || []).slice(), day: raw.day || null };
+    function take(key, label, read, must) {
+      var typed = String(raw[key] == null ? "" : raw[key]).trim();
+      if (!typed) { if (must) errors.push(label + " is missing"); return null; }
+      var v = read(typed);
+      if (v == null || isNaN(v)) { errors.push(label + " could not be read"); return null; }
+      return v;
+    }
+    function above(read) { return function (s) { var v = read(s); return v > 0 ? v : null; }; }
+    function legs(s) { return /^\d{1,2}$/.test(s) && +s >= 1 ? +s : null; }
+    var pct = take("boost", "Boost", above(rules().num), true);
+    out.boost = pct == null ? null : pct / 100;
+    out.stake = take("stake", "Your stake", above(money), true);
+    out.min = take("min", "Fewest legs", legs) || 1;
+    out.max = take("max", "Most legs", legs);
+    out.floor = take("floor", "Shortest leg", odds);
+    out.total = take("total", "Lowest total odds", odds);
+    out.maxStake = take("maxStake", "Most you can stake", above(money));
+    out.maxExtra = take("maxExtra", "Most the boost can add", above(money));
+    out.maxWin = take("maxWin", "Most you can win in all", above(money));
+    out.expires = take("expires", "Expires", function (s) { return new Date(s).getTime(); });
+    if (out.max != null && out.max < out.min) errors.push("Most legs is fewer than fewest legs");
+    return out;
+  }
+
+  // TWO OPPOSING PRICES GIVE A CHANCE, one alone gives none: nothing says how much of it
+  // is the book's margin. The pair is refused when it cannot be one game's: under 100%
+  // together (usually a wrong sign) or over 120%.
+  function fair(own, other) {
+    var a = rules().toDecimal(own), b = rules().toDecimal(other);
+    if (!a || !b) return null;
+    var sum = 1 / a + 1 / b;
+    return sum < 1 - EPS || sum > 1.2 ? null : (1 / a) / sum;
+  }
+
+  // WHAT IT PAYS. Three limits, and they are three different things:
+  //   maxStake  the most that can be staked with the offer
+  //   maxExtra  the most the boost can add to the ticket's own profit
+  //   maxWin    the most the whole ticket can win: own profit and boost, stake not
+  //             counted. Read literally, so one below the ticket's own profit makes
+  //             the offer cost money (`extra` is negative)
+  // `slip` is what the bet slip shows: its odds before the boost, its payout with the
+  // stake in it, and the stake. A payout from the slip beats anything worked out here.
+  function price(dec, t, slip) {
+    slip = slip || {};
+    var wanted = slip.stake != null ? slip.stake : t.stake;
+    var stake = t.maxStake != null ? Math.min(wanted, t.maxStake) : wanted;
+    var base = stake * (dec - 1), full = base * t.boost, extra = full, limit = null;
+    if (t.maxExtra != null && extra > t.maxExtra + EPS) { extra = t.maxExtra; limit = "extra"; }
+    if (t.maxWin != null && base + extra > t.maxWin + EPS) { extra = t.maxWin - base; limit = "win"; }
+    var out = { dec: dec, stake: stake, wanted: wanted, base: base, full: full, limit: limit, worked: stake + base + extra };
+    if (slip.payout != null) { extra = slip.payout - stake - base; out.fromSlip = true; }
+    out.extra = extra;
+    out.profit = base + extra;
+    out.payout = stake + out.profit;
+    out.boosted = 1 + out.profit / stake;
+    out.need = stake / out.payout;                 // the win rate it breaks even at
+    return out;
+  }
+
+  function product(chances, off) {
+    return chances.reduce(function (p, c) { return p * Math.max(0, c - (off || 0)); }, 1);
+  }
+
+  // WHAT IT IS WORTH, if the legs' chances are right and the games are independent.
+  //   ev = under + added   the ticket's own value (the vig, so usually below zero)
+  //                        and what the boost adds to it
+  //   evOff                the same after `allowance` comes off every leg. A test of
+  //                        how much the answer leans on the chances: not an interval
+  //   room                 how many points too high every leg could be before it is
+  //                        worth nothing
+  function worth(paid, chances, allowance) {
+    if (!chances.length || chances.some(function (c) { return typeof c !== "number"; })) return null;
+    function ev(off) { return product(chances, off) * paid.payout - paid.stake; }
+    var p = product(chances), out = { p: p, lose: 1 - p, ev: ev(0), per: ev(0) / paid.stake };
+    out.under = p * (paid.stake + paid.base) - paid.stake;
+    out.added = p * paid.extra;
+    out.allowance = allowance;
+    out.pOff = product(chances, allowance);
+    out.evOff = ev(allowance);
+    out.room = null;
+    if (out.ev > 0) {
+      var lo = 0, hi = Math.min.apply(null, chances);
+      for (var i = 0; i < 50; i++) { var mid = (lo + hi) / 2; if (ev(mid) > 0) lo = mid; else hi = mid; }
+      out.room = lo;
+    }
+    out.reading = out.ev <= 0 ? "negative" : out.evOff <= 0 ? "fragile" : "positive";
+    return out;
+  }
+  // Descriptions, not advice (owner, 2026-12-23: a DraftKings-only estimate is not
+  // enough to call an offer worth using).
+  var READINGS = {
+    positive: "Positive estimated value",
+    fragile: "Positive, but gone with the allowance",
+    negative: "Negative estimated value",
+    none: "Not enough information"
+  };
+
+  // WHY A TICKET DOES NOT FIT THE OFFER, in words. Empty when it does.
+  function misfit(legs, dec, t) {
+    var out = [], floor = t.floor == null ? null : rules().toDecimal(t.floor), games = {};
+    if (legs.length < t.min) out.push("needs " + t.min + " or more legs");
+    if (t.max != null && legs.length > t.max) out.push("takes at most " + t.max + (t.max === 1 ? " leg" : " legs"));
+    legs.forEach(function (l) {
+      if (floor != null && l.dec < floor - EPS) out.push(l.side + " is shorter than " + rules().signed(t.floor));
+      if (t.sports.length && t.sports.indexOf(l.sport) < 0) out.push(l.side + " is not in a sport it covers");
+      if (games[l.game]) out.push("two sides of one game");
+      games[l.game] = true;
+    });
+    if (t.total != null && dec < rules().toDecimal(t.total) - EPS) out.push("pays under " + rules().signed(t.total) + " before the boost");
+    return out;
+  }
+
+  // THE BEST TICKET IN DOLLARS at the stake that can be used, after every cap, and the
+  // best one with fewer legs. `legs` are {game, side, dec, p}. Legs stop at +100, as on
+  // Bets. Three sizes from the fewest allowed, as there, and more only while nothing
+  // reaches the lowest total odds.
+  var EXTRA_SIZES = 2;
+  function search(legs, t) {
+    var r = rules(), floor = t.floor == null ? null : r.toDecimal(t.floor), total = t.total == null ? null : r.toDecimal(t.total);
+    var pool = legs.filter(function (l) {
+      return typeof l.p === "number" && l.dec <= r.LEG_MAX_DEC + EPS && (floor == null || l.dec >= floor - EPS);
+    }).sort(function (a, b) { return b.dec - a.dec || (a.key < b.key ? -1 : 1); });
+    var out = { eligible: pool.length, qualifying: 0, skipped: [], best: null, simpler: null }, bySize = {}, games = {}, chosen = [];
+    function walk(size, start, left, dec, p) {
+      if (!left) {
+        if (total != null && dec < total - EPS) return;
+        out.qualifying++;
+        var ev = p * price(dec, t).payout, top = bySize[size];       // the stake is the same for all
+        if (!top || ev > top.ev + EPS || (Math.abs(ev - top.ev) <= EPS && p > top.p + EPS)) bySize[size] = { ev: ev, p: p, dec: dec, legs: chosen.slice() };
+        return;
+      }
+      for (var i = start; i <= pool.length - left; i++) {
+        if (games[pool[i].game]) continue;                           // never two sides of a game
+        games[pool[i].game] = true; chosen.push(pool[i]);
+        walk(size, i + 1, left - 1, dec * pool[i].dec, p * pool[i].p);
+        chosen.pop(); games[pool[i].game] = false;
+      }
+    }
+    var most = Math.min(pool.length, t.max == null ? 12 : t.max);
+    for (var n = t.min; n <= most && (n <= t.min + EXTRA_SIZES || !out.qualifying); n++) {
+      if (r.combos(pool.length, n) > r.MAX_COMBOS) { out.skipped.push(n); if (n > t.min + EXTRA_SIZES) break; continue; }
+      walk(n, 0, n, 1, 1);
+    }
+    var sizes = Object.keys(bySize).map(Number);
+    sizes.forEach(function (n) { if (!out.best || bySize[n].ev > out.best.ev + EPS) out.best = bySize[n]; });
+    sizes.forEach(function (n) {
+      if (out.best && n < out.best.legs.length && (!out.simpler || bySize[n].ev > out.simpler.ev + EPS)) out.simpler = bySize[n];
+    });
+    return out;
+  }
+
+  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
+})();

@@ -1829,6 +1829,31 @@ any non-loopback connection, so the "offline and deterministic" claim above is
 enforced, not just stated. It then runs `git diff --exit-code`, so a suite that
 writes to a committed file fails CI.
 
+## The offer calculator and its journal (2026-12-24)
+
+Browser groups `offers` (52 checks) and `offer journal` (28), on `offer_fixture.json`: the
+real board of 2026-12-23, 5:04 AM ET, built by `bet_board.build` and `line_shop.attach`
+from the store in `bccac93` and that morning's rows of `data/line_prices.jsonl`. Its known
+answers were worked out by the owner's independent reviewer before the code existed. Every
+clock is set by the test and nothing in them is a real offer or wager.
+
+- **The search is compared with every ticket there is**, on 60 mixed offers (boosts, stakes,
+  leg counts, floors, minimum odds, all three limits), and with Bets' own search on Bets'
+  own board, where no cap applies.
+- **Sabotaged 32 ways**, each in its own copy, and each fails at least one check: every cap
+  ignored or misread, the allowance taken off the ticket instead of the leg, one price or an
+  impossible pair giving a chance, no 15-minute limit, DraftKings called independent, two
+  sides of a game multiplied, a locked suggestion rewritten or let in by a file, a bet filled
+  in from a suggestion, repeats and overlaps counted, an older copy winning a restore, a
+  closed share sheet counted as an export, one request sent.
+- **Two of them got through at first, with the code right.** Nothing asked whether the
+  morning's Pinnacle chance comes back when DraftKings' price is retyped unchanged at 5 PM,
+  and the check for started games passed only because the ticket did not use the one that had
+  started. Both now look at the thing itself.
+- Run two groups at once only from two copies of the tree: the suite writes
+  `web/__leak.html`, and side-by-side runs in one tree delete each other's.
+- **Not covered:** a real iPhone (share sheet, date field, Safari deleting saved data).
+
 ## The disagreement line on Games (2026-12-23)
 
 "Our two models disagree" was printed over the teams' names in the closed row on Games,

@@ -849,6 +849,51 @@ bankroll growth** (Kelly).
   list**, with the measured result beside it (no edge). The −200 split itself
   is unchanged; it is his line from 2026-09-25.
 
+**The offer calculator and its private journal (2026-12-24, `#/offer`, linked from
+Bets; `web/insights/offer-math.js`, `offer-journal.js`, `offers.js`).** One DraftKings
+boost in dollars, with his stake, the offer's stake limit and its two winnings caps,
+checked against his slip. Owner-approved as a limited first version. Rules that must hold:
+
+- **It describes and never recommends.** Four readings: positive, positive but gone with
+  the allowance, negative, not enough information. BET, NO BET and UNAVAILABLE stay
+  Picks' words and are printed per leg by `SP.picks.tag`. The owner turned down "Worth
+  using (estimate)" on DraftKings' own prices.
+- **A chance needs both sides at prices under 15 minutes old.** Most visits have none, so
+  it names games to look up and asks for the prices. It still says what a ticket pays and
+  needs. Pinnacle's chance is used only while the morning's snapshot is itself current:
+  retyping an unchanged DraftKings price at 5 PM must not bring it back.
+- **Three limits, three meanings**: `maxStake` on the stake, `maxExtra` on what the boost
+  adds, `maxWin` on everything won without the stake. A cap changes which ticket is best,
+  which is why this is not `suggest` in bets.js. With no cap the two must agree, and a
+  check holds them to it. `suggest`, `parlay_boost.py` and `boost_log.py` did not change.
+- **The 2-point allowance is a sensitivity test**, never "a range" or proof.
+- **The journal never leaves the browser** (`localStorage`, key `sp.offers.v1`). This
+  repository is public: no offer, stake or result of his may be committed, logged or put
+  in a fixture. A check fails on any request the page makes.
+- **A suggestion is frozen at its first game or the offer's end**, whichever is sooner, and
+  one dated later is dropped, on a restore too. Bets and suggestions are settled by
+  separate taps. The same ticket counts once; tickets sharing a game are one set.
+- **`tools/verify/offer_fixture.json`** is the real board of 2026-12-23 at 5:04 AM ET. On it
+  the reviewer's figures, worked out before this code existed: ORST + UL $5.92 and $3.74,
+  with LIB $6.31 and $3.14, and $2.18 with the extra capped at $25.
+
+Open on it:
+- **Not used on a real iPhone yet**: the share sheet, the date field and Safari deleting
+  saved data were checked in Chromium or not at all.
+- **An independent chance lasts about 14 minutes a morning.** Any other time it is
+  DraftKings against itself. Typing a second book's two prices would fix that.
+- **Terms are typed in two places**: Picks' answer to a boost still reads the Bets form.
+- **Two readings of the small print are assumed**: lowest total odds is before the boost,
+  and a cap on total winnings leaves the stake out. No real offer has been read yet.
+- **A wrong sign on a near-even game is not caught** (+105 and −113 is a possible pair).
+- **Underdogs, kept for later, on purpose not used.** On 17 stored mornings (12-03 to
+  12-23) with a 50% boost, two legs up to +200 were stated at +34.9% per $1 (+22.1% with
+  the allowance, cashing 18%) against +26.3% (+17.2%, 30%) for two legs up to +100. The
+  allowance has never been measured past +100, and proportional de-vig over-rates sides of
+  +200 or longer by 1.4 points. Measure that before moving `SUGGEST_LEG_MAX_AMERICAN`.
+- Deferred by the owner: overlapping-ticket optimization, the chance that every ticket
+  loses, reading offers automatically, bonus bets, same-game parlays, other books.
+
 **The boost-ticket log (2026-11-12, `boost_log.py`,
 `data/boost_tickets.jsonl`).** The page's "+24.6% per $1" is arithmetic on
 prices, never checked against results. Once a day the daily workflow now logs

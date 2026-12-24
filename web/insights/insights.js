@@ -1022,7 +1022,7 @@
   // components gallery is still the deferred mock -- it is a card showcase with
   // no live equivalent, and it is not in the tab bar (direct URL only).
   function sourceFor(view) {
-    var live = view === "players" || view === "games" || view === "teams" || view === "bets" || view === "picks";
+    var live = view === "players" || view === "games" || view === "teams" || view === "bets" || view === "picks" || view === "offer";
     return new URL(live ? "../data.json" : "mock-insights.json", SCRIPT_URL).href;
   }
 
@@ -1125,6 +1125,7 @@
     // Cross-sport, so it takes no league context -- see web/insights/bets.js.
     else if (view === "bets" && SP.bets) SP.bets.render(data, root);
     else if (view === "picks" && SP.picks) SP.picks.render(data, root);
+    else if (view === "offer" && SP.offers) SP.offers.render(data, root);
     else if (view === "components") root.innerHTML = renderGallery(data);
     else root.innerHTML = "";
   }
