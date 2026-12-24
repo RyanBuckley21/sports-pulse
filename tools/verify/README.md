@@ -1982,7 +1982,7 @@ pattern that skipped the list it was in. It now reads the first number after the
 
 ### What its first review found (2026-12-24)
 
-Group `parlay offer` (21 checks), on `christmas_eve_fixture.json`: the page of 2026-12-24 at 5:05
+Group `parlay offer` (21 checks then, 27 now), on `christmas_eve_fixture.json`: the page of 2026-12-24 at 5:05
 AM ET, that day's three games and Christmas Day's eight, with the prices, labels and reasons of
 `data/decisions` on all 22 sides. The reviewer's own cases, and what lies beside them. Run against
 `579e813`, 16 fail. Four pass there and are kept to stop a fix going too far: an offer for any
@@ -2006,3 +2006,20 @@ last of the 21, "no errors", needs the icons beside `web/`.)
 
 The last passed at first: Chromium keeps a page still by itself and Safari does not, so the check
 now runs a second time with that switched off.
+
+**Its second review (on `0401c29`) added six**: the two slips he entered, no slip making a bet, the
+offer's end first and second, and the least it can pay. On `0401c29` five fail; the sixth ("no slip
+makes one") held there and is kept. Sabotaged 10 ways, each failing the check it is for:
+
+| Broken | Fails |
+| --- | --- |
+| the payout the typed odds make, not the slip's | 1 |
+| a payout under its odds no clash / figures that cannot go together ignored | 2 / 2 |
+| a slip can turn "capped" into BET | 4 |
+| the offer's end left out / used even when it is the later | 1 / 1 |
+| the answer goes at the next tick | 2 |
+| least odds to the nearest / least payout to the nearest cent | 1 / 1 |
+| breaking even is enough | 1 |
+
+Outside the suite, `leastOdds` and `leastBack` were set against whole-number arithmetic on 87,144
+chances and 471,960 payouts: none differed.

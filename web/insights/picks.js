@@ -123,7 +123,7 @@
   }
   // The same for a boost (`boostAnswer`), whose reasons are its own. The sentence is beside it.
   var BOOST = { no_terms: "No boost entered", old_terms: "Confirm the terms", expired: "Comparison expired", limits: "Capped by the offer", legs_unverified: "Prices not checked",
-                typed_prices: "Odds changed", typed_slip: "Slip does not match" };      // parlay.js, `withdrawn`
+                typed_prices: "Odds changed", typed_slip: "Slip does not match", typed_payout: "Payout too low" };      // parlay.js, `withdrawn`
   function pill(status, code) {
     return '<span class="pick-pill" data-status="' + esc(status) + '">' + esc(status === "BET" ? "BET" : status === "NO BET" ? "No bet" : BOOST[code] || "Not checked") + "</span>";
   }
@@ -447,6 +447,10 @@
       // When the limits take what it is worth there is no answer, rather than a BET at a
       // price the slip will not show.
       if (!b.ticket || !(b.ticket.ev > 0)) return say("UNAVAILABLE", "limits", "The offer’s limit on winnings leaves it worth less than its stake, and no other ticket was tried under it.");
+      // It is good for as long as the prices are AND THE OFFER IS. An offer ending at 5:10 AM
+      // read "Good until 5:19 AM" (2026-12-24, the owner's reviewer). An ended one never gets
+      // here: SP.offers.active() is null from that moment.
+      if (offer.t && offer.t.expires != null) b.until = Math.min(b.until, offer.t.expires);
       return say("BET", "bet", "");
     }
     if (cards.length < b.need) {

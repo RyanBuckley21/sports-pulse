@@ -175,6 +175,21 @@
     return chances.reduce(function (p, c) { return p * Math.max(0, c - (off || 0)); }, 1);
   }
 
+  // WORTH MORE THAN ITS STAKE, never the same (2026-12-24, the owner's reviewer). A verified
+  // answer said to skip a slip under +284, which returns -0.12%: the break-even price had been
+  // rounded to the nearest whole number. An exact break-even is a skip too, so p = 0.5 needs
+  // +101. HAIRLINE is so that a chance multiplied out to 0.30000000000000004 is still 0.3.
+  //   beats       is this payout worth more than this stake at chance p
+  //   leastBack   the smallest payout in cents that is. What the slip says he gets back is
+  //               exact, so this one decides
+  //   leastOdds   the shortest whole-number price that is, for a reader going by the odds. The
+  //               two are not each other: $65.36 on $17 beats 0.260102766 and is +284.47,
+  //               which no whole number says
+  var HAIRLINE = 1 + 1e-9;
+  function beats(p, payout, stake) { return p * payout / stake > HAIRLINE; }
+  function leastBack(p, stake) { return (Math.floor(100 * stake / p * HAIRLINE) + 1) / 100; }
+  function leastOdds(p) { return rules().toAmerican(unline(Math.floor(line(HAIRLINE / p)) + 1)); }
+
   // WHAT IT IS WORTH, if the legs' chances are right and the games are independent.
   //   ev = under + added   the ticket's own value (the vig, so usually below zero)
   //                        and what the boost adds to it
@@ -286,5 +301,5 @@
     return out;
   }
 
-  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, share: share, clash: clash, cents: cents, split: split, worth: worth, misfit: misfit, date: date, listed: listed, search: search, product: product, READINGS: READINGS };
+  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, share: share, clash: clash, cents: cents, split: split, worth: worth, beats: beats, leastBack: leastBack, leastOdds: leastOdds, misfit: misfit, date: date, listed: listed, search: search, product: product, READINGS: READINGS };
 })();

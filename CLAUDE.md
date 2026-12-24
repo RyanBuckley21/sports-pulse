@@ -1186,6 +1186,17 @@ Python, payload, record or study changed. Rules that must hold:
     is never told of a typed price: Python mirrors it. Typing the checked odds again brings the
     answer back until it expires; another game's price does nothing.
   - **Capped figures are worked out before the answer is**, expired ones too.
+- **Corrected again the same day, on `0401c29`** (same reviewer, all reproduced; same group). The
+  lesson: *a whole number off a slip is held to a ticket by rounding, and money by the cent*.
+  - **The payout on the slip decides** (`SP.offers.against`), at the checked chance. The page
+    compared what the typed ODDS work out to with the exact ones: +226 for +225.81 kept BET over
+    a slip paying $65.28 on $17, which loses, and +330 for +330.44 took BET from the page's own
+    $59.53. Whether figures belong together is still `offerMath.share`'s and `clash`'s to say.
+  - **More than the stake, never the same** (`beats`, `leastBack`, `leastOdds`): one line for the
+    withdrawal and for the least the page says to take. $65.36 on $17 beats it and is +284.47;
+    the least whole-number price is +285. Print both, and don't derive one from the other.
+  - **A BET is good until its prices or its offer run out**, whichever is first, and goes on the
+    second (`runsOut` in parlay.js), not at the next tick of a page timer.
 - **`SP.bets.suggest` stays though nothing draws it**: it is `parlay_boost.suggest`'s copy, the
   verified answer is built on it, and the morning's reference log grades the same search.
 
@@ -1197,8 +1208,10 @@ Open on it:
 - **"Best value" and "bankroll growth" tickets are no longer drawn.** They are still logged.
 - **A single game's label on Winners is not withdrawn by a typed price.** It is for the odds
   printed beside it, and the slip already refuses to repeat it beside others (`tag`).
-- **Two small faults in the verified search, left alone on purpose**: a −155 floor refuses a leg
-  at −155, and "less than +284" should be +285. `docs/backlog.md` 12 and 13.
+- **One small fault in the verified search, left alone on purpose**: a −155 floor refuses a leg
+  at −155. `docs/backlog.md` 12.
+- **When an offer ends, the page drops the boost and the reason is folded away**: "That offer has
+  ended" is inside the closed calculator.
 
 **The Picks tab (`prediction_cards.py`, `web/insights/picks.js`, 2026-12-22).**
 One card per game, answering who should win and whether to bet as two separate

@@ -1928,7 +1928,7 @@ async function parlayChecks(browser, base) {
   const checked = async () => p.$eval(".pick-boost", (x) => ({ status: x.dataset.status, code: x.dataset.code, title: x.querySelector("h3").textContent, pill: x.querySelector(".pick-pill").textContent, text: x.textContent.replace(/\s+/g, " ").trim(), apart: !x.closest(".pl-ticket") })).catch(() => ({ text: "", none: true }));
   let v = await checked();
   ok("  THE VERIFIED ANSWER IS ANOTHER BOX, which says first that it is another ticket: BET, Hawks + Giants + Bengals, worth +10.5% after the allowance",
-     v.apart && v.title === "A different parlay is a verified bet" && v.pill === "BET" && /Hawks −106 \+ Giants −147 \+ Bengals −171 ?Those odds were checked at 5:02 AM ET\. Good until 5:17 AM ET\. ?Pays \+\d+ with the boost, wins about \d+%, worth \+10\.5% per \$1 after 2 points off each team’s chance\. Skip it if the slip pays less than \+\d+\.$/.test(v.text), v.text);
+     v.apart && v.title === "A different parlay is a verified bet" && v.pill === "BET" && /Hawks −106 \+ Giants −147 \+ Bengals −171 ?Those odds were checked at 5:02 AM ET\. Good until 5:17 AM ET\. ?Pays \+\d+ with the boost, wins about \d+%, worth \+10\.5% per \$1 after 2 points off each team’s chance\. Skip it if the slip pays back less than \$164\.31 on \$25 \(\+558 if you go by the odds\)\.$/.test(v.text), v.text);
   // decision_log.py writes this answer down from Python, for the same terms.
   const kept = sets.morning.boosts.find((x) => x.promo_id === "b50-3leg-300-floor250");
   ok("  and it is the one the record keeps", kept.status === "BET" && Math.abs(100 * kept.value - 10.5) < 0.051 && kept.legs.length === 3 && kept.legs.every((l) => v.text.includes(signed(l.american))), JSON.stringify(kept.legs));
@@ -2140,6 +2140,44 @@ async function parlayOfferChecks(browser, base) {
     for (const f of [{ payout: "43.87" }, { payout: "38" }, { payout: "60" }, { payout: "", odds: "+226" }, { odds: "+190" }, { odds: "" }]) { await slip(p, f); seen.push((await checked(p)).code); }
     await slip(p, { payout: "38" }); const v = await checked(p);
     return [p, seen.join() === "bet,typed_slip,typed_slip,bet,typed_slip,bet" && v.pill === "Slip does not match" && /This was a verified bet at 5:04 AM ET\. The numbers on your slip are not the ones it was checked at\./.test(v.text), seen.join() + " " + v.text];
+  });
+  // The slip's own figures (the owner's reviewer, on 0401c29). The odds on it are a whole number,
+  // so they are held to the ticket by the calculator's rounding and never set against its exact
+  // price; what it says he gets back is exact, and has to be worth the stake at the checked chance.
+  step("THE PAYOUT ON THE SLIP DECIDES. $17 with $10 at most from the boost, +226 typed: $65.28 and $65.35 lose and take BET away in words, $65.36 is worth its stake and keeps it", async () => {
+    const p = await eve({ stake: "17", maxExtra: "10" }), a = await checked(p), seen = []; await load(p, ["TULN", "UNLV"]);
+    for (const x of ["65.28", "65.35", "65.36", "65.39", ""]) { await slip(p, { stake: "17", odds: "+226", payout: x }); const v = await checked(p); seen.push([x, v.status, v.code, await locked(p)].join(" ")); }
+    await slip(p, { payout: "65.28" }); const v = await checked(p);
+    return [p, a.code === "bet" && seen.join() === "65.28 UNAVAILABLE typed_payout false,65.35 UNAVAILABLE typed_payout false,65.36 BET bet false,65.39 BET bet false, BET bet false" && v.pill === "Payout too low" && v.title === "Not a verified bet now" &&
+      v.text.endsWith("This was a verified bet at 5:04 AM ET. Your slip pays $65.28 on $17. To be worth its stake it has to pay $65.36 or more."), seen.join() + " " + v.text];
+  });
+  step("  THE PAGE'S OWN FIGURES KEEP IT: +330 and $59.53 on three legs, typed as printed; a total a point off, or a payout its odds do not make, still take it away", async () => {
+    const p = await eve({ min: "3", total: "+300" }), seen = []; await load(p, ["HOU", "TULN", "UNLV"]); const t = await ticket(p);
+    for (const f of [{ odds: "+330", payout: "59.53" }, { payout: "" }, { odds: "+331" }, { odds: "+329" }, { odds: "+330", payout: "55" }, { payout: "70" }]) { await slip(p, f); seen.push((await checked(p)).code); }
+    return [p, / \| \$59\.53 \| /.test(t.n) && seen.join() === "bet,bet,bet,typed_slip,typed_slip,typed_slip", t.n + " " + seen.join()];
+  });
+  step("  AND NO SLIP MAKES ONE: with $1 at most from the boost Picks has no bet, and $38.50 on $10, which would pay, is not one", async () => {
+    const p = await eve({ maxExtra: "1" }), a = await checked(p), seen = []; await load(p, ["TULN", "UNLV"]);
+    for (const x of ["33.58", "38.50"]) { await slip(p, { stake: "10", odds: "+226", payout: x }); seen.push((await checked(p)).code); }
+    return [p, a.code === "limits" && seen.join() === "limits,limits", a.code + " " + seen.join()];
+  });
+  // `expires` is typed in the phone's own time, whatever that is where this runs.
+  const until = async (utc) => { const p = await open("eve", { route: "#/parlay" }); await enterOffer(p, Object.assign({}, OFFER, { expires: await p.evaluate((u) => new Date(Date.parse(u) - new Date(u).getTimezoneOffset() * 6e4).toISOString().slice(0, 16), utc) })); return p; };
+  const reach = async (p, utc) => { await p.clock.runFor(Date.parse(utc) - (await p.evaluate(() => Date.now()))); await p.waitForTimeout(60); return checked(p); };
+  step("IT IS GOOD UNTIL THE OFFER ENDS, when that is first: 5:10 and not 5:19, and at 5:10 the bet and the boost are gone, to the second", async () => {
+    const p = await until("2026-12-24T10:10:00Z"), a = await checked(p), b = await reach(p, "2026-12-24T10:09:59Z"), c = await reach(p, "2026-12-24T10:10:01Z"), t = await ticket(p);
+    return [p, BET(a) && /Good until 5:10 AM ET\./.test(a.text) && BET(b) && c.none && /Loses 54¢ per \$10/.test(t.n) && (await one(p, ".pl-boost")) === "", JSON.stringify([a.text, b.status, c, t.n])];
+  });
+  step("  an offer that ends later leaves it at 5:19, and it runs out then, to the second", async () => {
+    const ends = sets.eve.legs.filter((l) => /^(TULN|UNLV)$/.test(l.side)).map((l) => Math.min(Date.parse(l.shop.expires_at), Date.parse(l.price_captured_at) + 15 * 60e3)), at = (s) => new Date(Math.min(...ends) + s * 1e3).toISOString();
+    const p = await until("2026-12-24T10:30:00Z"), a = await checked(p), b = await reach(p, at(-1)), c = await reach(p, at(1));
+    return [p, ends.length === 2 && BET(a) && /Good until 5:19 AM ET\./.test(a.text) && BET(b) && c.code === "expired", JSON.stringify([at(0), a.text, b.status, c.code])];
+  });
+  step("THE LEAST IT CAN PAY IS WORTH MORE THAN THE STAKE, NEVER THE SAME: +285 and +444, with the exact payout beside each; and breaking even is one short, at every sort of price", async () => {
+    const p = await eve(), a = await checked(p), q = await eve({ min: "3", total: "+300" }), b = await checked(q); await close(q);
+    const m = await p.evaluate(() => { const M = SP.offerMath; return { odds: [0.5, 0.6, 0.25, 0.4, 0.1 + 0.2, 0.260102766, 0.184089813458628].map(M.leastOdds).join(), back: [M.leastBack(0.25, 10), M.leastBack(0.260102766, 17)].join(), even: M.beats(0.25, 40, 10), over: M.beats(0.25, 40.01, 10) }; });
+    return [p, /Skip it if the slip pays back less than \$38\.45 on \$10 \(\+285 if you go by the odds\)\.$/.test(a.text) && /less than \$54\.33 on \$10 \(\+444 if/.test(b.text) &&
+      m.odds === "+101,−149,+301,+151,+234,+285,+444" && m.back === "40.01,65.36" && !m.even && m.over, JSON.stringify([a.text.slice(-90), b.text.slice(-90), m])];
   });
   step("  a slip of OTHER teams that does not add up says nothing about it", async () => {
     const p = await eve(FLOOR); await load(p, ["HOU", "TULN"]); await slip(p, { payout: "90" }); const v = await checked(p);

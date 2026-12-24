@@ -91,8 +91,9 @@ Limits that are known and small. In rough order of use to a reader.
    it and the calculator work from the American price and are right. A fix compares American
    prices, or allows 1e-6, in Python and the page together: that is the boost rule, so it needs
    its own review.
-13. **"Skip it if the slip pays less than +284" should say +285** (same review; not changed).
-   `boostAfter` in bets.js rounds the break-even price to the nearest whole number. At a chance
-   of 0.260102766, +284 returns −0.12% and +285 returns +0.14%. The figure is only on the page,
-   not in Python's record, and is wrong by less than one point, about half the time. A fix rounds
-   up, in one line. It was left because that function feeds the verified answer.
+13. ~~**"Skip it if the slip pays less than +284" should say +285**~~ **Fixed 2026-12-24**
+   (`SP.offerMath.leastOdds`): the break-even price was rounded to the nearest whole number, and
+   +284 returns −0.12% at a chance of 0.260102766. It is now the shortest whole number worth more
+   than the stake, so an exact break-even is a skip too, and the smallest payout in cents that is
+   (`leastBack`) is printed first, because that is the one a slip can be held to. Page only:
+   Python records neither.

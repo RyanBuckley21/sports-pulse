@@ -25,7 +25,7 @@
   "use strict";
   var SP = window.SP || (window.SP = {});
   var PAYS = [2, 3, 5], STAKE = 10, SOUND = 2.0;      // past +100 the chances were never checked (tools/devig_calibration.py)
-  var pays = 2, own = null, editing = false, panel = false, howOpen = false, note = "", at = null, host = null, data = null, logos = function () { return ""; };
+  var pays = 2, own = null, editing = false, panel = false, howOpen = false, note = "", at = null, runsOut = null, host = null, data = null, logos = function () { return ""; };
 
   function F() { return SP.picks.frame; }
   function M() { return SP.offerMath; }
@@ -190,6 +190,7 @@
     var read = legs.reduce(function (t, l) { return Math.min(t, Date.parse((l.c.price && l.c.price.seen_at) || "") || 0); }, Infinity);
     return f.w.ev < 0 ? "Loses " + per + " on average" : "Est. gain " + per + (read ? ", at " + F().clock(new Date(read).toISOString()).replace(/ ET$/, "") + " odds" : "");
   }
+  function staked(t) { return t.maxStake != null ? Math.min(t.stake, t.maxStake) : t.stake; }
   function backs(times, stake) { return money(times * stake) + " for " + money(stake); }
 
   function legRow(l) {
@@ -230,7 +231,7 @@
   // AN ANSWER IS FOR THE PRICES IT WAS GIVEN AT (2026-12-24, the owner's reviewer). With UNLV
   // typed at −161 the slip said it broke the offer, and BET stayed in green beside it at −155.
   // So a price typed for a game the answer rests on, either side of it, or a slip of that very
-  // ticket whose numbers do not match, takes the answer away. It only ever takes: Picks' own
+  // ticket whose numbers do not match or do not pay enough, takes the answer away. It only ever takes: Picks' own
   // function is never told of a typed price, no other ticket is looked for, and typing the
   // checked odds again brings back what was checked, while its 15 minutes last. A price typed
   // for a game it does not rest on changes nothing. What was recorded that morning is in
@@ -238,13 +239,14 @@
   function withdrawn(a, b, o) {
     if (a.status !== "BET" && a.code !== "no_ticket_worth_it") return a;
     var t = b.ticket, moved = SP.offers.typed(t ? t.legs.map(function (l) { return l.sport + ":" + l.id; }) : b.games);
-    var slip = t && !moved.length && SP.offers.mismatch(t.legs.map(keyOf), M().price(t.legs.reduce(function (d, l) { return d * l.decimal; }, 1), o.t).boosted);
+    var slip = t && !moved.length && SP.offers.against(t.legs.map(keyOf), t.p);
     if (!moved.length && !slip) return a;
     if (t) moved.sort(function (x, y) { return has(y) - has(x); });          // its own teams first, then the other side of a game
     function has(x) { return t.legs.some(function (l) { return keyOf(l) === x.key; }) ? 1 : 0; }
     var had = t ? "This was a verified bet" : "No ticket was worth its stake", when = t && time(t.legs);
-    a.status = "UNAVAILABLE"; a.code = moved.length ? "typed_prices" : "typed_slip"; a.gone = true;
+    a.status = "UNAVAILABLE"; a.code = moved.length ? "typed_prices" : slip.why === "low" ? "typed_payout" : "typed_slip"; a.gone = true;
     a.line = had + (when ? " at " + when : "") + ". " + (moved.length ? "You typed " + M().listed(moved.map(function (x) { return named(x.key) + " " + R().signed(x.now) + " (" + R().signed(x.was) + " was checked)"; })) + ", so that no longer holds."
+      : slip.why === "low" ? "Your slip pays " + money(slip.payout) + " on " + money(slip.stake) + ". To be worth its stake it has to pay " + money(M().leastBack(t.p, slip.stake)) + " or more."
       : "The numbers on your slip are not the ones it was checked at.");
     return a;
   }
@@ -255,7 +257,7 @@
   }
   function checkedBoost(a, k, o) {
     if (!a) return "";
-    var b = a.boost, t = b.ticket, bet = a.status === "BET", word = t && t.legs.length === 1 ? "pick" : "parlay", out = "";
+    var b = a.boost, t = b.ticket, bet = a.status === "BET", stake = staked(o.t), word = t && t.legs.length === 1 ? "pick" : "parlay", out = "";
     var days = t ? t.legs.map(function (l) { return F().day(Date.parse(l.start_utc)); }).filter(function (d, i, all) { return all.indexOf(d) === i; }).sort() : [];
     var far = days.some(function (d) { return d !== at.day; }) ? "t is for " + M().listed(days.map(function (d) { return F().dayLabel(d).replace(/^To/, "to"); })) + "’s games. " : "";
     var apart = !t || a.same ? "" : bet ? far && "I" + far : "Not the " + word + " above" + (far ? ": i" + far : ". ");      // a BET's heading has said it is another
@@ -263,7 +265,7 @@
     if (a.gone) out += "<p>" + esc(apart + a.line) + "</p>";
     else if (t) {
       out += "<p>" + esc(apart + (bet ? "Those odds were checked at " + time(t.legs) + ". Good until " + F().clock(new Date(b.until).toISOString()) + "." : a.line)) + "</p><p>Pays " + esc(t.pays) + " with the boost" + (t.limited ? " and its limit" : "") + ", wins about " + pct(t.p) + ", worth " + (t.ev >= 0 ? "+" : "−") + Math.abs(100 * t.ev).toFixed(1) + "% per $1 after " +
-        Math.round(100 * data.insights.picks.allowance) + " points off each team’s chance." + (bet ? " Skip it if the slip pays less than " + esc(b.least) + "." : "") + "</p>";
+        Math.round(100 * data.insights.picks.allowance) + " points off each team’s chance." + (bet ? " Skip it if the slip pays back less than " + money(M().leastBack(t.p, stake)) + " on " + money(stake) + " (" + esc(b.least) + " if you go by the odds)." : "") + "</p>";
     } else out += "<p>" + esc(a.line) + "</p>" + (a.code === "old_terms" ? '<button type="button" class="win-act" data-pl="today">These are still today’s terms</button>' : "");
     return '<section class="pick-boost" data-status="' + a.status + '" data-code="' + esc(a.code) + '" data-same="' + a.same + '" data-evidence="estimate"><header><h3>' + (bet ? (a.same ? "This " : "A different ") + word + " is a verified bet" : a.gone && t ? "Not a verified bet now" : "No verified bet with this boost") + "</h3>" +
       SP.picks.pill(a.status, a.code) + "</header>" + out + "</section>";
@@ -278,7 +280,7 @@
 
   function ticketPart(k, checked) {
     var o = k.o, f = k.legs.length ? figures(k.legs, o) : null, enough = k.legs.length > 1 || (f && f.on && o.t.max === 1);
-    var stake = o ? (o.t.maxStake != null ? Math.min(o.t.stake, o.t.maxStake) : o.t.stake) : STAKE;
+    var stake = o ? staked(o.t) : STAKE;
     var out = '<section class="pl-ticket" data-evidence="estimate" data-own="' + k.own + '"><header><h2>' + (k.own ? "Your parlay" : k.legs.length === 1 ? "Suggested pick" : "Suggested parlay") + "</h2>" +
       (k.own ? "" : '<div class="pl-pays" role="group" aria-label="Pays back at least">' + PAYS.map(function (x) { return '<button type="button" data-pl-pays="' + x + '" aria-pressed="' + (x === pays) + '" aria-label="' + x + ' times your stake">' + x + "×</button>"; }).join("") + "</div>") + "</header>";
     out += '<p class="pl-rule">' + SP.evidence.tag("estimate") + " " + (k.own ? "Your teams, one a game." : "The likeliest to win that " + (o ? "fits the boost and " : "") + "pays back at least " + backs(pays, stake) + ", your stake included.") + "</p>";
@@ -346,6 +348,11 @@
     paint("check", checkedBoost(a, k, o));
     paint("foot", how() + '<a class="win-link" href="#/record">Track record and how this works</a>');
     if (scroll && host.querySelector(".win-days")) host.querySelector(".win-days").scrollLeft = scroll;
+    // A BET GOES WHEN IT RUNS OUT, not at the next tick of a page timer, which was up to half a
+    // minute late for the offer and a minute for the prices. `look` first: with the offer over
+    // the calculator says so and the parlay loses its boost in the same breath.
+    clearTimeout(runsOut);
+    if (a && a.status === "BET") runsOut = setTimeout(function () { SP.offers.look(); draw(); }, Math.max(0, a.boost.until - Date.now()) + 20);
     // A price typed below can change the words above it. The field stays under his thumb.
     var by = typing ? box.getBoundingClientRect().top - was : 0;
     if (by) window.scrollBy(0, by);

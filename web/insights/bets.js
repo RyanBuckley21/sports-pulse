@@ -854,7 +854,7 @@
     // When the first price read behind any leg runs out. NaN when one has no time.
     out.readUntil = Math.min.apply(null, pool.map(function (l) { return Date.parse(l.price_captured_at || "") + QUOTE_MS; }));
     if (out.ticket) {
-      out.least = toAmerican(1 / out.ticket.p);
+      out.least = SP.offerMath.leastOdds(out.ticket.p);      // on the page only: Python records no such figure
       out.until = Math.min.apply(null, out.ticket.legs.map(function (l) { return l.until; }));
     }
     return out;
