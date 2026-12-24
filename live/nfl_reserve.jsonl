@@ -345,3 +345,15 @@
 {"event":"new","fact":{"player":"Grover Stewart","position":"DL","status":"RES","team":"IND","week":16},"key":"IND|00-0033952","scope":"nfl","seen_at":"2026-12-23T13:09:26Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"CJ Allen","position":"LB","status":"RES","team":"IND","week":16},"key":"IND|00-0041039","scope":"nfl","seen_at":"2026-12-23T13:09:26Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"Cole Van Lanen","position":"OL","status":"RES","team":"JAX","week":16},"key":"JAX|00-0036655","scope":"nfl","seen_at":"2026-12-23T13:09:26Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Hjalte Froholdt","position":"OL","status":"RES","team":"ARI","week":16},"key":"ARI|00-0035258","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"L.J. Collier","position":"DL","status":"RES","team":"ARI","week":16},"key":"ARI|00-0035636","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Jayden Williams","position":"OL","status":"RES","team":"ARI","week":16},"key":"ARI|00-0041113","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Jake Ferguson","position":"TE","status":"RES","team":"DAL","week":16},"key":"DAL|00-0038041","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Saquon Barkley","position":"RB","status":"RES","team":"PHI","week":16},"key":"PHI|00-0034844","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Byron Young","position":"DL","status":"RES","team":"PHI","week":16},"key":"PHI|00-0038978","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Joe Milton III","position":"QB","status":"RES","team":"PHI","week":16},"key":"PHI|00-0039398","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Keeanu Benton","position":"DL","status":"RES","team":"PIT","week":16},"key":"PIT|00-0039110","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Vita Vea","position":"DL","status":"RES","team":"TB","week":16},"key":"TB|00-0034773","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Tristan Wirfs","position":"OL","status":"RES","team":"TB","week":16},"key":"TB|00-0036406","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Kameron Johnson","position":"WR","status":"RES","team":"TB","week":16},"key":"TB|00-0039589","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Korie Black","position":"DB","status":"RES","team":"NYG","week":16},"key":"NYG|00-0040243","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
