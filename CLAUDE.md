@@ -876,10 +876,9 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
   allowance for anything else, and "newest wins" is not a rule for money.*
   - **`offerMath.share` is the one place a payout is divided** between ticket and boost, and
     the one judge of whether the offer can have paid it. A typed limit is exact to half a
-    cent. The only slack is half a point of the odds shown (+193: 13 cents on $25), and
-    those cents are the ticket's: the boost is never credited past its limit. The 3% or 50
-    cents (`LOOSE`) is for the unlimited sum alone. It used to cover the limits as well, and
-    $80 typed for a $78.25 payout was worth +$0.41 instead of -$0.15.
+    cent, and cents over the boost's come from the odds' rounding, so they are the ticket's.
+    One allowance of 3% or 50 cents used to cover the limits as well, and $80 typed for a
+    $78.25 payout was worth +$0.41 instead of -$0.15.
   - **Refused on the slip is not refused in the journal.** A real receipt that contradicts
     the offer is asked about once and kept on the second tap. Its money counts and is not
     split (`own` and `promo` null): no boost is ever said to have cost $25.
@@ -887,6 +886,25 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
   - **A restore keeps what is here, adds what is missing, and says where they disagree**
     (`meet`). The newer copy used to replace the other whole, bet and all, and a bet in an
     older file was "already here". Don't make this a sync.
+- **And a third time, on `ebb2f9d`** (three findings, all reproduced; same two groups). The
+  lesson: *a tolerance has to come from what it is for*.
+  - **The 3% or 50 cents is gone. Rounding moves a printed number by less than one, whichever
+    way it goes, and that is the whole allowance** (`apart`, `reach`): the total typed less
+    than a point from what the legs make; the payout what the terms pay a point either side of
+    that total, the boosted odds on to the next whole number, and a cent. With 10% on $25,
+    $80 had passed for $78.08; $3.60 for $3.12 on $1; +193.42 for the +200 an offer needed.
+    It was too tight as well: held to $5 it refused $78.50, which is what a book that takes the
+    boosted odds up to the next whole number would pay.
+  - **How DraftKings rounds is not known and nothing here assumes it.** Don't narrow this to
+    "to the nearest" without a slip that shows it. The lowest total odds are met by the total
+    DraftKings shows, never by one worked out here a fraction below.
+  - **A bet the offer does not explain is counted and not split**, whatever is wrong with it:
+    the payout, the stake, the lowest total (+200 where it needs +300 credited the boost $25),
+    its legs, or odds its legs do not make. `split` judges it from the bet and the terms at
+    every read, so no flag is stored.
+  - **That prices were typed is a fact of its own** (`began`, the first time), not read off a
+    preview: with no ticket that fitted there was no preview to read, and the offer came back
+    from a resume or a reload as "no current prices were typed". The prices are never kept.
 - **A chance needs both sides at prices under 15 minutes old.** Most visits have none, so
   it names games to look up and asks for the prices. It still says what a ticket pays and
   needs. Pinnacle's chance is used only while the morning's snapshot is itself current:
@@ -932,8 +950,11 @@ Open on it:
   with each and the unfinished are counted. Read a record with many unfinished as partial.
 - **A bet or a pass saved without Done has no counted comparison.** The page warns first. He
   may prefer that saving the bet finishes it; that is his call.
-- **With no limit typed, a payout up to 3% over the terms is still taken**, with a warning, and
-  the boost is credited with it. How DraftKings rounds has not been seen.
+- **How DraftKings rounds has not been seen.** If it rounds each leg before multiplying, a long
+  ticket's total can be more than a point off (five legs at -110: +2436 here, +2442 there). The
+  slip then says so and will not save it; "I used it" in the journal takes it. The first real
+  slips settle this. A payout UNDER the terms is still taken, with a warning, as agreed
+  before: a limit nobody typed does that, and it can only lower the estimate.
 - **A mark or result cleared here comes back from a file that has it**, and one offer entered
   on two phones is two offers.
 - **Correcting an offer's terms starts its comparison over** (logged in the entry, and only

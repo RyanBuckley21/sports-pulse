@@ -1896,6 +1896,22 @@ at 4.25 against LIB + STAN at 5.73.
 - **Not sabotaged again** (the owner asked for no second round). What shows these can fail is
   the old commit.
 
+### What the third review found (2026-12-24)
+
+Same two groups, now 18 checks and 17. **On `ebb2f9d`'s `web/`, 6 of the 18 and 2 of the 17
+fail**: +$0.41 at $80 and a yes to $3.60 on a $1 stake, +200 taken for +193.42, $25 credited to
+the boost on a +200 receipt for a +300 offer, and "no current prices were typed" for two games
+that were. One of the 6 is an older check with new figures (`$78.50` and `$97.75`, the most
+rounding can explain).
+
+- **The rounding check tries every way there is**, not one: to the nearest, down and up, at the
+  total, at the boosted odds and at the cent, paid from the exact odds or the printed ones, on
+  six tickets, three stakes and three sets of limits. All 5,832 have to pass, and five points
+  over must not. The old allowance refused 111 of the 5,832, and took all 432 of the ones five
+  points over that had no limit typed.
+- **One older check had saved a bet no slip could show**: ORST alone at -118, paying +180. It is
+  now priced at +180. The page was right to ask.
+
 ## The disagreement line on Games (2026-12-23)
 
 "Our two models disagree" was printed over the teams' names in the closed row on Games,

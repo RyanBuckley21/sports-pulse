@@ -16,7 +16,8 @@
 //     and tapped Done entering prices. Before that tap it is a "preview" and counts for
 //     nothing. Prices are typed a game at a time, and the first two games to be typed used
 //     to be the answer: HOU + LAL ($4.25) or STAN + LIB ($5.73) on one and the same board.
-//     An offer never marked done is counted out loud as that, not dropped.
+//     An offer never marked done is counted out loud as that, not dropped: when the first
+//     price was typed is kept (`began`), whether or not a ticket fitted. The prices are not.
 //   * NOTHING IS SAVED ONCE A GAME IN IT HAS STARTED (`lock`). One that carries a later
 //     time than its own first game is dropped, on a restore as well.
 //   * WHAT WAS SUGGESTED AND WHAT WAS BET ARE SETTLED APART, by separate taps. The one
@@ -89,7 +90,7 @@
     var t = e && terms(e.terms);
     if (!t || !text(e.id, 40) || !/^[a-z0-9-]+$/i.test(e.id) || !time(e.saved_at)) return null;
     var out = { id: e.id, saved_at: e.saved_at, updated_at: time(e.updated_at) || e.saved_at, terms: t, status: oneOf(e.status, STATUS) || "open",
-                decided_at: time(e.decided_at), suggestion: suggestion(e.suggestion, t), latest: null, results: {}, actual: actual(e.actual), log: [] };
+                decided_at: time(e.decided_at), suggestion: suggestion(e.suggestion, t), latest: null, began: time(e.began), results: {}, actual: actual(e.actual), log: [] };
     if (out.status === "used" && !out.actual) out.status = "open";
     if (out.suggestion && out.suggestion.kind === "ticket" && !final(out.suggestion)) out.suggestion = null;       // a preview is never the one that counts
     var first = out.suggestion, last = suggestion(e.latest, t);
@@ -147,7 +148,7 @@
   function add(t, now) {
     var b = load(), id = now.toString(36) + "-" + Math.random().toString(36).slice(2, 8), clean = terms(t);
     if (!clean) return null;
-    b.entries.push({ id: id, saved_at: iso(now), updated_at: iso(now), terms: clean, status: "open", decided_at: null, suggestion: null, latest: null, results: {}, actual: null, log: [] });
+    b.entries.push({ id: id, saved_at: iso(now), updated_at: iso(now), terms: clean, status: "open", decided_at: null, suggestion: null, latest: null, began: null, results: {}, actual: null, log: [] });
     save(b);
     return id;
   }
@@ -173,6 +174,10 @@
   function freeze(id, s, now) {
     var had = get(id);
     if (!had || locked(had, now)) return false;
+    // THAT PRICES WERE TYPED IS KEPT APART FROM THE ANSWER THEY GAVE (2026-12-24, the owner's
+    // reviewer). It was read off the preview, and with no ticket that fitted there was none to
+    // read: leave the offer, come back, pass on it, and it said "no current prices were typed".
+    if (s.by === "preview" && !had.began) had = change(id, function (e) { e.began = iso(now); }, now);
     var next = suggestion(Object.assign({}, s, { at: iso(now) }), had.terms);
     var first = had.suggestion, preview = !!next && next.kind === "ticket" && !final(next);
     if (!next) return false;
@@ -236,17 +241,19 @@
   }
 
   // PROFIT, SPLIT, in whole cents. A loss is the ticket's own: without the boost the stake
-  // was gone too. A win the offer as typed cannot have paid is counted and not split: the
-  // boost was credited -$25 that way, from a payout left over from other odds (2026-12-24).
-  function money(paid, result, returned, t) {
-    var won = SP.offerMath.split(paid.stake, paid.dec, paid.payout, t);
-    if (result === "won") return { stake: paid.stake, profit: won.profit, own: won.own, promo: won.promo };
+  // was gone too. A win the offer as typed does not explain is counted and not split: the
+  // boost was credited -$25 that way, from a payout left over from other odds, and +$25 on a
+  // receipt at +200 for an offer that needs +300 (2026-12-24). Judged again at every read
+  // from the bet and the terms as kept, so nothing is stored that a restore could lose.
+  function money(paid, result, returned, t, legs) {
+    var won = SP.offerMath.split(paid.stake, paid.dec, paid.payout, t, legs);
+    if (result === "won") return { stake: paid.stake, profit: won.profit, own: won.own, promo: won.promo, clash: won.clash };
     if (result === "lost") return { stake: paid.stake, profit: -paid.stake, own: -paid.stake, promo: 0 };
     if (result === "refunded") return { stake: paid.stake, profit: 0, own: 0, promo: 0 };
     if (result === "other") return { stake: paid.stake, profit: SP.offerMath.cents(returned - paid.stake), own: null, promo: null };
     return null;
   }
-  function bet(e) { return e.actual && e.actual.confirmed ? money(e.actual, e.actual.result, e.actual.returned, e.terms) : null; }
+  function bet(e) { return e.actual && e.actual.confirmed ? money(e.actual, e.actual.result, e.actual.returned, e.terms, e.actual.legs) : null; }
   // A GAME CALLED OFF TAKES THE TICKET OUT, WIN OR LOSE: what was left is another ticket at
   // another price. And one lost leg does not settle it alone: every leg has to be marked
   // first, as a winning ticket's must be. Until 2026-12-24 a void beside a loser counted
@@ -279,7 +286,7 @@
     b.entries.slice().sort(function (x, y) { return x.saved_at < y.saved_at ? -1 : 1; }).forEach(function (e) {
       count[status(e, now)]++;
       var s = e.suggestion;
-      if (!final(s) && (e.latest || (s && s.by === "preview"))) unfinished++;   // prices typed, never marked done
+      if (!final(s) && e.began) unfinished++;   // prices typed, never marked done
       else if (!s || s.kind === "old") old++;
       else if (s.kind === "none") none++;
       else if (s.kind === "uncovered") uncovered++;
@@ -327,6 +334,7 @@
   //                 base. A result fills a blank and never replaces a result
   //   the marks     the same, leg by leg. One cleared on purpose can come back from a file
   //   the ticket    the earliest finished comparison counts, wherever it was made
+  //   typing        the first price typed on either
   //   the terms     corrected on one device only: the copy changed last, unless this one
   //                 already has a bet or marks
   function held(e) { return !e.actual ? 0 : e.actual.confirmed ? 2 : 1; }
@@ -358,8 +366,9 @@
     var have = {}; mine.log.forEach(function (l) { have[l.at + l.what] = true; });
     var more = its.log.filter(function (l) { return !have[l.at + l.what]; });
     out.log = more.length ? mine.log.concat(more).sort(function (p, q) { return p.at < q.at ? -1 : p.at > q.at ? 1 : 0; }) : mine.log;
+    out.began = [mine.began, its.began].filter(Boolean).sort()[0] || null;
     out.updated_at = newer ? its.updated_at : mine.updated_at;
-    return { entry: out, conflicts: odds, changed: ["terms", "status", "suggestion", "latest", "results", "actual"].some(function (k) { return JSON.stringify(sorted(out[k])) !== JSON.stringify(sorted(mine[k])); }) };
+    return { entry: out, conflicts: odds, changed: ["terms", "status", "suggestion", "latest", "began", "results", "actual"].some(function (k) { return JSON.stringify(sorted(out[k])) !== JSON.stringify(sorted(mine[k])); }) };
   }
   var CONFLICT = "Restore: ";
   function conflicts(e) { return e.log.filter(function (l) { return l.what.indexOf(CONFLICT) === 0; }).map(function (l) { return l.what.slice(CONFLICT.length); }); }

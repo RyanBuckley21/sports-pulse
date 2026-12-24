@@ -229,7 +229,7 @@
     var out = [];
     if (paid.wanted > paid.stake + 0.004) out.push("The offer takes at most " + usd(t.maxStake) + ", so this uses " + usd(paid.stake) + " of your " + usd(paid.wanted) + ".");
     if (paid.fromSlip) {
-      if (Math.abs(paid.payout - paid.worked) >= 0.5) out.push("The slip pays " + usd(Math.abs(paid.payout - paid.worked)) + (paid.payout < paid.worked ? " less" : " more") + " than these terms work out to (" + usd(paid.worked) + "). Check the odds, the stake and the offer’s limits.");
+      if (paid.short) out.push("The slip pays " + usd(paid.worked - paid.payout) + " less than these terms work out to (" + usd(paid.worked) + "). Check the odds, the stake and the offer’s limits.");
     } else if (paid.limit === "extra") out.push("The limit on what the boost can add cuts it from " + usd(paid.full) + " to " + usd(paid.extra) + ".");
     else if (paid.limit === "win") {
       out.push(paid.extra < 0 ? "The limit on total winnings is below what this ticket wins on its own. Using the offer would cost you " + usd(-paid.extra) + "."
@@ -447,7 +447,7 @@
     if (bad.length) stop.push("The " + bad.map(function (f) { return TYPED[f]; }).join(" and ") + (bad.indexOf("odds") < 0 ? " has to be an amount above $0." : " could not be read yet."));
     // Two sides of one game cannot both win, so multiplying them would invent a chance.
     if (two) stop.push("No chance: two of these are one game, and cannot both win.");
-    var no = bad.length && !legs.length ? [] : M.misfit(legs, dec, Object.assign({}, t, legs.length ? {} : { min: 0, max: null }));
+    var no = bad.length && !legs.length ? [] : M.misfit(legs, dec, t);
     if (t.maxStake != null && told.stake > t.maxStake + 0.004) no.push("is over the " + usd(t.maxStake) + " you can stake");
     var typedTerms = told.stake != null ? Object.assign({}, t, { maxStake: null }) : t;       // what was staked is what was staked
     var sure = M.price(dec, typedTerms, { stake: told.stake });
@@ -513,22 +513,20 @@
   // Amounts that do not fit the offer are asked about once, never entered without a word. The
   // slip can still be right and the offer mistyped, so the second tap takes them.
   function doubt(e, bet) {
-    var t = e.terms, out = [], open = Object.assign({}, t, { maxStake: null }), paid = M.price(bet.dec, open, { stake: bet.stake });
-    var legs = (e.actual ? e.actual.legs : []).map(function (l) { return { dec: R().toDecimal(l.american) }; });
-    if (M.clash(legs, paid, { dec: bet.dec })) out.push("the legs saved with this bet do not make " + american(bet.dec));
-    var clash = M.clash([], paid, bet, open), over = t.maxStake != null && bet.stake > t.maxStake + 0.004;
-    if (clash) out.push(cannot(clash, bet.stake, bet.dec, bet.payout, open).replace(/\.$/, "").replace(/^The/, "the"));
-    else if (!M.near(bet.payout, paid.worked)) out.push("these terms work out to " + usd(paid.worked) + " back, not " + usd(bet.payout));
-    if (over) out.push("the offer takes at most " + usd(t.maxStake));
+    var t = e.terms, out = [], open = Object.assign({}, t, { maxStake: null }), legs = e.actual ? e.actual.legs : [], paid = M.share(bet.stake, bet.dec, bet.payout, open);
+    if (M.clash(legs.map(function (l) { return { dec: R().toDecimal(l.american) }; }), null, { dec: bet.dec })) out.push("the legs saved with this bet do not make " + american(bet.dec));
+    if (paid.clash) out.push(cannot(paid.clash, bet.stake, bet.dec, bet.payout, open).replace(/\.$/, "").replace(/^The/, "the"));
+    else if (paid.short) out.push("these terms work out to " + usd(paid.worked) + " back, not " + usd(bet.payout));
+    if (t.maxStake != null && bet.stake > t.maxStake + 0.004) out.push("the offer takes at most " + usd(t.maxStake));
     if (t.total != null && bet.dec < R().toDecimal(t.total) - 1e-9) out.push("the offer needs " + R().signed(t.total) + " or more");
-    return out.length ? "Check this first: " + out.join("; ") + ". If the slip really says it, tap Save again" + (clash || over ? ": the bet is kept as it was paid, with nothing said about how much of it the boost was." : ".") : null;
+    return out.length ? "Check this first: " + out.join("; ") + ". If the slip really says it, tap Save again" + (M.split(bet.stake, bet.dec, bet.payout, t, legs).clash ? ": the bet is kept as it was paid, with nothing said about how much of it the boost was." : ".") : null;
   }
   function entryBody(e, now) {
     var s = e.suggestion, a = e.actual, out = '<p class="of-entry-terms">' + esc(said_terms(e.terms)) + "</p>", status = J.status(e, now);
     out += '<section data-evidence="hypothetical"><h4>What the calculator said ' + SP.evidence.tag("hypothetical") + "</h4>";
     var seen = e.latest, last = !seen ? "" : esc(clock(Date.parse(seen.at))) + ", from " + whose(seen) + ": " + esc(seen.best.legs.map(function (x) { return x.side + " " + R().signed(x.american); }).join(" + ")) + ", expected " + gain(seen.best.ev);
-    if (!J.final(s) && (seen || (s && s.by === "preview"))) {
-      out += '<p data-unfinished><b>Not finished, so nothing is counted.</b> Prices were typed and Done entering prices was ' + (status === "open" ? "not tapped yet." : "never tapped.") + (seen ? " The last preview, " + last + ". It is not settled and is in no total." : "") + "</p>";
+    if (!J.final(s) && e.began) {
+      out += '<p data-unfinished><b>Not finished, so nothing is counted.</b> Prices were typed, the first at ' + esc(clock(Date.parse(e.began))) + ", and Done entering prices was " + (status === "open" ? "not tapped yet." : "never tapped.") + (seen ? " The last preview, " + last + ". It is not settled and is in no total." : "") + "</p>";
     } else if (!s) out += "<p>Nothing before the offer ended.</p>";
     else if (s.kind !== "ticket") out += "<p>" + (s.kind === "old" ? "No estimate: no current prices were typed in." : esc((s.kind === "none" ? "No ticket fitted. " : "") + s.why)) + " (" + esc(clock(Date.parse(s.at))) + ")" + (s.by === "done" ? " This is the answer that counts." : "") + "</p>" + (seen ? '<p class="of-note" data-latest>Its last answer, from ' + last + ". Kept to look back at. It is not settled and is in no total.</p>" : "");
     else {
@@ -550,7 +548,7 @@
         usd(a.stake) + " at " + american(a.dec) + " before the boost, to get back " + usd(a.payout) + ", as your slip showed. Entered " + esc(clock(Date.parse(a.at))) + ".</p>" +
         results3('data-of="settle"', [["won", "Won"], ["lost", "Lost"], ["refunded", "Refunded"], ["other", "Other"]], open["other:" + e.id] ? "other" : a.result) +
         (open["other:" + e.id] ? '<div class="of-other"><label class="of-field"><span>Amount you got back $</span><input id="of-back-' + e.id + '" type="text" inputmode="decimal" autocomplete="off" value="' + (a.returned == null ? "" : a.returned) + '"></label><button type="button" class="of-btn" data-of="other">Save</button></div>' : "") +
-        (m ? "<p>" + gain(m.profit) + split2(m) + ", " + gain(m.profit / m.stake) + " per $1." + (m.own == null ? " What came from the boost cannot be told apart" + (a.result === "won" ? ": the offer as you entered it cannot have paid this." : ".") : "") + "</p>" : '<p class="of-note">Not settled yet.</p>') + "</section>";
+        (m ? "<p>" + gain(m.profit) + split2(m) + ", " + gain(m.profit / m.stake) + " per $1." + (m.own == null ? " What came from the boost cannot be told apart" + (a.result !== "won" ? "." : m.clash === "odds" ? ": the legs saved with this bet do not make its odds." : ": the offer as you entered it " + (m.clash === "terms" || m.clash === "stake" ? "does not take this bet." : "cannot have paid this.")) : "") + "</p>" : '<p class="of-note">Not settled yet.</p>') + "</section>";
     }
     // A bet placed in the app and written down afterwards, perhaps after the offer ended.
     // Without this the only word left for it would be "expired".
@@ -657,7 +655,8 @@
   function doneBox(e, r) {
     var s = e.suggestion;
     if (J.final(s)) return s.by !== "done" ? "" : '<p class="of-note" data-finished>Done at ' + esc(clock(Date.parse(s.at))) + ", from " + plural(s.from || 0, "game") + ". That comparison is the one your journal counts. Prices typed now change the answer below and not that one.</p>";
-    if (!r.hand.length) return "";
+    // Typed before, and gone: old prices are never put back, but that he began is not forgotten.
+    if (!r.hand.length) return e.began ? '<p class="of-note" data-began>You typed prices for this offer, the first at ' + esc(clock(Date.parse(e.began))) + ", and did not finish. They are not kept: type what DraftKings shows now.</p>" : "";
     var names = r.wait.map(function (g) { return g.sides[0].side + " @ " + g.sides[1].side; });
     return '<button type="button" class="of-btn is-main" data-of="finish"' + (names.length ? " disabled" : "") + '>Done entering prices</button><p class="of-note">' + (names.length ? "First finish " + esc(names.join(", ")) + ": both sides, read in the last 15 minutes. " : "") +
       "The answer below is a preview" + (r.from ? " from " + plural(r.from, "game") : "") + ". Your journal counts nothing for this offer until you tap this, and then keeps the first answer, even if nothing fits.</p>";
@@ -683,7 +682,7 @@
       paint("results", resultsPart(r) + keptWords(e, r, now));
       if (!root.querySelector(".of-slip-out")) root.querySelector('[data-part="slip"]').innerHTML = slipIn();
       k = mySlip(e.terms, now);
-      var html = slipOut(k, r.hand.length > 0 && !J.final(e.suggestion)), box = root.querySelector(".of-slip-out");
+      var html = slipOut(k, !!e.began && !J.final(e.suggestion)), box = root.querySelector(".of-slip-out");
       if (painted.slipOut !== html) { painted.slipOut = html; box.innerHTML = html; }
     }
     paint("journal", journalPart(now));

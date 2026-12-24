@@ -84,7 +84,7 @@
     var out = { dec: dec, stake: stake, wanted: wanted, base: c.base, full: c.full, limit: c.limit, extra: c.extra, worked: stake + c.base + c.extra };
     if (slip.payout != null) {
       var s = share(stake, dec, slip.payout, t);
-      out.base = s.own; out.extra = s.extra; out.clash = s.clash; out.fromSlip = true;
+      out.base = s.own; out.extra = s.extra; out.clash = s.clash; out.short = s.short; out.fromSlip = true;
     }
     out.profit = out.base + out.extra;
     out.payout = stake + out.profit;
@@ -101,32 +101,48 @@
     return { base: base, full: full, extra: extra, limit: limit };
   }
 
+  // WHAT ROUNDING CAN DO, AND NOTHING ELSE (2026-12-24, the owner's reviewer). The allowance
+  // was 3% or 50 cents, whichever was more: $80 passed for $78.08 and turned -$0.21 into
+  // +$0.41, $3.60 passed for $3.12 on a $1 stake without a word, and +193.42 passed for the
+  // +200 an offer asked for. DraftKings prints odds as whole numbers and money in cents.
+  // Which way it rounds is not published anywhere found, so none is assumed: to the nearest,
+  // down or up, a printed number is LESS THAN ONE away from the exact one. So:
+  //   the total odds  less than a point from what the legs make (+193.42 is +193 or +194)
+  //   the payout      what the terms pay at a point either side of the total shown, the
+  //                   boosted odds taken on to the next whole number, and a cent. For $25 at
+  //                   +193 that is up to $78.50 with 10% on top, and with 50% held to $5 too
+  // `line` is American odds as one straight line, points from even money: +101 is 1, -101 is -1.
+  var HALF_CENT = 0.005 + EPS, HAIR = 1e-6;
+  function line(dec) { return dec >= 2 ? 100 * dec - 200 : 100 - 100 / (dec - 1); }
+  function unline(n) { return n >= 0 ? 2 + n / 100 : 1 + 100 / (100 - n); }
+  function apart(legs, dec) {
+    return legs.length > 0 && Math.abs(line(dec) - line(legs.reduce(function (d, l) { return d * l.dec; }, 1))) > 1 - HAIR;
+  }
+  // The most (by 1) or least (by -1) the ticket can print, with the boost or without it.
+  function reach(stake, dec, t, by, boosted) {
+    var c = capped(stake * (unline(line(dec) + by) - 1), t), n = line(1 + (c.base + (boosted ? c.extra : Math.min(0, c.extra))) / stake);
+    return stake * unline(by > 0 ? Math.ceil(n - HAIR) : Math.floor(n + HAIR)) + by * (0.01 - HAIR);
+  }
+
   // A PAYOUT OFF A SLIP, SHARED BETWEEN THE TICKET AND THE BOOST, and whether the offer as
   // typed can have paid it. The one place a payout is divided: the page, the journal and
-  // the question it asks before saving all read this.
-  //
-  // A LIMIT IN THE SMALL PRINT IS NOT ROUNDED AWAY (2026-12-24, the owner's reviewer). One
-  // allowance of 3% or 50 cents covered everything, so with the boost held to $5 a $78.25
-  // payout typed as $80 was worth +$0.41 instead of -$0.15, and credited the boost $6.75.
+  // the question it asks before saving all read this. `clash` says why it cannot have:
   //   stake   more was staked than the offer takes, to half a cent
-  //   win     it wins more than the limit on winnings. Exact too
-  //   extra   the boost would have added more than its limit. The ticket's own part is only
-  //           known to half a point of the odds shown (+193 is 192.5 to 193.5: 13 cents on
-  //           $25), and those cents are the TICKET'S. The boost is never given over its limit
+  //   win     it wins more than the limit on winnings. Exact too: a limit in the small print
+  //           is not rounded away
+  //   extra   over what rounding can do, and the boost would have added more than its limit
+  //   payout  over what rounding can do
   //   under   less than the ticket pays with no boost at all, and no limit typed explains it
-  //   payout  over what the terms work out to by more than a slip rounds (LOOSE)
   // Between the ticket alone and the worked-out figure nothing is refused: a limit nobody
-  // typed does that, and the smaller figure is the one used.
-  var LOOSE = 0.03, HALF_CENT = 0.005 + EPS;
-  function near(a, b) { return Math.abs(a - b) <= Math.max(0.5, LOOSE * b) + EPS; }
-  function rounding(dec) { return dec >= 2 ? 0.005 : 0.005 * (dec - 1) * (dec - 1); }     // half a point of American odds, per $1
+  // typed does that, and the smaller figure is the one used. `short` is when it is more than
+  // rounding, and is always said. The boost is never given over its limit: cents over that
+  // come from the odds' own rounding, and are the ticket's.
   function share(stake, dec, payout, t) {
-    var c = capped(stake * (dec - 1), t), extra = payout - stake - c.base, slack = stake * rounding(dec) + HALF_CENT;
-    var least = Math.min(0, c.extra), most = t.maxExtra == null ? Infinity : t.maxExtra, worked = stake + c.base + c.extra;
-    var why = t.maxStake != null && stake > t.maxStake + HALF_CENT ? "stake" : t.maxWin != null && payout - stake > t.maxWin + HALF_CENT ? "win" : extra > most + slack ? "extra" : extra < least - slack ? "under"
-      : payout > worked && !near(payout, worked) ? "payout" : null;
-    var held = why ? extra : Math.min(most, Math.max(least, extra));
-    return { extra: held, own: payout - stake - held, worked: worked, clash: why };
+    var c = capped(stake * (dec - 1), t), extra = payout - stake - c.base, most = t.maxExtra == null ? Infinity : t.maxExtra;
+    var why = t.maxStake != null && stake > t.maxStake + HALF_CENT ? "stake" : t.maxWin != null && payout - stake > t.maxWin + HALF_CENT ? "win"
+      : payout > reach(stake, dec, t, 1, true) ? (extra > most ? "extra" : "payout") : payout < reach(stake, dec, t, -1, false) ? "under" : null;
+    var held = why ? extra : Math.min(most, Math.max(Math.min(0, c.extra), extra));
+    return { extra: held, own: payout - stake - held, worked: stake + c.base + c.extra, clash: why, short: !why && payout < reach(stake, dec, t, -1, true) };
   }
 
   // A SLIP'S OWN FIGURES HAVE TO BELONG TOGETHER before anything is worked out from them
@@ -134,19 +150,23 @@
   // two-leg one were worth $27.54 where the ticket was worth $5.97, and could be saved as
   // a bet. "odds" is a total these legs do not make; the rest are `share`'s.
   function clash(legs, paid, told, t) {
-    var made = legs.reduce(function (d, l) { return d * l.dec; }, 1);
-    if (told.dec != null && legs.length && Math.abs(told.dec / made - 1) > LOOSE) return "odds";
+    if (told.dec != null && apart(legs, told.dec)) return "odds";
     return told.payout == null ? null : share(paid.stake, paid.dec, told.payout, t).clash;
   }
 
   // WINNINGS IN CENTS, SPLIT ONCE. The ticket's own part is rounded and the boost's is the
   // rest, so the two always add up to the total printed beside them. Rounded apart,
-  // $140.45 read as $93.64 and $46.82. A payout the offer cannot have paid is not split:
-  // the money is real and whose it is cannot be said.
+  // $140.45 read as $93.64 and $46.82.
+  // A BET THE OFFER AS TYPED DOES NOT EXPLAIN IS NOT SPLIT: the money is real and whose it is
+  // cannot be said. Not only a payout it cannot have paid. A receipt at +200 on an offer that
+  // needs +300 credited the boost $25 (2026-12-24, the owner's reviewer). "terms" is that, for
+  // the total and for whatever legs are known.
   function cents(x) { return Math.round(100 * x) / 100; }
-  function split(stake, dec, payout, t) {
+  function split(stake, dec, payout, t, legs) {
     var s = share(stake, dec, payout, t), profit = cents(payout - stake), own = cents(s.own), promo = cents(profit - own);
-    if (s.clash) return { profit: profit, own: null, promo: null, clash: s.clash };
+    var known = (legs || []).map(function (l) { return Object.assign({ dec: rules().toDecimal(l.american) }, l); });
+    var why = s.clash || (apart(known, dec) ? "odds" : misfit(known, dec, t).length ? "terms" : null);
+    if (why) return { profit: profit, own: null, promo: null, clash: why };
     if (t.maxExtra != null && promo > t.maxExtra) { promo = cents(t.maxExtra); own = cents(profit - promo); }     // nor by a rounded cent
     return { profit: profit, own: own, promo: promo, clash: null };
   }
@@ -190,10 +210,12 @@
     none: "Not enough information"
   };
 
-  // WHY A TICKET DOES NOT FIT THE OFFER, in words. Empty when it does.
+  // WHY A TICKET DOES NOT FIT THE OFFER, in words. Empty when it does. With no legs known
+  // only the total can be judged. The lowest total is met by the total DraftKings shows, so
+  // one worked out here within a point below it is not enough, and says what would be.
   function misfit(legs, dec, t) {
-    var out = [], floor = t.floor == null ? null : rules().toDecimal(t.floor), games = {};
-    if (legs.length < t.min) out.push("needs " + t.min + " or more legs");
+    var out = [], floor = t.floor == null ? null : rules().toDecimal(t.floor), total = t.total == null ? null : rules().toDecimal(t.total), games = {};
+    if (legs.length && legs.length < t.min) out.push("needs " + t.min + " or more legs");
     if (t.max != null && legs.length > t.max) out.push("takes at most " + t.max + (t.max === 1 ? " leg" : " legs"));
     legs.forEach(function (l) {
       if (floor != null && l.dec < floor - EPS) out.push(l.side + " is shorter than " + rules().signed(t.floor));
@@ -201,7 +223,7 @@
       if (games[l.game]) out.push("two sides of one game");
       games[l.game] = true;
     });
-    if (t.total != null && dec < rules().toDecimal(t.total) - EPS) out.push("pays under " + rules().signed(t.total) + " before the boost");
+    if (total != null && dec < total - EPS) out.push("pays under " + rules().signed(t.total) + " before the boost" + (line(total) - line(dec) < 1 - HAIR ? ", by less than a point: type the total DraftKings shows" : ""));
     return out;
   }
 
@@ -251,5 +273,5 @@
     return out;
   }
 
-  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, share: share, clash: clash, near: near, cents: cents, split: split, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
+  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, share: share, clash: clash, cents: cents, split: split, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
 })();
