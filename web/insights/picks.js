@@ -3,7 +3,7 @@
  *
  * WHAT IT IS FOR. The owner opens this on a phone with two questions, "who should I pick?"
  * and "what's the suggested parlay?", and wants both answered in five seconds. The page
- * before it took 7.4 phone screens and 1,066 words for one Christmas Day (Picks and Bets
+ * before it took 5.7 phone screens and 954 words for one Christmas Day (Picks and Bets
  * together, 2026-12-24). So a game is one row, everything else about it is behind a tap,
  * and the parlay is under the first few winners.
  *

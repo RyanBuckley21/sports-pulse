@@ -1144,9 +1144,9 @@ Open on it:
 **Two questions in five seconds (owner, 2026-12-24; `picks.js`, `parlay.js`).** "Who should I
 pick?" and "What's the suggested parlay?", on an iPhone. The app opens on Picks, which has two
 halves, Winners (`#/picks`) and Parlay (`#/parlay`). Bets left the tab bar: `#/bets` opens
-Parlay, `#/offer` opens the boost calculator inside it, and the records are on `#/record`. The
-Christmas Day slate took 7.4 phone screens and 1,066 words over Picks and Bets, with 11
-UNAVAILABLE labels; it is 1.3 screens for Winners and one for Parlay. Front end only: no
+Parlay, `#/offer` opens the boost calculator inside it, and the records are on `#/record`. On the Christmas
+Day slate at 390 px, no boost entered, Picks and Bets were 5.7 phone screens and 954 words;
+Winners and Parlay are 2.3 and 313. With a 50% boost: 7.4 and 1,066 against 2.6 and 390. Front end only: no
 Python, payload, record or study changed. Rules that must hold:
 
 - **One chance a game, the recorded one**: `sides[k].market`, the books' average, DraftKings'
