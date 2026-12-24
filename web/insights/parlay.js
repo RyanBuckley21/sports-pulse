@@ -198,11 +198,13 @@
     return '<li data-leg="' + esc(l.key) + '">' + logos(l.sport, l.side) + '<span class="win-id"><span class="win-name">' + esc(l.name) + ' <span class="win-odds">' + R().signed(l.american) + '</span></span><span class="win-when">' + esc(when(l)) + "</span>" +
       (o ? '<span class="win-split">' + esc(o) + "</span>" : "") + '</span><span class="win-num"><b class="win-big">' + pct(l.p) + "</b>" + F().label(l.c.sides[l.k]) + "</span></li>";
   }
+  // The break-even label is as far along its own width as its point is along the bar: under that
+  // point, and never past either end. Centred, a wide font ran it off a 320px screen (PR #97's CI).
   function numbers(f, legs) {
     var paid = f.paid, p = f.w.p, need = paid.need, gap = Math.abs(p - need);
     return '<div class="pl-nums"><div><b data-n="chance">' + pct(p) + "</b><span>to win</span></div><div><b data-n=\"odds\">" + R().toAmerican(paid.boosted) + "</b><span>" + (f.on ? "was " + R().toAmerican(paid.dec) : legs.length > 1 ? "parlay odds" : "odds") + '</span></div><div><b data-n="pays">' + money(+paid.payout.toFixed(2)) + "</b><span>back from " + money(paid.stake) + "</span></div></div>" +
       '<div class="pl-bar" role="img" aria-label="' + pct(p) + " to win, needs " + pct(need) + ' to break even"><i style="width:' + (100 * p).toFixed(1) + '%"></i><em class="' + (p < need ? "is-short" : "is-over") + '" style="left:' + (100 * Math.min(p, need)).toFixed(1) + "%;width:" + (100 * gap).toFixed(1) + '%"></em></div>' +
-      '<p class="pl-need"><span style="left:' + Math.min(78, Math.max(22, 100 * need)).toFixed(1) + '%">needs ' + pct(need) + " to break even</span></p>";
+      '<p class="pl-need"><span style="left:' + (100 * need).toFixed(1) + "%;transform:translateX(-" + (100 * need).toFixed(1) + '%)">needs ' + pct(need) + " to break even</span></p>";
   }
   // The expected result, and what it is not.
   // `checked` is Picks' BET on a boosted ticket, if there is one now: this one or another.

@@ -901,7 +901,7 @@ body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-
 .pl-bar em.is-short { background: repeating-linear-gradient(115deg, #ff9d8a 0 3px, #ff9d8a55 3px 6px); }
 .pl-bar em.is-over { background: #a1acbc; }
 .pl-need { position: relative; height: 18px; margin: 5px 0 0; font: 400 12.5px/18px var(--font-body); color: var(--text-secondary); }
-.pl-need span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.pl-need span { position: absolute; white-space: nowrap; }
 .pl-cost { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #ffffff0d; }
 .pl-cost b { font: 700 16px/1.25 var(--font-head); }
 .pl-cost p { margin: 3px 0 0; font: 400 13.5px/1.45 var(--font-body); color: var(--text-secondary); }
