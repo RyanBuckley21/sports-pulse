@@ -73,3 +73,10 @@ Limits that are known and small. In rough order of use to a reader.
    in them, and three were the same ticket: five answers, and close to one bet. The
    Bets tab names a leg shared by its two tickets. The five sample boosts, and what a
    reader stands to lose when one leg does, are said nowhere.
+11. **`boost_log.settle` treats a game called off two ways** (found 2026-12-24 while fixing
+   the same thing in the offer journal; not changed, for a future review). A void leg
+   beside a losing one makes the ticket "lost"; beside winners it makes it "reduced", in no
+   comparison. So voids can only take winners out. In the log up to that day 4 of 324
+   result rows are losses with a void leg, all one ticket of 2026-12-20 named under four
+   sample boosts, and none is "reduced". A fix is a new rule for new rows, never a rewrite:
+   the log is append-only.

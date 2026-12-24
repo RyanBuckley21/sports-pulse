@@ -875,6 +875,125 @@ bankroll growth** (Kelly).
   list**, with the measured result beside it (no edge). The −200 split itself
   is unchanged; it is his line from 2026-09-25.
 
+**The offer calculator and its private journal (2026-12-24, `#/offer`, linked from
+Bets; `web/insights/offer-math.js`, `offer-journal.js`, `offers.js`).** One DraftKings
+boost in dollars, with his stake, the offer's stake limit and its two winnings caps,
+checked against his slip. Owner-approved as a limited first version. Rules that must hold:
+
+- **It describes and never recommends.** Five readings: positive, positive but gone with
+  the allowance, negative, does not fit the offer, not enough information. BET, NO BET and
+  UNAVAILABLE stay Picks' words and are printed per leg by `SP.picks.tag`. The owner turned
+  down "Worth using (estimate)" on DraftKings' own prices.
+- **Corrected 2026-12-24 after the owner's reviewer read `8ed5572`** (all findings
+  reproduced there first; browser groups `offer slip` and `offer record`). The lesson: *a
+  figure somebody typed belongs to what was on screen when he typed it.*
+  - **Slip figures are held to their ticket** (`basis`, `settleSlip` in offers.js). +375 and
+    $165.45 left from three legs made two legs worth $27.54, not $5.97, and saved as a bet.
+    Each is cleared when what it rests on moves, whatever moved it, and checked again on the
+    tap that saves. Never clear by event: the game that starts by itself has none.
+  - **Nothing is worked out from figures that do not belong together** (`offerMath.clash`),
+    from a stake that is not an amount, or, with the boost, for a ticket that does not fit.
+  - **Picks' answer is for Picks' price.** `tag` takes the price printed beside it and will
+    not repeat BET or NO BET next to another. The minute timer redraws labels: it must too.
+  - **"Highest" is of the tickets checked.** $25 at 100% on up to four legs names three worth
+    $15.17; four are worth $15.30 and were not tried. The owner wants it said, not searched.
+- **Corrected again the same day, on `d5fb2d9`** (same reviewer, all four reproduced; groups
+  `offer limits` and `offer count`). The lesson: *an allowance made for rounding is not an
+  allowance for anything else, and "newest wins" is not a rule for money.*
+  - **`offerMath.share` is the one place a payout is divided** between ticket and boost, and
+    the one judge of whether the offer can have paid it. A typed limit is exact to half a
+    cent, and cents over the boost's come from the odds' rounding, so they are the ticket's.
+    One allowance of 3% or 50 cents used to cover the limits as well, and $80 typed for a
+    $78.25 payout was worth +$0.41 instead of -$0.15.
+  - **Refused on the slip is not refused in the journal.** A real receipt that contradicts
+    the offer is asked about once and kept on the second tap. Its money counts and is not
+    split (`own` and `promo` null): no boost is ever said to have cost $25.
+  - **The payout rests on the total odds typed too.** With no legs they are all there is.
+  - **A restore keeps what is here, adds what is missing, and says where they disagree**
+    (`meet`). The newer copy used to replace the other whole, bet and all, and a bet in an
+    older file was "already here". Don't make this a sync.
+- **And a third time, on `ebb2f9d`** (three findings, all reproduced; same two groups). The
+  lesson: *a tolerance has to come from what it is for*.
+  - **The 3% or 50 cents is gone. Rounding moves a printed number by less than one, whichever
+    way it goes, and that is the whole allowance** (`apart`, `reach`): the total typed less
+    than a point from what the legs make; the payout what the terms pay a point either side of
+    that total, the boosted odds on to the next whole number, and a cent. With 10% on $25,
+    $80 had passed for $78.08; $3.60 for $3.12 on $1; +193.42 for the +200 an offer needed.
+    It was too tight as well: held to $5 it refused $78.50, which is what a book that takes the
+    boosted odds up to the next whole number would pay.
+  - **How DraftKings rounds is not known and nothing here assumes it.** Don't narrow this to
+    "to the nearest" without a slip that shows it. The lowest total odds are met by the total
+    DraftKings shows, never by one worked out here a fraction below.
+  - **A bet the offer does not explain is counted and not split**, whatever is wrong with it:
+    the payout, the stake, the lowest total (+200 where it needs +300 credited the boost $25),
+    its legs, or odds its legs do not make. `split` judges it from the bet and the terms at
+    every read, so no flag is stored.
+  - **That prices were typed is a fact of its own** (`began`, the first time), not read off a
+    preview: with no ticket that fitted there was no preview to read, and the offer came back
+    from a resume or a reload as "no current prices were typed". The prices are never kept.
+- **A chance needs both sides at prices under 15 minutes old.** Most visits have none, so
+  it names games to look up and asks for the prices. It still says what a ticket pays and
+  needs. Pinnacle's chance is used only while the morning's snapshot is itself current:
+  retyping an unchanged DraftKings price at 5 PM must not bring it back.
+- **Three limits, three meanings**: `maxStake` on the stake, `maxExtra` on what the boost
+  adds, `maxWin` on everything won without the stake. A cap changes which ticket is best,
+  which is why this is not `suggest` in bets.js. With no cap the two must agree, and a
+  check holds them to it. `suggest`, `parlay_boost.py` and `boost_log.py` did not change.
+- **The 2-point allowance is a sensitivity test**, never "a range" or proof.
+- **The journal never leaves the browser** (`localStorage`, key `sp.offers.v1`). This
+  repository is public: no offer, stake or result of his may be committed, logged or put
+  in a fixture. A check fails on any request the page makes.
+- **The first finished comparison of an offer is the one that counts**, with its source, and
+  "nothing fits" is one (`final`). The page's own current prices finish it by themselves
+  (`by: page`, the independent morning benchmark). Typed prices are a preview until he taps
+  **Done entering prices** (`by: done`): they come a game at a time, and HOU, LAL, STAN, LIB
+  counted $4.25 where STAN, LIB, HOU, LAL counted $5.73. Done waits for every game started
+  and counts only what was on screen. An offer never marked done is in the summary as that.
+  A later answer is kept beside it (`latest`) and is in no total. Nothing is saved after its first game
+  or the offer's end, whichever is sooner, and one dated later is dropped, on a restore too.
+- **A bet is in dollars only when `confirmed`**: stake, odds and payout all typed off the
+  slip. Anything else is used, unsettleable and in no total until he types them.
+- **A suggested ticket counts once every leg is marked, and never with a game called off**,
+  win or lose. How many are not settled is printed beside the total. Bets and suggestions
+  are settled by separate taps. The same ticket counts once; tickets sharing a game are one
+  set. Winnings are split in cents once (`offerMath.split`).
+- **`tools/verify/offer_fixture.json`** is the real board of 2026-12-23 at 5:04 AM ET. On it
+  the reviewer's figures, worked out before this code existed: ORST + UL $5.92 and $3.74,
+  with LIB $6.31 and $3.14, and $2.18 with the extra capped at $25.
+
+Open on it:
+- **Not used on a real iPhone yet**: the share sheet, the date field and Safari deleting
+  saved data were checked in Chromium or not at all.
+- **An independent chance lasts about 14 minutes a morning.** Any other time it is
+  DraftKings against itself. Typing a second book's two prices would fix that.
+- **Terms are typed in two places**: Picks' answer to a boost still reads the Bets form.
+- **Two readings of the small print are assumed**: lowest total odds is before the boost,
+  and a cap on total winnings leaves the stake out. No real offer has been read yet.
+- **A wrong sign on a near-even game is not caught** (+105 and −113 is a possible pair).
+- **Done is his to tap, and he has seen the answer by then.** He can add games until one looks
+  good, or leave a poor one unfinished. Nothing has been played, so it is not hindsight, but
+  the counted tickets are "the best of the games he chose to price": `from` and `of` are kept
+  with each and the unfinished are counted. Read a record with many unfinished as partial.
+- **A bet or a pass saved without Done has no counted comparison.** The page warns first. He
+  may prefer that saving the bet finishes it; that is his call.
+- **How DraftKings rounds has not been seen.** If it rounds each leg before multiplying, a long
+  ticket's total can be more than a point off (five legs at -110: +2436 here, +2442 there). The
+  slip then says so and will not save it; "I used it" in the journal takes it. The first real
+  slips settle this. A payout UNDER the terms is still taken, with a warning, as agreed
+  before: a limit nobody typed does that, and it can only lower the estimate.
+- **A mark or result cleared here comes back from a file that has it**, and one offer entered
+  on two phones is two offers.
+- **Correcting an offer's terms starts its comparison over** (logged in the entry, and only
+  before the first game).
+- **`boost_log.settle` still counts a void beside a loser as a loss** (docs/backlog.md 11).
+- **Underdogs, kept for later, on purpose not used.** On 17 stored mornings (12-03 to
+  12-23) with a 50% boost, two legs up to +200 were stated at +34.9% per $1 (+22.1% with
+  the allowance, cashing 18%) against +26.3% (+17.2%, 30%) for two legs up to +100. The
+  allowance has never been measured past +100, and proportional de-vig over-rates sides of
+  +200 or longer by 1.4 points. Measure that before moving `SUGGEST_LEG_MAX_AMERICAN`.
+- Deferred by the owner: overlapping-ticket optimization, the chance that every ticket
+  loses, reading offers automatically, bonus bets, same-game parlays, other books.
+
 **The boost-ticket log (2026-11-12, `boost_log.py`,
 `data/boost_tickets.jsonl`).** The page's "+24.6% per $1" is arithmetic on
 prices, never checked against results. Once a day the daily workflow now logs

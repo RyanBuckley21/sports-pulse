@@ -1838,6 +1838,89 @@ any non-loopback connection, so the "offline and deterministic" claim above is
 enforced, not just stated. It then runs `git diff --exit-code`, so a suite that
 writes to a committed file fails CI.
 
+## The offer calculator and its journal (2026-12-24)
+
+Browser groups `offers` (52 checks) and `offer journal` (28), on `offer_fixture.json`: the
+real board of 2026-12-23, 5:04 AM ET, built by `bet_board.build` and `line_shop.attach`
+from the store in `bccac93` and that morning's rows of `data/line_prices.jsonl`. Its known
+answers were worked out by the owner's independent reviewer before the code existed. Every
+clock is set by the test and nothing in them is a real offer or wager.
+
+- **The search is compared with every ticket of the sizes it checks** (up to two legs over
+  the fewest allowed), on 60 mixed offers (boosts, stakes, leg counts, floors, minimum odds,
+  all three limits), and with Bets' own search on Bets' own board, where no cap applies.
+  Until the review below this said "every ticket there is", and the check stopped at the same
+  size as the code it was checking.
+- **Sabotaged 32 ways**, each in its own copy, and each fails at least one check: every cap
+  ignored or misread, the allowance taken off the ticket instead of the leg, one price or an
+  impossible pair giving a chance, no 15-minute limit, DraftKings called independent, two
+  sides of a game multiplied, a locked suggestion rewritten or let in by a file, a bet filled
+  in from a suggestion, repeats and overlaps counted, an older copy winning a restore, a
+  closed share sheet counted as an export, one request sent.
+- **Two of them got through at first, with the code right.** Nothing asked whether the
+  morning's Pinnacle chance comes back when DraftKings' price is retyped unchanged at 5 PM,
+  and the check for started games passed only because the ticket did not use the one that had
+  started. Both now look at the thing itself.
+- Run two groups at once only from two copies of the tree: the suite writes
+  `web/__leak.html`, and side-by-side runs in one tree delete each other's.
+- **Not covered:** a real iPhone (share sheet, date field, Safari deleting saved data).
+
+### What the first review found (2026-12-24)
+
+Groups `offer slip` (18 checks) and `offer record` (11). (Seven checks in the four older groups
+changed their steps, words or counts with the second review, below.) The owner's reviewer ran `8ed5572`
+and every finding was reproduced on it before anything changed. **Against that commit's
+`web/`, 15 of the 18 and 9 of the 11 fail.** The other 5 are the two privacy and two
+no-errors checks and "nothing is cleared while the slip is the same", which guards the
+correction from going too far. Each step turns a throw into a failure, so the old code can be run through
+all of them: copy this `run.js` over an old tree and use `VERIFY_GROUPS`.
+
+- **Why 80 green checks missed it.** They filled a slip once, for one ticket, and read it.
+  None changed the ticket under a filled slip, typed a zero, put a price beside a Picks label
+  that was not Picks' price, or looked for a ticket larger than the search looks for.
+- **One new check passed on the old code at first:** the cents, because its payout was already
+  rounded. $93.64 + $46.82 needs the payout with its fraction of a cent, as the page works it out.
+- **The fixture's BET is not the page's price.** `verify_picks.bet` was made by editing Picks'
+  side to −185 and leaves the board at −249, so that board shows the fault before anything is
+  typed. The check puts the board at −185 first and then types −249, as a reader would.
+- **Sabotaged 30 ways** in the corrected code, each in its own copy, and 29 fail at least one
+  check. The thirtieth, letting an unconfirmed bet into the totals, changes nothing alone:
+  such a bet cannot be given a result, on the page or by a file, and both of those are caught.
+
+### What the second review found (2026-12-24)
+
+Groups `offer limits` (13 checks) and `offer count` (15), on `d5fb2d9`. **Against that commit's
+`web/`, 10 of the 13 and 13 of the 15 fail.** The other 5 are the two privacy and two no-errors
+checks, and the stake limit on the slip, which already held. Of the 23, five fail only because
+what they test was not there yet (the shared-payout function, the Done button twice, and the
+fields that say how a comparison was finished, twice); the other 18 show a fault. Its own figures appear in the
+failures: +$0.41 at $80, a boost of −$25.00, a $140.45 bet gone after a restore, and HOU + LAL
+at 4.25 against LIB + STAN at 5.73.
+
+- **Why the first review's checks missed them.** The payout check typed a figure far past the
+  limit ($165 for $97), never one just past it. The restore checks changed one copy and not the
+  other. Every evening check typed its games in one order.
+- **Two of the first review's checks had pinned the old restore**: a newer file with nothing new
+  in it counted as "1 updated". It is now "already here".
+- **Not sabotaged again** (the owner asked for no second round). What shows these can fail is
+  the old commit.
+
+### What the third review found (2026-12-24)
+
+Same two groups, now 18 checks and 17. **On `ebb2f9d`'s `web/`, 6 of the 18 and 2 of the 17
+fail**: +$0.41 at $80 and a yes to $3.60 on a $1 stake, +200 taken for +193.42, $25 credited to
+the boost on a +200 receipt for a +300 offer, and "no current prices were typed" for two games
+that were. One of the 6 is an older check with new figures (`$78.50` and `$97.75`, the most
+rounding can explain).
+
+- **The rounding check tries every way there is**, not one: to the nearest, down and up, at the
+  total, at the boosted odds and at the cent, paid from the exact odds or the printed ones, on
+  six tickets, three stakes and three sets of limits. All 5,832 have to pass, and five points
+  over must not. The old allowance refused 111 of the 5,832, and took all 432 of the ones five
+  points over that had no limit typed.
+- **One older check had saved a bet no slip could show**: ORST alone at -118, paying +180. It is
+  now priced at +180. The page was right to ask.
+
 ## The disagreement line on Games (2026-12-23)
 
 "Our two models disagree" was printed over the teams' names in the closed row on Games,

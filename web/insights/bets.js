@@ -1033,6 +1033,7 @@
       '<h2 class="bet-h bet-boost-h">Boost tickets' + (day ? " · " + esc(dayLabel(day)) : "") + "</h2>" +
       promoForm() +
       tickets(board) +
+      '<p class="bet-note bet-offer-link">Stake limits, winnings caps and the prices on your slip: <a href="#/offer">Offer calculator</a></p>' +
       "</section>"
     );
   }
@@ -1302,5 +1303,8 @@
     return out;
   }
 
-  SP.bets = { render: render, boost: boostAfter };
+  // `rules` is for the offer calculator (offer-math.js, 2026-12-24): one reading of an
+  // odds field, one +100 leg limit and one 15-minute limit on a price, not two.
+  SP.bets = { render: render, boost: boostAfter,
+              rules: { num: num, toDecimal: toDecimal, toAmerican: toAmerican, signed: signed, combos: combos, LEG_MAX_DEC: LEG_MAX_DEC, MAX_COMBOS: MAX_COMBOS, QUOTE_MS: QUOTE_MS } };
 })();

@@ -75,6 +75,13 @@
       section: "insights", view: "teams",
       title: "Teams",
     },
+    // The offer calculator and its private journal (2026-12-24). Reached from Bets and
+    // lit up as Bets: a seventh tab would not fit a phone.
+    {
+      hash: "#/offer", id: "offer", label: "Offer", tab: false, under: "bets",
+      section: "insights", view: "offer",
+      title: "Offer calculator",
+    },
     // Development scaffolding, deliberately absent from the tab bar -- the same
     // "reach it by direct URL only" arrangement components.html has always had.
     {
@@ -123,7 +130,7 @@
     var tabs = tabbar.querySelectorAll(".tab");
     tabbar.style.setProperty("--tab-count", tabs.length);
     for (var i = 0; i < tabs.length; i++) {
-      var isCurrent = tabs[i].getAttribute("data-route") === route.id;
+      var isCurrent = tabs[i].getAttribute("data-route") === (route.under || route.id);
       if (isCurrent) {
         tabs[i].setAttribute("aria-current", "page");
         tabbar.style.setProperty("--tab-index", i);
