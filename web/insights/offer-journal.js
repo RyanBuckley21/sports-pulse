@@ -3,15 +3,21 @@
 // This repository and its site are public: nothing here is sent anywhere, and there is
 // no code in this file that could send it. tools/wager_log.py stays what it was.
 //
-// FOUR RULES, each because the record would otherwise flatter somebody:
+// SIX RULES, each because the record would otherwise flatter somebody:
 //   * AN OFFER IS SAVED WHEN IT IS WORKED OUT, not when it turned out well. One with no
 //     ticket that fits is saved too. What was never typed in cannot be counted, and the
 //     page says so.
-//   * A SUGGESTION IS KEPT ONLY WHILE NOTHING IN IT HAS STARTED (`lock`), and never
-//     changes after that. One that carries a later time than its own first game is
-//     dropped, on a restore as well.
+//   * THE FIRST TICKET NAMED FOR AN OFFER IS THE ONE THAT COUNTS, with whose prices it
+//     came from. A later answer is kept beside it (`latest`) and is in no total: until
+//     2026-12-24 a DraftKings-only one at noon took the place of the morning's
+//     independent one, and nothing said so.
+//   * NOTHING IS SAVED ONCE A GAME IN IT HAS STARTED (`lock`). One that carries a later
+//     time than its own first game is dropped, on a restore as well.
 //   * WHAT WAS SUGGESTED AND WHAT WAS BET ARE SETTLED APART, by separate taps. The one
 //     is never filled in from the other.
+//   * A BET IS IN DOLLARS ONLY WHEN ITS STAKE, ODDS AND PAYOUT WERE ALL TYPED OFF THE SLIP
+//     (`confirmed`). Figures worked out here are an estimate of a bet, cannot be settled
+//     and are in no total.
 //   * THE SAME TICKET IS COUNTED ONCE, and tickets that share a game are one set, not
 //     several pieces of evidence.
 (function () {
@@ -64,16 +70,19 @@
   }
   function actual(a) {
     if (!a || typeof a !== "object" || !time(a.at)) return null;
-    var out = { at: a.at, legs: legs(a.legs), dec: number(a.dec), stake: number(a.stake), payout: number(a.payout), read: !!a.read,
+    var out = { at: a.at, legs: legs(a.legs), dec: number(a.dec), stake: number(a.stake), payout: number(a.payout), confirmed: a.confirmed === true,
                 result: oneOf(a.result, RESULT), returned: number(a.returned), settled_at: time(a.settled_at) };
-    return out.stake > 0 && out.dec > 1 && out.payout > 0 ? out : null;
+    if (!out.confirmed) out.result = out.returned = out.settled_at = null;       // from a file too: an estimate has no result
+    return out.stake > 0 && out.dec > 1 && out.payout > out.stake ? out : null;
   }
   function entry(e) {
     var t = e && terms(e.terms);
     if (!t || !text(e.id, 40) || !/^[a-z0-9-]+$/i.test(e.id) || !time(e.saved_at)) return null;
     var out = { id: e.id, saved_at: e.saved_at, updated_at: time(e.updated_at) || e.saved_at, terms: t, status: oneOf(e.status, STATUS) || "open",
-                decided_at: time(e.decided_at), suggestion: suggestion(e.suggestion, t), results: {}, actual: actual(e.actual), log: [] };
+                decided_at: time(e.decided_at), suggestion: suggestion(e.suggestion, t), latest: null, results: {}, actual: actual(e.actual), log: [] };
     if (out.status === "used" && !out.actual) out.status = "open";
+    var first = out.suggestion, last = first && first.kind === "ticket" ? suggestion(e.latest, t) : null;
+    if (last && last.kind === "ticket" && last.at >= first.at && Date.parse(last.at) < Date.parse(first.lock)) out.latest = last;
     var r = e.results && typeof e.results === "object" ? e.results : {};
     Object.keys(r).slice(0, 40).forEach(function (k) { if (text(k, 90) && oneOf(r[k], LEG)) out.results[k] = r[k]; });
     (Array.isArray(e.log) ? e.log.slice(-60) : []).forEach(function (x) { if (x && time(x.at) && text(x.what, 200)) out.log.push({ at: x.at, what: x.what }); });
@@ -127,7 +136,7 @@
   function add(t, now) {
     var b = load(), id = now.toString(36) + "-" + Math.random().toString(36).slice(2, 8), clean = terms(t);
     if (!clean) return null;
-    b.entries.push({ id: id, saved_at: iso(now), updated_at: iso(now), terms: clean, status: "open", decided_at: null, suggestion: null, results: {}, actual: null, log: [] });
+    b.entries.push({ id: id, saved_at: iso(now), updated_at: iso(now), terms: clean, status: "open", decided_at: null, suggestion: null, latest: null, results: {}, actual: null, log: [] });
     save(b);
     return id;
   }
@@ -138,13 +147,14 @@
       if (locked(e, now)) return false;
       if (JSON.stringify(e.terms) === JSON.stringify(clean)) return;
       note(e, now, "Terms changed. Before: " + String(was || "").slice(0, 170));
-      e.terms = clean; e.suggestion = null;
+      e.terms = clean; e.suggestion = e.latest = null;
     }, now);
   }
 
-  // WHAT THE CALCULATOR SAID. Kept current while the offer is open and every game in it is
-  // still ahead, then never touched. A ticket is not replaced by "prices too old": the
-  // prices running out later does not undo what was on screen.
+  // WHAT THE CALCULATOR SAID. The first ticket stays as it was, whoever's prices it came
+  // from. While the offer is open and none of its games has begun, the newest different
+  // one is kept as `latest`, for looking back and for no total: an offer asked about ten
+  // times is one piece of evidence. "Prices too old" replaces neither.
   function same(a, b) {
     function k(s) { return JSON.stringify([s.kind, s.source, [s.best, s.simpler].map(function (t) { return t && [t.legs.map(function (l) { return [l.key, l.american, l.p]; }), t.stake, t.payout]; })]); }
     return k(a) === k(b);
@@ -153,8 +163,10 @@
     var had = get(id);
     if (!had || locked(had, now)) return false;
     var next = suggestion(Object.assign({}, s, { at: iso(now) }), had.terms);
-    if (!next || (had.suggestion && (same(had.suggestion, next) || (had.suggestion.kind === "ticket" && next.kind !== "ticket")))) return false;
-    return !!change(id, function (e) { e.suggestion = next; }, now);
+    var first = had.suggestion;
+    if (!next || (first && same(had.latest || first, next))) return false;
+    if (!first || first.kind !== "ticket") return !!change(id, function (e) { e.suggestion = next; }, now);
+    return next.kind === "ticket" && !!change(id, function (e) { e.latest = same(first, next) ? null : next; }, now);
   }
 
   function decide(id, what, bet, now) {
@@ -169,11 +181,21 @@
       note(e, now, what);
     }, now);
   }
+  // The accepted stake, odds and payout of a bet saved without them, typed in later. Once.
+  function confirm(id, got, now) {
+    return !!change(id, function (e) {
+      if (!e.actual || e.actual.confirmed) return false;
+      var a = actual(Object.assign({}, e.actual, { dec: got.dec, stake: got.stake, payout: got.payout, confirmed: true }));
+      if (!a) return false;
+      note(e, now, "bet amounts confirmed. Before, worked out here: $" + e.actual.stake + " at " + e.actual.dec.toFixed(4) + " to get back $" + e.actual.payout.toFixed(2));
+      e.actual = a;
+    }, now);
+  }
   function reopen(id, now) { return !!change(id, function (e) { if (e.actual) return false; e.status = "open"; e.decided_at = null; note(e, now, "reopened"); }, now); }
   // What the book paid. `returned` is needed only where the amount is neither a win nor a loss.
   function settle(id, result, returned, now) {
     return !!change(id, function (e) {
-      if (!e.actual || (result && RESULT.indexOf(result) < 0) || (result === "other" && !(returned >= 0))) return false;
+      if (!e.actual || !e.actual.confirmed || (result && RESULT.indexOf(result) < 0) || (result === "other" && !(returned >= 0))) return false;
       e.actual.result = result || null;
       e.actual.returned = result === "other" ? returned : null;
       e.actual.settled_at = result ? iso(now) : null;
@@ -200,21 +222,25 @@
     if (b.entries.length < n) { b.removed += 1; save(b); }                // counted, so a tidy record shows it was tidied
   }
 
-  // PROFIT, SPLIT. A loss is the ticket's own: without the boost the stake was gone too.
+  // PROFIT, SPLIT, in whole cents. A loss is the ticket's own: without the boost the stake
+  // was gone too.
   function money(paid, result, returned) {
-    var own = paid.stake * (paid.dec - 1), profit = paid.payout - paid.stake;
-    if (result === "won") return { stake: paid.stake, profit: profit, own: own, promo: profit - own };
+    var won = SP.offerMath.split(paid.stake, paid.dec, paid.payout);
+    if (result === "won") return { stake: paid.stake, profit: won.profit, own: won.own, promo: won.promo };
     if (result === "lost") return { stake: paid.stake, profit: -paid.stake, own: -paid.stake, promo: 0 };
     if (result === "refunded") return { stake: paid.stake, profit: 0, own: 0, promo: 0 };
-    if (result === "other") return { stake: paid.stake, profit: returned - paid.stake, own: null, promo: null };
+    if (result === "other") return { stake: paid.stake, profit: SP.offerMath.cents(returned - paid.stake), own: null, promo: null };
     return null;
   }
-  function bet(e) { return e.actual && money(e.actual, e.actual.result, e.actual.returned); }
-  // As boost_log.settle does it: one lost leg loses the ticket, and a ticket with a leg
-  // called off is another ticket, so it is in no total.
+  function bet(e) { return e.actual && e.actual.confirmed ? money(e.actual, e.actual.result, e.actual.returned) : null; }
+  // A GAME CALLED OFF TAKES THE TICKET OUT, WIN OR LOSE: what was left is another ticket at
+  // another price. And one lost leg does not settle it alone: every leg has to be marked
+  // first, as a winning ticket's must be. Until 2026-12-24 a void beside a loser counted
+  // as a loss and a void beside winners was left out, which can only make tickets look
+  // worse than they were. (boost_log.settle still does that: docs/backlog.md.)
   function outcome(e, t) {
     var r = t.legs.map(function (l) { return e.results[l.key]; });
-    return r.indexOf("lost") >= 0 ? "lost" : r.some(function (x) { return !x; }) ? null : r.indexOf("void") >= 0 ? "reduced" : "won";
+    return r.indexOf("void") >= 0 ? "reduced" : r.some(function (x) { return !x; }) ? null : r.indexOf("lost") >= 0 ? "lost" : "won";
   }
   function paper(e, t) { return money(t, outcome(e, t)); }
 
@@ -235,7 +261,7 @@
     return Object.keys(root).filter(function (x) { return root[x] === x; }).length;
   }
   function summary(now) {
-    var b = load(), count = { open: 0, used: 0, declined: 0, expired: 0 }, none = 0, old = 0, uncovered = 0, tickets = [], seen = {}, repeats = 0, reduced = 0;
+    var b = load(), count = { open: 0, used: 0, declined: 0, expired: 0 }, none = 0, old = 0, uncovered = 0, tickets = [], seen = {}, repeats = 0, reduced = 0, unsettled = 0, due = 0;
     b.entries.slice().sort(function (x, y) { return x.saved_at < y.saved_at ? -1 : 1; }).forEach(function (e) {
       count[status(e, now)]++;
       var s = e.suggestion;
@@ -248,12 +274,19 @@
         seen[k] = true;
         if (outcome(e, s.best) === "reduced") reduced++;
         else if (paper(e, s.best)) tickets.push({ legs: s.best.legs, money: paper(e, s.best) });
+        else {
+          // Not settled is said, not dropped: results marked only where they were good
+          // would otherwise look like a record.
+          unsettled++;
+          if (s.best.legs.some(function (l) { return !e.results[l.key] && Date.parse(l.start) <= now; })) due++;
+        }
       }
     });
     var bets = b.entries.filter(bet), listed = bets.filter(function (e) { return e.actual.legs.length; });
     return { offers: b.entries.length, count: count, none: none, old: old, uncovered: uncovered, removed: b.removed, exported_at: b.exported_at,
              bets: total(bets.map(bet)), betSets: sets(listed.map(function (e) { return e.actual; })) + bets.length - listed.length,
-             waiting: b.entries.filter(function (e) { return e.actual && !e.actual.result; }).length,
+             waiting: b.entries.filter(function (e) { return e.actual && e.actual.confirmed && !e.actual.result; }).length,
+             unconfirmed: b.entries.filter(function (e) { return e.actual && !e.actual.confirmed; }).length, unsettled: unsettled, due: due,
              paper: total(tickets.map(function (t) { return t.money; })), paperSets: sets(tickets), repeats: repeats, reduced: reduced };
   }
 
@@ -280,7 +313,12 @@
     b.entries.forEach(function (e, i) { by[e.id] = i; });
     came.entries.forEach(function (e) {
       if (by[e.id] == null) { b.entries.push(e); out.added++; }
-      else if (Date.parse(e.updated_at) > Date.parse(b.entries[by[e.id]].updated_at)) { b.entries[by[e.id]] = e; out.updated++; }
+      else if (Date.parse(e.updated_at) > Date.parse(b.entries[by[e.id]].updated_at)) {
+        // The newer copy of the offer, with the older of the two first answers.
+        var mine = b.entries[by[e.id]].suggestion, its = e.suggestion;
+        if (mine && its && mine.kind === "ticket" && its.kind === "ticket" && mine.at < its.at && JSON.stringify(b.entries[by[e.id]].terms) === JSON.stringify(e.terms)) { e.latest = its; e.suggestion = mine; }
+        b.entries[by[e.id]] = e; out.updated++;
+      }
       else out.same++;
     });
     b.removed = Math.max(b.removed, came.removed);
@@ -289,7 +327,7 @@
   }
 
   SP.offerJournal = {
-    KEY: KEY, load: load, get: get, add: add, correct: correct, freeze: freeze, decide: decide, reopen: reopen, settle: settle, mark: mark, remove: remove,
+    KEY: KEY, load: load, get: get, add: add, correct: correct, freeze: freeze, same: same, decide: decide, confirm: confirm, reopen: reopen, settle: settle, mark: mark, remove: remove,
     status: status, locked: locked, legs: all, bet: bet, outcome: outcome, paper: paper, summary: summary, riding: riding, exported: exported, kept: kept, restore: restore,
     trouble: function () { return trouble; }
   };

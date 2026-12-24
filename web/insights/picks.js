@@ -405,15 +405,23 @@
     var block = data && data.insights && data.insights.picks;
     return ((block && block.cards) || []).filter(function (c) { return c.sport === sport && String(c.id) === String(id); })[0] || null;
   }
-  function answer(data, sport, id, abbr) {
+  // AN ANSWER IS ABOUT ONE PRICE. BET at −185 says nothing about −249, and read "Picks: BET"
+  // beside it (the owner's reviewer, 2026-12-24). `shown` is the price printed next to the
+  // label where that can differ from the one judged: the offer calculator, whose prices are
+  // typed. Then neither BET nor NO BET is repeated. Bets and Games print the price of the
+  // same build Picks read, and pass nothing.
+  function answer(data, sport, id, abbr, shown) {
     var c = find(data, sport, id), s = c && [c.sides.home, c.sides.away].filter(function (x) { return x.abbr === abbr; })[0];
-    return !s ? null : live(c) ? betOf(s) : null;
+    if (!s || !live(c)) return null;
+    var b = betOf(s);
+    if (shown == null || b.status === "UNAVAILABLE" || s.american === shown) return { status: b.status, text: "Picks: " + b.status };
+    return typeof s.american === "number" ? { status: "", text: "Picks judged " + odds(s.american) + ", not " + odds(shown) } : null;
   }
   var known = null;
-  function tag(data, sport, id, abbr) {
+  function tag(data, sport, id, abbr, shown) {
     known = data;
-    var b = answer(data, sport, id, abbr);
-    return b ? '<span class="picks-says" data-picks-side="' + esc([sport, id, abbr].join("|")) + '" data-status="' + esc(b.status) + '">Picks: ' + esc(b.status) + "</span>" : "";
+    var b = answer(data, sport, id, abbr, shown);
+    return b ? '<span class="picks-says" data-picks-side="' + esc([sport, id, abbr].concat(shown == null ? [] : shown).join("|")) + '" data-status="' + esc(b.status) + '">' + esc(b.text) + "</span>" : "";
   }
   // Everything Picks can say about the games `inView` keeps, in one line.
   function standing(data, inView) {
@@ -435,10 +443,10 @@
     if (document.hidden) return;
     if (last && last.root.querySelector(".picks")) render(last.data, last.root);
     [].forEach.call(document.querySelectorAll("[data-picks-side]"), function (el) {
-      var at = el.getAttribute("data-picks-side").split("|"), b = answer(known, at[0], at[1], at[2]);
+      var at = el.getAttribute("data-picks-side").split("|"), b = answer(known, at[0], at[1], at[2], at[3] == null ? null : Number(at[3]));
       if (!b) { el.remove(); return; }
       el.setAttribute("data-status", b.status);
-      el.textContent = "Picks: " + b.status;
+      el.textContent = b.text;
     });
     document.dispatchEvent(new Event("picks:lapse"));
   }, 60000);

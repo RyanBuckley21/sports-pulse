@@ -1837,9 +1837,11 @@ from the store in `bccac93` and that morning's rows of `data/line_prices.jsonl`.
 answers were worked out by the owner's independent reviewer before the code existed. Every
 clock is set by the test and nothing in them is a real offer or wager.
 
-- **The search is compared with every ticket there is**, on 60 mixed offers (boosts, stakes,
-  leg counts, floors, minimum odds, all three limits), and with Bets' own search on Bets'
-  own board, where no cap applies.
+- **The search is compared with every ticket of the sizes it checks** (up to two legs over
+  the fewest allowed), on 60 mixed offers (boosts, stakes, leg counts, floors, minimum odds,
+  all three limits), and with Bets' own search on Bets' own board, where no cap applies.
+  Until the review below this said "every ticket there is", and the check stopped at the same
+  size as the code it was checking.
 - **Sabotaged 32 ways**, each in its own copy, and each fails at least one check: every cap
   ignored or misread, the allowance taken off the ticket instead of the leg, one price or an
   impossible pair giving a chance, no 15-minute limit, DraftKings called independent, two
@@ -1853,6 +1855,27 @@ clock is set by the test and nothing in them is a real offer or wager.
 - Run two groups at once only from two copies of the tree: the suite writes
   `web/__leak.html`, and side-by-side runs in one tree delete each other's.
 - **Not covered:** a real iPhone (share sheet, date field, Safari deleting saved data).
+
+### What the first review found (2026-12-24)
+
+Groups `offer slip` (18 checks) and `offer record` (11). The owner's reviewer ran `8ed5572`
+and every finding was reproduced on it before anything changed. **Against that commit's
+`web/`, 15 of the 18 and 9 of the 11 fail.** The other 5 are the two privacy and two
+no-errors checks and "nothing is cleared while the slip is the same", which guards the
+correction from going too far. Each step turns a throw into a failure, so the old code can be run through
+all of them: copy this `run.js` over an old tree and use `VERIFY_GROUPS`.
+
+- **Why 80 green checks missed it.** They filled a slip once, for one ticket, and read it.
+  None changed the ticket under a filled slip, typed a zero, put a price beside a Picks label
+  that was not Picks' price, or looked for a ticket larger than the search looks for.
+- **One new check passed on the old code at first:** the cents, because its payout was already
+  rounded. $93.64 + $46.82 needs the payout with its fraction of a cent, as the page works it out.
+- **The fixture's BET is not the page's price.** `verify_picks.bet` was made by editing Picks'
+  side to −185 and leaves the board at −249, so that board shows the fault before anything is
+  typed. The check puts the board at −185 first and then types −249, as a reader would.
+- **Sabotaged 30 ways** in the corrected code, each in its own copy, and 29 fail at least one
+  check. The thirtieth, letting an unconfirmed bet into the totals, changes nothing alone:
+  such a bet cannot be given a result, on the page or by a file, and both of those are caught.
 
 ## The disagreement line on Games (2026-12-23)
 

@@ -854,10 +854,23 @@ Bets; `web/insights/offer-math.js`, `offer-journal.js`, `offers.js`).** One Draf
 boost in dollars, with his stake, the offer's stake limit and its two winnings caps,
 checked against his slip. Owner-approved as a limited first version. Rules that must hold:
 
-- **It describes and never recommends.** Four readings: positive, positive but gone with
-  the allowance, negative, not enough information. BET, NO BET and UNAVAILABLE stay
-  Picks' words and are printed per leg by `SP.picks.tag`. The owner turned down "Worth
-  using (estimate)" on DraftKings' own prices.
+- **It describes and never recommends.** Five readings: positive, positive but gone with
+  the allowance, negative, does not fit the offer, not enough information. BET, NO BET and
+  UNAVAILABLE stay Picks' words and are printed per leg by `SP.picks.tag`. The owner turned
+  down "Worth using (estimate)" on DraftKings' own prices.
+- **Corrected 2026-12-24 after the owner's reviewer read `8ed5572`** (all findings
+  reproduced there first; browser groups `offer slip` and `offer record`). The lesson: *a
+  figure somebody typed belongs to what was on screen when he typed it.*
+  - **Slip figures are held to their ticket** (`basis`, `settleSlip` in offers.js). +375 and
+    $165.45 left from three legs made two legs worth $27.54, not $5.97, and saved as a bet.
+    Each is cleared when what it rests on moves, whatever moved it, and checked again on the
+    tap that saves. Never clear by event: the game that starts by itself has none.
+  - **Nothing is worked out from figures that do not belong together** (`offerMath.clash`),
+    from a stake that is not an amount, or, with the boost, for a ticket that does not fit.
+  - **Picks' answer is for Picks' price.** `tag` takes the price printed beside it and will
+    not repeat BET or NO BET next to another. The minute timer redraws labels: it must too.
+  - **"Highest" is of the tickets checked.** $25 at 100% on up to four legs names three worth
+    $15.17; four are worth $15.30 and were not tried. The owner wants it said, not searched.
 - **A chance needs both sides at prices under 15 minutes old.** Most visits have none, so
   it names games to look up and asks for the prices. It still says what a ticket pays and
   needs. Pinnacle's chance is used only while the morning's snapshot is itself current:
@@ -870,9 +883,15 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
 - **The journal never leaves the browser** (`localStorage`, key `sp.offers.v1`). This
   repository is public: no offer, stake or result of his may be committed, logged or put
   in a fixture. A check fails on any request the page makes.
-- **A suggestion is frozen at its first game or the offer's end**, whichever is sooner, and
-  one dated later is dropped, on a restore too. Bets and suggestions are settled by
-  separate taps. The same ticket counts once; tickets sharing a game are one set.
+- **The first ticket named for an offer is the one that counts**, with its source. A later
+  one is kept beside it (`latest`) and is in no total. Nothing is saved after its first game
+  or the offer's end, whichever is sooner, and one dated later is dropped, on a restore too.
+- **A bet is in dollars only when `confirmed`**: stake, odds and payout all typed off the
+  slip. Anything else is used, unsettleable and in no total until he types them.
+- **A suggested ticket counts once every leg is marked, and never with a game called off**,
+  win or lose. How many are not settled is printed beside the total. Bets and suggestions
+  are settled by separate taps. The same ticket counts once; tickets sharing a game are one
+  set. Winnings are split in cents once (`offerMath.split`).
 - **`tools/verify/offer_fixture.json`** is the real board of 2026-12-23 at 5:04 AM ET. On it
   the reviewer's figures, worked out before this code existed: ORST + UL $5.92 and $3.74,
   with LIB $6.31 and $3.14, and $2.18 with the extra capped at $25.
@@ -886,6 +905,12 @@ Open on it:
 - **Two readings of the small print are assumed**: lowest total odds is before the boost,
   and a cap on total winnings leaves the stake out. No real offer has been read yet.
 - **A wrong sign on a near-even game is not caught** (+105 and −113 is a possible pair).
+- **"First" can come early in an evening.** Prices are typed one game at a time, so the first
+  ticket named may rest on two games typed out of three. It is what was on screen, and the
+  fuller one is kept beside it.
+- **Correcting an offer's terms starts its suggestion over** (logged in the entry, and only
+  before the first game).
+- **`boost_log.settle` still counts a void beside a loser as a loss** (docs/backlog.md 11).
 - **Underdogs, kept for later, on purpose not used.** On 17 stored mornings (12-03 to
   12-23) with a 50% boost, two legs up to +200 were stated at +34.9% per $1 (+22.1% with
   the allowance, cashing 18%) against +26.3% (+17.2%, 30%) for two legs up to +100. The

@@ -33,9 +33,14 @@
  *   offers                     The offer calculator: the reviewer's known answers,
  *                              the three limits, the search against every ticket,
  *                              and no chance without two current prices.
+ *   offer slip                 The owner's own slip: figures typed for another
+ *                              ticket, tickets the offer will not take, Picks'
+ *                              answer beside another price, and what was searched.
  *   offer journal              Its private journal: suggestions that cannot change
  *                              once a game begins, bets settled apart from them,
  *                              and an export that comes back whole.
+ *   offer record               What counts in it: the first ticket named, amounts
+ *                              read off the slip, games called off, and cents.
  *   bets                       The Bets tab: the -200 split, the record shown
  *                              beside every price, and the parlay tray's sums,
  *                              on a board bet_board.py built from real games.
@@ -3054,7 +3059,9 @@ async function offerChecks(browser, base) {
   });
   ok("a term that cannot be read is an error, never dropped", read.none === "Boost is missing; Your stake is missing" && read.good === "" && read.bad.split("; ").length === 5 && /fewer than/.test(read.legs) && read.zero.split("; ").length === 2, JSON.stringify(read));
 
-  // ---- the search, against every ticket there is
+  // ---- the search, against every ticket OF THE SIZES IT CHECKS: the fewest legs allowed, one
+  // more and two more. The loop below stops where the search stops (`t.min + 2`), so this
+  // says nothing about larger tickets; "A LARGER TICKET CAN BE WORTH MORE" does.
   const tried = await p.evaluate((legs) => {
     let x = 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, bad = [], sizes = {}, M = SP.offerMath, pool = legs.filter((l) => l.shop).map((l) => ({ key: l.side, game: l.sport + l.id, side: l.side, sport: l.sport, dec: l.decimal, p: l.shop.fair }));
     const pickOf = (list) => list[Math.floor(rnd() * list.length)];
@@ -3078,7 +3085,7 @@ async function offerChecks(browser, base) {
     }
     return { bad: bad, sizes: Object.keys(sizes).join() };
   }, fx.legs);
-  ok("THE SEARCH FINDS THE MOST DOLLARS, and the best with fewer legs: 60 mixed offers against every ticket that fits", tried.bad.length === 0 && /1/.test(tried.sizes) && /2/.test(tried.sizes) && /3/.test(tried.sizes) && /none/.test(tried.sizes), tried.bad.slice(0, 3).join(" ") + " sizes " + tried.sizes);
+  ok("OF THE SIZES IT CHECKS THE SEARCH FINDS THE MOST DOLLARS, and the best with fewer legs: 60 mixed offers against every ticket up to two legs over the fewest", tried.bad.length === 0 && /1/.test(tried.sizes) && /2/.test(tried.sizes) && /3/.test(tried.sizes) && /none/.test(tried.sizes), tried.bad.slice(0, 3).join(" ") + " sizes " + tried.sizes);
   await close(p);
   // Bets' own search, on Bets' own board. With no cap there must not be two answers.
   const twins = [];
@@ -3103,13 +3110,13 @@ async function offerChecks(browser, base) {
   await enter(p, { stake: "25", min: "2" });
   let t = await say(p, "results");
   ok("INDEPENDENT PRICES: it says whose chances they are, and what DraftKings' own would say", /Independent market estimate\. Pinnacle’s two prices/.test(t) && /DraftKings’ own prices would say 18\.5%/.test(t) && /Positive estimated value/.test(t), t.slice(0, 260));
-  const need = ["Expected profit +$6.31 +25.2% of the stake", "With 2 points off each leg +$3.14", "Chance it wins 18.9% breaks even at 15.1%", "Odds +375 → +562", "If it wins +$140.45 $165.45 back with your stake: $93.63 from the ticket, $46.82 from the boost", "If it loses −$25.00 81.1% of the time", "Without the boost −$2.55", "The boost adds +$8.86", "Room for error 4.1 points"];
+  const need = ["Expected profit +$6.31 +25.2% of the stake", "With 2 points off each leg +$3.14", "Chance it wins 18.9% breaks even at 15.1%", "Odds +375 → +562", "If it wins +$140.45 $165.45 back with your stake: $93.64 from the ticket, $46.81 from the boost", "If it loses −$25.00 81.1% of the time", "Without the boost −$2.55", "The boost adds +$8.86", "Room for error 4.1 points"];
   ok("  and every figure asked for: chance, break-even, both odds, payout, loss, value with and without the boost", need.every((x) => t.includes(x)), need.filter((x) => !t.includes(x)).join(" | "));
   ok("  beside a simpler ticket: 34 cents less on average, 67 more with two points off each leg", /3 legs 2 legs Expected profit \+\$6\.31 \+\$5\.97 With 2 points off \+\$3\.14 \+\$3\.81/.test(t) && /The 3-leg ticket is worth \$0\.34 more on average and wins 12\.9 points less often\. With 2 points off each leg the simpler one is worth more, by \$0\.67\./.test(t), t.slice(t.indexOf("Against")).slice(0, 420));
   ok("  and how many games it could not judge", /From 12 of 19 games\. The rest have no current independent price\./.test(t), t.slice(0, 120));
   await p.click('[data-of="edit"]'); await enter(p, { maxExtra: "25" });
   t = await say(p, "results");
-  ok("A $25 CAP CHANGES THE TICKET: two legs, $5.97, and the page corrects the offer instead of saving a second", /Highest estimated value Estimate ORST −118 52\.1% LIB −170 60\.9%/.test(t) && /Expected profit \+\$5\.97/.test(t) && !/Against a simpler/.test(t) && (await book(p)).entries.length === 1, t.slice(0, 200));
+  ok("A $25 CAP CHANGES THE TICKET: two legs, $5.97, and the page corrects the offer instead of saving a second", /Highest estimated value among tickets checked Estimate ORST −118 52\.1% LIB −170 60\.9%/.test(t) && /Expected profit \+\$5\.97/.test(t) && !/Against a simpler/.test(t) && (await book(p)).entries.length === 1, t.slice(0, 200));
   ok("  the offer's earlier terms are kept with it", /Terms changed\. Before: 50% boost · 2\+ legs · \$25\.00 stake/.test(JSON.stringify((await book(p)).entries[0].log)));
   await p.clock.setFixedTime(later(16)); await p.clock.runFor(31e3).catch(() => {}); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(80);
   t = await say(p, "results");
@@ -3144,7 +3151,7 @@ async function offerChecks(browser, base) {
   await p.click('[data-ticket="best"] [data-of="use"]'); await p.waitForTimeout(80);
   const worked = await p.evaluate(() => { const e = JSON.parse(localStorage.getItem("sp.offers.v1")).entries[0].suggestion.best; return { payout: e.payout, dec: e.dec }; });
   const lower = Math.floor(worked.payout) - 12, odds = Math.round(100 * (worked.dec - 1));
-  await p.fill("#of-slip-odds", String(odds)); await p.fill("#of-slip-payout", String(lower)); await p.waitForTimeout(300);
+  await p.fill("#of-slip-stake", "25"); await p.fill("#of-slip-odds", String(odds)); await p.fill("#of-slip-payout", String(lower)); await p.waitForTimeout(300);
   t = await say(p, "slip");
   ok("THE SLIP'S PAYOUT is used in place of ours, and a short one is pointed out", t.includes("$" + lower.toFixed(2) + " back with your stake") && /The slip pays \$1\d\.\d\d less than these terms work out to/.test(t), t.slice(150, 900));
   await p.fill("#of-slip-odds", "192"); await p.waitForTimeout(300);
@@ -3155,7 +3162,7 @@ async function offerChecks(browser, base) {
   await p.fill("#of-slip-payout", String(lower)); await p.waitForTimeout(300);
   await p.click('[data-of="used"]'); await p.waitForTimeout(120);
   let e = (await book(p)).entries[0];
-  ok("WHAT WAS BET IS KEPT APART from what was suggested", e.status === "used" && e.actual.payout === lower && e.actual.read === true && near(e.suggestion.best.payout, worked.payout, 1e-9) && e.suggestion.best.payout !== e.actual.payout, JSON.stringify(e.actual).slice(0, 120));
+  ok("WHAT WAS BET IS KEPT APART from what was suggested", e.status === "used" && e.actual.payout === lower && e.actual.confirmed === true && near(e.suggestion.best.payout, worked.payout, 1e-9) && e.suggestion.best.payout !== e.actual.payout, JSON.stringify(e.actual).slice(0, 120));
   const page = await p.$eval(".offer", (x) => x.innerText);
   ok("  nothing on the page recommends or oversells", !/\b(NO )?BET\b|\bROI\b/.test(page) && !/worth using|worth it|\b(un)?proven\b|guarantee|\bedge|confidence/i.test(page) && /only Picks recommends a bet/.test(page), (page.match(/.{0,20}(\bBET\b|\bROI\b|worth using|worth it|proven|guarantee|\bedge|confidence).{0,20}/) || [""])[0]);
   // The same games are riding on that bet: say it the next time.
@@ -3179,7 +3186,7 @@ async function offerChecks(browser, base) {
   ok("TWO SIDES OF ONE GAME on the slip get no chance", /No chance: two of these are one game, and cannot both win\./.test(t) && /two sides of one game/.test(t) && !/Expected profit|Chance it wins/.test(t), t.slice(120, 420));
   await p.click('.of-side[data-side="STAN"] .of-add'); await p.click('.of-side[data-side="ORST"] .of-sign'); await p.click('.of-side[data-side="STAN"] .of-sign'); await p.click('.of-side[data-side="STAN"] .of-sign');
   await type(p, "ORST", "104"); await type(p, "STAN", "125"); t = await say(p, "slip");
-  ok("  nor does a leg typed longer than +100", /No chance: ORST is longer than \+100, which this page does not judge\./.test(t) && !/Expected profit|Chance it wins/.test(t) && !/ORST/.test(await say(p, "results")), t.slice(120, 420));
+  ok("  nor does a leg typed longer than +100", /No chance: ORST is longer than \+100, which this page does not judge\./.test(t) && !/Expected profit|Chance it wins/.test(t) && !/ORST/.test(await p.$eval('[data-ticket="best"]', (x) => x.innerText)), t.slice(120, 420));
   await p.click('.of-side[data-side="ORST"] .of-add'); await p.waitForTimeout(80);
   ok("  and off the slip it cannot be put back on", !(await p.isVisible('.of-side[data-side="ORST"] .of-add')) && (await p.isVisible('.of-side[data-side="STAN"] .of-add')));
   await close(p);
@@ -3189,7 +3196,7 @@ async function offerChecks(browser, base) {
   const first = (await book(p)).entries[0].suggestion;
   await p.clock.setFixedTime(new Date("2026-12-23T19:05:00Z")); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(80);
   t = await say(p, "results");
-  ok("AFTER A SUGGESTION'S FIRST GAME BEGINS a newer answer is shown as not saved, and the terms cannot be changed", first.best.legs.some((l) => l.side === "UL") && /named before its first game began\. This newer answer is not saved\./.test(t) && !/\bUL\b/.test(t) && !(await p.$('[data-of="edit"]')) && JSON.stringify((await book(p)).entries[0].suggestion) === JSON.stringify(first), t.slice(-240));
+  ok("AFTER A SUGGESTION'S FIRST GAME BEGINS a newer answer is shown as not saved, and the terms cannot be changed", first.best.legs.some((l) => l.side === "UL") && /has begun, so your journal has stopped\. This newer answer is not saved\./.test(t) && !/\bUL\b/.test(t) && !(await p.$('[data-of="edit"]')) && JSON.stringify((await book(p)).entries[0].suggestion) === JSON.stringify(first), t.slice(-240));
   await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await goRoute(p, "#/offer");
   ok("  and a reload then does not enter it again", (await book(p)).entries.length === 1 && /50% boost/.test(await say(p, "terms")));
   await close(p);
@@ -3203,7 +3210,7 @@ async function offerChecks(browser, base) {
   ok("  and one for a sport this page has no prices for, as that", /Not covered/.test(await say(p, "results")) && (await book(p)).entries[1].suggestion.kind === "uncovered", await say(p, "results"));
   await p.fill("#of-slip-odds", "400"); await p.waitForTimeout(300);
   t = await say(p, "slip");
-  ok("  its payout and break-even can still be worked out, with no chance made up", /Needs to win 14\.3% to break even/.test(t) && /\+\$150\.00/.test(t) && !/Expected profit|Chance it wins/.test(t), t.slice(120, 520));
+  ok("  its payout and break-even can still be worked out, with no chance made up", !/Does not fit/.test(t) && /Needs to win 14\.3% to break even/.test(t) && /\+\$150\.00/.test(t) && !/Expected profit|Chance it wins/.test(t), t.slice(120, 520));
   await p.click('[data-of="new"]'); await enter(p, { expires: "2026-12-23T04:00" });
   ok("  an offer that had already ended is not worked out", /already ended/.test(await say(p, "terms")) && (await book(p)).entries.length === 2);
   await p.click('[data-of="sport"][data-value="any"]'); await enter(p, { expires: "2026-12-23T06:00", floor: "", total: "" });
@@ -3250,7 +3257,7 @@ async function offerChecks(browser, base) {
 }
 async function offerJournalChecks(browser, base) {
   const { fx, near, later, open, say, enter, book, close, settled } = offerPages(browser, base);
-  // ---- the rules, with the clock moved by hand
+  // ---- the rules, with the clock moved by hand. Every leg starts by 2026-12-24T00:30Z
   let p = await open();
   const rules = await p.evaluate((legs) => {
     const J = SP.offerJournal, out = {}, now = Date.parse("2026-12-23T10:04:00Z"), min = 6e4;
@@ -3261,32 +3268,32 @@ async function offerJournalChecks(browser, base) {
     out.first = J.freeze(a, said(["UL", "ORST"]), now); out.better = J.freeze(a, said(["UL", "LIB"]), now + min); out.old = J.freeze(a, { kind: "old", why: null }, now + 2 * min);
     const kick = Date.parse(leg("UL").start);
     out.late = J.freeze(a, said(["LIB", "ORST"]), kick + min);                        // UL has begun: nothing may change now
-    out.kept = J.get(a).suggestion.best.legs.map((l) => l.side).join("+"); out.lock = J.get(a).suggestion.lock;
+    out.kept = J.get(a).suggestion.best.legs.map((l) => l.side).join("+"); out.lock = J.get(a).suggestion.lock; out.latest = J.get(a).latest && J.get(a).latest.best.legs.map((l) => l.side).join("+");
     out.terms = J.correct(a, Object.assign({}, T, { stake: 50 }), kick + min, "");
-    out.early = J.mark(a, leg("LIB").key, "won", kick + min);                         // LIB has not begun
+    out.early = J.mark(a, leg("ORST").key, "won", kick + min);                        // ORST has not begun
     out.mark = J.mark(a, leg("UL").key, "won", kick + min);
     out.half = J.outcome(J.get(a), J.get(a).suggestion.best);
     const end = kick + 12 * 3600e3;
-    J.mark(a, leg("LIB").key, "void", end); out.reduced = J.outcome(J.get(a), J.get(a).suggestion.best);
+    J.mark(a, leg("ORST").key, "void", end); out.reduced = J.outcome(J.get(a), J.get(a).suggestion.best);
     J.mark(a, leg("UL").key, "lost", end); out.lostVoid = J.outcome(J.get(a), J.get(a).suggestion.best);
-    J.mark(a, leg("LIB").key, "won", end); J.mark(a, leg("UL").key, "won", end); out.won = J.outcome(J.get(a), J.get(a).suggestion.best);
+    J.mark(a, leg("ORST").key, "won", end); out.lostWon = J.outcome(J.get(a), J.get(a).suggestion.best); J.mark(a, leg("UL").key, "won", end); out.won = J.outcome(J.get(a), J.get(a).suggestion.best);
     out.noBet = J.bet(J.get(a)); out.beforeUse = J.summary(end);
     // Used at other odds and a smaller payout, and paid.
-    out.used = J.decide(a, "used", { legs: [leg("ORST")], dec: 2.8, stake: 20, payout: 70, read: true }, now + 3 * min);
+    out.used = J.decide(a, "used", { legs: [leg("ORST")], dec: 2.8, stake: 20, payout: 70, confirmed: true }, now + 3 * min);
     out.settled = J.settle(a, "won", null, end); out.bet = J.bet(J.get(a)); out.undo = J.decide(a, "declined", null, end);
     // The same ticket under a second offer, one that shares a game with it, and one that does not.
     const more = (sides) => { const id = J.add(T, now + 5 * min); J.freeze(id, said(sides), now + 5 * min); sides.forEach((s) => J.mark(id, leg(s).key, s === "HOU" ? "lost" : "won", end)); return id; };
-    const b = more(["LIB", "UL"]), c = more(["LIB", "ORL"]), d = more(["HOU", "PHX"]);
+    const b = more(["ORST", "UL"]), c = more(["UL", "ORL"]), d = more(["HOU", "PHX"]);
     J.decide(b, "declined", null, now + 6 * min); J.decide(d, "expired", null, now + 6 * min);
     const e = J.add(T, now + 7 * min); J.freeze(e, { kind: "none", why: "x" }, now + 7 * min);
-    J.decide(e, "used", { legs: [], dec: 5, stake: 10, payout: 70, read: false }, now + 8 * min); J.settle(e, "other", 4.5, end);
+    J.decide(e, "used", { legs: [], dec: 5, stake: 10, payout: 70, confirmed: true }, now + 8 * min); J.settle(e, "other", 4.5, end);
     out.sum = J.summary(end); out.passed = J.summary(now + 24 * 3600e3).count;
     out.odd = J.bet(J.get(e));
     return out;
   }, fx.legs);
-  ok("A SUGGESTION FOLLOWS THE PRICES UNTIL ITS FIRST GAME, THEN NEVER CHANGES", rules.first && rules.better && !rules.late && rules.kept === "UL+LIB" && rules.lock === "2026-12-23T19:00:00.000Z" && !rules.terms, JSON.stringify([rules.first, rules.better, rules.late, rules.kept, rules.lock, rules.terms]));
+  ok("THE FIRST TICKET NAMED IS THE ONE KEPT, a later one beside it, and neither changes once a game begins", rules.first && rules.better && !rules.late && rules.kept === "UL+ORST" && rules.latest === "UL+LIB" && rules.lock === "2026-12-23T19:00:00.000Z" && !rules.terms, JSON.stringify([rules.first, rules.better, rules.late, rules.kept, rules.lock, rules.terms]));
   ok("  prices running out later does not undo it", !rules.old);
-  ok("  a leg can be marked only once its game has begun; one lost leg loses, a game called off is counted nowhere", !rules.early && rules.mark && rules.half === null && rules.reduced === "reduced" && rules.lostVoid === "lost" && rules.won === "won", JSON.stringify([rules.early, rules.half, rules.reduced, rules.lostVoid, rules.won]));
+  ok("  a leg can be marked only once its game has begun; a game called off is counted nowhere, beside a winner or a loser", !rules.early && rules.mark && rules.half === null && rules.reduced === "reduced" && rules.lostVoid === "reduced" && rules.lostWon === "lost" && rules.won === "won", JSON.stringify([rules.early, rules.half, rules.reduced, rules.lostVoid, rules.lostWon, rules.won]));
   ok("  settling the suggestion settles no bet", rules.noBet === null && rules.beforeUse.bets.n === 0 && rules.beforeUse.paper.n === 1);
   ok("A WIN IS SPLIT: $20 at 2.80 that paid $70 is $36 from the ticket and $14 from the boost", rules.used && near(rules.bet.profit, 50, 1e-9) && near(rules.bet.own, 36, 1e-9) && near(rules.bet.promo, 14, 1e-9) && !rules.undo, JSON.stringify(rules.bet));
   ok("  another amount is counted in the total and not split", rules.odd.profit === -5.5 && rules.odd.promo === null && rules.sum.bets.n === 2 && near(rules.sum.bets.profit, 44.5, 1e-9) && rules.sum.bets.unsplit === 1 && near(rules.sum.bets.promo, 14, 1e-9));
@@ -3298,7 +3305,7 @@ async function offerJournalChecks(browser, base) {
   await p.evaluate(() => { document.querySelector(".of-journal").open = true; }); await p.waitForTimeout(80);
   let j = await say(p, "journal");
   ok("the journal says these are the offers entered, not all that were received", /5 offers you entered: 2 used, 1 declined, 1 expired, 1 open\. 1 had no ticket that fit\. Offers you got and did not enter are not in any number here\./.test(j), j.slice(0, 500));
-  ok("  in dollars and per $1, the bets and the hypothetical apart, each labelled", /Your bets 2 settled, \$30\.00 staked, \+\$44\.50, \+\$1\.48 per \$1\. From the tickets \+\$36\.00, from the boosts \+\$14\.00\. 1 could not be split\./.test(j) && /Hypothetical Highest-value tickets it named: 3 settled, \$75\.00 staked, \+\$125\.00, \+\$1\.67 per \$1\./.test(j) && /They rest on 2 separate sets of games/.test(j) && /1 repeat of a ticket already counted left out/.test(j), j.slice(250, 1100));
+  ok("  in dollars and per $1, the bets and the hypothetical apart, each labelled", /Your bets 2 settled, \$30\.00 staked, \+\$44\.50, \+\$1\.48 per \$1\. From the tickets \+\$36\.00, from the boosts \+\$14\.00\. 1 could not be split\./.test(j) && /Hypothetical First ticket it named for each offer: 3 settled, \$75\.00 staked, \+\$125\.00, \+\$1\.67 per \$1\./.test(j) && /They rest on 2 separate sets of games/.test(j) && /1 repeat of a ticket already counted left out/.test(j), j.slice(250, 1100));
   const loose = await p.evaluate(() => { document.querySelectorAll(".offer details").forEach((d) => { d.open = true; }); return [].filter.call(document.querySelectorAll(".offer p,.offer dd,.offer td,.offer strong,.offer .of-sum > div"), (x) => /[+−]\$\d|per \$1/.test(x.textContent) && !x.closest("[data-evidence]") && !x.closest(".bet-help-list")).map((x) => x.textContent.slice(0, 80)); });
   ok("  no dollar result anywhere on the page is without a kind", loose.length === 0, loose.join(" | "));
   const [file] = await Promise.all([p.waitForEvent("download"), p.click('[data-of="export"]')]);
@@ -3364,6 +3371,257 @@ async function offerJournalChecks(browser, base) {
   settled();
 }
 
+// THE FIVE WAYS THE FIRST VERSION WAS WRONG (the owner's reviewer, 2026-12-24, on commit
+// 8ed5572). Each was reproduced on that commit first, and these fail on it. `step` turns a
+// throw into a failure, so the old code can be run through all of them.
+function offerSteps(browser, base) {
+  const pages = offerPages(browser, base), left = [];
+  const step = async (name, fn) => {
+    try { const [good, detail] = await fn(); ok(name, !!good, detail); }
+    catch (err) { ok(name, false, "THREW " + String(err.message).split("\n")[0]); }
+    while (left.length) await pages.close(left.pop()).catch(() => {});
+  };
+  const at = async (o) => { const p = await pages.open(o); p.setDefaultTimeout(2500); left.push(p); return p; };
+  const wake = async (p) => { await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(60); };
+  const fields = (p) => p.$$eval("[data-of-slip]", (n) => n.reduce((o, x) => Object.assign(o, { [x.dataset.ofSlip]: x.value }), {}));
+  const put = async (p, f) => { for (const k of Object.keys(f)) await p.fill("#of-slip-" + k, f[k]); await p.waitForTimeout(300); };
+  const legsOn = (p) => p.$$eval('[data-ticket="slip"] .of-legs li b', (n) => n.map((x) => x.textContent).join("+"));
+  const blocked = (p) => p.$eval('[data-of="used"]', (x) => x.disabled);
+  // The three-leg ticket with what DraftKings would show for it.
+  const three = async (o) => {
+    const p = await at(o);
+    await pages.enter(p, Object.assign({ boost: "50", stake: "25", min: "2" }, (o || {}).terms));
+    await p.click('[data-ticket="best"] [data-of="use"]'); await put(p, { stake: "25", odds: "375", payout: "165.45" });
+    return p;
+  };
+  return Object.assign({}, pages, { step, at, wake, fields, put, legsOn, blocked, three });
+}
+async function offerSlipChecks(browser, base) {
+  const { fx, fixture, later, say, enter, type, book, settled, step, at, wake, fields, put, legsOn, blocked, three } = offerSteps(browser, base);
+  const stale = (t) => /165\.45|\+375|27\.54/.test(t), kept = async (p) => JSON.stringify(await fields(p));
+
+  // ---- 1. figures typed for another ticket
+  await step("A SMALLER TICKET DOES NOT INHERIT THE OLD ONE'S PAYOUT: $5.97, not $27.54", async () => {
+    const p = await three(), before = await say(p, "slip");
+    await p.evaluate(() => { document.querySelector('[data-fold="simpler"]').open = true; });
+    await p.click('[data-ticket="simpler"] [data-of="use"]'); await p.waitForTimeout(100);
+    const t = await say(p, "slip"), f = await fields(p);
+    return [/Expected profit \+\$6\.31/.test(before) && (await legsOn(p)) === "ORST+LIB" && /Expected profit \+\$5\.97/.test(t) && !stale(t) && f.odds === "" && f.payout === "" && f.stake === "25" && /Cleared because the slip changed: total odds and payout\./.test(t), t.slice(120, 420)];
+  });
+  await step("  saved then, it is a bet with amounts not confirmed, never $165.45", async () => {
+    const p = await three();
+    await p.evaluate(() => { document.querySelector('[data-fold="simpler"]').open = true; });
+    await p.click('[data-ticket="simpler"] [data-of="use"]'); await p.waitForTimeout(100); await p.click('[data-of="used"]'); await p.waitForTimeout(100);
+    const a = (await book(p)).entries[0].actual;
+    return [a.legs.length === 2 && a.confirmed === false && a.payout < 98, JSON.stringify([a.legs.length, a.dec, a.payout, a.confirmed])];
+  });
+  const moves = {
+    "a leg tapped off": [async (p) => { await p.click('.of-side[data-side="UL"] .of-add'); }, "ORST+LIB"],
+    "a leg's price typed again": [async (p) => { await type(p, "ORST", "128"); await type(p, "STAN", "105"); await p.click('.of-side[data-side="STAN"] .of-sign'); }, "ORST+LIB+UL"],
+    "a leg's sign changed": [async (p) => { await p.click('.of-side[data-side="ORST"] .of-sign'); await type(p, "ORST", "104"); }, "ORST+LIB+UL"],
+    "a newer page read with a moved price": [async (p) => { await p.evaluate(([bets]) => { const d = { insights: { picks: { cards: [], allowance: 0.02 }, bets: bets } }; d.insights.bets.legs.forEach((l) => { if (l.side === "UL") { l.american = -175; } }); SP.offers.render(d, document.querySelector(".offer").parentNode); }, [{ legs: JSON.parse(JSON.stringify(fx.legs)), shop_reference: "Pinnacle" }]); }, "ORST+LIB+UL"],
+    "a game that begins, with nobody touching the page": [async (p) => { await p.clock.setFixedTime(new Date("2026-12-23T19:00:20Z")); await wake(p); }, "ORST+LIB"]
+  };
+  for (const name of Object.keys(moves)) {
+    await step("  so does " + name, async () => {
+      const p = await three(); await moves[name][0](p); await p.waitForTimeout(300);
+      const t = await say(p, "slip"), f = await fields(p), on = (await legsOn(p)).split("+").sort().join("+");
+      return [f.odds === "" && f.payout === "" && !stale(t) && on === moves[name][1].split("+").sort().join("+") && (!/begins/.test(name) || /UL has started or left the board, so it is off your slip\./.test(t)), JSON.stringify(f) + " " + on + " " + t.slice(100, 260)];
+    });
+  }
+  await step("  the stake or a term changed clears the payout, which rests on them, and leaves the odds, which do not", async () => {
+    const p = await three(); await put(p, { stake: "10" });
+    const a = await fields(p), t = await say(p, "slip");
+    await put(p, { payout: "66.25" });
+    await p.click('[data-of="edit"]'); await enter(p, { boost: "20" });
+    const b = await fields(p);
+    await put(p, { payout: "57" }); await p.click('[data-of="edit"]'); await enter(p, { stake: "15" });
+    const c = await fields(p);
+    return [a.payout === "" && a.odds === "375" && !/165\.45/.test(t) && b.payout === "" && b.odds === "375" && b.stake === "10" && c.payout === "" && c.stake === "" && c.odds === "375", JSON.stringify([a, b, c])];
+  });
+  await step("  NOTHING IS CLEARED WHILE THE SLIP IS THE SAME: time, prices running out, still the same, the other side's price, another game listed", async () => {
+    const p = await three(), was = await kept(p);
+    await wake(p); await p.click('.of-game[data-game="cfb:401915245"] .of-same'); await type(p, "STAN", "104");
+    await p.click('[data-fold="more"] > summary'); await p.click('[data-of="game"]');
+    await p.clock.setFixedTime(later(40)); await wake(p);
+    const t = await say(p, "slip");
+    return [(await kept(p)) === was && !/Cleared/.test(t) && /No chance: both sides of every game need a current price\./.test(t) && /\$165\.45 back/.test(t), (await kept(p)) + t.slice(120, 300)];
+  });
+  await step("A GAME THAT BEGINS BETWEEN THE LAST REDRAW AND THE TAP: nothing is saved, and the page shows what is left", async () => {
+    const p = await three(); await p.clock.setFixedTime(new Date("2026-12-23T19:00:10Z"));
+    await p.click('[data-of="used"]'); await p.waitForTimeout(100);
+    return [(await book(p)).entries[0].status === "open" && !(await book(p)).entries[0].actual && (await legsOn(p)) === "ORST+LIB" && (await fields(p)).payout === "", (await book(p)).entries[0].status + " " + (await legsOn(p))];
+  });
+  await step("FIGURES THAT DO NOT BELONG TOGETHER are refused even when freshly typed, with nothing worked out from them", async () => {
+    const p = await at(); await enter(p, { boost: "50", stake: "25", min: "2", maxExtra: "25" });     // two legs, $97.53 back
+    await p.click('[data-ticket="best"] [data-of="use"]'); await put(p, { odds: "375" });
+    const a = await say(p, "slip"), offA = await blocked(p); await put(p, { odds: "", payout: "165.45" });
+    const b = await say(p, "slip"), offB = await blocked(p); await put(p, { payout: "85" });
+    const c = await say(p, "slip"), none = (t) => !/Expected profit|If it wins|Needs to win/.test(t);
+    return [none(a) && offA && /The slip’s total is \+375, and these legs make \+193\./.test(a) && none(b) && offB && /is more than this offer can pay on this ticket, \$97\.53\./.test(b) && /Expected profit \+\$1\.99/.test(c) && !(await blocked(p)), [offA, offB].join() + " " + b.slice(120, 420) + " || " + c.slice(150, 500)];
+  });
+
+  // ---- 2. tickets the offer will not take, and stakes that are not stakes
+  await step("A TICKET THAT DOES NOT FIT HAS NO BOOSTED VALUE: two legs on a three-leg, +300 offer show −$1.70 without the boost and no $5.97", async () => {
+    const p = await at(); await enter(p, { boost: "50", stake: "25", min: "3", total: "300" });
+    for (const s of ["ORST", "LIB"]) await p.click('.of-side[data-side="' + s + '"] .of-add');
+    await p.waitForTimeout(80); const t = await p.$eval('[data-ticket="slip"]', (x) => x.innerText.replace(/\s+/g, " "));
+    return [/Does not fit the offer: needs 3 or more legs; pays under \+300 before the boost\./.test(t) && !/Expected profit|Positive|5\.97|72\.53|97\.53|boost adds/i.test(t) && /Chance it wins 31\.8% breaks even at 34\.1%/.test(t) && /If it wins \+\$48\.35 \$73\.35 back/.test(t) && /Without the boost −\$1\.70/.test(t) && /Independent market estimate/.test(t) && (await blocked(p)), t.slice(0, 520)];
+  });
+  await step("  nor has one staked past the offer's limit", async () => {
+    const p = await at(); await enter(p, { boost: "50", stake: "25", min: "2", maxStake: "50" });
+    await p.click('[data-ticket="best"] [data-of="use"]'); await put(p, { stake: "60" });
+    const t = await p.$eval('[data-ticket="slip"]', (x) => x.innerText.replace(/\s+/g, " "));
+    return [/is over the \$50\.00 you can stake/.test(t) && !/Expected profit|Positive|boost adds/i.test(t) && (await blocked(p)), t.slice(0, 300)];
+  });
+  await step("A STAKE OR PAYOUT OF ZERO, OR ONE THAT IS NOT AN AMOUNT, is refused: no NaN, no figure, no saving", async () => {
+    const p = await at(), seen = []; await enter(p, { boost: "50", stake: "25", min: "2" }); await p.click('[data-ticket="best"] [data-of="use"]');
+    for (const [k, v] of [["stake", "0"], ["stake", "0.00"], ["stake", "-5"], ["stake", "abc"], ["payout", "0"], ["payout", "lots"]]) {
+      await put(p, { stake: "", payout: "" }); await put(p, { [k]: v }); const t = await say(p, "slip");
+      if (/NaN|Infinity|Expected profit|If it wins/.test(t) || !/has to be an amount above \$0/.test(t) || !(await blocked(p))) seen.push(k + "=" + v + ": " + t.slice(120, 260));
+    }
+    const nil = await p.evaluate(() => { const t = SP.offerMath.terms({ boost: "50", stake: "25" }); return [SP.offerMath.price(3, t, { stake: 0 }), SP.offerMath.price(1, t), SP.offerMath.terms({ boost: "50", stake: "0" }).errors.length]; });
+    return [!seen.length && JSON.stringify(nil) === "[null,null,1]", seen.join(" | ") + JSON.stringify(nil)];
+  });
+
+  // ---- 3. Picks' answer is for Picks' price
+  const sets = fixture.verify_picks && fixture.verify_picks.bet, row = '.of-game[data-game="nfl:2026_15_ATL_WAS"] ';
+  if (sets) await step("PICKS' BET AT −185 IS NOT REPEATED BESIDE −249, nor a minute later, nor a NO BET beside another price", async () => {
+    // The fixture's BET was made by editing Picks' price alone, so its board row is put at the same price here.
+    const p = await at({ at: new Date(new Date(sets.now).getTime() + 60e3), edit: (i) => { i.picks = JSON.parse(JSON.stringify(sets.picks)); i.bets = Object.assign({}, i.bets, { legs: JSON.parse(JSON.stringify(sets.legs)) }); i.bets.legs.forEach((l) => { if (l.id === "2026_15_ATL_WAS" && l.side === "WAS") { l.american = -185; l.decimal = 1 + 100 / 185; } }); } });
+    await enter(p, { boost: "50", stake: "25" });
+    if (!(await p.$(row))) { await p.click('[data-fold="more"] > summary'); await p.click('[data-of="game"][data-game="nfl:2026_15_ATL_WAS"]'); }
+    await p.click(row + '[data-side="WAS"] .of-add'); await p.waitForTimeout(80);
+    const label = () => p.$eval('[data-ticket="slip"] .picks-says', (x) => x.textContent + "/" + x.dataset.status), own = await label();
+    await p.fill(row + '[data-side="WAS"] input', "249"); await p.waitForTimeout(300); const other = await label();
+    await p.clock.runFor(61e3); const minute = await label();
+    await p.fill(row + '[data-side="WAS"] input', "185"); await p.waitForTimeout(300); const again = await label();
+    await p.click(row + '[data-side="WAS"] .of-add'); await p.click(row + '[data-side="ATL"] .of-sign').catch(() => {}); await p.click(row + '[data-side="ATL"] .of-sign').catch(() => {});
+    const no = await p.evaluate((d) => [SP.picks.tag(d, "nfl", "2026_15_ATL_WAS", "ATL", 206), SP.picks.tag(d, "nfl", "2026_15_ATL_WAS", "ATL", 210), SP.picks.tag(d, "nfl", "2026_15_ATL_WAS", "WAS")].map((x) => x.replace(/<[^>]*>/g, "")), { insights: { picks: sets.picks } });
+    return [own === "Picks: BET/BET" && other === "Picks judged −185, not −249/" && minute === other && again === own && no.join() === "Picks: NO BET,Picks judged +206, not +210,Picks: BET", [own, other, minute, again].concat(no).join(" | ")];
+  });
+
+  // ---- 5. what was searched
+  await step("A LARGER TICKET CAN BE WORTH MORE, and the page says it did not look: 100% on one to four legs names three at $15.17, and four are worth $15.30", async () => {
+    const p = await at(); await enter(p, { boost: "100", stake: "25", max: "4" });
+    const a = await say(p, "results"); await p.click('[data-of="edit"]'); await enter(p, { min: "4" }); const b = await say(p, "results");
+    return [/Highest estimated value among tickets checked/.test(a) && /Expected profit \+\$15\.17/.test(a) && /Checked: tickets of 1, 2 and 3 legs from these games that fit the offer, with no leg longer than \+100\. The offer allows more legs\. Those were not checked, and one could be worth more\./.test(a) &&
+      /Expected profit \+\$15\.30/.test(b) && /Checked: tickets of 4 legs from these games/.test(b) && !/could be worth more/.test(b), a.slice(0, 200) + " || " + (b.match(/Checked:.{0,160}/) || [""])[0]];
+  });
+  settled();
+}
+async function offerRecordChecks(browser, base) {
+  const { fx, later, say, book, settled, step, at, wake, enter, put, three } = offerSteps(browser, base);
+  // Opening a fold redraws the part it is in, so a tap straight after can land on what was
+  // just replaced. Wait for what the fold draws, not for a number of milliseconds.
+  const journal = async (p, entry) => {
+    await p.evaluate(() => { document.querySelector(".of-journal").open = true; }); await p.waitForTimeout(100);
+    if (entry) { await p.evaluate(() => { document.querySelector(".of-entry").open = true; }); await p.waitForSelector(".of-entry section", { state: "attached" }); }
+    return say(p, "journal");
+  };
+  const again = async (p) => { for (const g of await p.$$eval(".of-game", (n) => n.map((x) => x.dataset.game))) { await p.click('.of-game[data-game="' + g + '"] .of-same'); } await p.waitForTimeout(100); };
+  const setup = (p, fn, extra) => p.evaluate(([legs, src, extra]) => {
+    const J = SP.offerJournal, now = Date.parse("2026-12-23T10:04:00Z"), end = now + 48 * 3600e3;
+    const leg = (s) => { const l = legs.find((x) => x.side === s); return { key: l.sport + ":" + l.id + ":" + s, game: l.sport + ":" + l.id, sport: l.sport, side: s, opponent: l.opponent, at_home: l.at_home, start: l.start_utc, american: l.american, other: 100, p: 0.5 }; };
+    const tick = (sides) => ({ legs: sides.map(leg), dec: 3, stake: 25, base: 50, extra: 25, payout: 100, p: 0.3, ev: 5, under: -2, added: 7, evOff: 3, room: 0.05, reading: "positive" });
+    const offer = (sides, source) => { const id = J.add({ boost: 0.5, stake: 25, min: 1, sports: [] }, now); if (sides) J.freeze(id, { kind: "ticket", source: source || "dk", allowance: 0.02, best: tick(sides), simpler: null }, now); return id; };
+    return new Function("J", "now", "end", "leg", "tick", "offer", "extra", "return (" + src + ")()")(J, now, end, leg, tick, offer, extra);
+  }, [fx.legs, fn.toString(), extra]);
+
+  // ---- 4. the first answer, and whose it was
+  await step("A DRAFTKINGS-ONLY ANSWER AT NOON DOES NOT TAKE THE PLACE OF THE MORNING'S INDEPENDENT ONE", async () => {
+    const p = await at(); await enter(p, { boost: "50", stake: "25", min: "2" });
+    const first = (await book(p)).entries[0].suggestion, quiet = !(await p.$("[data-first]"));
+    await p.clock.setFixedTime(new Date("2026-12-23T16:00:00Z")); await wake(p); await again(p);
+    const e = (await book(p)).entries[0], t = await say(p, "results"); const j = await journal(p, true);
+    return [quiet && first.source === "market" && JSON.stringify(e.suggestion) === JSON.stringify(first) && e.latest && e.latest.source === "dk" && /DraftKings-only estimate/.test(t) && /Your journal counts the first ticket named for this offer, at 5:04 AM ET from independent prices: ORST \+ UL \+ LIB\. This newer one is kept beside it and not counted\./.test(t) &&
+      /Its first answer, from 5:04 AM ET, before its first game, from independent prices\. This is the one that counts\./.test(j) && /Its last answer before then, from 11:00 AM ET, from DraftKings’ prices only: .* It is not settled and is in no total\./.test(j), e.suggestion.source + " " + (e.latest && e.latest.source) + " " + (j.match(/What the calculator said.{0,200}/) || [""])[0]];
+  });
+  await step("  asked about many times it is still one ticket in the record, and a restore keeps the first too", async () => {
+    const p = await at();
+    const r = await setup(p, function () {
+      const id = offer(["UL", "ORST"], "market");
+      const put = (sides, n) => J.freeze(id, { kind: "ticket", source: "dk", allowance: 0.02, best: tick(sides), simpler: null }, now + n * 6e4);
+      put(["LIB", "UL"], 1); put(["LIB", "ORL"], 2);
+      ["UL", "ORST", "LIB", "ORL"].forEach((s) => J.mark(id, leg(s).key, "won", end));
+      const s = J.summary(end), f = JSON.parse(J.exported(end)), kept = J.get(id).suggestion;
+      f.entries[0].suggestion = Object.assign(JSON.parse(JSON.stringify(f.entries[0].latest || f.entries[0].suggestion))); f.entries[0].latest = null; f.entries[0].updated_at = new Date(end + 1000).toISOString();
+      const out = J.restore(JSON.stringify(f), end + 2000);
+      return { n: s.paper.n, repeats: s.repeats, first: kept.best.legs.map((l) => l.side).join("+") + " " + kept.source, updated: out.updated, after: J.get(id).suggestion.best.legs.map((l) => l.side).join("+") + " " + J.get(id).suggestion.source };
+    });
+    return [r.n === 1 && r.repeats === 0 && r.first === "UL+ORST market" && r.updated === 1 && r.after === r.first, JSON.stringify(r)];
+  });
+
+  // ---- a bet is dollars only when its amounts were read off the slip
+  await step("A BET WITH NOTHING TYPED OFF THE SLIP is used, not confirmed, cannot be settled and is in no total", async () => {
+    const p = await at(); await enter(p, { boost: "50", stake: "25", min: "2" });
+    await p.click('[data-ticket="best"] [data-of="use"]'); await p.waitForTimeout(80); await p.click('[data-of="used"]'); await p.waitForTimeout(100);
+    const j = await say(p, "journal"), id = (await book(p)).entries[0].id, forced = await p.evaluate((id) => [SP.offerJournal.settle(id, "won", null, Date.now()), SP.offerJournal.summary(Date.now())], id);
+    return [forced[0] === false && forced[1].bets.n === 0 && forced[1].bets.stake === 0 && forced[1].unconfirmed === 1 && forced[1].count.used === 1 && !(await p.$('[data-of="settle"]')) && /Your bets none settled yet\. 1 used with amounts not confirmed, in no dollar figure here\./.test(j) && /Amounts not confirmed\./.test(j), JSON.stringify(forced).slice(0, 200) + j.slice(300, 500)];
+  });
+  await step("  typed in later it is asked about when it does not match the offer, then settles by its own numbers", async () => {
+    const p = await at(); await enter(p, { boost: "50", stake: "25", min: "2" });
+    await p.click('[data-ticket="best"] [data-of="use"]'); await p.waitForTimeout(80); await p.click('[data-of="used"]'); await p.waitForTimeout(100);
+    const wrote = async (o, pay, s) => { await p.fill("[data-late-odds]", o); await p.fill("[data-late-payout]", pay); await p.fill("[data-late-stake]", s); await p.click('[data-of="wrote"]'); await p.waitForTimeout(80); return say(p, "journal"); };
+    const a = await wrote("375", "300", "25"), held = (await book(p)).entries[0].actual.confirmed;
+    const z = await wrote("375", "165.45", "0"), zero = (await book(p)).entries[0].actual.confirmed;
+    await wrote("375", "165.45", "25"); const e = (await book(p)).entries[0];
+    await p.click('[data-of="settle"][data-result="won"]'); await p.waitForTimeout(80); const j = await say(p, "journal");
+    return [/these terms work out to \$165\.63 back, not \$300\.00\. If the slip really says it, tap Save again\./.test(a) && !held && /All three are needed/.test(z) && !zero && e.actual.confirmed && e.actual.legs.length === 3 && /bet amounts confirmed\. Before, worked out here/.test(JSON.stringify(e.log)) && /Your bets 1 settled, \$25\.00 staked, \+\$140\.45/.test(j), a.slice(-420, -200) + JSON.stringify(e.actual).slice(-160)];
+  });
+  await step("  an unusual slip can still be entered, by a second tap, and one off the slip page says it is confirmed", async () => {
+    const p = await three(); await p.click('[data-of="used"]'); await p.waitForTimeout(100); const a = (await book(p)).entries[0].actual;
+    await enter(p, { boost: "50", stake: "25" }); await journal(p, true);
+    const box = p.locator(".of-entry").first(); await box.locator('[data-of="late"]').click(); await p.waitForTimeout(60);
+    await box.locator("[data-late-stake]").fill("25"); await box.locator("[data-late-odds]").fill("200"); await box.locator("[data-late-payout]").fill("130");
+    await box.locator('[data-of="wrote"]').click(); await p.waitForTimeout(80); const once = (await book(p)).entries[1].status;
+    await box.locator('[data-of="wrote"]').click(); await p.waitForTimeout(80); const b = (await book(p)).entries[1];
+    return [a.confirmed === true && a.payout === 165.45 && a.dec === 4.75 && once === "open" && b.status === "used" && b.actual.payout === 130 && b.actual.confirmed === true, JSON.stringify([a.confirmed, once, b.status, b.actual && b.actual.payout])];
+  });
+  await step("  a file cannot bring in a result for amounts nobody confirmed", async () => {
+    const p = await at();
+    const r = await setup(p, function () {
+      const id = offer(["UL", "ORST"]); J.decide(id, "used", { legs: [leg("UL")], dec: 3, stake: 25, payout: 100 }, now);
+      const f = JSON.parse(J.exported(now)); Object.assign(f.entries[0].actual, { result: "won", settled_at: new Date(end).toISOString() }); f.entries[0].updated_at = new Date(end).toISOString();
+      const up = J.restore(JSON.stringify(f), end).updated; return { up: up, result: J.get(id).actual.result, n: J.summary(end).bets.n };
+    });
+    return [r.up === 1 && r.result === null && r.n === 0, JSON.stringify(r)];
+  });
+
+  // ---- what is not settled, what was called off, and cents
+  await step("SUGGESTED TICKETS THAT ARE NOT SETTLED ARE COUNTED OUT LOUD, with those already played", async () => {
+    const p = await at();
+    const s = await setup(p, function () {
+      const mark = (id, s, r) => J.mark(id, leg(s).key, r, end), a = offer(["UL", "ORST"]), b = offer(["LIB", "ORL"]); offer(["HOU", "PHX"]);
+      mark(a, "UL", "won"); mark(a, "ORST", "won"); mark(b, "LIB", "lost");
+      const early = J.summary(Date.parse(leg("UL").start) - 6e4); return { late: J.summary(end), early: early, b: J.outcome(J.get(b), J.get(b).suggestion.best) };
+    });
+    await p.clock.setFixedTime(later(48 * 60)); await wake(p); const j = await journal(p);
+    return [s.late.paper.n === 1 && s.late.unsettled === 2 && s.late.due === 2 && s.early.due === 0 && s.b === null && /1 settled, .* 2 not settled and in no figure here, 2 of them with a game that has started or passed and no result marked\./.test(j), JSON.stringify([s.late.paper.n, s.late.unsettled, s.late.due, s.early.unsettled, s.early.due, s.b]) + j.slice(250, 640)];
+  });
+  await step("A GAME CALLED OFF TAKES THE TICKET OUT WHETHER THE REST WON OR LOST", async () => {
+    const p = await at();
+    const r = await setup(p, function () {
+      const run = (marks) => { const id = offer(Object.keys(marks)); Object.keys(marks).forEach((s) => J.mark(id, leg(s).key, marks[s], end)); return J.outcome(J.get(id), J.get(id).suggestion.best); };
+      const out = [run({ UL: "void", ORST: "won" }), run({ LIB: "void", ORL: "lost" }), run({ HOU: "lost", PHX: "won" })], s = J.summary(end); return { out: out, n: s.paper.n, reduced: s.reduced, profit: s.paper.profit };
+    });
+    return [JSON.stringify(r) === '{"out":["reduced","reduced","lost"],"n":1,"reduced":2,"profit":-25}', JSON.stringify(r)];
+  });
+  await step("CENTS ADD UP: the three-leg ticket's $140.45 is $93.64 and $46.81, not $46.82, and twelve like it still add up", async () => {
+    const p = await at();
+    // The payouts are the ones worked out here, with their fractions of a cent: a typed one has none.
+    const r = await setup(p, function () {
+      const sides = ["UL", "ORST", "LIB", "ORL", "HOU", "PHX", "WYO", "OKC", "ATL", "DET", "NO", "STAN"].filter((x) => extra.indexOf(x) >= 0);
+      const put = (s, stake, dec) => { const id = J.add({ boost: 0.5, stake: stake, min: 1, sports: [] }, now), k = Object.assign(tick([s]), { dec: dec, stake: stake, payout: stake * (1 + 1.5 * (dec - 1)) }); J.freeze(id, { kind: "ticket", source: "dk", allowance: 0.02, best: k, simpler: null }, now); J.mark(id, leg(s).key, "won", end); return J.paper(J.get(id), J.get(id).suggestion.best); };
+      const c = (x) => Math.round(100 * Number(x.toFixed(2))), bad = [], one = put(sides[0], 25, 4.74543);
+      sides.slice(1).forEach((s, i) => { const b = put(s, 10 + i * 1.37, 2 + i * 0.1234567); if (c(b.own) + c(b.promo) !== c(b.profit)) bad.push(i); });
+      const s = J.summary(end).paper; return { one: [one.profit, one.own, one.promo].map((x) => x.toFixed(2)).join(), bad: bad, sum: [c(s.own) + c(s.promo), c(s.profit)], n: s.n, sides: sides.length };
+    }, fx.legs.map((l) => l.side));
+    return [r.one === "140.45,93.64,46.81" && !r.bad.length && r.sum[0] === r.sum[1] && r.n === r.sides && r.n > 8, JSON.stringify(r)];
+  });
+  settled();
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -3376,7 +3634,9 @@ const GROUPS = [
   ["bets", betsChecks],
   ["bets by day", betsDayChecks],
   ["offers", offerChecks],
+  ["offer slip", offerSlipChecks],
   ["offer journal", offerJournalChecks],
+  ["offer record", offerRecordChecks],
   ["evidence", evidenceChecks],
   ["hot context", hotContextChecks],
   ["boards failed", boardsFailedChecks],

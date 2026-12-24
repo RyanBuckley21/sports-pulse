@@ -9,7 +9,7 @@
 // and with the boost's extra capped at $25 three were worth $2.18 and two still $5.92.
 // With no cap the two searches name the same ticket, and run.js holds them to that.
 //
-// NOTHING HERE RECOMMENDS. It returns numbers and one of four descriptions
+// NOTHING HERE RECOMMENDS. It returns numbers and one of five descriptions
 // (READINGS). BET, NO BET and UNAVAILABLE belong to the Picks tab.
 (function () {
   "use strict";
@@ -79,6 +79,7 @@
     slip = slip || {};
     var wanted = slip.stake != null ? slip.stake : t.stake;
     var stake = t.maxStake != null ? Math.min(wanted, t.maxStake) : wanted;
+    if (!(stake > 0) || !(dec > 1)) return null;    // a $0 stake divided by itself printed NaN (2026-12-24)
     var base = stake * (dec - 1), full = base * t.boost, extra = full, limit = null;
     if (t.maxExtra != null && extra > t.maxExtra + EPS) { extra = t.maxExtra; limit = "extra"; }
     if (t.maxWin != null && base + extra > t.maxWin + EPS) { extra = t.maxWin - base; limit = "win"; }
@@ -90,6 +91,31 @@
     out.boosted = 1 + out.profit / stake;
     out.need = stake / out.payout;                 // the win rate it breaks even at
     return out;
+  }
+
+  // A SLIP'S OWN FIGURES HAVE TO BELONG TOGETHER before anything is worked out from them
+  // (2026-12-24, the owner's reviewer). The total and payout of a three-leg ticket left on a
+  // two-leg one were worth $27.54 where the ticket was worth $5.97, and could be saved as
+  // a bet. Three cents in the dollar, or 50 cents, covers how a slip rounds.
+  //   odds    the total typed is not what these legs make
+  //   payout  more than the offer can pay. Less is not refused: a limit nobody typed does
+  //           that, and the smaller figure is the one used
+  var LOOSE = 0.03;
+  function near(a, b) { return Math.abs(a - b) <= Math.max(0.5, LOOSE * b) + EPS; }
+  function clash(legs, paid, told) {
+    var made = legs.reduce(function (d, l) { return d * l.dec; }, 1);
+    if (told.dec != null && legs.length && Math.abs(told.dec / made - 1) > LOOSE) return "odds";
+    if (told.payout != null && told.payout > paid.worked && !near(told.payout, paid.worked)) return "payout";
+    return null;
+  }
+
+  // WINNINGS IN CENTS, SPLIT ONCE. The ticket's own part is rounded and the boost's is the
+  // rest, so the two always add up to the total printed beside them. Rounded apart,
+  // $140.45 read as $93.64 and $46.82.
+  function cents(x) { return Math.round(100 * x) / 100; }
+  function split(stake, dec, payout) {
+    var profit = cents(payout - stake), own = cents(stake * (dec - 1));
+    return { profit: profit, own: own, promo: cents(profit - own) };
   }
 
   function product(chances, off) {
@@ -127,6 +153,7 @@
     positive: "Positive estimated value",
     fragile: "Positive, but gone with the allowance",
     negative: "Negative estimated value",
+    unfit: "Does not fit the offer",
     none: "Not enough information"
   };
 
@@ -145,17 +172,21 @@
     return out;
   }
 
-  // THE BEST TICKET IN DOLLARS at the stake that can be used, after every cap, and the
-  // best one with fewer legs. `legs` are {game, side, dec, p}. Legs stop at +100, as on
-  // Bets. Three sizes from the fewest allowed, as there, and more only while nothing
-  // reaches the lowest total odds.
+  // THE BEST TICKET IN DOLLARS OF THOSE TRIED, at the stake that can be used, after every
+  // cap, and the best one with fewer legs. `legs` are {game, side, dec, p}. Legs stop at
+  // +100, as on Bets. Three sizes from the fewest allowed, as there, and more only while
+  // nothing reaches the lowest total odds.
+  //
+  // SO IT IS NOT THE BEST THERE IS (the owner's reviewer, 2026-12-24): $25 at 100% on up to
+  // four legs names three worth $15.17, and four worth $15.30 were never tried. `tried` is
+  // the sizes that were and `more` whether the offer allows others, and the page says both.
   var EXTRA_SIZES = 2;
   function search(legs, t) {
     var r = rules(), floor = t.floor == null ? null : r.toDecimal(t.floor), total = t.total == null ? null : r.toDecimal(t.total);
     var pool = legs.filter(function (l) {
       return typeof l.p === "number" && l.dec <= r.LEG_MAX_DEC + EPS && (floor == null || l.dec >= floor - EPS);
     }).sort(function (a, b) { return b.dec - a.dec || (a.key < b.key ? -1 : 1); });
-    var out = { eligible: pool.length, qualifying: 0, skipped: [], best: null, simpler: null }, bySize = {}, games = {}, chosen = [];
+    var out = { eligible: pool.length, qualifying: 0, skipped: [], best: null, simpler: null, tried: [], more: false }, bySize = {}, games = {}, chosen = [];
     function walk(size, start, left, dec, p) {
       if (!left) {
         if (total != null && dec < total - EPS) return;
@@ -174,8 +205,11 @@
     var most = Math.min(pool.length, t.max == null ? 12 : t.max);
     for (var n = t.min; n <= most && (n <= t.min + EXTRA_SIZES || !out.qualifying); n++) {
       if (r.combos(pool.length, n) > r.MAX_COMBOS) { out.skipped.push(n); if (n > t.min + EXTRA_SIZES) break; continue; }
+      out.tried.push(n);
       walk(n, 0, n, 1, 1);
     }
+    var distinct = {}; pool.forEach(function (l) { distinct[l.game] = true; });
+    out.more = !!out.tried.length && Object.keys(distinct).length > out.tried[out.tried.length - 1] && (t.max == null || t.max > out.tried[out.tried.length - 1]);
     var sizes = Object.keys(bySize).map(Number);
     sizes.forEach(function (n) { if (!out.best || bySize[n].ev > out.best.ev + EPS) out.best = bySize[n]; });
     sizes.forEach(function (n) {
@@ -184,5 +218,5 @@
     return out;
   }
 
-  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
+  SP.offerMath = { money: money, odds: odds, terms: terms, fair: fair, price: price, clash: clash, near: near, cents: cents, split: split, worth: worth, misfit: misfit, search: search, product: product, READINGS: READINGS };
 })();
