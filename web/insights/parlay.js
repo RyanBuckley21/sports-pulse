@@ -240,13 +240,13 @@
     if (a.status !== "BET" && a.code !== "no_ticket_worth_it") return a;
     var t = b.ticket, moved = SP.offers.typed(t ? t.legs.map(function (l) { return l.sport + ":" + l.id; }) : b.games);
     var slip = t && !moved.length && SP.offers.against(t.legs.map(keyOf), t.p);
-    if (!moved.length && !slip) return a;
+    if (!moved.length && !(slip && slip.why)) { a.slip = slip; return a; }
     if (t) moved.sort(function (x, y) { return has(y) - has(x); });          // its own teams first, then the other side of a game
     function has(x) { return t.legs.some(function (l) { return keyOf(l) === x.key; }) ? 1 : 0; }
     var had = t ? "This was a verified bet" : "No ticket was worth its stake", when = t && time(t.legs);
     a.status = "UNAVAILABLE"; a.code = moved.length ? "typed_prices" : slip.why === "low" ? "typed_payout" : "typed_slip"; a.gone = true;
     a.line = had + (when ? " at " + when : "") + ". " + (moved.length ? "You typed " + M().listed(moved.map(function (x) { return named(x.key) + " " + R().signed(x.now) + " (" + R().signed(x.was) + " was checked)"; })) + ", so that no longer holds."
-      : slip.why === "low" ? "Your slip pays " + money(slip.payout) + " on " + money(slip.stake) + ". To be worth its stake it has to pay " + money(M().leastBack(t.p, slip.stake)) + " or more."
+      : slip.why === "low" ? slipPays(slip) + ". To be worth its stake it has to pay " + money(M().leastBack(t.p, slip.stake)) + " or more."
       : "The numbers on your slip are not the ones it was checked at.");
     return a;
   }
@@ -255,17 +255,28 @@
     var at = Math.min.apply(null, (legs || []).map(function (l) { return Date.parse((l.shop || {}).captured_at || ""); }));
     return isNaN(at) || !isFinite(at) ? "" : F().clock(new Date(at).toISOString());
   }
+  function slipPays(s) { return s.typed ? "Your slip pays " + money(s.payout) + " on " + money(s.stake) : "On " + money(s.stake) + " it would pay " + money(s.payout); }
+  // To a tenth of a percent, or to the first figure that is not a nought: +0.05%, never "+0.0%".
+  function worth(x) { var v = Math.abs(100 * x); return (x >= 0 ? "+" : "−") + (v < 0.1 ? +v.toPrecision(1) : v.toFixed(1)) + "%"; }
+  // A BET IS DESCRIBED BY THE FIGURES IT WAS JUDGED ON (2026-12-24, the owner's reviewer). Held
+  // to $10 of extra winnings, $15 and $17 on the slip were judged at their own payouts, worth
+  // +2.1% and +0.05%, under "+10.8%" and "less than $38.45 on $10", the offer's. So once the
+  // slip's stake, or the payout typed off it, is not the offer's to the cent, the slip's are
+  // the ones described, at the checked chance, and the offer's are named after them as the
+  // offer's. Only a BET: any other answer is about the offer's terms, whatever the slip says.
   function checkedBoost(a, k, o) {
     if (!a) return "";
-    var b = a.boost, t = b.ticket, bet = a.status === "BET", stake = staked(o.t), word = t && t.legs.length === 1 ? "pick" : "parlay", out = "";
+    var b = a.boost, t = b.ticket, bet = a.status === "BET", paid = t && M().price(t.legs.reduce(function (d, l) { return d * l.decimal; }, 1), o.t), slip = bet && a.slip, word = t && t.legs.length === 1 ? "pick" : "parlay", out = "";
     var days = t ? t.legs.map(function (l) { return F().day(Date.parse(l.start_utc)); }).filter(function (d, i, all) { return all.indexOf(d) === i; }).sort() : [];
     var far = days.some(function (d) { return d !== at.day; }) ? "t is for " + M().listed(days.map(function (d) { return F().dayLabel(d).replace(/^To/, "to"); })) + "’s games. " : "";
     var apart = !t || a.same ? "" : bet ? far && "I" + far : "Not the " + word + " above" + (far ? ": i" + far : ". ");      // a BET's heading has said it is another
+    if (slip && M().cents(slip.stake) === M().cents(paid.stake) && (!slip.typed || M().cents(slip.payout) === M().cents(paid.payout))) slip = null;
     if (t) out += '<p class="pick-boost-t"><b>' + esc(t.legs.map(a.name).join(" + ")) + "</b></p>";
     if (a.gone) out += "<p>" + esc(apart + a.line) + "</p>";
     else if (t) {
-      out += "<p>" + esc(apart + (bet ? "Those odds were checked at " + time(t.legs) + ". Good until " + F().clock(new Date(b.until).toISOString()) + "." : a.line)) + "</p><p>Pays " + esc(t.pays) + " with the boost" + (t.limited ? " and its limit" : "") + ", wins about " + pct(t.p) + ", worth " + (t.ev >= 0 ? "+" : "−") + Math.abs(100 * t.ev).toFixed(1) + "% per $1 after " +
-        Math.round(100 * data.insights.picks.allowance) + " points off each team’s chance." + (bet ? " Skip it if the slip pays back less than " + money(M().leastBack(t.p, stake)) + " on " + money(stake) + " (" + esc(b.least) + " if you go by the odds)." : "") + "</p>";
+      out += "<p>" + esc(apart + (bet ? "Those odds were checked at " + time(t.legs) + ". Good until " + F().clock(new Date(b.until).toISOString()) + "." : a.line)) + "</p><p>" + (slip ? slipPays(slip) + " (" + R().toAmerican(slip.payout / slip.stake) + ")" : "Pays " + esc(t.pays) + (t.limited ? " on " + money(paid.stake) + " with the boost and its limit" : " with the boost")) + ", wins about " + pct(t.p) + ", worth " + worth(slip ? t.p * slip.payout / slip.stake - 1 : t.ev) + " per $1 after " +
+        Math.round(100 * data.insights.picks.allowance) + " points off each team’s chance." + (bet ? " Skip it if the slip pays back less than " + money(M().leastBack(t.p, (slip || paid).stake)) + " on " + money((slip || paid).stake) + " (" + esc(b.least) + " if you go by the odds)." : "") +
+        (slip ? " The offer’s terms make it " + esc(t.pays) + " on " + money(paid.stake) + ", worth " + worth(t.ev) + "." : "") + "</p>";
     } else out += "<p>" + esc(a.line) + "</p>" + (a.code === "old_terms" ? '<button type="button" class="win-act" data-pl="today">These are still today’s terms</button>' : "");
     return '<section class="pick-boost" data-status="' + a.status + '" data-code="' + esc(a.code) + '" data-same="' + a.same + '" data-evidence="estimate"><header><h3>' + (bet ? (a.same ? "This " : "A different ") + word + " is a verified bet" : a.gone && t ? "Not a verified bet now" : "No verified bet with this boost") + "</h3>" +
       SP.picks.pill(a.status, a.code) + "</header>" + out + "</section>";

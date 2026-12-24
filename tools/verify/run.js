@@ -2151,6 +2151,20 @@ async function parlayOfferChecks(browser, base) {
     return [p, a.code === "bet" && seen.join() === "65.28 UNAVAILABLE typed_payout false,65.35 UNAVAILABLE typed_payout false,65.36 BET bet false,65.39 BET bet false, BET bet false" && v.pill === "Payout too low" && v.title === "Not a verified bet now" &&
       v.text.endsWith("This was a verified bet at 5:04 AM ET. Your slip pays $65.28 on $17. To be worth its stake it has to pay $65.36 or more."), seen.join() + " " + v.text];
   });
+  step("  A BET IS DESCRIBED BY THE SLIP IT WAS JUDGED ON. $10 at most from the boost, entered at $10: $15 and $17 have their own odds, return and least payout, and the offer's are named as the offer's", async () => {
+    const p = await eve({ maxExtra: "10" }), seen = [], own = "Pays +326 on $10 with the boost and its limit, wins about 26%, worth +10.8% per $1 after 2 points off each team’s chance. Skip it if the slip pays back less than $38.45 on $10 (+285 if you go by the odds).";
+    const slips = (pays, worth, least) => pays + ", wins about 26%, worth " + worth + " per $1 after 2 points off each team’s chance. Skip it if the slip pays back less than " + least + " (+285 if you go by the odds). The offer’s terms make it +326 on $10, worth +10.8%.";
+    const look = async (want) => { const v = await checked(p); seen.push(v.status === "BET" && v.text.replace(/^.* ET\. /, "") === want ? "ok" : v.status + " " + v.text); };
+    await load(p, ["TULN", "UNLV"]); await look(own);
+    for (const [stake, payout, want] of [["10", "42.58", own], ["15", "58.87", slips("Your slip pays $58.87 on $15 (+292)", "+2.1%", "$57.67 on $15")], ["17", "65.39", slips("Your slip pays $65.39 on $17 (+285)", "+0.05%", "$65.36 on $17")],
+      ["17", "", slips("On $17 it would pay $65.42 (+285)", "+0.09%", "$65.36 on $17")], ["10", "", own], ["10", "42.58", own]]) { await slip(p, { stake, odds: "+226", payout }); await look(want); }
+    // Another ticket on the slip says nothing of this one; back on it, the stake is still typed and the rest is not.
+    await slip(p, { stake: "15", payout: "58.87" }); await load(p, ["HOU", "UNLV"]); await look(own); await load(p, ["TULN", "UNLV"]); await look(slips("On $15 it would pay $58.87 (+292)", "+2.1%", "$57.67 on $15"));
+    await slip(p, { stake: "" }); await look(own);
+    // Nothing on the slip outlives the check.
+    await slip(p, { stake: "15", odds: "+226", payout: "58.87" }); await p.clock.runFor(16 * 60e3); await p.waitForTimeout(80); const v = await checked(p);
+    return [p, seen.length === 10 && seen.every((x) => x === "ok") && v.code === "expired" && /Pays \+326 on \$10 with the boost and its limit/.test(v.text) && !/Your slip|58\.87/.test(v.text), seen.join(" | ") + " | " + v.text];
+  });
   step("  THE PAGE'S OWN FIGURES KEEP IT: +330 and $59.53 on three legs, typed as printed; a total a point off, or a payout its odds do not make, still take it away", async () => {
     const p = await eve({ min: "3", total: "+300" }), seen = []; await load(p, ["HOU", "TULN", "UNLV"]); const t = await ticket(p);
     for (const f of [{ odds: "+330", payout: "59.53" }, { payout: "" }, { odds: "+331" }, { odds: "+329" }, { odds: "+330", payout: "55" }, { payout: "70" }]) { await slip(p, f); seen.push((await checked(p)).code); }
@@ -2194,7 +2208,7 @@ async function parlayOfferChecks(browser, base) {
 
   // ---- 3. figures under the offer's limits
   for (const [k, v] of [["maxExtra", "1"], ["maxWin", "23.58"]]) step((k === "maxExtra" ? "HELD TO $1 FROM THE BOOST" : "  HELD TO $23.58 WON IN ALL") + ": the ticket is shown at +236 and −12.7%, never +339 and +14.1%, before its prices run out and after", async () => {
-    const p = await eve({ [k]: v }), a = await checked(p); await p.clock.runFor(16 * 60e3); await p.waitForTimeout(80); const b = await checked(p), right = (x) => x.text.includes(AT) && /Pays \+236 with the boost and its limit, wins about 26%, worth −12\.7% per \$1/.test(x.text) && !/339|14\.1|Skip it/.test(x.text);
+    const p = await eve({ [k]: v }), a = await checked(p); await p.clock.runFor(16 * 60e3); await p.waitForTimeout(80); const b = await checked(p), right = (x) => x.text.includes(AT) && /Pays \+236 on \$10 with the boost and its limit, wins about 26%, worth −12\.7% per \$1/.test(x.text) && !/339|14\.1|Skip it/.test(x.text);
     return [p, a.code === "limits" && a.status === "UNAVAILABLE" && right(a) && b.code === "expired" && right(b), JSON.stringify([a, b])];
   });
 

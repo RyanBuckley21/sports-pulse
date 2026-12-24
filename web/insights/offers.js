@@ -1002,8 +1002,8 @@
       });
       return out;
     },
-    // What the slip says against an answer for this very ticket, or null. `p` is the chance
-    // that answer was given on. Two different things:
+    // What the slip says of an answer for this very ticket, or null. `p` is the chance that
+    // answer was given on. `why` is what it has against it, two different things:
     //   clash   figures that cannot go together, do not fit the offer, or pay less than its
     //           odds make. The calculator above refuses these or warns of them, and is the
     //           one judge of it
@@ -1012,12 +1012,14 @@
     // the TYPED ODDS work out to with what the exact ones do, to a millionth, and a total is a
     // whole number: +226 for +225.81 made $65.42 and hid a slip paying $65.28, a loss, under
     // BET; +330 for +330.44 made less than the page's own $59.53 and took a good BET away.
-    // With no payout typed, the worked-out one is all there is. Other teams say nothing.
+    // With no payout typed, the worked-out one is all there is (`typed`). Other teams say
+    // nothing. The figures judged come back whatever the answer, so that it can be described
+    // by the same ones.
     against: function (keys, p) {
       var k = offer() && drawn;
       if (!k || !k.legs || k.legs.length !== keys.length || !k.legs.every(function (l) { return keys.indexOf(l.key) >= 0; })) return null;
       if (k.stop.length || k.no.length || !k.paid || k.paid.short) return { why: "clash" };
-      return M.beats(p, k.paid.payout, k.paid.stake) ? null : { why: "low", payout: k.paid.payout, stake: k.paid.stake };
+      return { why: M.beats(p, k.paid.payout, k.paid.stake) ? null : "low", payout: k.paid.payout, stake: k.paid.stake, typed: !!k.paid.fromSlip };
     },
     // The parlay on screen, on the slip, with its games listed to be priced again.
     load: function (legs) {

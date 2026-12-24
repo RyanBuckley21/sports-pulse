@@ -1982,7 +1982,7 @@ pattern that skipped the list it was in. It now reads the first number after the
 
 ### What its first review found (2026-12-24)
 
-Group `parlay offer` (21 checks then, 27 now), on `christmas_eve_fixture.json`: the page of 2026-12-24 at 5:05
+Group `parlay offer` (21 checks then, 28 now), on `christmas_eve_fixture.json`: the page of 2026-12-24 at 5:05
 AM ET, that day's three games and Christmas Day's eight, with the prices, labels and reasons of
 `data/decisions` on all 22 sides. The reviewer's own cases, and what lies beside them. Run against
 `579e813`, 16 fail. Four pass there and are kept to stop a fix going too far: an offer for any
@@ -2020,6 +2020,10 @@ makes one") held there and is kept. Sabotaged 10 ways, each failing the check it
 | the answer goes at the next tick | 2 |
 | least odds to the nearest / least payout to the nearest cent | 1 / 1 |
 | breaking even is enough | 1 |
+
+**Its third (on `a3e6ed7`) added one**: the verified box describes the slip it was judged on, through
+three stakes under a limit, the first stake again, other teams and back, and the expiry. It fails on
+`a3e6ed7`, and when the least payout is worked out on the offer's stake.
 
 Outside the suite, `leastOdds` and `leastBack` were set against whole-number arithmetic on 87,144
 chances and 471,960 payouts: none differed.

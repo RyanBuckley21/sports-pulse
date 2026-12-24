@@ -1197,6 +1197,10 @@ Python, payload, record or study changed. Rules that must hold:
     the least whole-number price is +285. Print both, and don't derive one from the other.
   - **A BET is good until its prices or its offer run out**, whichever is first, and goes on the
     second (`runsOut` in parlay.js), not at the next tick of a page timer.
+  - **A BET is described by the figures it was judged on** (`checkedBoost`; his next review, of
+    `a3e6ed7`). With the extra held to $10, $15 and $17 on the slip were worth +2.1% and +0.05%
+    and the box said the offer's +10.8% and $38.45 on $10. The slip's stake, payout, odds, return
+    and least payout go together or not at all, and the offer's are named as the offer's.
 - **`SP.bets.suggest` stays though nothing draws it**: it is `parlay_boost.suggest`'s copy, the
   verified answer is built on it, and the morning's reference log grades the same search.
 
