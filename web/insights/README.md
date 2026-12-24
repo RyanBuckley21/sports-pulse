@@ -15,6 +15,9 @@ routes inside it:
 
 | Route | View | Source |
 | --- | --- | --- |
+| `#/picks` | Winners, where the app opens (`picks.js`) | `data.json` → `insights.picks`, every league |
+| `#/parlay` | Parlay, with the boost calculator inside it (`parlay.js`, `offers.js`). `#/bets` and `#/offer` open it too | `insights.picks`; the calculator reads `insights.bets.legs` |
+| `#/record` | Track record (`bets.js`) | `insights.bets`, `roi.json` |
 | `#/games` | Today's Games | `data.json` → `insights.games` |
 | `#/players` | Players | `data.json` → `insights.players`, scoped to one league |
 | `#/teams` | Teams | `data.json` → `insights.teams`, scoped to one league |
@@ -25,8 +28,17 @@ URL only — the same arrangement `components.html` always had. It is the one ro
 exempt from the shell's cold-launch normalisation, because direct URL is its only
 access path.
 
-What remains here:
+What is here:
 
+- `picks.js` — the Winners list, the only place a bet is recommended. Every other page
+  asks it (`SP.picks.tag`, `.standing`, `.boost`) and repeats its words.
+- `parlay.js` — the suggested parlay, the ticket editor, and the box that says whether a
+  boosted ticket is a verified bet. Its chances are the Winners list's.
+- `offers.js`, `offer-math.js`, `offer-journal.js` — the boost calculator, its arithmetic,
+  and the journal that never leaves the browser.
+- `bets.js` — the Track record page, and the odds rules and reference ticket search the
+  others share.
+- `evidence.js` — draws the label that says what kind of number a figure is.
 - `insights.js` — the six card builders plus the section's render entry point.
   Exposes `SP.Cards` for reuse and `SP.views.insights` (`mount(view)` /
   `unmount()`) for the router to drive.

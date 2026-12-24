@@ -4,7 +4,8 @@ A static, multi-sport "who's hot" dashboard with deterministic per-game betting
 signals, and a ledger that grades every one of them in public.
 
 **Live:** <https://ryanbuckley21.github.io/sports-pulse/> (GitHub Pages, installable
-to the iOS home screen as a standalone app titled "Who's Hot").
+to the iOS home screen as a standalone app titled "Who's Hot"). It opens on Picks,
+which answers two questions: who should I pick, and what's the suggested parlay.
 
 The whole thing is a Python pipeline that pulls from free, keyless public feeds
 (one free-tier key for college football), writes a single `data.json`, and ships
@@ -18,11 +19,12 @@ commits its own state back to the repo.
 
 | Tab | What it is | Source in `data.json` |
 | --- | --- | --- |
-| **Who's Hot** (`#/`) | Player leaderboards ranked by raw production over a rolling window (last 10 G, last 20 G, active streaks, …). Descriptive only: no weights and nothing graded. | `sports.<sport>.categories` |
-| **Picks** (`#/picks`) | One card per game that answers two questions separately: who should win, and whether the price is worth paying. Three views: **Likely winners** (ranked by the market's chance, the most accurate forecast tested), **Our models' picks** (chosen without odds), and **Best value** (usually empty). Every chance says whose it is: the NFL has a win model, and the NBA and college have none, so theirs is labelled as the market's. That chance is the **Win Model**'s. The **Signal Score** is a separate model and appears as a strength rating out of 100, never as a chance. Where the two name different clubs, the card says so on its face, with each one's side and number. Each card shows the price, what it needs, its value per $1, the strongest argument against, and BET, NO BET or UNAVAILABLE. **This is the only tab that recommends a bet.** Reasons, track record, who is playing and how fresh each source is sit one tap down. | `insights.picks` |
+| **Picks: Winners** (`#/picks`, where the app opens) | **Who should I pick?** Today's games still to come, the likeliest winner first: the club, its odds, one chance, and one label. Other days and one league are a tap away. The chance is the market's (the average of the other books while DraftKings has not moved since they were compared, DraftKings' own otherwise), the most accurate forecast tested and the one the prediction record grades. The label is **BET**, **No bet**, or the plain reason there is no answer. A tap opens a game: reasons for and against, who is playing, the price and what it needs, the bet check, our models, their record, and how fresh each number is. A model that picks the other club says so on the row, and **Our models' picks** lists all of them: the **Win Model**'s chance for the NFL, the **Signal Score** out of 100 for the NBA and college, never as a chance. **This is the only list that recommends a bet.** | `insights.picks` |
+| **Picks: Parlay** (`#/parlay`) | **What's the suggested parlay?** Of the day's likely winners, one a game, the ticket most likely to win that pays back at least 2× the stake, with 3× and 5× beside it. The stake is counted in that. It shows each team's odds and chance, the parlay odds, the chance, the payout, and the expected loss in dollars, which is DraftKings' cut. When too few games are left it names none. **Change teams** builds your own; **Add a boost** puts a DraftKings offer on it. It is an estimate at the odds shown, never green and never called a bet. With a boost, "Is it a verified bet?" is a separate box with its own test. | `insights.picks` |
+| **Boost calculator** (inside Parlay, `#/offer` opens it there) | Works out one DraftKings profit boost in dollars: your stake, the offer's stake limit and winnings caps, odds before and with the boost, break-even, expected profit, and the same with 2 points off every leg. It names the most valuable of the tickets it checked (up to two legs over the fewest allowed, and it says so), sets a simpler one beside it, and checks the stake, odds and payout on your slip: figures typed for another ticket are cleared, a ticket the offer will not take gets no boosted value, and a payout past what the offer can pay, rounding aside, is refused. It gives a chance only when both sides of every game have a price under 15 minutes old, and says whether that chance is independent or DraftKings' own. **It describes and never recommends.** Every offer worked out is saved in a private journal kept only in your browser, with export and restore. The journal counts the first finished comparison of each offer (prices you type are a preview until you tap Done entering prices), and your own bets only with the amounts off your slip. A restore never deletes or changes a bet saved in the browser; it says where the file disagreed. | `insights.bets.legs` |
+| **Track record** (`#/record`, linked from both) | Verified bets so far (none yet), the Signal Score's picks for the games ahead with their record at similar prices, live price edges and dated snapshots, the reference boost tickets, a comparison of models, and what every word on the site means. It repeats Picks' label for every side and gives no answer of its own. | `insights.bets` |
 | **Games** (`#/games`) | Today's slate per league: a 0–100 **Pulse** ("how notable"), key signals, and **Signal Scores**, which give a 0–100 conviction toward a named side for each market. The strongest market that clears the bar is the game's **standout** (the pick). Where a price exists it shows the price, break-even, spread and line movement as labelled rows. Cards warn in amber about things the score can't act on: an NFL starting QB on the injury report short of an official Out ("did not practice", "Questionable"), and a CFB lean resting on three or fewer games per team ("Early read": opponent adjustment doesn't measurably help that early). Both are display only and never move the score. An NFL starter who is ruled out does move it, for as long as he is out and the season's numbers are still mostly his: on the injury report, on injured reserve, or ruled out last week with no new status yet. The card names him and says which. Its starters line prints how far each name can be trusted: "Projected starters", "Starter TBD" when the starter is out and nobody is known to replace him, or "Starter unverified" when the sources disagree or one could not be read. An unverified game shows what disagrees and how old each source is, is marked "Reduced reliability" with the model's answer both ways, and is held back from every bet list until it is settled. A source that answers with nothing (a 404, an empty file, one that stops short) counts as unread, never as "nobody is hurt"; with the team statistics gone every NFL game is held. | `insights.games` |
-| **Bets** (`#/bets`) | **A calculator, not advice**: its first line says so and links to Picks. Every row and price edge repeats what Picks says about that side, every ticket is labelled hypothetical, and Picks' own answer to the same boost is printed above them. Opens on today's games in Eastern time. Set a DraftKings boost to compare tickets by value per dollar or bankroll growth. Live price edges and dated snapshots follow the boost, then straight bets and parlay pieces (−200 or shorter). Both lists rank by Signal Score. Each row shows its record at similar prices for context. Expand **Build your own ticket** to select either side up to +100, one per game. **Compare picks and ROI** separates simulated returns from results tracked going forward. | `insights.bets` |
-| **Offer calculator** (`#/offer`, linked from Bets) | Works out one DraftKings profit boost in dollars: your stake, the offer's stake limit and winnings caps, odds before and with the boost, break-even, expected profit, and the same with 2 points off every leg. It names the most valuable of the tickets it checked (up to two legs over the fewest allowed, and it says so), sets a simpler one beside it, and checks the stake, odds and payout on your slip: figures typed for another ticket are cleared, a ticket the offer will not take gets no boosted value, and a payout past what the offer can pay, rounding aside, is refused. It gives a chance only when both sides of every game have a price under 15 minutes old, and says whether that chance is independent or DraftKings' own. **It describes and never recommends.** Every offer worked out is saved in a private journal kept only in your browser, with export and restore. The journal counts the first finished comparison of each offer (prices you type are a preview until you tap Done entering prices), and your own bets only with the amounts off your slip. A restore never deletes or changes a bet saved in the browser; it says where the file disagreed. | `insights.bets.legs` |
+| **Who's Hot** (`#/`) | Player leaderboards ranked by raw production over a rolling window (last 10 G, last 20 G, active streaks, …). Descriptive only: no weights and nothing graded. | `sports.<sport>.categories` |
 | **Players** (`#/players`) | Top players by Pulse, with signals and matchup angles. | `insights.players` |
 | **Teams** (`#/teams`) | Team Pulse profiles built from the same slate. | `insights.teams` |
 
@@ -50,13 +52,15 @@ with terms typed today, and each leg has to meet the same price test as a single
 | **NO BET** | Everything needed was checked, and it failed the betting rule |
 | **UNAVAILABLE** | Something needed is missing, out of date, contradictory or unconfirmed |
 
+Those are the words on record. **On the page, UNAVAILABLE is never printed: the reason
+is** ("Odds changed", "Comparison expired", "No Pinnacle price", "Starter unconfirmed",
+"Line pulled"), and the panel under "No verified bets" says what each one on screen means.
 Both BET and NO BET run out with the prices they rest on, 15 minutes after the
-morning check. The card then turns UNAVAILABLE by itself, says what was missing,
-and keeps the last answer beside it ("On the 5:04 AM prices: NO BET. …"). So for
-most of the day every card is UNAVAILABLE. A boost says NO BET only when every
+morning check. For most of the day a row therefore reads "No bet at 5:04 AM", and only
+where that answer was really given with everything checked. A boost says NO BET only when every
 game that day could be read, or its terms cannot be met at all.
 
-**Reading prices on Bets.** The daily capture uses at most one paid call
+**Reading prices on Track record.** The daily capture uses at most one paid call
 per sport. A live edge requires matching DraftKings prices and a positive
 estimated return against Pinnacle's no-vig probability in its −250 to +100
 range. Live comparisons expire within 15 minutes of the oldest required
@@ -203,7 +207,7 @@ python3 signal_report.py             # grade yesterday's MLB standouts (stood do
 python3 signal_report.py --sport cfb --date 2026-09-20 --no-record   # read-only look at any date
 python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record   # NBA's record ends with "Against the market, by score"
 python3 roi_lab.py                   # offline strategy replay
-python3 -m tools.roi_dashboard       # rebuild the Bets comparison
+python3 -m tools.roi_dashboard       # rebuild the Track record comparison
 python3 price_study.py --report      # what the noon and 6 PM checks have added so far (offline)
 python3 line_shop.py --report        # how the logged price edges have done, and the 8-book survey's count (no request, no credit)
 python3 -m tools.moneyline_rules --nfl --paths   # re-run the 2026-12-07 search for a moneyline rule that beats the vig (none does)
@@ -325,7 +329,7 @@ decision_log.py          writes down what the published Picks tab said before ea
 evidence.py              what kind of number each result is (verified, hypothetical, forecast, market, estimate), and the verified betting record
 learning_report.py       weekly and monthly learning reports (reports/learning/): twelve questions answered first, then forecasts (accuracy, calibration and performance against the market as separate findings), bets at verified prices, passes, what could not be judged and boosts, each apart; registers new rules to test on paper beside what the page recommended; changes nothing
 learning/                the register of ideas, rules under test and approved changes, and the steps a change goes through
-boost_log.py             logs the boost tickets the Bets tab would name for each day's games and settles them (data/boost_tickets.jsonl)
+boost_log.py             logs five reference boost tickets for each day's games and settles them (data/boost_tickets.jsonl)
 workflow_clock.py        the clock (clock.yml): dispatches each scheduled workflow when its cron lines say
 team_meta.py             abbreviations + brand colours (legibility-lifted)
 nba_grading.py           NBA grading rules (written; registered with the NBA builder)
@@ -338,7 +342,7 @@ tools/devig_calibration.py  how well a no-vig price predicts NFL results, by pri
 tools/moneyline_rules.py    pre-set moneyline rules (NFL closing lines 2006-26, the store's price paths): none beats the vig
 cfb_opponent_backtest.py CFB: opponent-adjusted form vs raw, walk-forward (run via cfb-backtest.yml)
 mlb_estimate_calibration.py  implied_total vs actual runs
-web/                     index.html shell, app.js (Who's Hot), insights/ (Games/Bets/Players/Teams), freshness.js (the update stamp)
+web/                     index.html shell, app.js (Who's Hot), insights/ (Picks, Parlay, Track record, Games, Players, Teams), freshness.js (the update stamp)
 tools/verify/            test suites + real-data fixtures
 tools/tokens/            design-token source of truth, contrast audit, preview renderer
 scripts/                 fetch_logos.py, gen_cfb_teams.py
@@ -399,28 +403,28 @@ been the better guide.
 Over 1,245 NFL picks at closing prices the model's win rate minus the no-vig
 closing probability is +0.01pp [−2.5, +2.4]: it knows nothing the price does
 not. At −150 or longer its picks would have returned −7.4% [−19.9, +5.7]. A profit boost
-can still make a parlay worth more than its stake, and the Bets tray works
-that out from the book's own prices. That value comes from the boost, not
+can still make a parlay worth more than its stake, and the Parlay page works
+that out from the market's prices. That value comes from the boost, not
 from the picks.
 
-**The Bets tab offers no model pick as a bet (2026-12-07).** One unit on each at the
+**No model pick is offered as a bet (2026-12-07).** One unit on each at the
 last listed price would have lost in every active sport (hypothetical: NFL 39-25,
 −13.7%; CFB 186-67, −7.4%; NBA 61-29, −10.7%), and against
 the market's own chance they won 2.9 points less often than priced (413 picks,
-interval −6.5 to +0.5). So the boost tickets are now built from every priced
+interval −6.5 to +0.5). So the reference boost tickets are built from every priced
 side, chosen by the price alone. Replayed on the 24 game days from 2026-11-12
 to 12-06, that left a ticket worth its stake on every day (against 20 of 24
 from the leans) and on 107 of 120 promo-days (against 49). These values are
-arithmetic on the book's prices and the boost. The tickets the page has
-actually named so far (103 settled, all from the leans) cashed 9.7% against
+arithmetic on the book's prices and the boost. The tickets
+named under the old rule (103 settled, all from the leans) cashed 9.7% against
 22.7% stated, inside the range their shared legs allow, so there is no evidence
 either way.
 
 **Leans priced past the bettability cap are graded, and reported apart.** The
 card withholds a pick priced past what the model has ever cleared (−1000 in
 college and pro football, about −520 in the NBA) but the grader still records
-the lean, because the Bets tab lists those games as parlay pieces and their
-record at that price is the evidence beside them. The record prints them on
+the lean, because the Track record page lists those games among the picks and
+their record at that price is the evidence beside them. The record prints them on
 their own line, with the bettable picks alone beneath (CFB on 2026-12-06:
 past the cap 34-7, bettable 152-60, which would have returned −6.4%). Every line of the all-time
 record reads each slate's latest grading run, so a date graded twice counts
@@ -441,11 +445,11 @@ One standard, everywhere (`evidence.py`; the page draws the labels from
 
 | Label | What it is | Where |
 | --- | --- | --- |
-| **Verified** | A bet Picks recommended, at a price two other sources backed within 15 minutes and still good when the page went up | Picks → Best value, "Betting record". The only one: no bet yet |
-| **Hypothetical** | What one unit on each would have returned at a price nobody confirmed could be had | Bets: past picks, the ticket record, Model comparison. The grading, ticket and price-edge reports |
+| **Verified** | A bet Picks recommended, at a price two other sources backed within 15 minutes and still good when the page went up | Track record, "Verified bets". The only one: no bet yet |
+| **Hypothetical** | What one unit on each would have returned at a price nobody confirmed could be had | Track record: past picks, the ticket record, Model comparison. The grading, ticket and price-edge reports |
 | **Forecast accuracy** | How often a forecast was right. The Win Model's history is a replay of past seasons, and says so | Picks: Track record. The grading report's first line |
-| **Against the market** | Wins beside what the prices needed | Bets: past picks and every row. The grading report |
-| **Estimate** | What today's price is worth if a chance is right. Not a result | "Est. value", "worth", every ticket |
+| **Against the market** | Wins beside what the prices needed | Track record: past picks and every row. The grading report |
+| **Estimate** | What today's price is worth if a chance is right. Not a result | "Est. value", "worth", every parlay and boost |
 
 A figure with no label is drawn as hypothetical. Stored records did not change; only
 the words beside them did.
@@ -474,4 +478,4 @@ other days. On a normal day this removes nothing (958 games on 151 days of
 
 ## Model comparisons
 
-See [replay results, assumptions and commands](docs/roi.md) and the [private wager journal](docs/wagers.md). Run `python3 -m tools.roi_dashboard` for the standalone local report. The Bets tab also loads the comparison from roi.json.
+See [replay results, assumptions and commands](docs/roi.md) and the [private wager journal](docs/wagers.md). Run `python3 -m tools.roi_dashboard` for the standalone local report. The Track record page also loads the comparison from roi.json.

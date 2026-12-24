@@ -1,31 +1,41 @@
-/* The Picks tab: one card per game (prediction_cards.py builds them).
+/* The Picks tab, which the app opens on (2026-12-24): Winners here, Parlay in parlay.js.
+ * One card per game, built in Python (prediction_cards.py).
  *
- * WHO WINS AND WHETHER TO BET ARE TWO QUESTIONS, and every card answers both:
- * a likely winner at a bad price reads "WAS to win, 70%" and "NO BET" on the
- * same card. Every chance says whose it is. The NBA and college have no
- * validated chance of our own, so theirs is named as the market's, and the
- * Signal Score is a strength rating that never carries a percent sign.
+ * WHAT IT IS FOR. The owner opens this on a phone with two questions, "who should I pick?"
+ * and "what's the suggested parlay?", and wants both answered in five seconds. The page
+ * before it took 7.4 phone screens and 1,066 words for one Christmas Day (Picks and Bets
+ * together, 2026-12-24). So a game is one row, everything else about it is behind a tap,
+ * and the parlay is under the first few winners.
  *
- * The words and numbers are decided in Python. This file chooses which side a
- * view features, orders the cards, drops games that have started, and lets an
- * answer lapse when its prices are no longer confirmed.
+ * ONE CHANCE A GAME, and it is the one the decision record grades: `sides[k].market`, the
+ * average of the other books while DraftKings' price is the one they were compared with,
+ * DraftKings' own with its cut taken out otherwise (prediction_cards.consensus). Decided in
+ * Python with the winner it names (`views.likely`). Nothing here works one out.
  *
- * THIS TAB IS WHERE A BET IS RECOMMENDED, and the only place (owner, 2026-12-22).
- * Bets and Games ask it (`SP.picks.answer`, `.boost`) and never answer themselves.
- *   BET          every input verified, and all of the rule satisfied
- *   NO BET       every input verified, and it was not enough
- *   UNAVAILABLE  an input is missing, expired, contradictory or unverified */
+ * WHO WINS AND WHETHER TO BET ARE TWO QUESTIONS. The number answers the first. The small
+ * label under it answers the second, and is one of:
+ *   BET      every input verified in the last 15 minutes, and all of the rule satisfied
+ *   No bet   every input verified, and it was not enough
+ *   a reason the thing that is missing, moved, expired or unconfirmed (WORDS)
+ * The records, the reports and Python say UNAVAILABLE for all of the third kind, and still
+ * do: `data-status` and `data-code` carry their word. The owner asked for the reason in
+ * plain English instead (2026-12-24).
+ *
+ * A PAST "NO BET" IS SHOWN ONLY WHERE ONE WAS GIVEN: `bet.then` is written by Python when
+ * every input had been checked and DraftKings has not moved since. Nothing here infers one.
+ *
+ * THIS LIST IS WHERE A BET IS RECOMMENDED, and the only place (owner, 2026-12-22). Every
+ * other page asks it (`SP.picks.tag`, `.boost`) and never answers itself. Green is for a
+ * verified BET and nothing else. */
 (function () {
   "use strict";
   var SP = window.SP || (window.SP = {});
   var EASTERN = "America/New_York";
-  var VIEWS = [
-    ["likely", "Likely winners"],
-    ["model", "Our models’ picks"],
-    ["value", "Best value"]
-  ];
   var QUOTE_MS = 15 * 6e4;        // line_shop.QUOTE_TTL
-  var view = "likely", filter = null, open = {}, last = null;
+  var CLOSE = 0.6;                // under this a favorite is a close call: a heading, not a rule about betting
+  var LEAGUES = { nfl: "NFL", nba: "NBA", cfb: "College" };
+  // The day and the league are the reader's for this visit, and both sections use them.
+  var chosenDay = null, league = "all", open = {}, folds = {}, last = null;
   var teamMark = function () { return ""; };
 
   function esc(s) {
@@ -38,11 +48,15 @@
   function odds(a) { return (a > 0 ? "+" : "−") + Math.abs(a); }
   function day(ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: EASTERN }); }
   function clock(iso) {
-    var t = Date.parse(iso);
-    if (isNaN(t)) return null;
+    var t = Date.parse(iso || "");
+    if (isNaN(t)) return "";
     var at = new Date(t).toLocaleTimeString("en-US", { timeZone: EASTERN, hour: "numeric", minute: "2-digit" }) + " ET";
     return day(t) === day(Date.now()) ? at
       : new Date(t).toLocaleDateString("en-US", { timeZone: EASTERN, month: "short", day: "numeric" }) + ", " + at;
+  }
+  function startTime(c) {
+    var t = Date.parse(c.start_utc || "");
+    return isNaN(t) ? c.start : new Date(t).toLocaleTimeString("en-US", { timeZone: EASTERN, hour: "numeric", minute: "2-digit" }) + " ET";
   }
   function live(c) {
     var t = Date.parse(c.start_utc || "");
@@ -50,20 +64,19 @@
   }
   function cardDay(c) {
     var t = Date.parse(c.start_utc || "");
-    return isNaN(t) ? null : day(t);
+    return isNaN(t) ? "undated" : day(t);
   }
   function dayLabel(d) {
     var today = day(Date.now());
+    if (d === "undated") return "No date yet";
     if (d === today) return "Today";
     if (d === day(Date.parse(today + "T12:00:00Z") + 864e5)) return "Tomorrow";
-    // The weekday alone inside a week, as on Bets. Further out it needs a date.
+    // The weekday alone inside a week. Further out it needs a date.
     var near = Date.parse(d + "T12:00:00Z") - Date.parse(today + "T12:00:00Z") < 7 * 864e5;
     return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", near ? { timeZone: "UTC", weekday: "short" } : { timeZone: "UTC", month: "short", day: "numeric" });
   }
+  function other(key) { return key === "home" ? "away" : "home"; }
 
-  // The side a view features. Decided in Python (card_for's `views`), because
-  // the decision record has to grade the side the page showed.
-  function featured(c) { return c.views[view]; }
   // AN ANSWER LAPSES IN THE BROWSER, a pass like a bet. Its prices were confirmed
   // for 15 minutes and the page can sit open for hours. What it becomes was
   // written with it (`lapsed`), in the words the next build would use.
@@ -71,30 +84,47 @@
     var b = side.bet;
     return b.expires_at && !(Date.parse(b.expires_at) > Date.now()) && b.lapsed ? b.lapsed : b;
   }
-  // The answer it had while its prices were good, as history. With none to show,
-  // what is missing: UNAVAILABLE never stands on a card without its reason (the
-  // starter alert is that reason where it is printed).
-  function thenLine(b, alerted) {
-    var words = b.then ? "On the " + esc(clock(b.then.at)) + " prices: <b>" + esc(b.then.status) + "</b>. " + esc(b.then.why)
-      : b.status === "UNAVAILABLE" && !alerted ? esc(b.why) : "";
-    return words && '<p class="pick-then" data-evidence="estimate">' + words + "</p>";
-  }
-  function rank(c) {
-    var s = c.sides[featured(c)];
-    if (view === "value") return s.value;
-    if (view === "model") return c.model.chance != null ? 1 + c.model.chance : (c.model.score || 0) / 100;
-    return s.market != null ? 1 + s.market : c.model && c.model.chance != null ? c.model.chance : 0;
-  }
 
-  function pill(b) {
-    return '<span class="pick-pill" data-status="' + esc(b.status) + '">' + esc(b.status) + "</span>";
+  // WHAT THE LABEL SAYS, by the reason Python wrote down (`code`). Many things used to read
+  // UNAVAILABLE: the odds moved after they were compared, the comparison ran out, a book we
+  // need had no price, or a fact about the game is unconfirmed. Each has its own words, and
+  // what they mean, which the panel under "No verified bets" gives for the labels on screen.
+  // `why` on the same answer is the full sentence, and opens with the game.
+  var WORDS = {
+    bet: ["BET", "the price passed every check in the last 15 minutes. The only label that recommends one."],
+    no_bet: ["No bet", "checked in the last 15 minutes, and the price is not good enough."],
+    was_no_bet: ["No bet, with a time", "the answer at that check. DraftKings has not moved since, but the check is over 15 minutes old."],
+    was_bet: ["Bet expired", "it was a bet, and its 15 minutes are up. Not a bet now."],
+    prices_disagree: ["Odds changed", "DraftKings moved after its price was compared, so nobody has checked the price you see."],
+    comparison_expired: ["Comparison expired", "the check is over 15 minutes old and gave no answer to keep."],
+    no_pinnacle: ["No Pinnacle price", "Pinnacle has to agree before anything is a bet, and it had no price at the check."],
+    no_draftkings: ["DraftKings had no price", "at the check. The odds you see came later and nobody has compared them."],
+    one_other_book: ["Too few books", "fewer than two other books had a price to compare."],
+    no_comparison: ["Not checked yet", "no other book’s price has been looked at in the last day."],
+    no_second_book: ["Not compared", "no other book’s price stands beside this one."],
+    price_not_confirmed: ["Price not confirmed", "the other books were checked, and DraftKings’ price could not be confirmed beside them."],
+    unverified_starter: ["Starter unconfirmed", "we cannot tell who is playing quarterback, so there is no answer."],
+    missing_statistics: ["Stats missing", "a statistics file did not arrive, so our numbers for the game are not whole."],
+    line_off: ["Line pulled", "DraftKings has taken the odds down."],
+    no_price: ["No odds yet", "DraftKings has not priced both teams."]
+  };
+  function reason(b) {
+    if (b.status === "BET") return "bet";
+    if (b.status === "NO BET") return "no_bet";
+    if (b.code === "comparison_expired" && b.then) return b.then.status === "NO BET" ? "was_no_bet" : "was_bet";
+    return WORDS[b.code] ? b.code : "no_second_book";
   }
-  function chip(t) {
-    var tint = /^#[a-f0-9]{6}$/i.test(t.color || "") ? ' style="--team:' + t.color + '"' : "";
-    return '<span class="team-chip team-ink"' + tint + ">" + esc(t.abbr) + "</span>";
+  function word(b) {
+    var r = reason(b);
+    return r === "was_no_bet" ? "No bet " + (day(Date.parse(b.then.at)) === day(Date.now()) ? "at " : "") + clock(b.then.at).replace(/ ET$/, "") : WORDS[r][0];
   }
-  function stat(label, value, cls) {
-    return '<div class="pick-stat"' + (/^Est/.test(label) ? ' data-evidence="estimate"' : "") + "><dt>" + esc(label) + "</dt><dd" + (cls ? ' class="' + cls + '"' : "") + ">" + value + "</dd></div>";
+  function label(b) {
+    return '<span class="win-says" data-status="' + esc(b.status) + '" data-code="' + esc(b.code || "") + '">' + esc(word(b)) + "</span>";
+  }
+  // The same for a boost (`boostAnswer`), whose reasons are its own. The sentence is beside it.
+  var BOOST = { no_terms: "No boost entered", old_terms: "Confirm the terms", expired: "Comparison expired", limits: "Capped by the offer", legs_unverified: "Prices not checked" };
+  function pill(status, code) {
+    return '<span class="pick-pill" data-status="' + esc(status) + '">' + esc(status === "BET" ? "BET" : status === "NO BET" ? "No bet" : BOOST[code] || "Not checked") + "</span>";
   }
 
   // AN UNVERIFIED STARTER GIVES TWO ANSWERS, not one: the model's with him out
@@ -106,20 +136,13 @@
     var lo = Math.min(u.if_out[s.abbr], u.if_playing[s.abbr]), hi = Math.max(u.if_out[s.abbr], u.if_playing[s.abbr]);
     return { text: pct(lo).replace("%", "") + "–" + pct(hi) };
   }
-  // The one large number, and whose it is.
+  // THE ONE LARGE NUMBER, and whose it is when it is not the market's.
   function headline(c, s) {
-    var own = s.model != null, word = c.sport_label;
     var r = range(c, s);
-    if (r && (view === "model" || s.market == null)) {
-      return { big: r.text, unclear: c.unclear.indexOf(view) >= 0, who: "Our Win Model for " + s.abbr + ", with the quarterback out or playing" };
-    }
-    if (view === "model" && own) return { big: pct(s.model), who: "Our Win Model" };
-    if (s.market != null && view === "model") return { big: pct(s.market), who: "The market’s chance. Our Signal Score made this pick, and gives none" };
-    if (s.market != null) {
-      return { big: pct(s.market), who: own ? "The market’s chance" : "The market’s chance. We have none of our own for " + (c.sport === "cfb" ? "college" : "the " + word) };
-    }
-    if (own) return { big: pct(s.model), who: "Our Win Model. No market yet" };
-    return { big: "—", who: "No chance to show: no price yet, and none of our own for " + (c.sport === "cfb" ? "college" : "the " + word) };
+    if (s.market != null) return { big: pct(s.market), p: s.market, own: null };
+    if (r) return { big: r.text, p: null, own: "Win Model, quarterback out or playing", unclear: c.unclear.indexOf("likely") >= 0 };
+    if (s.model != null) return { big: pct(s.model), p: s.model, own: "Win Model’s chance. No market yet" };
+    return { big: "—", p: null, own: "No chance to show yet" };
   }
 
   function starters(c) {
@@ -131,31 +154,25 @@
     };
     return "<li>Quarterbacks: " + one("away") + ", " + one("home") + ".</li>";
   }
-
-  // HOW OLD THE PRICE IS, on the face of the card. Every number under it is only
-  // as good as the price, and prices are read a few times a day. The same rule
-  // as the stamp at the top (freshness.js): amber once it is from an earlier
-  // Eastern day.
-  function priceAge(c) {
-    if (!c.price) return "";
-    var t = Date.parse(c.price.seen_at), old = isNaN(t) || day(t) !== day(Date.now());
-    return '<p class="pick-asof' + (old ? " is-old" : "") + '">' + esc(c.price.provider) + " price read " +
-      (isNaN(t) ? "at an unknown time" : esc((day(t) === day(Date.now()) ? "at " : "") + clock(c.price.seen_at))) +
-      (old ? ". Not updated today" : "") + ".</p>";
+  // Which of our models picks the other side, by name. A score is never a percentage.
+  function against(c, key) {
+    return c.votes.filter(function (v) { return v.who !== "Market" && v.side !== key; })
+      .map(function (v) { return v.who + " picks " + c.sides[v.side].name + ", " + v.text; }).join(". ");
   }
 
-  function rows(items) { return "<ul>" + items.join("") + "</ul>"; }
-  function part(title, body) { return body ? '<section class="pick-part"><h4>' + esc(title) + "</h4>" + body + "</section>" : ""; }
+  function part(title, body, kind) { return body ? "<div><dt>" + esc(title) + "</dt><dd" + (kind ? ' data-evidence="' + kind + '"' : "") + ">" + body + "</dd></div>" : ""; }
+  function listOf(items) { return items.length ? "<ul>" + items.join("") + "</ul>" : ""; }
 
   function details(c, key, s, b) {
     var reasons = c.factors.filter(function (f) { return f.favors === key; }).slice(0, 3)
       .map(function (f) { return "<li>" + esc(f.text) + ".</li>"; });
-    var voices = c.votes.map(function (v) {
-      return "<li>" + esc(v.who) + ": " + esc(c.sides[v.side].abbr) + " <b>" + esc(v.text) + "</b>" +
+    var voices = c.votes.filter(function (v) { return v.who !== "Market"; }).map(function (v) {
+      return "<li>" + esc(v.who) + ": " + esc(c.sides[v.side].name) + " <b>" + esc(v.text) + "</b>" +
         (v.who === "Signal Score" ? " strength, not a chance" : "") + "</li>";
     });
-    var record = [view === "model" ? s.model_record : null, s.record, view !== "model" ? s.model_record : null]
-      .filter(Boolean).slice(0, 2).map(function (t) { return "<li>" + esc(t) + "</li>"; });
+    var both = range(c, s);
+    if (both && s.market != null) voices.push("<li>Win Model on " + esc(s.name) + ": <b>" + both.text + "</b>, depending on the quarterback</li>");
+    var record = [s.record, s.model_record].filter(Boolean).map(function (t) { return "<li>" + esc(t) + "</li>"; });
     var health = starters(c) + c.warnings.map(function (n) { return "<li>" + esc(String(n).replace(/\.$/, "")) + ".</li>"; }).join("");
     // The NBA builder already says this on a game it leans on.
     var said = c.warnings.some(function (n) { return n.indexOf("injury report") >= 0; });
@@ -163,112 +180,53 @@
     else if (!c.injuries) health += "<li>We do not read " + (c.sport === "nba" ? "NBA injury lists" : "college absences or opt-outs") + ". Check who is playing.</li>";
     else if (!c.warnings.length) health += "<li>No quarterback is listed on the injury report.</li>";
     var fresh = [];
-    if (c.price) fresh.push("<li>" + esc(c.price.provider) + " price: " + esc(clock(c.price.seen_at) || "time unknown") + "</li>");
+    if (c.price) fresh.push("<li>" + esc(c.price.provider) + " odds: " + esc(clock(c.price.seen_at) || "time unknown") + "</li>");
     if (c.market && c.market.source === "books") fresh.push("<li>Average of " + c.market.books + " other books: " + esc(clock(c.market.seen_at)) + "</li>");
     if (c.built_at) fresh.push("<li>Team numbers and injuries: " + esc(clock(c.built_at)) + "</li>");
-    return part("In their favor", reasons.length ? rows(reasons) : "<p>Nothing in our numbers favors " + esc(s.abbr) + ". The chance comes from the market.</p>") +
-      part("Why " + b.status.toLowerCase(), '<p data-evidence="estimate">' + esc(b.why) + "</p>") +
-      part("Who picks whom", voices.length ? rows(voices) : "") +
-      part("Track record", record.length ? '<div data-evidence="forecast">' + SP.evidence.tag("forecast") + rows(record) + "</div>" : "") +
-      part("Who is playing", health ? "<ul>" + health + "</ul>" : "") +
-      part("How fresh", fresh.length ? rows(fresh) : "");
+    var whose = s.market == null ? "" : c.market && c.market.source === "books" ? "The " + pct(s.market) + " is the average of " + c.market.books + " other books, their cut taken out."
+      : "The " + pct(s.market) + " is DraftKings’ own, its cut taken out. No other book’s price stands behind it now.";
+    return "<dl>" +
+      part("For", listOf(reasons) || "Nothing in our numbers favors " + esc(s.name) + ". The chance comes from the market.") +
+      part(c.unverified ? "Unconfirmed" : "Against", esc(s.against || "No strong argument found."), c.unverified ? "" : "forecast") +
+      part("Who is playing", health && "<ul>" + health + "</ul>") +
+      part("Price", s.american == null ? "No usable price." : odds(s.american) + " needs " + pct(s.break_even) + " to break even." + (s.value == null ? "" : " Est. value per $1 at the " + esc(clock(c.price && c.price.seen_at) || "last") + " odds: " + signedPct(s.value) + ".") + (whose ? " " + whose : ""), "estimate") +
+      part("Bet check", "<b>" + esc(word(b)) + ".</b> " + esc(b.why) + (b.then ? " On the " + esc(clock(b.then.at)) + " prices: " + esc(b.then.status === "BET" ? "BET" : "no bet") + ". " + esc(b.then.why) : ""), "estimate") +
+      part("Our models", (listOf(voices) || "Neither has a pick here.") + (c.split ? "<p>" + esc(c.split) + "</p>" : "")) +
+      part("Track record", record.length ? SP.evidence.tag("forecast") + listOf(record) : "", "forecast") +
+      part("How fresh", listOf(fresh)) + "</dl>";
   }
 
-  function card(c) {
-    var key = featured(c), s = c.sides[key], b = betOf(s), h = headline(c, s), id = c.sport + ":" + c.id;
-    var second = [];
-    if (view !== "model" && s.model != null && s.market != null && !c.unverified) second.push("Our Win Model: " + esc(s.model >= 0.5 ? s.abbr : c.sides[key === "home" ? "away" : "home"].abbr) + " " + pct(Math.max(s.model, 1 - s.model)));
-    if (c.unverified && s.market != null) second.push(view === "model" ? "Market: " + pct(s.market) : range(c, s) ? "Our Win Model: " + range(c, s).text + ", depending on the quarterback" : "");
-    if (view === "model" && s.model != null && s.market != null && !c.unverified) second.push("Market: " + pct(s.market));
-    if (s.score != null) second.push("Signal Score " + s.score + "/100, a strength rating");
-    return (
-      '<article class="pick-card" data-pick="' + esc(id) + '" data-side="' + esc(s.abbr) + '">' +
-      '<header class="pick-top"><span class="pick-teams">' + teamMark(c.sport, c.away.abbr) + chip(c.away) + '<span class="gr-at">@</span>' +
-        teamMark(c.sport, c.home.abbr) + chip(c.home) + "</span>" +
-        '<span class="pick-when">' + esc(c.sport_label) + " · " + esc(c.start) + "</span></header>" +
-      '<div class="pick-main"><div class="pick-win"><h3>' + (h.unclear ? "Winner unclear" : esc(s.name)) + (h.unclear ? "" : view !== "value" ? " to win" : s.american == null ? "" : " at " + odds(s.american)) + "</h3>" +
-        '<p class="pick-who">' + h.who + "</p></div>" + '<div class="pick-big">' + h.big + "</div></div>" +
-      (second.filter(Boolean).length ? '<p class="pick-second">' + second.filter(Boolean).join(" · ") + "</p>" : "") +
-      (c.split ? '<p class="pick-split">' + esc(c.split) + "</p>" : "") +
-      '<div class="pick-bet">' + pill(b) + '<dl class="pick-stats">' +
-        stat("Price", s.american == null ? "—" : odds(s.american)) +
-        stat("Needs", s.break_even == null ? "—" : pct(s.break_even)) +
-        stat("Est. value per $1", s.value == null ? "—" : signedPct(s.value), s.value > 0 ? "is-pos" : s.value < 0 ? "is-neg" : "") + "</dl></div>" + priceAge(c) + thenLine(b, c.unverified) +
-      (c.unverified ? '<p class="pick-alert">' + esc(s.against) + "</p>"
-        : '<p class="pick-against" data-evidence="forecast"><b>Against:</b> ' + esc(s.against || "No strong argument found.") + "</p>") +
-      '<details class="pick-more"' + (open[id] ? " open" : "") + "><summary>Reasons, record and sources</summary>" + details(c, key, s, b) + "</details>" +
-      "</article>"
-    );
+  // THE ODDS ARE FROM ONE READING, AND THE PAGE SAYS WHEN. A game whose own price is older
+  // than the rest (ESPN drops a line and the last one is kept) says so on its row.
+  function readAt(cards) {
+    return cards.reduce(function (t, c) { var at = Date.parse((c.price && c.price.seen_at) || ""); return at > t ? at : t; }, 0);
+  }
+  function oddsLine(cards) {
+    var at = readAt(cards), from = (cards.filter(function (c) { return c.price; })[0] || {}).price;
+    if (!at) return '<span class="win-asof">No odds yet</span>';
+    var old = day(at) !== day(Date.now());
+    return '<span class="win-asof' + (old ? " is-old" : "") + '">' + esc(from.provider) + " odds as of " + esc(clock(new Date(at).toISOString())) + "</span>";
   }
 
-  var NOTES = {
-    likely: "Ranked by the market’s chance, the most accurate forecast we have tested. A likely winner is usually priced as one, so most of these are not bets.",
-    model: "Chosen without looking at odds, by two models. The Win Model picks the NFL and gives a chance. The Signal Score picks the NBA and college and gives only a strength, so their chance is the market’s.",
-    value: ""
-  };
-
-  // YOUR BOOST. Never assumed: it needs terms typed today on the Bets tab, legs
-  // that meet them, and value left after the allowance comes off every leg.
-  // {status, code, line, ticket}: decision_log.boost_answer gives the same status
-  // and code on the reference promos, and run.js holds the two together.
-  function boostAnswer(data, on) {
-    var board = data.insights && data.insights.bets, block = data.insights && data.insights.picks;
-    if (!board || !block || !block.cards || !SP.bets || !SP.bets.boost) return null;
-    // A LEG IS HELD TO A SINGLE'S STANDARD: another book has to back its price,
-    // it takes the lowest of the references, less the allowance, and it lasts as
-    // long as its comparison. Named by club: "IND + NYG + IND" was the Colts and
-    // the Pacers (2026-12-20).
-    var cards = block.cards.filter(function (c) { return live(c) && (!on || cardDay(c) === on); }), sides = {}, all = {};
-    cards.forEach(function (c) {
-      ["home", "away"].forEach(function (k) {
-        var at = c.sport + ":" + c.id + ":" + c.sides[k].abbr;
-        all[at] = c.sides[k];
-        if (!c.unverified && c.market && c.market.source === "books") sides[at] = c.sides[k];
-      });
-    });
-    var b = SP.bets.boost(board, function (l) {
-      var s = sides[l.sport + ":" + l.id + ":" + l.side], shop = l.shop || {}, read = Date.parse(l.price_captured_at || "");
-      var sure = !!s && s.american === l.american && typeof shop.fair === "number" && !!shop.expires_at;
-      return { sure: sure, fair: (sure ? Math.min(s.market, shop.fair, l.fair) : l.fair) - block.allowance,
-               until: Math.min(read + QUOTE_MS, Date.parse(shop.expires_at)) };
-    }, on);
-    var out = { status: "UNAVAILABLE", boost: b, name: function (l) { return all[l.sport + ":" + l.id + ":" + l.side].name + " " + odds(l.american); } };
-    function say(status, code, line) { out.status = status; out.code = code; out.line = line; return out; }
-    if (!b.entered) return say("UNAVAILABLE", "no_terms", "No boost entered. A boost’s value depends on its exact terms.");
-    if (b.day !== day(Date.now())) return say("UNAVAILABLE", "old_terms", "These terms were not entered today. Confirm today’s.");
-    if (b.ticket) {
-      return b.until > Date.now() ? say("BET", "bet", "")
-        : say("UNAVAILABLE", "expired", "The prices behind it have run out" + (isNaN(b.until) ? "" : " (" + clock(new Date(b.until).toISOString()) + ")") + ". It is a bet only if they are checked again.");
-    }
-    if (cards.length < b.need) {
-      return say("NO BET", "too_few_games", cards.length + (cards.length === 1 ? " game is" : " games are") + " left and these terms need " + b.need + " legs.");
-    }
-    if (b.games.length === cards.length && b.readUntil > Date.now() && !b.hope) {
-      return say("NO BET", "no_ticket_worth_it", "No ticket that fits is worth its stake" + (b.unsure ? ", even with the unchecked legs at their best." : "."));
-    }
-    var dark = cards.length - b.games.length;
-    return say("UNAVAILABLE", "legs_unverified", (b.unsure ? b.unsure + " of " + b.legs + " legs have no current price from other books to compare with" +
-      (dark ? ", and " + dark + (dark === 1 ? " game has" : " games have") + " no usable line" : "")
-      : dark + (dark === 1 ? " game has" : " games have") + " no usable line") + ". The day’s one comparison comes about 5 AM ET.");
+  function row(c, hero, newest) {
+    var key = c.views.likely, s = c.sides[key], o = c.sides[other(key)], b = betOf(s), h = headline(c, s), id = c.sport + ":" + c.id, on = !!open[id];
+    var no = against(c, key), read = Date.parse((c.price && c.price.seen_at) || ""), stale = newest && read < newest - 20 * 6e4;
+    var tint = /^#[a-f0-9]{6}$/i.test(c[key].color || "") ? ' style="--team:' + c[key].color + '"' : "";
+    return '<article class="win' + (hero ? " is-first" : "") + (h.p != null && h.p < CLOSE ? " is-close" : "") + '" data-pick="' + esc(id) + '" data-side="' + esc(s.abbr) + '"' + tint + ">" +
+      '<button type="button" class="win-row" aria-expanded="' + on + '">' + (h.unclear ? "" : teamMark(c.sport, s.abbr)) +
+        '<span class="win-id"><span class="win-name">' + (h.unclear ? "Winner unclear" : esc(s.name)) + (h.unclear || s.american == null ? "" : ' <span class="win-odds">' + odds(s.american) + "</span>") + "</span>" +
+          '<span class="win-when">' + (h.unclear ? esc(c.sides.away.name + " at " + c.sides.home.name) : (key === "home" ? "vs " : "at ") + esc(o.name)) + " · " + esc(startTime(c).replace(/ ET$/, "")) + "</span>" +
+          (h.own ? '<span class="win-own">' + esc(h.own) + "</span>" : "") +
+          (stale ? '<span class="win-late">Odds from ' + esc(clock(c.price.seen_at)) + "</span>" : "") +
+          (no && !h.unclear ? '<span class="win-split">' + esc(no) + "</span>" : "") + "</span>" +
+        '<span class="win-num"><b class="win-big">' + h.big + "</b>" + label(b) + "</span></button>" +
+      (h.p == null ? "" : '<span class="win-bar" style="width:' + (100 * h.p).toFixed(1) + '%"></span>') +
+      (on ? '<div class="win-more">' + details(c, key, s, b) + '<div class="win-acts">' + (SP.parlay ? SP.parlay.button(c, key) : "") + '<button type="button" class="win-act" data-win-game>Full matchup</button></div></div>' : "") +
+      "</article>";
   }
 
-  function boost(data, allowance) {
-    var a = boostAnswer(data, filter && filter.indexOf("day:") === 0 ? filter.slice(4) : null);
-    if (!a) return "";
-    var b = a.boost, pts = Math.round(100 * allowance), body, link = " <a href=\"#/bets\">Bets</a>";
-    if (a.code === "no_terms") body = "<p>" + esc(a.line) + " Type today’s on" + link + ".</p>";
-    else if (a.code === "old_terms") body = "<p>" + esc(b.terms) + ". " + esc(a.line) + " Today’s go on" + link + ".</p>";
-    else if (b.ticket) {
-      // A leg that has moved has a new chance too, and a slip that pays MORE than
-      // this can be the worse bet.
-      body = "<p><b>" + esc(b.ticket.legs.map(a.name).join(" + ")) + "</b></p><p>" + esc(b.terms) +
-        ".</p><p>Pays " + esc(b.ticket.pays) + " and wins about " + pct(b.ticket.p) + " of the time. Worth " + signedPct(b.ticket.ev) + " per $1 after " + pts +
-        " points come off each leg’s chance.</p><p>" + (a.status === "BET" ? "Skip it if the slip pays less than " + esc(b.least) + "." : esc(a.line)) + "</p>";
-    } else body = "<p>" + esc(b.terms) + ". " + esc(a.line) + "</p>";
-    return '<section class="pick-boost" data-code="' + esc(a.code) + '"><header><h3>With your boost</h3>' + pill({ status: a.status }) + "</header>" + body + "</section>";
-  }
-
-  // WHAT THE LAST PRICE CHECK FOUND, for a page with no current answer.
+  // ---------------------------------------------------------------- a verified bet, or none
+  // WHAT THE LAST PRICE CHECK FOUND.
   function checked(cards) {
     var out = { now: 0, sides: 0, bets: 0, at: null };
     cards.forEach(function (c) {
@@ -283,15 +241,40 @@
     });
     return out;
   }
+  function betsIn(cards) {
+    var out = [];
+    cards.forEach(function (c) { ["home", "away"].forEach(function (k) { if (betOf(c.sides[k]).status === "BET") out.push({ c: c, k: k, s: c.sides[k] }); }); });
+    return out;
+  }
+  function betCard(x) {
+    var b = betOf(x.s);
+    return '<section class="win-bet" data-evidence="estimate" data-pick="' + esc(x.c.sport + ":" + x.c.id) + '" data-side="' + esc(x.s.abbr) + '">' + teamMark(x.c.sport, x.s.abbr) +
+      "<div><h3>" + pill(b.status) + " " + esc(x.s.name) + " " + odds(x.s.american) + "</h3><p>" + (x.k === "home" ? "vs " : "at ") + esc(x.c.sides[other(x.k)].name) + " · " + esc(startTime(x.c)) + "</p>" +
+      "<p>" + esc(b.why) + (b.expires_at ? " Good until " + esc(clock(b.expires_at)) + "." : "") + "</p></div></section>";
+  }
 
   // NOTHING QUALIFIES AND NOTHING COULD BE CHECKED ARE TWO ANSWERS.
   function nothing(cards) {
     var c = checked(cards);
-    if (c.now) return '<p class="pick-none"><b>No bet qualifies right now.</b> That is the usual answer.</p>';
-    return '<p class="pick-none"><b>Nothing can be called right now.</b> ' + (c.at
-      ? "Prices were last compared " + esc(clock(c.at)) + ", and a comparison is good for 15 minutes. Of " + c.sides + " prices still the same, " +
-        (c.bets ? c.bets + (c.bets === 1 ? " was" : " were") : "none was") + " worth a bet then."
-      : "These prices have not been compared with another book’s.") + "</p>";
+    if (c.now) return "<p><b>No price passed.</b> Checked in the last 15 minutes. That is the usual answer.</p>";
+    return "<p><b>Nothing can be called right now.</b> Prices are compared with other books once a day, about 5 AM ET, and a comparison is good for 15 minutes. " + (c.at
+      ? "The last was " + esc(clock(c.at)) + ". Of " + c.sides + " prices still the same, " + (c.bets ? c.bets + (c.bets === 1 ? " was" : " were") : "none was") + " worth a bet then."
+      : moved(cards) ? "The odds here have changed since the last one." : "None of these prices was in the last one.") + "</p>";
+  }
+  function moved(cards) { return cards.some(function (c) { return betOf(c.sides.home).code === "prices_disagree"; }); }
+  function brief(cards) {
+    var c = checked(cards);
+    return c.now ? "checked just now, none passed" : c.at ? "last checked " + clock(c.at) : moved(cards) ? "odds changed since the check" : "none could be checked";
+  }
+  // The three prices nearest to passing. An old one is worth nothing as a comparison, so it
+  // is not here: `value` view cards whose answer has not run out.
+  function closest(cards) {
+    var near = cards.filter(function (c) { return c.views.value && betOf(c.sides[c.views.value]).status === "NO BET"; })
+      .sort(function (a, b) { return b.sides[b.views.value].value - a.sides[a.views.value].value || (a.id < b.id ? -1 : 1); }).slice(0, 3);
+    return near.length ? '<div class="win-near" data-evidence="estimate"><h4>Closest, not bets ' + SP.evidence.tag("estimate") + "</h4><ul>" + near.map(function (c) {
+      var s = c.sides[c.views.value];
+      return '<li data-pick="' + esc(c.sport + ":" + c.id) + '" data-side="' + esc(s.abbr) + '"><b>' + esc(s.name) + " " + odds(s.american) + "</b> worth " + signedPct(s.value) + " per $1. " + esc(betOf(s).why) + "</li>";
+    }).join("") + "</ul></div>" : "";
   }
 
   // THE ONLY BETTING RECORD ON THE SITE (2026-12-22, evidence.py): what this page
@@ -306,7 +289,7 @@
     else say = "Since " + since + ": " + r.bets + (r.bets === 1 ? " bet, " : " bets, ") + r.won + " won, " + r.lost + " lost" +
       (r.pushed ? ", " + r.pushed + " pushed" : "") + (r.given_back ? ", " + r.given_back + " called off" : "") + (r.waiting ? ", " + r.waiting + " not finished" : "") +
       (r.roi == null ? "." : ". One unit on each returned " + signedPct(r.roi) + "." + (r.won + r.lost < 100 ? " Too few to tell from luck." : ""));
-    return '<section class="pick-record" data-evidence="verified"><h3 class="pick-h">Betting record ' + SP.evidence.tag("verified") + '</h3><p class="pick-note">' + esc(say) + "</p></section>";
+    return '<section class="pick-record" data-evidence="verified"><h3 class="pick-h">Verified bets ' + SP.evidence.tag("verified") + '</h3><p class="pick-note">' + esc(say) + "</p></section>";
   }
 
   // THE OWNER'S BUTTON IS A LINK. This page is public and can keep no key, so the check
@@ -329,78 +312,189 @@
       (next ? " Next scheduled check: " + esc(next) + "." : "") + "</p></div>";
   }
 
-  function list(cards) { return '<div class="pick-list">' + cards.map(card).join("") + "</div>"; }
-
-  function body(data, shown, allowance) {
-    var cards = shown.filter(function (c) { return featured(c); }).sort(function (a, b) { return rank(b) - rank(a) || (a.id < b.id ? -1 : 1); });
-    var pts = Math.round(100 * allowance);
-    if (view !== "value") {
-      var none = shown.length - cards.length;
-      return '<p class="pick-note">' + NOTES[view] + "</p>" + (cards.length ? list(cards) : '<p class="empty-state">No picks here yet.</p>') +
-        (none ? '<p class="pick-note">' + none + (none === 1 ? " game has" : " games have") + (view === "model" ? " no clear pick from either model." : " no price or model yet.") + "</p>" : "");
-    }
-    var bets = cards.filter(function (c) { return betOf(c.sides[featured(c)]).status === "BET"; });
-    var rest = cards.filter(function (c) { return bets.indexOf(c) < 0; });
-    return '<p class="pick-note">A bet has to beat Pinnacle and the average of the other books by more than the ' + pts +
-      " points their numbers can be off.</p>" +
-      (bets.length ? list(bets) : nothing(shown)) +
-      checkNow(data, shown) +
-      boost(data, allowance) +
-      (rest.length ? '<h3 class="pick-h">Closest to qualifying</h3>' + list(rest.slice(0, 3)) : "") +
-      betting(data.insights.picks);
+  // THE ANSWER TO "IS ANY OF THIS A BET?", one line until it is asked for more.
+  function status(data, cards) {
+    var bets = betsIn(cards), check = checkNow(data, cards), seen = {};
+    cards.forEach(function (c) { if (c.views.likely) seen[reason(betOf(c.sides[c.views.likely]))] = true; });
+    return (bets.length ? '<div class="win-bets">' + bets.map(betCard).join("") + "</div>" : "") +
+      '<details class="win-status" data-win-fold="status"' + (folds.status ? " open" : "") + "><summary><b>" + (bets.length ? "About this bet" : "No verified bets") + "</b> <span>" + esc(bets.length ? "and the other labels" : brief(cards)) + "</span></summary>" +
+      '<div class="win-panel">' + (bets.length ? "" : nothing(cards)) + closest(cards) +
+        "<dl>" + Object.keys(WORDS).filter(function (r) { return r === "bet" || seen[r]; }).map(function (r) { return "<dt>" + esc(WORDS[r][0]) + "</dt><dd>" + esc(WORDS[r][1]) + "</dd>"; }).join("") + "</dl></div></details>" + check;
   }
 
-  function controls(cards) {
-    var days = [], sports = [], labels = {};
+  // ---------------------------------------------------------------- our own models
+  // "Our independent opinions stay reachable" (owner, 2026-12-24). A model that picks the
+  // other side says so on the game's row. All of them are here, in the order and with the
+  // numbers the decision record grades under `views.model`: the Win Model's chances first,
+  // then the Signal Score, which gives none.
+  function models(cards) {
+    var list = cards.filter(function (c) { return c.views.model && c.model; }), none = cards.length - list.length;
+    list.sort(function (a, b) {
+      var r = function (c) { return c.model.chance != null ? 1 + c.model.chance : (c.model.score || 0) / 100; };
+      return r(b) - r(a) || (a.id < b.id ? -1 : 1);
+    });
+    return '<details class="win-models" data-win-fold="models"' + (folds.models ? " open" : "") + "><summary>Our models’ picks <span>" + (list.length ? list.length + (list.length === 1 ? " game" : " games") : "none here") + "</span></summary>" +
+      '<p class="pick-note">Made without looking at odds. The Win Model picks the NFL and gives a chance. The Signal Score picks the NBA and college and gives a strength out of 100, not a chance.</p><ul>' +
+      list.map(function (c) {
+        var key = c.views.model, s = c.sides[key], own = s.model != null, r = range(c, s), unclear = c.unclear.indexOf("model") >= 0;
+        return '<li data-pick="' + esc(c.sport + ":" + c.id) + '" data-side="' + esc(s.abbr) + '">' + (unclear ? "" : teamMark(c.sport, s.abbr)) + "<span><b>" + (unclear ? "Winner unclear" : esc(s.name)) + "</b> " + (unclear ? esc(c.sides.away.name + " at " + c.sides.home.name) : (key === "home" ? "vs " : "at ") + esc(c.sides[other(key)].name)) +
+          "<small>" + (r ? "Win Model " + r.text + ", with the quarterback out or playing" : own ? "Win Model " + pct(s.model) : "Signal Score " + s.score + "/100, a strength") + (s.market == null ? "" : " · market " + pct(s.market)) +
+          (key !== c.views.likely && c.views.likely ? " · the market picks " + esc(c.sides[c.views.likely].name) : "") + "</small></span></li>";
+      }).join("") + "</ul>" + (none ? '<p class="pick-note">' + none + (none === 1 ? " game has" : " games have") + " no clear pick from either model.</p>" : "") + "</details>";
+  }
+
+  // ---------------------------------------------------------------- the frame both sections share
+  function heading(at) {
+    return '<nav class="duo" aria-label="Picks">' + [["#/picks", "Winners"], ["#/parlay", "Parlay"]].map(function (x) {
+      return '<a href="' + x[0] + '"' + (x[1] === at ? ' aria-current="page"' : "") + ">" + x[1] + "</a>";
+    }).join("") + "</nav>";
+  }
+  // Every game still to start, and which of them are on screen. `all` is every league.
+  function scope(data) {
+    var block = data && data.insights && data.insights.picks, cards = ((block && block.cards) || []).filter(live), days = [], sports = [];
     cards.forEach(function (c) {
-      var d = cardDay(c);
-      if (d && days.indexOf(d) < 0) days.push(d);
-      if (sports.indexOf(c.sport) < 0) { sports.push(c.sport); labels[c.sport] = c.sport_label; }
+      if (sports.indexOf(c.sport) < 0) sports.push(c.sport);
+      if (days.indexOf(cardDay(c)) < 0) days.push(cardDay(c));
     });
     days.sort();
-    var opts = days.map(function (d) { return ["day:" + d, dayLabel(d)]; }).concat([["all", "All"]], sports.map(function (s) { return [s, labels[s]]; }));
-    if (!opts.some(function (o) { return o[0] === filter; })) filter = opts[0][0];
-    function button(cls, attr, value, label, on) {
-      return '<button type="button"' + cls + " " + attr + '="' + esc(value) + '" aria-pressed="' + on + '">' + esc(label) + "</button>";
-    }
-    // The Bets tab's own controls: underlined views, days on one line, then
-    // All and the leagues in the glass pill.
-    return '<div class="pick-types pick-views" role="group" aria-label="View">' +
-      VIEWS.map(function (v) { return button("", "data-pick-view", v[0], v[1], v[0] === view); }).join("") + "</div>" +
-      '<div class="bet-filters" role="group" aria-label="Day or league"><div class="filter-line">' + opts.map(function (o, i) {
-        return (i && i === days.length ? '</div><div class="filter-line">' : "") + button(' class="bet-filter"', "data-pick-filter", o[0], o[1], o[0] === filter);
-      }).join("") + "</div></div>";
+    if (sports.indexOf(league) < 0) league = "all";
+    // The soonest day with a game, until he chooses one, and again when his has none left.
+    var on = chosenDay && days.indexOf(chosenDay) >= 0 ? chosenDay : days[0] || null;
+    var today = cards.filter(function (c) { return cardDay(c) === on; });
+    return { cards: cards, days: days, sports: sports.sort(), day: on, today: today, shown: today.filter(function (c) { return league === "all" || c.sport === league; }) };
+  }
+  function controls(at) {
+    var count = function (d) { return at.cards.filter(function (c) { return cardDay(c) === d && (league === "all" || c.sport === league); }).length; };
+    return '<div class="win-controls"><div class="win-days" role="group" aria-label="Day">' + at.days.map(function (d) {
+      return '<button type="button" data-win-day="' + esc(d) + '" aria-pressed="' + (d === at.day) + '"><span>' + esc(dayLabel(d)) + " <small>" + count(d) + "</small></span></button>";
+    }).join("") + "</div>" + (at.sports.length < 2 ? "" : '<label class="win-league"><span class="sr-only">League</span><select data-win-league>' +
+      [["all", "All"]].concat(at.sports.map(function (s) { return [s, LEAGUES[s] || s.toUpperCase()]; })).map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (o[0] === league ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+      }).join("") + "</select></label>") + "</div>" +
+      (at.day && at.day !== "undated" && at.day !== day(Date.now()) && at.day === at.days[0] ? '<p class="win-later">No games left today.</p>' : "");
+  }
+  function empty(data, at) {
+    var block = data && data.insights && data.insights.picks;
+    return !block || !block.cards ? "No picks in this update." : !at.cards.length ? "Every game in this update has started. New picks come with the next one." : "";
   }
 
   function render(data, root) {
     last = { data: data, root: root };
     teamMark = SP.sport ? SP.sport.teamMarks(data || {}) : teamMark;
-    var block = data.insights && data.insights.picks;
-    if (!block || !block.cards) { root.innerHTML = '<p class="empty-state">No picks in this update.</p>'; return; }
-    var cards = block.cards.filter(live);
-    if (!cards.length) { root.innerHTML = '<p class="empty-state">Every game in this update has started. New picks come with the next one.</p>'; return; }
-    var bar = controls(cards);
-    var shown = cards.filter(function (c) {
-      return filter === "all" || (filter.indexOf("day:") === 0 ? cardDay(c) === filter.slice(4) : c.sport === filter);
-    });
-    root.innerHTML = '<div class="picks">' + bar + body(data, shown, block.allowance) + "</div>";
-    [].forEach.call(root.querySelectorAll(".pick-more"), function (d) {
-      d.addEventListener("toggle", function () { open[d.closest(".pick-card").getAttribute("data-pick")] = d.open; });
-    });
+    var at = scope(data), none = empty(data, at);
+    if (none) { root.innerHTML = '<div class="picks">' + heading("Winners") + '<p class="empty-state">' + esc(none) + "</p></div>"; return; }
+    var chance = function (c) { var s = c.sides[c.views.likely]; return s.market != null ? 1 + s.market : s.model != null ? s.model : 0; };
+    var picked = at.shown.filter(function (c) { return c.views.likely; }).sort(function (a, b) { return chance(b) - chance(a) || (a.id < b.id ? -1 : 1); });
+    var newest = readAt(picked), dark = at.shown.length - picked.length;
+    var sure = picked.filter(function (c) { return chance(c) >= 1 + CLOSE; }).length, first = picked.length <= 4 ? picked.length : Math.min(5, Math.max(sure, 1));
+    var rows = function (from, to) { return picked.slice(from, to).map(function (c, i) { return row(c, !from && !i, newest); }).join(""); };
+    var scroll = root.querySelector(".win-days") ? root.querySelector(".win-days").scrollLeft : 0;
+    root.innerHTML = '<div class="picks">' + heading("Winners") + controls(at) + status(data, at.shown) +
+      (picked.length ? '<div class="win-cols">' + oddsLine(picked) + "<span>Market’s chance</span></div>" +
+        '<div class="win-list">' + rows(0, first) + "</div>" : '<p class="empty-state">' + (at.shown.length ? "No picks here yet." : "No " + esc(LEAGUES[league] || league) + " games that day.") + "</p>") +
+      (SP.parlay ? SP.parlay.card(data, at) : "") +
+      (sure > first ? '<h3 class="win-h">More likely winners</h3><div class="win-list">' + rows(first, sure) + "</div>" : "") +
+      (picked.length > Math.max(first, sure) ? '<h3 class="win-h">Close calls, under 60%</h3><div class="win-list">' + rows(Math.max(first, sure), picked.length) + "</div>" : "") +
+      (dark ? '<p class="pick-note">' + dark + (dark === 1 ? " game has" : " games have") + " no price or model yet.</p>" : "") +
+      '<p class="win-foot">A likely winner is not a good bet by itself: the odds already charge for it.</p>' +
+      models(at.shown) + '<a class="win-link" href="#/record">Track record and how this works</a></div>';
+    if (scroll) root.querySelector(".win-days").scrollLeft = scroll;
   }
 
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-pick-view],[data-pick-filter]");
-    if (!b || !last) return;
-    if (b.hasAttribute("data-pick-view")) view = b.getAttribute("data-pick-view");
-    else filter = b.getAttribute("data-pick-filter");
-    var again = b.hasAttribute("data-pick-view") ? '[data-pick-view="' + view + '"]' : '[data-pick-filter="' + filter + '"]';
+  // YOUR BOOST. Never assumed: it needs terms typed today, legs that meet them, and value
+  // left after the allowance comes off every leg. `offer` is SP.offers.active() (null: none);
+  // {status, code, line, ticket}: decision_log.boost_answer gives the same status and code
+  // on the reference promos, and run.js holds the two together.
+  function boostAnswer(data, on, offer) {
+    var board = data.insights && data.insights.bets, block = data.insights && data.insights.picks;
+    if (!board || !block || !block.cards || !SP.bets || !SP.bets.boost) return null;
+    var covers = function (sport) { return !offer || !offer.sports || !offer.sports.length || offer.sports.indexOf(sport) >= 0; };
+    // A LEG IS HELD TO A SINGLE'S STANDARD: another book has to back its price,
+    // it takes the lowest of the references, less the allowance, and it lasts as
+    // long as its comparison. Named by club: "IND + NYG + IND" was the Colts and
+    // the Pacers (2026-12-20).
+    var cards = block.cards.filter(function (c) { return live(c) && covers(c.sport) && (!on || cardDay(c) === on); }), sides = {}, all = {};
+    cards.forEach(function (c) {
+      ["home", "away"].forEach(function (k) {
+        var at = c.sport + ":" + c.id + ":" + c.sides[k].abbr;
+        all[at] = c.sides[k];
+        if (!c.unverified && c.market && c.market.source === "books") sides[at] = c.sides[k];
+      });
+    });
+    var own = Object.assign({}, board, board.legs ? { legs: board.legs.filter(function (l) { return covers(l.sport); }) } : {});
+    var b = SP.bets.boost(own, function (l) {
+      var s = sides[l.sport + ":" + l.id + ":" + l.side], shop = l.shop || {}, read = Date.parse(l.price_captured_at || "");
+      var sure = !!s && s.american === l.american && typeof shop.fair === "number" && !!shop.expires_at;
+      return { sure: sure, fair: (sure ? Math.min(s.market, shop.fair, l.fair) : l.fair) - block.allowance,
+               until: Math.min(read + QUOTE_MS, Date.parse(shop.expires_at)) };
+    }, on, offer && offer.promo);
+    var out = { status: "UNAVAILABLE", boost: b, name: function (l) { return all[l.sport + ":" + l.id + ":" + l.side].name + " " + odds(l.american); } };
+    function say(status, code, line) { out.status = status; out.code = code; out.line = line; return out; }
+    if (!b.entered) return say("UNAVAILABLE", "no_terms", "No boost entered. A boost’s value depends on its exact terms.");
+    if (offer.day !== day(Date.now())) return say("UNAVAILABLE", "old_terms", "These terms were not entered today. Confirm today’s.");
+    if (b.ticket) {
+      if (!(b.until > Date.now())) return say("UNAVAILABLE", "expired", "The prices behind it have run out" + (isNaN(b.until) ? "" : " (" + clock(new Date(b.until).toISOString()) + ")") + ". It is a bet only if they are checked again.");
+      // A LIMIT ON WHAT THE OFFER PAYS IS NOT IN THE SEARCH ABOVE, or in Python's record of it.
+      // So the ticket it names is priced again under the limits, and when they take what it is
+      // worth there is no answer rather than a BET at a price the slip will not show.
+      if (offer.t && (offer.t.maxExtra != null || offer.t.maxWin != null)) {
+        var paid = SP.offerMath.price(b.ticket.legs.reduce(function (d, l) { return d * l.decimal; }, 1), offer.t), ev = paid ? b.ticket.p * paid.payout / paid.stake - 1 : -1;
+        if (!(ev > 0)) return say("UNAVAILABLE", "limits", "The offer’s limit on winnings leaves this ticket worth less than its stake, and no other was tried under it.");
+        b.ticket = Object.assign({}, b.ticket, { ev: ev, pays: SP.bets.rules.toAmerican(paid.boosted) });
+      }
+      return say("BET", "bet", "");
+    }
+    if (cards.length < b.need) {
+      return say("NO BET", "too_few_games", cards.length + (cards.length === 1 ? " game is" : " games are") + " left and these terms need " + b.need + " legs.");
+    }
+    if (b.games.length === cards.length && b.readUntil > Date.now() && !b.hope) {
+      return say("NO BET", "no_ticket_worth_it", "No ticket that fits is worth its stake" + (b.unsure ? ", even with the unchecked legs at their best." : "."));
+    }
+    var dark = cards.length - b.games.length;
+    return say("UNAVAILABLE", "legs_unverified", (b.unsure ? b.unsure + " of " + b.legs + " legs have no current price from other books to compare with" +
+      (dark ? ", and " + dark + (dark === 1 ? " game has" : " games have") + " no usable line" : "")
+      : dark + (dark === 1 ? " game has" : " games have") + " no usable line") + ". The day’s one comparison comes about 5 AM ET.");
+  }
+
+  // ---------------------------------------------------------------- taps
+  function again(sel) {
     render(last.data, last.root);
-    var now = last.root.querySelector(again);
-    if (now) now.focus({ preventScroll: true });
+    var el = sel && last.root.querySelector(sel);
+    if (el) el.focus({ preventScroll: true });
+  }
+  function shown() { return !!(last && last.root.querySelector(".picks")); }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-win-day],.win-row,[data-win-game]");
+    if (!t || !last || !last.root.contains(t)) return;
+    if (t.hasAttribute("data-win-day")) {
+      chosenDay = t.getAttribute("data-win-day");
+      if (shown()) again('[data-win-day="' + chosenDay + '"]'); else document.dispatchEvent(new Event("picks:scope"));
+      return;
+    }
+    var id = t.closest("[data-pick]").getAttribute("data-pick");
+    if (t.hasAttribute("data-win-game")) {
+      // The Games tab, on this game's league with this game open (insights.js reads `openGame`).
+      SP.sport.set(id.split(":")[0]); SP.openGame = id;
+      window.location.hash = "#/games";
+      return;
+    }
+    open[id] = !open[id];
+    again('[data-pick="' + id.replace(/["\\]/g, "") + '"] .win-row');
   });
-  // WHAT THE OTHER TABS ASK. They show games, scores and prices of their own, and
-  // this file's answer beside them, so no tab can recommend what Picks does not.
+  document.addEventListener("change", function (e) {
+    if (!last || !last.root.contains(e.target) || !e.target.hasAttribute("data-win-league")) return;
+    league = e.target.value;
+    if (shown()) again("[data-win-league]"); else document.dispatchEvent(new Event("picks:scope"));
+  });
+  document.addEventListener("picks:redraw", function () { if (shown()) again("[data-pl-add]:focus"); });
+  document.addEventListener("toggle", function (e) {
+    var f = e.target.getAttribute && e.target.getAttribute("data-win-fold");
+    if (f) folds[f] = e.target.open;
+  }, true);
+
+  // ---------------------------------------------------------------- what the other pages ask
+  // They show games, scores and prices of their own, and this file's answer beside them,
+  // so no page can recommend what this list does not.
   function find(data, sport, id) {
     var block = data && data.insights && data.insights.picks;
     return ((block && block.cards) || []).filter(function (c) { return c.sport === sport && String(c.id) === String(id); })[0] || null;
@@ -408,51 +502,50 @@
   // AN ANSWER IS ABOUT ONE PRICE. BET at −185 says nothing about −249, and read "Picks: BET"
   // beside it (the owner's reviewer, 2026-12-24). `shown` is the price printed next to the
   // label where that can differ from the one judged: the offer calculator, whose prices are
-  // typed. Then neither BET nor NO BET is repeated. Bets and Games print the price of the
-  // same build Picks read, and pass nothing.
+  // typed. Then neither BET nor No bet is repeated, nor one from this morning. The records
+  // page and Games print the price of the same build this list read, and pass nothing.
   function answer(data, sport, id, abbr, shown) {
     var c = find(data, sport, id), s = c && [c.sides.home, c.sides.away].filter(function (x) { return x.abbr === abbr; })[0];
     if (!s || !live(c)) return null;
     var b = betOf(s);
-    if (shown == null || b.status === "UNAVAILABLE" || s.american === shown) return { status: b.status, text: "Picks: " + b.status };
-    return typeof s.american === "number" ? { status: "", text: "Picks judged " + odds(s.american) + ", not " + odds(shown) } : null;
+    if (shown == null || s.american === shown || (b.status === "UNAVAILABLE" && !b.then)) return { status: b.status, code: b.code, text: "Picks: " + word(b) };
+    return typeof s.american === "number" ? { status: "", code: "", text: "Picks judged " + odds(s.american) + ", not " + odds(shown) } : null;
   }
   var known = null;
   function tag(data, sport, id, abbr, shown) {
     known = data;
     var b = answer(data, sport, id, abbr, shown);
-    return b ? '<span class="picks-says" data-picks-side="' + esc([sport, id, abbr].concat(shown == null ? [] : shown).join("|")) + '" data-status="' + esc(b.status) + '">' + esc(b.text) + "</span>" : "";
+    return b ? '<span class="picks-says" data-picks-side="' + esc([sport, id, abbr].concat(shown == null ? [] : shown).join("|")) + '" data-status="' + esc(b.status) + '" data-code="' + esc(b.code) + '">' + esc(b.text) + "</span>" : "";
   }
-  // Everything Picks can say about the games `inView` keeps, in one line.
+  // Everything this list can say about the games `inView` keeps, in one line.
   function standing(data, inView) {
-    var block = data && data.insights && data.insights.picks, bets = [];
-    var cards = ((block && block.cards) || []).filter(function (c) { return live(c) && (!inView || inView(c)); });
-    cards.forEach(function (c) {
-      ["home", "away"].forEach(function (k) {
-        if (betOf(c.sides[k]).status === "BET") bets.push(c.sides[k].name + " " + odds(c.sides[k].american));
-      });
-    });
-    var c = checked(cards);
-    return bets.length ? "Picks recommends " + bets.join(", ") + " right now." : c.now ? "Picks has checked today’s prices and recommends none of them."
-      : "Picks has no current answer" + (c.at ? ": prices were last compared " + clock(c.at) + "." : ": no prices have been compared yet.");
+    var block = data && data.insights && data.insights.picks;
+    var cards = ((block && block.cards) || []).filter(function (c) { return live(c) && (!inView || inView(c)); }), bets = betsIn(cards), c = checked(cards);
+    return bets.length ? "Picks recommends " + bets.map(function (x) { return x.s.name + " " + odds(x.s.american); }).join(", ") + " right now." : c.now ? "Picks has checked today’s prices and recommends none of them."
+      : "Picks has no current answer" + (c.at ? ": prices were last compared " + clock(c.at) + "." : moved(cards) ? ": the odds have changed since they were compared." : ": none of these prices could be compared.");
   }
 
   // A page left open: drop games as they start and let an answer lapse, here and
-  // wherever another tab is showing it.
+  // wherever another page is showing it.
   setInterval(function () {
     if (document.hidden) return;
-    if (last && last.root.querySelector(".picks")) render(last.data, last.root);
+    if (shown()) render(last.data, last.root);
     [].forEach.call(document.querySelectorAll("[data-picks-side]"), function (el) {
       var at = el.getAttribute("data-picks-side").split("|"), b = answer(known, at[0], at[1], at[2], at[3] == null ? null : Number(at[3]));
       if (!b) { el.remove(); return; }
       el.setAttribute("data-status", b.status);
+      el.setAttribute("data-code", b.code);
       el.textContent = b.text;
     });
     document.dispatchEvent(new Event("picks:lapse"));
   }, 60000);
 
   SP.picks = {
-    render: render, tag: tag, standing: standing, boost: boostAnswer, pill: function (status) { return pill({ status: status }); },
-    split: function (data, sport, id) { var c = find(data, sport, id); return (c && c.split) || ""; }
+    render: render, tag: tag, standing: standing, boost: boostAnswer, pill: pill,
+    split: function (data, sport, id) { var c = find(data, sport, id); return (c && c.split) || ""; },
+    record: function (data) { var b = data && data.insights && data.insights.picks; return b ? betting(b) : ""; },
+    // For parlay.js, which is the other half of this page.
+    frame: { heading: heading, scope: scope, controls: controls, empty: empty, oddsLine: oddsLine, label: function (s) { return label(betOf(s)); }, betOf: betOf, word: word, headline: headline,
+             startTime: startTime, clock: clock, day: day, dayLabel: dayLabel, other: other, live: live, hold: function (data, root) { last = { data: data, root: root }; }, go: function (d) { chosenDay = d; } }
   };
 })();

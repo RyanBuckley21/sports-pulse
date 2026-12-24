@@ -1928,3 +1928,54 @@ from 2026-12-22, with every check green: they read its words, and the fixture's 
 badge that held it off. No game on the site has that badge. The browser group `picks` now
 asks whether the line covers anything inside the row, on a game without one. Without the
 fix it fails, naming the two teams, the @ and the time.
+
+## Two questions in five seconds (2026-12-24)
+
+The redesign of Picks and Bets (CLAUDE.md has the rules). Groups `picks` (rewritten, 67 checks)
+and `parlay` (new, 49) read the drawn pages. `track record` and `track record by day` are the old
+`bets` and `bets by day`, less what the page no longer draws. Before anything was rewritten the
+old suite was run once against the new pages: 212 passed, 70 failed and 12 groups stopped,
+nearly all because it looked for the old layout.
+
+- **Drawn against recorded.** Every winner, model pick and closest price drawn on the four
+  fixture pages (69) is held to `decision_log`'s row: the side or none, the answer, the odds, and
+  the chance.
+- **The ticket is worked out twice.** `parlay` works out each figure from `data.json` by trying
+  every ticket, and holds the page's search to the same on 400 made-up boards. It shares no code
+  with the page.
+- **Page and Python agree on a boost** for all the reference promos on three pages. The page's
+  own two codes (`old_terms`, `limits`) can only take a BET away.
+- **The fixture has two clubs called MIA on one day.** Name a side by its whole key.
+- **Run groups side by side** (`VERIFY_GROUPS="picks"` in one process, `"parlay"` in another). The
+  leak check used to write a page into `web/`, and two runs deleted it under each other; it is now
+  answered from memory. Jump the clock with `fastForward` over hours: `runFor` draws every minute.
+- **Found on the way, and live since the calculator shipped:** when two games it was pricing
+  began at the same minute, its refresh stopped, and the answer from before kickoff stayed until
+  the next tap. The loop removed rows from a list that closes up as it goes.
+
+**Sabotaged 24 ways**, each in its own copy of `web/`, by the group named. Every one failed at
+least one check.
+
+| Broken | Fails |
+| --- | --- |
+| DraftKings' own chance instead of the books' average | `picks` 3 |
+| the other club named on one game | `picks` 8 |
+| "No bet at 5:04 AM" where no answer was on file | `picks` 1 |
+| one word for every reason / "Odds changed" drawn as "No bet" | `picks` 9 / 5 |
+| an answer that never lapses / a started game that stays | `picks` 13 / 5 |
+| yesterday's time without its date | `picks` 1 |
+| the Signal Score as a percentage | `picks` 2 |
+| no word that a model picks the other club | `picks` 3 |
+| a No bet in green / an estimate in green | `picks` 2 / `parlay` 4 |
+| 2x read as winnings, not the whole return | `parlay` 9 |
+| the search stopping a little early | `parlay` 7 |
+| a ticket forced when none pays enough | `parlay` 2 |
+| both sides of one game / an unconfirmed starter on a ticket | `parlay` 4 / 2 |
+| a gain without the time of its odds | `parlay` 3 |
+| an offer for today on tomorrow's ticket / yesterday's terms still a bet | `parlay` 1 / 1 |
+| a cap the verified answer forgets / a stake limit ignored | `parlay` 1 / 1 |
+| the calculator's rows skipped again | `parlay` 1 |
+| the app opening on Who's Hot | `router` 7 |
+
+One passed at first and the check was at fault: the Signal Score printed as "96%" got by a
+pattern that skipped the list it was in. It now reads the first number after the name, everywhere.
