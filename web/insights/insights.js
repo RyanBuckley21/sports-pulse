@@ -1091,12 +1091,13 @@
   // What a league-scoped view says when the selected league contributed nothing.
   //
   // NAMES THE LEAGUE, and deliberately claims nothing about why. Two different
-  // causes land here and the payload cannot tell them apart: an off day for a
+  // causes land here and nothing tells them apart: an off day for a
   // league that is published, and a league that has no builder feeding this view
   // at all (epl is in active_sports but not in GAME_BUILDERS, so it has
   // leaderboards and no games). "No Premier League games in this update" is true
   // either way; "no games today" would be a guess, and the wrong one half the
-  // time.
+  // time. A league whose games FAILED to load is a third cause, the payload does
+  // name it (`games_failed`), and Games says so instead (2026-12-25).
   function nothingFor(label, kind) {
     return "No " + (label || "") + " " + kind + " in this update.";
   }
@@ -1139,15 +1140,19 @@
   // picker offers has a game builder now (active_game_sports is
   // [mlb, epl, cfb, nfl]), so scoping re-fills this tab rather than only
   // emptying it, which is all it could do while epl had no builder. A league
-  // with nothing on today -- an international break, an offseason, a builder
-  // that failed this run -- still gets the named empty state, which is the
-  // honest answer and a better one than handing it another league's slate.
+  // with nothing on today -- an international break, an offseason -- still gets
+  // the named empty state, which is the honest answer and a better one than
+  // handing it another league's slate. One whose builder failed this run got it
+  // too until 2026-12-25, and "No College Football games in this update" read as
+  // a day off with twenty bowls to come.
   function renderGames(data, root) {
     var ctx = leagueContext(data);
     var games = scoped(data.insights && data.insights.games, ctx.active);
     gamesById = {};
     games.forEach(function (g) { if (g && g.id != null) gamesById[String(g.id)] = g; });
-    root.innerHTML = ctx.bar + list(games, gameItem, nothingFor(ctx.label, "games"));
+    var failed = ((data.insights && data.insights.games_failed) || []).indexOf(ctx.active) >= 0;
+    root.innerHTML = ctx.bar + (failed ? '<p class="empty-state boards-failed">' + esc(ctx.label) + " games did not load in this update. There may still be some.</p>"
+      : list(games, gameItem, nothingFor(ctx.label, "games")));
     // Interactive rows, exposed to keyboard and assistive tech here rather than
     // inside Cards.gameRow -- the component stays presentational, and only the
     // wiring that actually makes rows clickable claims they are buttons.

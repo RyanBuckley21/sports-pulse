@@ -1542,6 +1542,73 @@ async function enterOffer(p, f) {
   await p.click('[data-of="work"]'); await p.waitForTimeout(100);
 }
 
+// -------------------------------------------------------------- games failed
+// A LEAGUE WHOSE GAMES DID NOT LOAD, AGAINST A LEAGUE WITH A DAY OFF (2026-12-25). The
+// payload differs by one word, insights.games_failed: the league's cards and games are gone
+// either way. That morning the 5 and 9 AM pages had lost college football. Picks left it out
+// without a word and Games said "No College Football games in this update", as on a day off.
+// The real morning of 2026-12-20 with its three college games taken out, both ways.
+async function gamesFailedChecks(browser, base) {
+  const { sets, problems, open, close, say, rows, fits } = pickPages(browser, base);
+  if (!sets) { ok("games failed: the fixture carries the cards", !IS_SOURCE_TREE); return; }
+  const without = (failed, more) => (i) => {
+    i.picks.cards = i.picks.cards.filter((c) => c.sport !== "cfb");
+    i.games = i.games.map((g) => Object.assign({}, g, { sport: "mlb" }));     // the mock's rows carry no league
+    i.ui = Object.assign({}, i.ui, { sport_labels: { nfl: "NFL", nba: "NBA", cfb: "College Football" } });
+    if (failed) i.games_failed = failed;
+    if (more) more(i);
+  };
+  const NOTE = "College Football games did not load in this update, so none are listed. There may still be some.";
+  const note = (p) => p.$$eval(".win-missing", (n) => n.map((x) => x.textContent));
+  const colour = (p, q) => p.$eval(q, (x) => { const i = document.body.appendChild(document.createElement("i")); i.style.color = "var(--warning)"; const c = getComputedStyle(i).color; i.remove(); return getComputedStyle(x).color === c; });
+  const games = async (p, league) => { await goRoute(p, "#/games"); await p.click('#insightsRoot [data-sport="' + league + '"]'); await p.waitForTimeout(120); return p.$$eval("#insightsRoot .empty-state", (n) => n.map((x) => x.textContent).join(" ")); };
+
+  let p = await open("morning", { width: 320, edit: without(["cfb"]) });
+  ok("games failed: Winners says the league did not load, once, in the warning colour", (await note(p)).join("|") === NOTE && await colour(p, ".win-missing"), (await note(p)).join("|"));
+  ok("  with every other game still drawn, on a 320px phone", (await rows(p)).length === 9 && await fits(p), String((await rows(p)).length));
+  await goRoute(p, "#/parlay");
+  ok("  and so does Parlay, which builds from the same games", (await note(p)).join("|") === NOTE && !!(await p.$(".pl-ticket")) && await fits(p), (await note(p)).join("|"));
+  let text = await games(p, "cfb");
+  ok("  GAMES DOES NOT CALL IT A DAY OFF", text === "College Football games did not load in this update. There may still be some." && await colour(p, "#insightsRoot .empty-state") && await fits(p), text);
+  text = await games(p, "nba");
+  ok("  and says nothing of the kind about a league that did load", text === "No NBA games in this update.", text);
+  text = await games(p, "mlb");
+  ok("  whose games are listed as ever", text === "" && (await p.$$("#insightsRoot .gr-row")).length === 3, text);
+  await close(p);
+
+  for (const [name, failed] of [["a day off", []], ["a page from before this was recorded", null]]) {
+    p = await open("morning", { edit: without(failed) });
+    const winners = await note(p);
+    await goRoute(p, "#/parlay");
+    const parlay = await note(p);
+    text = await games(p, "cfb");
+    ok("  " + name.toUpperCase() + " has no warning on Picks, and Games keeps its own line", !winners.length && !parlay.length && text === "No College Football games in this update.", JSON.stringify([winners, parlay, text]));
+    await close(p);
+  }
+
+  // What was left out may be today's. So nothing on the page may say today is over. (The
+  // real board of Christmas Eve, late that evening: its next loaded game is on the 25th.)
+  const EVENING = "2026-12-25T02:00:00Z";
+  p = await open("eve", { at: EVENING, edit: without([]) });
+  const off = await say(p);
+  await close(p);
+  p = await open("eve", { at: EVENING, edit: without(["cfb"]) });
+  const out = await say(p);
+  await close(p);
+  ok("  WITH TODAY'S LOADED GAMES OVER it does not say there are none left; after a day off it does", /No games left today\./.test(off) && !/No games left today/.test(out) && out.includes(NOTE), JSON.stringify([off.slice(0, 80), out.slice(0, 160)]));
+  for (const [name, edit] of [["every loaded game started", without(["cfb"])], ["no cards at all", without(["cfb"], (i) => { delete i.picks; })]]) {
+    p = await open("morning", { at: name === "no cards at all" ? null : "2026-12-30T12:00:00Z", edit });
+    const a = (await note(p)).join("|"), b = await say(p, ".empty-state");
+    await goRoute(p, "#/parlay");
+    ok("  with " + name + ", both halves still say which league is missing", a === NOTE && (await note(p)).join("|") === NOTE && !!b, a + " / " + b);
+    await close(p);
+  }
+  p = await open("morning", { edit: without(["cfb", "nba"], (i) => { i.ui.sport_labels.cfb = "<img src=x onerror=window.pwned=1>"; }) });
+  ok("  two leagues get a line each, and a name is text, not markup", (await note(p)).length === 2 && !(await p.evaluate(() => window.pwned || document.querySelector('#insightsRoot img[src="x"]'))));
+  await close(p);
+  ok("games failed: no errors in any of it", problems.length === 0, problems.join(" | "));
+}
+
 async function picksChecks(browser, base) {
   const { sets, problems, text, open, close, rows, say, unfold, day, days, green, fits } = pickPages(browser, base);
   if (!sets) { ok("picks: the fixture carries the cards", !IS_SOURCE_TREE); return; }
@@ -4020,6 +4087,7 @@ const GROUPS = [
   ["evidence", evidenceChecks],
   ["hot context", hotContextChecks],
   ["boards failed", boardsFailedChecks],
+  ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],
   ["freshness", freshnessChecks],
   ["safe-area", safeAreaChecks],

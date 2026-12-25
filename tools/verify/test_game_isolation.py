@@ -67,7 +67,12 @@ def _make_builder(behaviour, sport, entities):
     GAME_BUILDERS binds the function object at import time, so patching
     fetchers.mlb.build_game_entities would leave the registry pointing at the
     original and the test would silently exercise nothing.
+
+    A function is used as it is: test_cfb_schedule passes CFB's real builder.
     """
+    if callable(behaviour):
+        return behaviour
+
     def builder(config, game_date, box_cache, team_entities=None):
         if behaviour == "fail":
             raise RuntimeError("forced %s outage" % sport)

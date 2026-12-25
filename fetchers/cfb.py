@@ -60,6 +60,7 @@ import datetime
 import io
 import math
 import os
+import time
 
 import requests
 
@@ -292,13 +293,48 @@ def _num(v):
         return None
 
 
+# A SHORT RETRY FOR THE SCHEDULE FILE (2026-12-25). raw.githubusercontent.com
+# answered "503 Backend.max_conn reached" to 2 of 38 builds on 12-24 and 12-25:
+# the site builds of 5:02 and 9:03 AM Eastern, each published with no college
+# game on it. The daily job had read the same file seconds before the first.
+#
+# NOT MEASURED: how long the host stays that way. The builds either side of both
+# failures were fine, and nothing asked again in between. So this covers a fault
+# that clears in seconds and no other. Three tries, because everybody's page
+# waits for them: 7 seconds of waiting, and each try keeps REQUEST_TIMEOUT.
+#
+# 429 is left out on purpose: a host that says "too many requests" is not helped
+# by two more. Any other 4xx is an answer, 404 above all (get_schedule).
+RETRY_WAITS = (2, 5)
+RETRY_STATUSES = (500, 502, 503, 504)
+RETRY_ERRORS = (requests.ConnectionError, requests.Timeout,
+                requests.exceptions.ChunkedEncodingError)
+
+
 def _get_csv(session, url, required=True):
     """GET a CSV over plain requests, parsed via csv.DictReader. Returns []
     (not an error) for a 404 when `required=False` -- cfbfastR-data has no
     file at all for a season that has not started, which is a normal
-    offseason state rather than a fetch failure. Mirrors
-    fetchers/nfl.py's _get_csv exactly."""
-    resp = session.get(url, timeout=REQUEST_TIMEOUT)
+    offseason state rather than a fetch failure.
+
+    A temporary failure is tried again (RETRY_WAITS). ONE THAT LASTS IS RAISED,
+    as it always was, and never returned as []: get_schedule reads [] as "not
+    published yet" and turns to ESPN, whose game ids match nothing here, and
+    build_game_entities reads an empty schedule as a day off, which clears the
+    snapshot the grader needs. Raised, it costs this run's college games and
+    their stored snapshot stays as it was (generate_insights)."""
+    for wait in RETRY_WAITS + (None,):
+        try:
+            resp = session.get(url, timeout=REQUEST_TIMEOUT)
+            if wait is None or resp.status_code not in RETRY_STATUSES:
+                break
+            why = "HTTP {}".format(resp.status_code)
+        except RETRY_ERRORS as exc:
+            if wait is None:
+                raise
+            why = type(exc).__name__
+        print("insights(games): cfb schedule file: {}, trying again in {}s".format(why, wait))
+        time.sleep(wait)
     if resp.status_code == 404 and not required:
         return []
     resp.raise_for_status()

@@ -1813,6 +1813,33 @@ the row the record writes for them: the winner or none, the status, the price.
 Then the one BET (EDIT: WAS at −185) is followed on through the real final (ATL
 22, WAS 21) to its line in the report.
 
+## The college schedule file (2026-12-25)
+
+```
+python3 -m tools.verify.test_cfb_schedule        # 25 checks: the retry, its end, the optional 404, the frozen store
+VERIFY_GROUPS="games failed" node tools/verify/run.js   # 13 checks: a league that did not load against a day off
+```
+
+Two builds on 12-25 lost college football to a 503. The Python suite uses real
+schedule rows and answers in place of the host; it never waits. The last three
+checks run CFB's real builder inside the real `generate_insights.run`, beside a
+sport that works. The browser group takes the real morning of 2026-12-20 without
+its college games, once with `games_failed` and once without: nothing else in the
+payload tells an outage from a day off.
+
+Broken on purpose, 11 ways in Python and 9 in the browser, each caught:
+
+| Broken | Checks that fail |
+| --- | --- |
+| no retry (the code before) | 14 |
+| a lasting 503 returned as an empty list / `get_schedule` turning to ESPN for it | 4 / 6 |
+| a lasting timeout swallowed / a fourth try / a shorter timeout | 1 / 4 / 2 |
+| 404 / 429 tried again; 502 / network errors not; a required 404 returned as empty | 3 / 1; 1 / 5; 1 |
+| Picks silent / warning with nothing failed / plain grey / the name not escaped | 6 / 3 / 1 / 1 |
+| "No games left today" beside the warning | 1 |
+| Winners, or Parlay, silent when nothing is listed | 2 each |
+| Games silent / Games blaming every league | 1 / 2 |
+
 ## What it cannot cover
 
 `navigator.standalone` is Safari-only and iOS standalone semantics cannot be

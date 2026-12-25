@@ -386,6 +386,12 @@ leaderboards failed to build in this update", with the error, instead of
 the line meant for a league that has no boards (`data.json`'s
 `boards_failed`, written by `generate_stats.boards_failed_payload`).
 
+**A league whose games fail to load says so too** (2026-12-25). Picks, both
+halves, and Games read "College Football games did not load in this update",
+from `data.json`'s `insights.games_failed`, instead of leaving the league out or
+saying it has no games. The college schedule file is asked for up to three times
+first: its host turned away two site builds on Christmas morning.
+
 **NBA picks are often right, which is forecast accuracy and not a result.** On the held-out 2025-26 season the
 NBA lean named a side in 43% of games and was right 77.9% of the time, against
 61.5% for always picking the home team in those games. A 78% pick is a heavy

@@ -355,7 +355,7 @@
     at = F().scope(data);
     var none = F().empty(data, at), o = SP.offers && SP.offers.active(), days = host.querySelector(".win-days"), scroll = days ? days.scrollLeft : 0;
     var k = none ? null : ticket(), a = k && answered(k, o), box = document.activeElement, typing = box && box.closest && box.closest(".pl-calc") && host.contains(box), was = typing && box.getBoundingClientRect().top;
-    paint("head", F().heading("Parlay") + (none ? "" : F().controls(at)) + strip(o));
+    paint("head", F().heading("Parlay") + (none ? at.missing : F().controls(at)) + strip(o));
     paint("ticket", none ? '<p class="empty-state">' + esc(none) + "</p>" : '<div class="win-cols">' + F().oddsLine(k.legs.length ? k.legs.map(function (l) { return l.c; }) : at.shown) + "<span>Market’s chance</span></div>" + ticketPart(k, a && a.status === "BET" ? a : null));
     paint("edit", none ? "" : editor(k));
     paint("check", checkedBoost(a, k, o));
