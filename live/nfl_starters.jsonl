@@ -68,3 +68,5 @@
 {"event":"changed","fact":{"qb":["Will Howard","Drew Allar","Mason Rudolph"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-23T17:04:58Z","source":"espn_depth"}
 {"event":"changed","fact":{"qb":null},"key":"SEA","scope":"nfl","seen_at":"2026-12-23T19:30:01Z","source":"espn_depth"}
 {"event":"changed","fact":{"qb":["Sam Darnold","Jalen Milroe","Nick Mullens","Drew Lock"]},"key":"SEA","scope":"nfl","seen_at":"2026-12-23T20:12:53Z","source":"espn_depth"}
+{"event":"cleared","fact":{"game":"2026_16_HOU_PHI","player":"C.J. Stroud","player_id":"00-0039163","team":"HOU","week":16},"key":"2026_16_HOU_PHI|HOU","scope":"nfl","seen_at":"2026-12-25T05:49:36Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_HOU_PHI","player":"Joe Milton III","player_id":"00-0039398","team":"PHI","week":16},"key":"2026_16_HOU_PHI|PHI","scope":"nfl","seen_at":"2026-12-25T05:49:36Z","source":"nflverse_schedule"}
