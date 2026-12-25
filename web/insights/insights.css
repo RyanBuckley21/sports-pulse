@@ -792,7 +792,8 @@ body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-
 .win-days [aria-pressed="true"] small { color: #4a5260; }
 /* 16px, or the iPhone zooms the page when the list opens. */
 .win-league select { min-height: 44px; max-width: 104px; padding: 0 2px; border: 0; background: transparent; color: var(--text-secondary); font: 500 16px var(--font-body); color-scheme: dark; cursor: pointer; }
-.win-later { margin: 0; font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); }
+.win-later, .win-missing { margin: 0; font: 500 13px/1.4 var(--font-body); color: var(--text-secondary); }
+.win-missing { margin-bottom: 8px; color: var(--warning); }
 
 .win-status { border-block: 1px solid #ffffff14; }
 .win-status summary, .win-models summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none; font: 500 13px/1.3 var(--font-body); color: var(--text-secondary); }

@@ -350,6 +350,16 @@
       return '<a href="' + x[0] + '"' + (x[1] === at ? ' aria-current="page"' : "") + ">" + x[1] + "</a>";
     }).join("") + "</nav>";
   }
+  // A LEAGUE THAT DID NOT LOAD IS NOT A DAY OFF (2026-12-25). College football's schedule
+  // failed to download for the 5 AM and 9 AM pages, and this list just left the league out.
+  // generate_insights names it in `games_failed`. Nobody knows what it has on, so this does
+  // not say there are games either.
+  function missing(data) {
+    var ins = (data && data.insights) || {}, names = (ins.ui && ins.ui.sport_labels) || {};
+    return (ins.games_failed || []).map(function (s) {
+      return '<p class="win-missing">' + esc(names[s] || LEAGUES[s] || s.toUpperCase()) + " games did not load in this update, so none are listed. There may still be some.</p>";
+    }).join("");
+  }
   // Every game still to start, and which of them are on screen. `all` is every league.
   function scope(data) {
     var block = data && data.insights && data.insights.picks, cards = ((block && block.cards) || []).filter(live), days = [], sports = [];
@@ -362,7 +372,7 @@
     // The soonest day with a game, until he chooses one, and again when his has none left.
     var on = chosenDay && days.indexOf(chosenDay) >= 0 ? chosenDay : days[0] || null;
     var today = cards.filter(function (c) { return cardDay(c) === on; });
-    return { cards: cards, days: days, sports: sports.sort(), day: on, today: today, shown: today.filter(function (c) { return league === "all" || c.sport === league; }) };
+    return { cards: cards, days: days, sports: sports.sort(), day: on, today: today, missing: missing(data), shown: today.filter(function (c) { return league === "all" || c.sport === league; }) };
   }
   function controls(at) {
     var count = function (d) { return at.cards.filter(function (c) { return cardDay(c) === d && (league === "all" || c.sport === league); }).length; };
@@ -371,8 +381,8 @@
     }).join("") + "</div>" + (at.sports.length < 2 ? "" : '<label class="win-league"><span class="sr-only">League</span><select data-win-league>' +
       [["all", "All"]].concat(at.sports.map(function (s) { return [s, LEAGUES[s] || s.toUpperCase()]; })).map(function (o) {
         return '<option value="' + esc(o[0]) + '"' + (o[0] === league ? " selected" : "") + ">" + esc(o[1]) + "</option>";
-      }).join("") + "</select></label>") + "</div>" +
-      (at.day && at.day !== "undated" && at.day !== day(Date.now()) && at.day === at.days[0] ? '<p class="win-later">No games left today.</p>' : "");
+      }).join("") + "</select></label>") + "</div>" + at.missing +
+      (!at.missing && at.day && at.day !== "undated" && at.day !== day(Date.now()) && at.day === at.days[0] ? '<p class="win-later">No games left today.</p>' : "");
   }
   function empty(data, at) {
     var block = data && data.insights && data.insights.picks;
@@ -383,7 +393,7 @@
     last = { data: data, root: root };
     teamMark = SP.sport ? SP.sport.teamMarks(data || {}) : teamMark;
     var at = scope(data), none = empty(data, at);
-    if (none) { root.innerHTML = '<div class="picks">' + heading("Winners") + '<p class="empty-state">' + esc(none) + "</p></div>"; return; }
+    if (none) { root.innerHTML = '<div class="picks">' + heading("Winners") + at.missing + '<p class="empty-state">' + esc(none) + "</p></div>"; return; }
     var chance = function (c) { var s = c.sides[c.views.likely]; return s.market != null ? 1 + s.market : s.model != null ? s.model : 0; };
     var picked = at.shown.filter(function (c) { return c.views.likely; }).sort(function (a, b) { return chance(b) - chance(a) || (a.id < b.id ? -1 : 1); });
     var newest = readAt(picked), dark = at.shown.length - picked.length;

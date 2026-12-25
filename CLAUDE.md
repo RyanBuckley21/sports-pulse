@@ -41,6 +41,7 @@ python3 -m tools.verify.test_nfl_winprob         # NFL win probability: no leaka
 python3 -m tools.verify.test_nfl_calibration     # the refit's calibration watch: cannot reach the refit, no game graded by a version that had seen it, the lines, append-only
 python3 -m tools.verify.test_nfl_live_inputs     # NFL live inputs: served equals graded, a quarterback's absence, return, benching, playoffs, conflicting reports; the starters line never names a man ruled out; schedule rows naming a man who sat; missing, empty or stale statistics, roster or injury report: unverified, no bet
 python3 -m tools.verify.test_cfb_signals         # CFB fallback-tier gating
+python3 -m tools.verify.test_cfb_schedule        # CFB schedule file: three tries at a temporary fault; one that lasts is raised, never an empty schedule or ESPN's ids; optional 404 as before; the store frozen
 python3 -m tools.verify.test_cfb_grading         # CFB grading (tie = UNRESOLVED); ESPN page limit; unabbreviated sides; bowl-season dates
 python3 -m tools.verify.test_epl_grading         # draw rules: wins double_chance, loses match_result
 python3 -m tools.verify.test_epl_coldstart       # EPL below MIN_MATCHES
@@ -560,9 +561,10 @@ Open on the boards:
   says its boards failed this update, in the warning colour, with the error.
   Pinned by `test_board_failures` (10 checks, sabotaged 6 ways) and the
   browser group `boards failed` (8, sabotaged 4 ways). Still open: **nothing
-  pushes the news** -- it shows only to a reader who picks that league, and
-  a failure on the picks side (`failed_sports` in the games build) is not in
-  this block.
+  pushes the news** -- it shows only to a reader who picks that league. A
+  failure on the picks side has its own list, `insights.games_failed`, which
+  Picks and Games read since 2026-12-25 ("College football dropped out of two
+  pages", below).
 - **Before a season's third game there are no boards**, and nothing says why
   (`NO_DATA_SPORTS` is EPL only).
 - **The 3-game floor is a convention** (EPL's), not a measurement, and so is
@@ -1988,6 +1990,33 @@ Open on it:
   above.
 - **Nothing alarms on a stranded PENDING.** The deploy's grading-drop alarm
   counts rows, and a PENDING row is a row.
+
+**College football dropped out of two pages (2026-12-25).** The deploy builds
+everything again after the daily job, and `raw.githubusercontent.com` answered
+"503 Backend.max_conn reached" for the schedule file at 5:02 and 9:03 AM
+Eastern: 2 of 38 builds in two days, both green. Picks left the league out
+without a word and Games said "No College Football games in this update".
+
+- **`fetchers.cfb._get_csv` tries three times**, after 2 and 5 seconds, for 500,
+  502, 503, 504 and network errors. **One that lasts is raised, never `[]`**:
+  `get_schedule` reads `[]` as "not published yet" and asks ESPN, whose ids match
+  nothing, and an empty schedule reads as a day off, which clears the store.
+- **It adds 7 seconds** when the host answers at once, 47 if it stops answering
+  after connecting. `requests` allows its 20 seconds to each address of a host,
+  so one with four that never connects could add 167.
+- **Picks (both halves) and Games name a league in `games_failed`.** It never
+  says there are games: nobody knows. Pinned by `test_cfb_schedule` (25) and the
+  browser group `games failed` (13).
+- **A missing card writes no decision row.** The first later page that day with
+  the card is the primary one. With one paid check a day its comparison has run
+  out by then, so it reads UNAVAILABLE; `day_page` would use a later current one.
+
+Open on it:
+- **How long the host stays that way has not been measured.** Longer than about
+  ten seconds and the page still goes up without the league, now saying so.
+- **Teams still says "No College Football team data in this update".**
+- **The deploy downloads again what the daily job had seconds before.** Publishing
+  that job's own data would remove the risk. Not done: it is a redesign.
 
 **Bowl dates (2026-12-15; found answering the owner's "Did we lose nba
 again").** NBA was not lost (its games had all tipped, so the Bets tab had
