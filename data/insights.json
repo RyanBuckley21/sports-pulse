@@ -175,17 +175,6 @@
     "team": "PHX",
     "template_version": "v2"
   },
-  "devonta smith|phi": {
-    "entity": "DeVonta Smith",
-    "generated_at": "2026-12-20T10:02:52.417157+00:00",
-    "last_game_date": "2026-12-19",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "PHI",
-    "template_version": "v2"
-  },
   "dyson daniels|atl": {
     "entity": "Dyson Daniels",
     "generated_at": "2026-12-18T10:04:53.439711+00:00",
@@ -349,6 +338,17 @@
     "summary": null,
     "takeaways": [],
     "team": "BOS",
+    "template_version": "v2"
+  },
+  "pat bryant|den": {
+    "entity": "Pat Bryant",
+    "generated_at": "2026-12-25T10:02:33.396491+00:00",
+    "last_game_date": "2026-12-20",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "DEN",
     "template_version": "v2"
   },
   "puka nacua|la": {
