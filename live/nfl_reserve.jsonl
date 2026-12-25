@@ -357,3 +357,7 @@
 {"event":"new","fact":{"player":"Tristan Wirfs","position":"OL","status":"RES","team":"TB","week":16},"key":"TB|00-0036406","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"Kameron Johnson","position":"WR","status":"RES","team":"TB","week":16},"key":"TB|00-0039589","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
 {"event":"cleared","fact":{"player":"Korie Black","position":"DB","status":"RES","team":"NYG","week":16},"key":"NYG|00-0040243","scope":"nfl","seen_at":"2026-12-24T13:10:13Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Greg Gaines","position":"DL","status":"RES","team":"BUF","week":16},"key":"BUF|00-0035667","scope":"nfl","seen_at":"2026-12-25T17:07:31Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Elijah Hicks","position":"DB","status":"RES","team":"CHI","week":16},"key":"CHI|00-0037096","scope":"nfl","seen_at":"2026-12-25T17:07:31Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Jeremiyah Love","position":"RB","status":"RES","team":"ARI","week":16},"key":"ARI|00-0041027","scope":"nfl","seen_at":"2026-12-25T17:07:31Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Warren Brinson","position":"DL","status":"RES","team":"GB","week":16},"key":"GB|00-0040016","scope":"nfl","seen_at":"2026-12-25T17:07:31Z","source":"nflverse_rosters"}
