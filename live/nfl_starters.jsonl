@@ -74,3 +74,5 @@
 {"event":"cleared","fact":{"game":"2026_16_GB_CHI","player":"Jordan Love","player_id":"00-0036264","team":"GB","week":16},"key":"2026_16_GB_CHI|GB","scope":"nfl","seen_at":"2026-12-25T21:39:46Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_BUF_DEN","player":"Josh Allen","player_id":"00-0034857","team":"BUF","week":16},"key":"2026_16_BUF_DEN|BUF","scope":"nfl","seen_at":"2026-12-26T01:41:52Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_BUF_DEN","player":"Bo Nix","player_id":"00-0039732","team":"DEN","week":16},"key":"2026_16_BUF_DEN|DEN","scope":"nfl","seen_at":"2026-12-26T01:41:52Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_LA_SEA","player":"Matthew Stafford","player_id":"00-0026498","team":"LA","week":16},"key":"2026_16_LA_SEA|LA","scope":"nfl","seen_at":"2026-12-26T05:42:08Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_LA_SEA","player":"Sam Darnold","player_id":"00-0034869","team":"SEA","week":16},"key":"2026_16_LA_SEA|SEA","scope":"nfl","seen_at":"2026-12-26T05:42:08Z","source":"nflverse_schedule"}
