@@ -7,8 +7,9 @@ signals, and a ledger that grades every one of them in public.
 to the iOS home screen as a standalone app titled "Who's Hot"). It opens on Picks,
 which answers two questions: who should I pick, and what's the suggested parlay.
 
-The whole thing is a Python pipeline that pulls from free, keyless public feeds
-(one free-tier key for college football), writes a single `data.json`, and ships
+The whole thing is a Python pipeline that pulls from free public feeds, all but two
+of them keyless (free-tier keys for college football's statistics and for other
+sportsbooks' prices), writes a single `data.json`, and ships
 it next to a vanilla-JS single-page app. It has no backend and no database, and it
 makes no AI calls at runtime. GitHub Actions runs everything on a schedule and
 commits its own state back to the repo.
@@ -41,7 +42,9 @@ first check, is `learning/price_checks.json`; its reports go to `reports/price-c
 **What earns BET on Picks.** A DraftKings price between −250 and +100,
 confirmed in the last 15 minutes, worth more than it costs against both
 Pinnacle and the average of the other books after 2 points come off each one's
-chance. The 2 points are the measured error in the market's own number. Our
+chance. The 2 points are a margin for error in the market's own number: on past
+games at closing prices it ran 0.3 to 0.7 points high for sides in that range, which
+could be chance, and 2.0 is the worst end of the three leagues' 95% intervals. Our
 model disagreeing with the market is never a reason: where the NFL model stood
 5 or more points above it, it said 64% and won 48% (930 games). A boost counts only
 with terms typed today, and each leg has to meet the same price test as a single bet.
@@ -55,8 +58,10 @@ with terms typed today, and each leg has to meet the same price test as a single
 Those are the words on record. **On the page, UNAVAILABLE is never printed: the reason
 is** ("Odds changed", "Comparison expired", "No Pinnacle price", "Starter unconfirmed",
 "Line pulled"), and the panel under "No verified bets" says what each one on screen means.
-Both BET and NO BET run out with the prices they rest on, 15 minutes after the
-morning check. For most of the day a row therefore reads "No bet at 5:04 AM", and only
+Both BET and NO BET run out with the prices they rest on: 15 minutes after the
+oldest of DraftKings' own time stamp, Pinnacle's, and this site's last look at
+DraftKings' price, or at the start of the game. From 2026-12-24 to 12-26 that left
+12.5 to 14.2 minutes once the morning's page was up. For most of the day a row therefore reads "No bet at 5:04 AM", and only
 where that answer was really given with everything checked. A boost says NO BET only when every
 game that day could be read, or its terms cannot be met at all.
 
@@ -92,11 +97,11 @@ Controlled by two independent keys in `config.yaml`:
 
 | Sport | Leaderboards | Games / Teams / picks | Graded | Data sources |
 | --- | --- | --- | --- | --- |
-| **MLB** | ⏸ stood down | ⏸ stood down (was 6 markets: moneyline, run line, game total, first-five ML, NRFI/YRFI, team total) | its 743 ledger rows stay in the record | MLB StatsAPI (`statsapi.mlb.com`) |
+| **MLB** | ⏸ stood down | ⏸ stood down (was 6 markets: moneyline, run line, game total, first-five ML, NRFI/YRFI, team total) | its 747 ledger rows stay in the record | MLB StatsAPI (`statsapi.mlb.com`) |
 | **NFL** | ✅ | ✅ moneyline | ✅ | nflverse CSV releases, plus the ESPN scoreboard for results and odds |
 | **CFB** (FBS) | ❌ (by design) | ✅ moneyline | ✅ | cfbfastR schedule CSVs, CollegeFootballData (CFBD, keyed), and the ESPN scoreboard |
 | **EPL** | ⏸ stood down 2026-11-11 | ⏸ stood down (was double chance and 3-way match result) | its ledger rows stay in the record | ESPN soccer site API |
-| **NBA** | ✅ seven per-game boards over a player's last 5 games played (since 2026-11-11) | ✅ moneyline, on points margin per game | ✅ | ESPN scoreboard and game summaries (`fetchers/nba.py`) |
+| **NBA** | ✅ seven per-game boards over a player's last 5 games played (since 2026-11-11) | ✅ moneyline, on points margin per game; no Teams profiles | ✅ | ESPN scoreboard and game summaries (`fetchers/nba.py`) |
 | World Cup | archived until 2030 | none | none | ESPN (`fetchers/worldcup.py`, unregistered) |
 
 **MLB was stood down on 2026-10-25**, mid-World Series, and is out of both
@@ -105,9 +110,16 @@ site, and the grader settles only a pick its frozen store still holds. How that
 works, and the steps to re-activate it for 2027, are in
 [`docs/leagues.md`](docs/leagues.md#standing-a-sport-down--mlb-since-2026-10-25).
 
-Every Signal Score weight, scale and threshold in `config.yaml` was **calibrated
-from a backtest against real completed seasons**, and the derivation is written
-next to each value. Nothing is tuned by eye.
+**Where the Signal Score's numbers come from.** They are not all of one kind:
+
+| Kind | Which |
+| --- | --- |
+| Measured on completed seasons, with the derivation beside it in `config.yaml` | The weights and scales for the NFL, college football, the EPL and the NBA, and home-field shifts where one is used |
+| Judgment, informed by a measurement | The score a pick has to reach (mostly the highest tested that still names a side in a third of games), which overlapping signals are left out, the price caps, and MLB's weights (a judged split multiplied by measured reliability) |
+| Not validated | The 0.30 taken off when an NFL starter is out, and MLB's scales and basic lean bars |
+
+None of this makes a Signal Score a probability, and a number fitted on past results is
+not evidence that the picks beat a price.
 
 ---
 
@@ -123,7 +135,7 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
                  │   ├─ GAME_BUILDERS[sport](config, date, cache) (isolated per sport)                │
                  │   │     fetchers/<sport>.build_game_entities → <sport>_signals.score_game          │
                  │   │     → signal_core (shared tanh-lean math) → standout + Team Pulse              │
-                 │   │     → espn_odds price capture (NFL, CFB, MLB) + bettability (NFL, CFB)          │
+                 │   │     → espn_odds price capture (NFL, CFB, NBA, MLB) + bettability (not MLB)      │
                  │   ├─ training_capture.capture_features()      (append-only MLB pre-game rows)      │
                  │   └─ merge committed stores → data["insights"] {players, games, teams, ui}         │
                  └──────────────────────────────────────┬──────────────────────────────────────────────┘
@@ -140,7 +152,7 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
   Warm ≥55, Notable ≥30, Cold. Players, games and teams compute their score
   differently but all name it the same way.
 - **Signal Score.** Every signal is a home-minus-away gap squashed through `tanh`
-  by a measured scale. The signals are combined by market-specific weights into a
+  by a scale (measured, except MLB's). The signals are combined by market-specific weights into a
   lean, and at least two signals must agree before a side is named. Below
   `min_threshold` a market reports "No clear lean". The shared math lives in
   `signal_core.py`; each sport keeps its own wiring in `<sport>_signals.py`
@@ -151,8 +163,8 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
   averages, and CFB's weights were re-derived on that form. Card chips say
   "opp-adj". It beat raw form in a walk-forward backtest over 2023-25, by a
   small margin and not measurably in weeks 2-5.
-- **Cold-start tiers.** NFL, CFB and EPL fall back to schedule-derived margins
-  (this season, then last season) when calibrated form doesn't exist yet, as in
+- **Cold-start tiers.** NFL, CFB, EPL and NBA fall back to schedule-derived margins
+  (this season's first in the NFL and CFB, last season's in all four) when calibrated form doesn't exist yet, as in
   week 1 or the start of a new EPL season. A fallback is never mixed into a
   calibrated lean.
 - **The picks do not beat the market, and the record says so.** Measured
@@ -183,11 +195,11 @@ config.yaml ───▶ │ SPORT_FETCHERS[sport].fetch()  → normalizer.norma
   zero. This, not the backtest's 77.9%, is the comparison a weight or threshold
   change would have to move.
 - **Prices are for display only.** `espn_odds.py` captures the pre-kickoff line
-  for NFL, CFB and MLB and keeps it ("sticky price", since ESPN drops odds at
+  for NFL, CFB, NBA and MLB and keeps it ("sticky price", since ESPN drops odds at
   kickoff). It records closing-line value, and prices **moneyline picks only**:
   an MLB run line, team total or first-five pick has no price rather than the
-  wrong one. For NFL and CFB it also filters out picks too short to bet (worse
-  than −1000, or `OFF`); MLB has no measured cap, so it gets none. **No price
+  wrong one. For NFL, CFB and NBA it also filters out picks too short to bet (worse
+  than −1000, or about −520 in the NBA, or `OFF`); MLB has no measured cap, so it gets none. **No price
   ever feeds back into a Signal Score.**
 - **The games store is a pre-game snapshot.** Once a slate has started, a late
   run can't overwrite the committed snapshot the grader reads. A failed builder
@@ -266,9 +278,9 @@ change touches locally first anyway.
 
 | Workflow | When (UTC) | What | Writes |
 | --- | --- | --- | --- |
-| `clock.yml` | always (one chained job; restarted by its own crons every 3 h) | **Fires the scheduled workflows on time.** Reads every workflow's own cron lines and dispatches each slot that has no run, plus a deploy after a daily run nothing followed (`workflow_clock.py`; the daily update now starts its own, so prices are on the page about a minute and a half after they are read). To stop it, disable the workflow | nothing (`actions: write`, `contents: read`) |
-| `daily-stats-and-grade.yml` | 10:00, 12:00, 13:40, 15:40 | **Grades first** (MLB strict; EPL, CFB and NFL `continue-on-error`), **then** regenerates | ledger, `insights*.json`, `boxscores.json` |
-| `capture-nba-prices.yml` | hourly at :20, 13:20–04:20 (a starting cadence, not yet measured) | **Capture only.** Appends pre-game NBA prices to an append-only file. NBA prices vanish when a game ends, so this runs before NBA is built. Touches no gate, store or page | `data/nba_prices.jsonl` |
+| `clock.yml` | always (one chained job; restarted by its own crons every 3 h) | **Fires the scheduled workflows on time.** Reads every workflow's own cron lines and dispatches each slot that has no run, plus a deploy after a daily run nothing followed (`workflow_clock.py`; the daily update now starts its own, so prices were on the page 45 to 48 seconds after they were read on 2026-12-24, 12-25 and 12-26). To stop it, disable the workflow | nothing (`actions: write`, `contents: read`) |
+| `daily-stats-and-grade.yml` | 10:00, 12:00, 13:40, 15:40 | **Grades first** (MLB strict; EPL, CFB, NBA and NFL `continue-on-error`), **then** regenerates, logs the boost tickets, buys other books' prices once a day, freezes the paper decisions and starts the deploy. GitHub's own late copies of the same four run too | ledger, `insights*.json`, `boxscores.json`, `boost_tickets.jsonl`, `line_prices.jsonl`, `paper_*.jsonl` |
+| `capture-nba-prices.yml` | hourly at :20, 13:20–04:20 (a starting cadence, not yet derived from the file), and 09:20 for last night's box scores | **Capture only.** Appends pre-game NBA prices to an append-only file, because they vanish when a game ends, and saves finished games' box scores for the NBA shadow models. Touches no gate, store or page | `data/nba_prices.jsonl`, `data/nba_replay_*.json` |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35 and 00:10 | **Forward test.** Runs three frozen models and a rule-based reviewer from one pinned commit and writes their predictions and objections down before each game, beside what the live page said. Nothing on the site reads it. Tick `pilot` for a trial run that is never counted | only the branch `claude/forward-test-data` |
 | `check-prices.yml` | noon and 6 PM Eastern (16:00, 17:00, 22:00, 23:00) | **Off until `extra_checks.active`.** Buys prices for sports with a game left today, publishes them, and fails unless the recorder read back every game it paid for, both sides | `data/price_checks.jsonl`, `data/price_study.jsonl` |
 | `check-prices-now.yml` | the owner's button | The same job (`price-check.yml`), only for the repository's owner and only with credits no scheduled check needs | `data/price_checks.jsonl` |
@@ -295,7 +307,10 @@ holds any run in that window and does nothing (`slate_clock.grading_hold`, since
 2026-12-12). Commit messages carry the Eastern date. Cron times are fixed in UTC and are deliberately **not** shifted when US
 DST ends. The measured reasons are in `daily-stats-and-grade.yml`.
 
-Secrets: `CFBD_API_KEY` (optional; CFB runs keyless on committed cache or the ESPN fallback).
+Secrets: `CFBD_API_KEY` (optional; CFB runs keyless on committed cache or the ESPN fallback)
+and `ODDS_API_KEY` (optional; without it no other sportsbook's price is bought, so Picks has
+nothing to check DraftKings against). Used only by `daily-stats-and-grade.yml` and by the
+later price checks, which are switched off.
 
 ---
 
@@ -319,7 +334,7 @@ parlay_boost.py          boosted-parlay arithmetic: no-vig chance, promo terms (
 espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ranges 2026-09-15)
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window
 training_capture.py      MLB append-only feature/outcome stores
-nba_price_capture.py     NBA pre-game prices, append-only (capture only; read by nothing yet)
+nba_price_capture.py     NBA pre-game prices, append-only (capture only; nothing in the pipeline reads them)
 price_checks.py          the noon, 6 PM and asked-for price checks: when, for which sports, with which credits (off by default)
 price_study.py           the 30-day study of those checks: morning only against all three on the same games, the owner's own apart; for, against, not enough evidence, or evidence not collected
 closing_prices.py        DraftKings' closing prices the forward test's log lacks, read again free before a report (data/closing_prices.jsonl)
@@ -354,7 +369,7 @@ docs/                    schema, league how-to, MLB API field maps, dev notes
 ## Docs
 
 - [`docs/leagues.md`](docs/leagues.md): the two sport gates, adding a league, reviving the World Cup, and the **annual EPL club-table refresh**
-- [`docs/sports-pulse-schema.md`](docs/sports-pulse-schema.md): the Insights data contract the cards read
+- [`docs/sports-pulse-schema.md`](docs/sports-pulse-schema.md): the Insights data contract as first written, for MLB; the payload has grown since
 - [`docs/mlb-api-field-map.md`](docs/mlb-api-field-map.md), [`docs/mlb-availability-field-map.md`](docs/mlb-availability-field-map.md): StatsAPI reality checks
 - [`docs/mlb-training-data-phase-1-plan.md`](docs/mlb-training-data-phase-1-plan.md): the training-data capture design
 - [`docs/dev-notes.md`](docs/dev-notes.md): process lessons

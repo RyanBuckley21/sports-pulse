@@ -15,8 +15,8 @@ sessions.
    before any `git log`/`blame` archaeology. Bot commits drown out everything
    else, so filter them:
    `git log --format='%h %ad %s' --date=short | grep -vE "Regenerate stats|Grade yesterday|Capture MLB|Capture NBA|Refit NFL"`.
-3. **The why lives in the code comments and PR bodies**, not in docs. PRs #1–#61
-   carry the measurements behind each decision. Before changing a threshold,
+3. **The why lives in the code comments and PR bodies**, and in the dated notes
+   further down this file. Before changing a threshold,
    weight, cron or guard, read the comment block above it. It almost always
    records the incident or measurement that set it.
 
@@ -69,7 +69,7 @@ python3 -m tools.verify.test_opponent_adjust     # CFB opponent-adjusted form (p
 python3 -m tools.tokens.test_colorkit
 
 # Browser suite (Playwright; Chromium is preinstalled in the cloud container)
-python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "652 passed, 0 failed" or more; VERIFY_GROUPS="nfl starters" runs one group
+python3 -m tools.verify.make_fixture && node tools/verify/run.js      # expect "0 failed" (703 passed on main, 2026-12-26); VERIFY_GROUPS="nfl starters" runs one group
 
 # Pipeline (hits live APIs and REWRITES COMMITTED data/ files, so restore afterwards)
 python3 generate_stats.py && git checkout -- data/
@@ -138,7 +138,9 @@ days later in an append-only file. Most have a test. Don't weaken them.
 6. **Append-only files stay append-only.** `data/signal_report_history.jsonl`
    and `data/training/*.jsonl` are never rewritten or reordered. Corrections are
    new rows. The ledger stores raw `observed` facts so grading rules can be
-   re-applied. The ledger reader takes each date's latest `run_id`. Gaps are
+   re-applied. For each date and sport the ledger reader takes the latest run
+   that recorded picks, or the latest of all if none did
+   (`signal_report.latest_run_rows`). Gaps are
    written once, as explicit `no_store`/`no_picks` rows. Training capture is
    skip-if-present: the earliest pre-game snapshot wins.
 7. **Grade before regenerate** in `daily-stats-and-grade.yml`. The store holds one
@@ -147,9 +149,21 @@ days later in an append-only file. Most have a test. Don't weaken them.
    (`slate_clock.grading_hold`, since 2026-12-12): a run after midnight grades
    yesterday's late games PENDING, then rolls the store forward, and nothing
    can re-grade them. The daily job's first step holds such a run.
-8. **Calibrated numbers are measured, never guessed.** Every weight, scale and
-   threshold in `config.yaml` comes from a backtest, and the derivation is
-   written beside it. To change one, re-run the relevant `*_backtest.py`, then
+8. **Calibrated numbers are measured, never guessed.** Not every number is a
+   calibrated one, though this used to say so (corrected 2026-12-26):
+   - *Measured on completed games*, derivation beside it in `config.yaml`: weights
+     and scales for the NFL, college, the EPL and the NBA, home shifts where one
+     is used, and the reliability MLB's weights are multiplied by.
+   - *Judgment informed by a measurement*: the pick thresholds (mostly "still names
+     a side in a third of games", read off a measured table), signals left out for
+     overlapping another, MLB's base splits, and the price caps (college's rests on
+     11 picks and the NFL's is borrowed from it).
+   - *Not validated*: the 0.30 taken off for a ruled-out NFL starter
+     (`nfl_signals.py`), and MLB's scales and its 15 and 35 lean bars, which came
+     with the first version and have no measurement on record.
+
+   None of it makes a Signal Score a probability.
+   To change one, re-run the relevant `*_backtest.py`, then
    update the number *and* its comment with the new evidence. The
    estimate-graded MLB record (totals vs. `implied_total`) is **not** a tuning
    target (see `signal_report.py`).
@@ -197,7 +211,9 @@ days later in an append-only file. Most have a test. Don't weaken them.
     sport with no game still to start, and none at or below `line_shop.reserve_credits` (150), which a
     FREE `/sports` call reads first. Name at most 9 books plus the reference:
     10 bookmakers count as one region, 11 cost double. `ODDS_API_KEY` is set
-    only in `daily-stats-and-grade.yml`; anywhere else (especially
+    in `daily-stats-and-grade.yml`, and for the later checks below in
+    `price-check.yml` (one step), which `check-prices.yml` and
+    `check-prices-now.yml` pass it to; anywhere else (especially
     `deploy-pages.yml`, which runs on every push) it would buy prices nobody
     commits. Ad-hoc probing from a session spends the same credits: the
     2026-12-03 build spent 2, then worked from the fixture.
@@ -208,8 +224,7 @@ days later in an append-only file. Most have a test. Don't weaken them.
     claim on a credit: the 150, then every morning to come, then noon and 6 PM,
     then the owner's button, which stops 20 minutes before each scheduled check
     (11:54 by hand and 12:01 on schedule bought the same sports twice). Credits
-    come back on the 1st (the provider's FAQ). The key is also in `price-check.yml` (one step) and
-    passed to it by `check-prices.yml` and `check-prices-now.yml`; nowhere else.
+    come back on the 1st (the provider's FAQ).
 
 ## Conventions the owner expects
 
@@ -323,8 +338,11 @@ days later in an append-only file. Most have a test. Don't weaken them.
 ## Next up (set 2026-10-22 by the owner)
 
 Three things, in the owner's words: **make all the MLB stuff inactive**,
-**improve the moneyline picks with data**, and **incorporate NBA**. What is
-already known about each, so a new session does not re-derive it:
+**improve the moneyline picks with data**, and **incorporate NBA**. **None is
+still to do**: MLB was stood down (decided 2026-10-25, merged 10-29 in #72), the
+moneyline question was measured (no edge) and `odds_first_seen` merged on 11-10
+(#73), and the NBA went live on 2026-11-11. What was learned, so a new session does
+not re-derive it:
 
 ### Stand MLB down — DONE 2026-10-25 (this branch)
 
@@ -364,10 +382,10 @@ easy to get wrong:
   through Games 3-5, so those picks were graded on the active path (10-26 HIT,
   10-27 MISS). The frozen partition holds the Game 5 pick (slate 10-28, NRFI,
   score 65): whichever grading path runs first settles it.
-- **After merge, watch the first daily run.** MLB should print `stood down ...
-  nothing it shipped is due` and exit 0. If a `no_store` MLB row appears for
-  any date after the one the frozen store covers, the gate is not being read
-  on that path.
+- **It holds (checked 2026-12-26).** The last MLB ledger row is slate 10-28, the
+  frozen store's own. On other days MLB prints `stood down ... nothing it shipped
+  is due` and exits 0. If a `no_store` MLB row appears for a later date, the gate
+  is not being read on that path.
 
 **Order agreed with the owner:** stand-down first, then `odds_first_seen`,
 then NBA registration.
@@ -589,9 +607,9 @@ Open on the boards:
    (#73) is merged.** It merged on 2026-11-10 (`132964b`). NBA activated without it would have no first-capture anchor,
    and its CLV would inherit the book-open confound #73 was built to remove.
 
-No weight exists anywhere for NBA. A builder can't produce a standout without
-one, so it waits for the backtest instead of shipping a placeholder (invariant
-8). The fixtures and the measurements below come from a separate session with
+When these steps were written no weight existed for the NBA. A builder can't
+produce a standout without one, so it waited for the backtest instead of shipping
+a placeholder (invariant 8); the weights came on 2026-11-11 (above). The fixtures and the measurements below come from a separate session with
 ESPN access. This sandbox's proxy blocks `site.api.espn.com`.
 
 Measured, and pinned in `test_nba` where a test can pin it:
@@ -704,9 +722,9 @@ record and its named baseline, never this table.
   returns game counts so the backtest picks the floor) plus the fitted home
   shift.
 
-## Known drift and open items (as of 2026-09-26; state refreshed 2026-10-22)
+## Known drift and open items (begun 2026-09-26; each note carries its own date)
 
-**Current graded record (2026-10-22, latest run per pick):** 928 graded rows;
+**Graded record as it stood on 2026-10-22 (latest run per pick; not today's):** 928 graded rows;
 123 carry a price and CLV. MLB 51.4% (306-289 on 595 picks over 76 dates), and
 still inverted by confidence. CFB 72.2% (192-74 on 266), down from 78% before
 the bettability cap. (Corrected 2026-12-06: the cap never took past-cap leans
@@ -971,7 +989,7 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
 Open on it:
 - **Not used on a real iPhone yet**: the share sheet, the date field and Safari deleting
   saved data were checked in Chromium or not at all.
-- **An independent chance lasts about 14 minutes a morning.** Any other time it is
+- **An independent chance lasts about 12 to 14 minutes a morning** (12-24 to 12-26). Any other time it is
   DraftKings against itself. Typing a second book's two prices would fix that.
 - ~~Terms are typed in two places.~~ **One since 2026-12-24**: the calculator's offer is the
   one on the parlay, and Picks' verified answer to a boost reads it too.
@@ -1123,9 +1141,9 @@ Rules for working on it:
   display.
 
 Open on it:
-- **The refit job has never run in Actions.** After merge, run it once by hand
-  and read its log line; a Tuesday that says "no new games" every week means
-  nflverse publishes later than assumed and the cron should move.
+- ~~The refit job has never run in Actions.~~ **Running since 2026-11-11**: 19 runs
+  by 12-26, all green, six of them with new games to fit (five on a Tuesday), so
+  nflverse publishes in time and the cron stands.
 - **The model's picks are not in the ledger.** The weekly scorecard grades
   every game, but `signal_report` still grades only standouts. A per-game
   graded row for the model's pick is the next step if the owner wants the
@@ -1281,13 +1299,14 @@ gains `insights.picks`. Rules that must hold:
   opposite sign, so no defense reason is printed for the NFL.
 
 Open on it:
-- **BET cannot appear on most visits.** Prices are bought once a day, so a
-  confirmed price exists for 15 minutes after the morning run. Since the three
+- **BET cannot appear on most visits.** Prices are bought once a day, and a
+  comparison is good for at most 15 minutes from its oldest price stamp ("How a
+  comparison runs out", below). Since the three
   words were fixed, NO BET cannot either: the rest of the day is UNAVAILABLE.
 - **The allowance and the records were measured on closing prices**, and the
   average is taken from the morning's.
-- **It does not read the independent reviewer** (`experiment/review.py`, another
-  branch), on purpose while that is on trial. The "Against" line has its own,
+- **It does not read the independent reviewer** (`experiment/review.py`, in
+  the forward test's pinned commit and not on `main`), on purpose while that is on trial. The "Against" line has its own,
   simpler rules.
 - `MARKET_HISTORY`, `MODEL_HISTORY` and the rest are frozen counts. Re-run
   `experiment/research/card_history.py` after a season, and after any refit that
@@ -1383,7 +1402,9 @@ Open on it:
 - **`learning_report.one_look`** keeps these pages out of the registered rule tests.
 
 Open on it:
-- **None of it has run in Actions.** After switching on: the first run writes `begin` and
+- **Only the switched-off path has run in Actions**: `check-prices.yml` 28 times from
+  12-23 to 12-26, buying nothing each time; the button and `follow-bets.yml` never.
+  After switching on: the first run writes `begin` and
   buys nothing; the next day read the noon run's summary, and that the recorder has a
   `look` row for it.
 - **Credits return on the 1st; the hour is not given** and has not been seen. On a
@@ -1392,12 +1413,16 @@ Open on it:
   without its check.
 - **A game postponed after 5 AM looks like one that did not load**: that league's noon
   check is short by it, or red if it was the only one.
-- **Whether an ordinary 5 AM page beats its prices' expiry has not been measured on the
-  Picks record.** December 22 was launch day: prices read at 05:04:42 Eastern, first page
-  recorded at 08:18:33, so all of it was UNAVAILABLE and none of it is a measurement. The
-  deploys of 12-07 to 12-22 took about 6 of the 15 minutes. Read it off the first ordinary
-  morning. If the page loses, 5 AM has nothing verified and the study can only end
-  INCONCLUSIVE on what 5 AM misses; `claude/price-availability` shortens the wait.
+- **How a comparison runs out, and whether a 5 AM page beats it.** It ends 15 minutes after
+  the OLDEST of three times: DraftKings' own stamp on its price, Pinnacle's on its, and the
+  page's last look at DraftKings' price on ESPN; or at the start (`line_shop._shop`). So
+  publishing is one part of the wait and the books' stamps are another: at capture the older
+  of the two was already 16 to 179 seconds old (each day's median, 12-07 to 12-26).
+  - **12-24, 12-25 and 12-26, the first mornings on the faster path:** page up 45 to 48
+    seconds after the capture, with 12.5 to 14.2 minutes left on each side it had confirmed.
+  - **12-23, on the older path:** 6.4 minutes after, with 7.8 to 8.6 left.
+  - December 22 was launch day (prices read 05:04:42 Eastern, first page recorded 08:18:33)
+    and is not a measurement.
 - **The raw log may be outside the provider's terms**: `docs/odds-data-storage.md`.
   Ask them before switching this on.
 - The price-edge record (`line_shop.py --report`) still counts mornings only.
@@ -1523,11 +1548,11 @@ same answer to 45,000 made-up prices.
 
 **What it found about the tab itself.** Two limits a grading fix cannot remove:
 
-- **A BET can only be seen for 5 to 9 minutes a day, about 5:10 AM Eastern.** The
-  one paid price capture is good for 15 minutes and takes 6 to publish (measured
-  on every ordinary morning, 12-07 to 12-22). Later pages have no fresh second
-  book, so they can say NO BET or UNAVAILABLE and nothing else. A later capture
-  costs about 3 credits a day.
+- **A BET can only be seen for a few minutes a day, just after 5 AM Eastern.** One paid
+  capture a day, good for at most 15 minutes from its oldest price stamp. On the mornings
+  of 12-07 to 12-22 publishing took 6 of them, which left 5 to 9; on 12-24 to 12-26 it took
+  under one and left 12.5 to 14.2 ("How a comparison runs out", above). Later pages have no
+  fresh second book, so they say UNAVAILABLE. A later capture costs about 3 credits a day.
 - **The rule has never had a price to accept.** On 13 game days to 12-22, 0 of
   101 sides between −250 and +100 (in 88 games, each on its own day) were worth more
   than DraftKings' price by the average of the other books, even with no allowance.
@@ -1673,9 +1698,9 @@ Open on it:
   Nothing in hand can tell which rows those are.
 - ~~An injury report that 404s in mid-season reads as "nobody is hurt".~~
   **Fixed the same day**; see below.
-- **`data/nfl_winprob.json` was fitted on the old quarterback flag.** The next
-  Tuesday refit with new games replaces it. Its weight barely moves (0.53 to
-  0.55 on the same games).
+- ~~`data/nfl_winprob.json` was fitted on the old quarterback flag.~~ **Replaced by
+  the refit of 2026-12-22** (run 51048331538, on code with both repairs). On the
+  same games the flag's weight barely moved (0.53 to 0.55).
 - **The 0.30 penalty has never been fitted**, and the score treats a starter
   who has missed five games like one who has missed none.
 - **Nothing knows the backup**, or a starter hurt before his first start.
@@ -1686,14 +1711,17 @@ Open on it:
 - **19 wrong rows since 2015 stay wrong**, all games where both men threw.
 
 **`forward-test.yml` (activated 2026-12-22) is the forward test's only file on
-`main`.** Its code is on `claude/forward-test-seasons` at the commit named in the
-workflow (`CODE`), its record on the branch `claude/forward-test-data`. Five runs
+`main`.** Its code and its record are in two places. **The code** is one fixed commit,
+`CODE` in the workflow (5b61cd9), which is not in `main`'s history; the branch
+`claude/forward-test-seasons` is only where to find it, and moving that branch changes
+nothing. **The record** is the branch `claude/forward-test-data`, which holds rows and
+reports and no code. Five runs
 a day write three frozen models' predictions, the reviewer's objections and what
 each free source said, before the games. It never commits to `main`, buys
 nothing, makes no AI call, and nothing on the site reads it.
 
 - **Moving `CODE` changes what is being tested**: read `experiment/PROTOCOL.md`
-  on that branch first. The frozen files never change; a better idea is a new
+  at that commit first. The frozen files never change; a better idea is a new
   experiment.
 - **`refit-nfl-winprob.yml` stays on (owner, 2026-12-22).** The frozen copy is
   the baseline; every row also logs what the live page said and which weights
@@ -1702,13 +1730,13 @@ nothing, makes no AI call, and nothing on the site reads it.
   counted. A game is written once per slot, so never put one in `live/`.
 - **No verdict before NFL 1,070, NBA 1,535 and college 1,090 games.** The Tuesday
   report on the data branch is progress, not evidence.
-- **A finished verdict is read once and kept** (`experiment/verdicts.py` on that
-  branch, `live/verdicts.jsonl` on the data branch). Read weekly from every game
+- **A finished verdict is read once and kept** (`experiment/verdicts.py` at the
+  pinned commit, `live/verdicts.jsonl` on the data branch). Read weekly from every game
   so far, a challenger no better than production passes 10.2% of the time against
   2.5% (1,000 simulated records). A correction is named beside a verdict and
   never changes it. The commit step already refuses a changed or removed line.
 - **One experiment over several seasons (owner, 2026-12-22).** Every planned number
-  takes more than one. `experiment/versions.json` on that branch lists the approved
+  takes more than one. `experiment/versions.json` at the pinned commit lists the approved
   files, settings and code of each season by fingerprint, the loader refuses
   anything else, and each row names what made it. A seasonal refresh moves ratings
   only, never a weight or a cut-off. An unapproved change suspends the verdict.
@@ -1959,13 +1987,13 @@ Open on it:
   `workflow_run` deploy followed 47796510625, and rule (b) dispatched one six
   minutes later. A daily run dispatched by a person (47545813526, 12-05) did
   start one (47545859490), as GitHub documents for `GITHUB_TOKEN` events.
-  So rule (b) is the deploy path on clock days; don't remove it.
-  **Since 2026-12-22 the daily job starts that deploy itself** ("Publish the site
+  So rule (b) was the deploy path on clock days; don't remove it.
+  **Since 2026-12-23 the daily job starts that deploy itself** ("Publish the site
   now", its last step, `actions: write`), because rule (b)'s five-minute wait came
   out of the fifteen minutes a price comparison is good for: the page went up 6.1 to
   6.9 minutes after the capture on 13 clock days, 0.6 to 0.9 on the 7 others. Rule
-  (b) is now the fallback. Not yet seen in production: read the first clock day's
-  deploy time.
+  (b) is now the fallback. On the first three clock days, 12-24 to 12-26, the page
+  went up 45 to 48 seconds after the capture.
 - **It holds one runner all day.** Standard runners cost nothing on a public
   repository, which this is (checked 2026-12-06); it does take one of the
   account's concurrent job slots. **If the repository ever goes private, stop
@@ -2235,7 +2263,8 @@ MLB's "+11.9% ROI" in the same block is 7 picks of noise. Don't let the sign
 fool anyone.
 
 Open, in rough priority:
-- **The first-capture CLV pool is empty until new picks are graded.** History
+- ~~The first-capture CLV pool is empty until new picks are graded.~~ **Filling since
+  slate 2026-11-10**: 293 ledger rows carry `clv_first` by 12-26. History
   can't move into it: the ledger is append-only, and the 10-22 git-history
   measurement is a one-off. Read the headline once its interval has a few dozen
   picks behind it. Games already in the store when the field shipped anchor on
@@ -2251,20 +2280,20 @@ Open, in rough priority:
 - ~~NBA prices are being lost every day until something stores them~~
   **Capture built 2026-11-10** (`nba_price_capture.py`,
   `capture-nba-prices.yml`, `test_nba_price_capture`): capture only, appending
-  to `data/nba_prices.jsonl`, in no gate and read by nothing. Losses stop from
+  to `data/nba_prices.jsonl`, in no gate and read by nothing in the pipeline
+  (`tools/price_availability.py` reads it, by hand). Losses stop from
   its first scheduled run after merge, not before: 121 counted games were
   already gone on 2026-11-04, at about 56 a week. What it leaves open:
-  - **It has never run against the live feed.** The build sandbox cannot reach
-    `site.api.espn.com`; everything is pinned on the 2026-10-30/31 fixture.
-    **Check the first run's log line** (`N events, N pre-game, N priced`) and
-    that a `Capture NBA prices` commit appears on a game day. Zero priced on a
-    day with evening games means the feed's shape differs from the fixture.
-  - **The hourly cadence is not measured** (16 entries, 13:20-04:20 UTC, plus
+  - ~~It has never run against the live feed.~~ **Running since 2026-11-11**: 451
+    runs and 2,319 price rows by 12-26. The first saw 20 events and priced 10.
+    Zero priced on a day with evening games would mean the feed's shape changed.
+  - **The hourly cadence has not been derived from the file yet** (16 entries, 13:20-04:20 UTC, plus
     09:20 since 2026-12-22 for the box scores). After
     two weeks, re-derive it from the file: `run` rows give arrival times,
     `price` rows give how early a line appears and how often it moves.
-    **Until 2026-12-06 GitHub ran only 1 to 4 of the 16 a day**, so the file so
-    far cannot answer this; count two weeks from the clock's first run.
+    **Until 2026-12-06 GitHub ran only 1 to 4 of the 16 a day**, so those weeks
+    cannot answer this. Since 12-07 the file has 16 to 22 run rows a day, and the
+    two weeks were up on 12-20.
   - **Nothing alarms on a silent day.** A day with games and no rows is only
     visible by looking. Add an alarm once a normal day's row count is known.
   - **ESPN's `dates=YYYYMMDD` day boundary is still unmeasured.** The capture

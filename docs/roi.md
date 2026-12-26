@@ -6,7 +6,7 @@
 > the standard. A better row here is a place to look and not evidence: the rules were
 > compared on results already known.
 
-This study starts at Git revision `8320a67` with results through December 19, 2026. The production Signal Scores and thresholds stay in place. The Bets tab orders the existing picks by score, with the old price-band history shown only for context. The new models run in parallel. None places wagers.
+This study starts at Git revision `8320a67` with results through December 19, 2026. The production Signal Scores and thresholds stay in place. The Bets tab (the Track record page since 2026-12-24) orders the existing picks by score, with the old price-band history shown only for context. The new models run in parallel. None places wagers.
 
 ## Read the results
 
@@ -85,8 +85,8 @@ python3 -m tools.pick_changes /tmp/prices.jsonl /tmp/cfb-cache /tmp/nfl-cache /t
 python3 -m tools.verify.test_roi_lab
 ```
 
-Open output/sports-pulse.html locally. On Pages the same comparison appears under Bets. The static experiment summaries stay fixed until deliberately rebuilt. The ledger, first-entry survey and paper record refresh with each site build. The pick changes CSV shows one row per changed game and variant. Do not sum across variants.
+Open output/sports-pulse.html locally. On Pages the same comparison is under Model comparison on the Track record page. The static experiment summaries stay fixed until deliberately rebuilt. The ledger, first-entry survey and paper record refresh with each site build. The pick changes CSV shows one row per changed game and variant. Do not sum across variants.
 
 ## Forward tracking
 
-Bets → Compare picks and ROI lists each active league after its first regular-season games settle. The first fresh same-day quote is shared by the current model and its challengers. Each model can pass. Counts cover eligible graded selections, so compare volume alongside ROI. Games with no production lean get their own scoreboard lookup via data/paper_results.jsonl. Boosts use the first available matched same-day pairs on each date and freeze all approaches together in data/paper_promos.jsonl. Void or unresolved tickets are excluded. MLB stays inactive and CFB waits out bowl season.
+Track record → Model comparison lists each active league after its first regular-season games settle. The first fresh same-day quote is shared by the current model and its challengers. Each model can pass. Counts cover eligible graded selections, so compare volume alongside ROI. Games with no production lean get their own scoreboard lookup via data/paper_results.jsonl. Boosts use the first available matched same-day pairs on each date and freeze all approaches together in data/paper_promos.jsonl. Void or unresolved tickets are excluded. MLB stays inactive and CFB waits out bowl season.

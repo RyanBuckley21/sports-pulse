@@ -4,8 +4,8 @@ The site is multi-sport. Which sports actually build and appear is controlled
 by two lists in `config.yaml`, one per pipeline:
 
 ```yaml
-active_sports: [nfl, epl]            # leaderboards ("Who's Hot")
-active_game_sports: [nfl, cfb, epl]  # scored per-game picks (absent -> falls back to active_sports)
+active_sports: [nfl, nba]            # leaderboards ("Who's Hot")
+active_game_sports: [nfl, cfb, nba]  # scored per-game picks (absent -> falls back to active_sports)
 ```
 
 Only keys listed in `active_sports` are fetched into `data.json`'s leaderboard
@@ -40,7 +40,7 @@ as a kill switch (no scored picks at all) rather than falling back.
 | --- | --- | --- | --- | --- |
 | **nfl** | yes | yes (moneyline) | yes | `fetchers/nfl.py` -- nflverse CSVs + ESPN scoreboard |
 | **cfb** | no, by design | yes (moneyline) | yes | `fetchers/cfb.py` -- cfbfastR CSVs + CFBD + ESPN |
-| **nba** | **yes** (points, rebounds, assists, their sum, threes, steals, blocks: per game over the last 5 played), since 2026-11-11 | **yes** (moneyline, on points margin per game), live since 2026-11-11 | yes | `fetchers/nba.py` -- ESPN scoreboard |
+| **nba** | **yes** (points, rebounds, assists, their sum, threes, steals, blocks: per game over the last 5 played), since 2026-11-11 | **yes** for games and picks (moneyline, on points margin per game), live since 2026-11-11; **no** Teams profiles | yes | `fetchers/nba.py` -- ESPN scoreboard and game summaries |
 | **epl** | **stood down 2026-11-11** | **stood down** | only what its frozen store still holds | `fetchers/epl.py` -- ESPN soccer API |
 | **mlb** | **stood down** | **stood down** | only what its frozen store still holds (strict CI step) | `fetchers/mlb.py` -- MLB StatsAPI |
 
@@ -113,7 +113,8 @@ Everything said above about MLB holds for it. The differences:
   picks as their matches finish (the store spans dates for EPL) and is then
   silent.
 - **The league default moved on its own**: NFL was already first in both
-  lists, and with EPL gone the Who's Hot picker has one league.
+  lists. EPL's exit left the Who's Hot picker with one league until the NBA's
+  boards joined it the same night.
 
 **To re-activate EPL:** restore `epl` in both lists (after `nfl` to keep NFL
 the default), restore the alarm line, and do the club-table check under

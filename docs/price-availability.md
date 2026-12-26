@@ -4,6 +4,14 @@ Research of 2026-12-22, for the owner's decision. Nothing here spends money or c
 One free fix is built on this branch; everything else is a proposal.
 `python3 -m tools.price_availability` prints the measured numbers from our own records.
 
+> **Update, 2026-12-26.** Fix 1 is live. On December 24, 25 and 26 the page was up 45 to 48
+> seconds after the prices were bought, with 12.5 to 14.2 of the 15 minutes left. The rest
+> did not go on publishing. The 15 minutes run from the **oldest** price in a comparison, by
+> each sportsbook's own time stamp, not from the moment we buy (or from our last look at
+> DraftKings' price, if that is older). At purchase the older of DraftKings' and Pinnacle's
+> stamps was already 16 to 179 seconds old (each day's median, December 7 to 26). The figures below are as
+> written on December 22, and count publishing only.
+
 ## The answer
 
 1. **Most of the lost time was our own waiting.** Prices are good for 15 minutes. The
@@ -30,7 +38,7 @@ Minutes from reading prices to the page being live, December 3 to 22:
 GitHub starts the deploy by itself after the first kind of run and not after the second,
 so the clock waited 5 minutes for a deploy that never came. The daily job now starts it
 as its last step. The clock's wait stays as the fallback. Expected: about 1½ minutes
-(the deploy itself took 80 seconds on December 22). **Not yet seen in production.**
+(the deploy itself took 80 seconds on December 22). Seen since: under 1 (the update above).
 
 ## The options
 
@@ -135,7 +143,8 @@ nothing.
 - All 15 mornings were read between midnight and 5:05 AM ET. Nothing here says what
   noon or 6 PM look like.
 - The nine books' prices move together, so 2,665 prices are far fewer separate chances.
-- The 13½ minutes and the 2-minute button are sums of measured steps, not measured runs.
+- The 2-minute button is a sum of measured steps, not a measured run. (So was the 13½
+  minutes, until the update at the top.)
 - ESPN's price was compared 452 times overnight or at 5 AM and 84 times between noon and
   6 PM, and only 8 times within 3 hours of a start.
 

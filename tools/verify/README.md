@@ -544,7 +544,7 @@ doubleheaders and both abbreviation mismatches.
 python3 -m tools.verify.test_bet_board        # from the repo root
 ```
 
-**`test_bet_board`** covers the Bets tab's board (`bet_board.py`), added
+**`test_bet_board`** covers the Track record page's board (`bet_board.py`; the Bets tab until 2026-12-24), added
 2026-09-25. Four silent failures are pinned:
 - **The record is matched on price, not score.** Matching on score set App
   State (+440, needs 19%) beside CFB's 44-14 record for 40+ picks, which
@@ -868,8 +868,10 @@ only before tip, so every mistake is unrecoverable and silent:
   `--dry-run` leave the file untouched; a full 500-event page is refused.
 - **Days asked are yesterday, today and tomorrow, Eastern**, one single-day
   request each at `limit=500`.
-- **Capture only:** NBA is in neither gate, the module imports no builder,
-  grader or store, and the workflow stages one file.
+- **Capture only:** the module reads neither gate (the NBA was in neither when this was
+  written, and has been in both since 2026-11-11), it imports no builder, grader or
+  store, and the workflow commits only the price file and, since 2026-12-21, the saved
+  box scores.
 
 The fixture is `nba_games_fixture.json`, unedited. Four edges were never
 observed, so each edits one field of a real event: a moved line, a started

@@ -16,7 +16,8 @@ appear. Everything else waits here.
 | Price edges, and what eight other books would have offered | `line_shop.py` |
 | Shadow models and paper decisions, passes included | `roi_lab.py`, `tools/paper_tracking.py` |
 | Real wagers, offers and passes, private and off this repository | `tools/wager_log.py`, `docs/wagers.md` |
-| Frozen challengers, the reviewer, collected facts | `experiment/`, `collect/`, on `claude/forward-test-data` |
+| Frozen challengers and the reviewer (code) | `experiment/`, `collect/`, at the commit `forward-test.yml` pins (found on `claude/forward-test-seasons`; not on `main`) |
+| Their predictions, objections and collected facts (records) | `live/`, on `claude/forward-test-data`, which holds no code |
 
 **Connected or built with the Picks tab**
 
@@ -47,12 +48,16 @@ appear. Everything else waits here.
 
 Limits that are known and small. In rough order of use to a reader.
 
-1. **A BET can be seen for 5 to 9 minutes, about 5:10 AM Eastern.** One paid
-   capture a day, good for 15 minutes, 6 of them spent publishing. No later page
+1. **A BET can be seen for a few minutes, just after 5 AM Eastern.** One paid
+   capture a day, good for at most 15 minutes from the oldest price in it. When this
+   was written 6 of them went on publishing and 5 to 9 were left; on December 24 to 26,
+   12.5 to 14.2 were left when the page went up. No later page
    can say BET. Needs a second capture (about 3 credits a day) or a free second
    book. On 13 game days no price would have qualified at any hour measured.
-2. **Prices go stale by the afternoon.** The page is built four times, the last
-   about 11 AM Eastern. A morning DraftKings NBA price still stood two hours
+2. **Prices go stale by the afternoon.** The page is built four times on schedule, the
+   last about 10:45 AM Eastern, and again on GitHub's late copies of the same runs (the
+   last began between 2:39 and 3:52 PM on December 23 to 26). Other books' prices are
+   bought once a day, at about 5 AM. A morning DraftKings NBA price still stood two hours
    later in 54% of games, four hours later in 39% and at tip in 8% (98 games,
    2026-12-07 to 12-21). ESPN lets a browser read its scoreboard directly, so the
    page could check DraftKings' price when it is opened, at no cost. It would
@@ -71,7 +76,7 @@ Limits that are known and small. In rough order of use to a reader.
 10. **Say more clearly when suggested tickets lean on the same games** (owner,
    2026-12-23). That morning all five sample boosts had Oregon State and Louisiana
    in them, and three were the same ticket: five answers, and close to one bet. The
-   Bets tab names a leg shared by its two tickets. The five sample boosts, and what a
+   Bets tab named a leg shared by its two tickets; since 2026-12-24 neither ticket is drawn. The five sample boosts, and what a
    reader stands to lose when one leg does, are said nowhere.
 11. **`boost_log.settle` treats a game called off two ways** (found 2026-12-24 while fixing
    the same thing in the offer journal; not changed, for a future review). A void leg
