@@ -76,3 +76,4 @@
 {"event":"cleared","fact":{"game":"2026_16_BUF_DEN","player":"Bo Nix","player_id":"00-0039732","team":"DEN","week":16},"key":"2026_16_BUF_DEN|DEN","scope":"nfl","seen_at":"2026-12-26T01:41:52Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_LA_SEA","player":"Matthew Stafford","player_id":"00-0026498","team":"LA","week":16},"key":"2026_16_LA_SEA|LA","scope":"nfl","seen_at":"2026-12-26T05:42:08Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_LA_SEA","player":"Sam Darnold","player_id":"00-0034869","team":"SEA","week":16},"key":"2026_16_LA_SEA|SEA","scope":"nfl","seen_at":"2026-12-26T05:42:08Z","source":"nflverse_schedule"}
+{"event":"changed","fact":{"qb":["Will Howard","Drew Allar","Cooper Rush","Mason Rudolph"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-26T21:37:38Z","source":"espn_depth"}
