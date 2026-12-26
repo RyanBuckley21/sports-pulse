@@ -950,6 +950,27 @@ checks and 4 browser checks fail. Sabotaged 9 ways in Python and 7 in `bets.js`:
 | the tolerance widened to 1e-6 / removed | 1 / 1 | 1 / not tried |
 | the minimum ignored | not tried | 6 |
 
+**A ticket at exactly the lowest total an offer allows (section 11, 2026-12-26, 128 checks; 5
+browser checks in `track record`).** The same rounding, multiplied: −300 and −200 make +100 and were
+refused as "pays under +100". `make_fixture._total_minimum` lists the 1,267 tickets of one to three
+legs from −101 to −400 that are within 5 in a million of one of seven totals (six places can move
+three legs by 1.5), judged in whole numbers: 444 exactly on the line, 408 just over, 415 just under.
+Python, the page and the boost calculator, which never had the fault, are each held to all of them.
+The code before the fix is wrong on 218: 214 on the line, 2 just over it, and **2 let in just under
+it**, which is why the tolerance is pinned from both sides. 6 Python checks and 4 browser checks fail
+on that code. Sabotaged 10 ways in Python and 6 in `bets.js`:
+
+| Broken | Python fails | Page fails |
+| --- | --- | --- |
+| the rounded prices multiplied again | 6 (`check` alone 5, `suggest` alone 6) | 4 |
+| the line itself refused | 6 in `suggest`, 7 in `check` | 3 |
+| no tolerance (4/3 is not exact in a float) | 1 | 1 |
+| the tolerance widened to 1e-6 | 2 | 2 |
+| the tolerance widened to half a point | 6 | not tried |
+| the ticket paid at its own prices, not the board's | 1 | 1 |
+| no fallback for a leg with no American price | the suite stops with an error | not tried |
+| the lowest total ignored | not tried | 4 |
+
 The browser suite's `bets` group (now 235 checks in all, was 218) pins the
 page's numbers to that module on the same board, plus two bugs it found while
 being written: a promo change that rebuilt the rows swallowed a tap made in

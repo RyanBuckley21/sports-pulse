@@ -489,6 +489,15 @@
     return line != null && (own == null ? l.decimal < line - 1e-9 : own < line);
   }
 
+  // What a minimum total is held to: a leg's decimal price from its own American one. The
+  // board's six places, multiplied, put -300 and -200 at 1.9999995 and "under +100"
+  // (2026-12-26). What a ticket pays still comes from `decimal`. parlay_boost.own_price, which
+  // has why the tolerance is no wider.
+  function ownPrice(l) {
+    var own = toDecimal(num(l.american));
+    return own == null ? l.decimal : own;
+  }
+
   function sameLegs(a, b) {
     return a.length === b.length && a.every(function (l, i) { return l === b[i]; });
   }
@@ -516,10 +525,10 @@
     out.eligible = pool.length;
     if (pool.length < minLegs) { out.why = "fewer than " + minLegs + " legs fit these terms"; return out; }
 
-    var bestValue = null, bestGrowth = null, chosen = [], games = {};
-    function walk(start, need, dec, p) {
+    var bestValue = null, bestGrowth = null, chosen = [], games = {}, own = pool.map(ownPrice);
+    function walk(start, need, dec, at, p) {
       if (need === 0) {
-        if (minTotal != null && dec < minTotal - 1e-9) return;
+        if (minTotal != null && at < minTotal - 1e-9) return;
         out.qualifying++;
         var net = (dec - 1) * (1 + boost);
         var ev = p * (1 + net) - 1;
@@ -545,7 +554,7 @@
         if (games[g]) continue;
         chosen.push(pool[i]);
         games[g] = true;
-        walk(i + 1, need - 1, dec * pool[i].decimal, p * pool[i].fair);
+        walk(i + 1, need - 1, dec * pool[i].decimal, at * own[i], p * pool[i].fair);
         delete games[g];
         chosen.pop();
       }
@@ -556,7 +565,7 @@
       if (combos(pool.length, size) > MAX_COMBOS) { out.skipped.push(size); continue; }
       sizes.push(size);
     }
-    sizes.forEach(function (n) { walk(0, n, 1, 1); });
+    sizes.forEach(function (n) { walk(0, n, 1, 1, 1); });
     function ticket(c) {
       return { legs: c.legs, p: c.p, ev: c.ev, kelly: c.f, pays: toAmerican(1 + (c.dec - 1) * (1 + boost)) };
     }
