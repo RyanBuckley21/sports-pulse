@@ -90,13 +90,30 @@ Limits that are known and small. In rough order of use to a reader.
    a minimum use −200 and −250, which are exact: the five gave the same answers before and after
    on 45 stored mornings, so nothing on record is affected. **Left as it was**: a leg with no
    American price that was already rounded to six places (`tools/boost_replay.py` makes them, and
-   only asks about −200 and −250), and the same rounding in the smallest TOTAL an offer allows.
-   There a ticket at exactly the minimum can be refused: a single at −155 with a −155 total, or
-   −300 and −200 with +100. Of the 11 pairs of favorites that land exactly on +100, +150, +200,
-   +250, +300, +400 or +500, it refuses 4.
+   only asks about −200 and −250), and the same rounding in the smallest TOTAL an offer allows,
+   which is item 14.
 13. ~~**"Skip it if the slip pays less than +284" should say +285**~~ **Fixed 2026-12-24**
    (`SP.offerMath.leastOdds`): the break-even price was rounded to the nearest whole number, and
    +284 returns −0.12% at a chance of 0.260102766. It is now the shortest whole number worth more
    than the stake, so an exact break-even is a skip too, and the smallest payout in cents that is
    (`leastBack`) is printed first, because that is the one a slip can be held to. Page only:
    Python records neither.
+14. ~~**A ticket at exactly the lowest total an offer allows is refused**~~ **Fixed 2026-12-26**
+   (`parlay_boost.own_price`, `ownPrice` in bets.js; found while fixing item 12). Both copies of
+   the boost search multiplied the board's six-place decimals: −300 and −200 make +100 exactly and
+   came to 1.9999995. Of the 1,267 tickets of one to three legs (−101 to −400, seven totals) near
+   enough a line for rounding to decide, it was wrong on 218: 216 refused, and 2 let in that were
+   short. The minimum is now held to the legs' own American prices, at the same 1e-9.
+   - **DraftKings gives no slack**, so no wider tolerance would be right. Its terms say "+300 or
+     longer" and its house rules (Massachusetts, 2026-10-07, E.iv) pay on American odds; neither
+     says how a total is rounded. Of 77 parlays its own articles print within 1.5 points of what
+     their legs make (2025-12 to 2026-12, all but one of three legs), 74 are rounded DOWN, 33 of the 34 that can tell down
+     from nearest. So a slip shows a whole-number minimum exactly when the total reaches it.
+   - **Reference tickets:** all 390 the five promos name on 45 stored mornings are the same, and so
+     is every row they would log. Only the count of combinations that qualify moved, on 3 mornings,
+     by 1 to 8 in up to 783,731. Nothing records or shows it.
+   - **Left as it was**: a leg with no American price, already rounded (`tools/boost_replay.py`);
+     what a ticket pays and is worth, which is up to a point of odds more than a total rounded
+     down; and the calculator's allowance of a point either way, and its advice to type the total
+     DraftKings shows when a ticket is less than a point short. DraftKings would show it short
+     too, so that advice could be dropped. It is not wrong: the slip still decides.

@@ -61,7 +61,7 @@ python3 -m tools.verify.test_evidence            # what kind of number each resu
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
 python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order and two more, the furthest club against fair seasons, missing closing prices counted and never read as an answer, a drafted test registered before its games and suspended if it changes, a proposed rule beside what the page really recommended, at verified prices, over its own days only, at a bar fixed when it begins, read once; calibration as said against happened; nothing reads them
-python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, a leg at exactly the shortest price allowed, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
+python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, a leg at exactly the shortest price allowed and a ticket at exactly the lowest total, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
@@ -924,9 +924,11 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
     $80 had passed for $78.08; $3.60 for $3.12 on $1; +193.42 for the +200 an offer needed.
     It was too tight as well: held to $5 it refused $78.50, which is what a book that takes the
     boosted odds up to the next whole number would pay.
-  - **How DraftKings rounds is not known and nothing here assumes it.** Don't narrow this to
-    "to the nearest" without a slip that shows it. The lowest total odds are met by the total
-    DraftKings shows, never by one worked out here a fraction below.
+  - **Nothing here assumes how DraftKings rounds.** It was not known then. Since 2026-12-26
+    its own articles show a parlay's total rounded DOWN (33 of the 34 that can tell; evidence at
+    `parlay_boost.own_price`), never to the nearest. The allowance was not narrowed: how it
+    rounds BOOSTED odds and the payout is still unseen. The lowest total odds are met by the
+    total DraftKings shows, never by one worked out here a fraction below.
   - **A bet the offer does not explain is counted and not split**, whatever is wrong with it:
     the payout, the stake, the lowest total (+200 where it needs +300 credited the boost $25),
     its legs, or odds its legs do not make. `split` judges it from the bet and the terms at
@@ -980,10 +982,11 @@ Open on it:
   with each and the unfinished are counted. Read a record with many unfinished as partial.
 - **A bet or a pass saved without Done has no counted comparison.** The page warns first. He
   may prefer that saving the bet finishes it; that is his call.
-- **How DraftKings rounds has not been seen.** If it rounds each leg before multiplying, a long
-  ticket's total can be more than a point off (five legs at -110: +2436 here, +2442 there). The
-  slip then says so and will not save it; "I used it" in the journal takes it. The first real
-  slips settle this. A payout UNDER the terms is still taken, with a warning, as agreed
+- **How DraftKings rounds a payout or boosted odds has not been seen.** A total before the boost
+  has (2026-12-26, 76 three-leg parlays and a two): the plain product rounded down, legs not rounded first
+  (two-place legs explain 40 of 77 printed totals, whole prices 74). If a longer ticket ever does
+  come out more than a point off, the slip says so and will not save it; "I used it" in the
+  journal takes it. The first real slips settle this. A payout UNDER the terms is still taken, with a warning, as agreed
   before: a limit nobody typed does that, and it can only lower the estimate.
 - **A mark or result cleared here comes back from a file that has it**, and one offer entered
   on two phones is two offers.
@@ -1216,7 +1219,9 @@ Open on it:
   printed beside it, and the slip already refuses to repeat it beside others (`tag`).
 - ~~A −155 floor refuses a leg at −155 in the verified search.~~ **Fixed 2026-12-26**: the leg's
   American price decides (`parlay_boost.shorter_than`, `shorterThan` in bets.js), because the
-  board's decimal is rounded to six places. **Never compare that decimal with an exact price.**
+  board's decimal is rounded to six places. **Never compare that decimal with an exact price,
+  nor a product of them with a total** (−300 and −200 paid "under +100"; `own_price`, `ownPrice`,
+  the same day). The tolerance stayed at 1e-9: at 1e-5 it lets in tickets that are short.
 - **When an offer ends, the page drops the boost and the reason is folded away**: "That offer has
   ended" is inside the closed calculator.
 

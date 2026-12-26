@@ -107,6 +107,21 @@ from -101 to -400 is asked, and even money both ways. On the code before the fix
   L5  American prices compared as plain numbers          2 fail
   L6  a leg with no American price not checked           7 fail
   L7  its tolerance widened to 1e-6 / removed            1 / 1 fail
+
+A TICKET AT EXACTLY THE MINIMUM TOTAL (section 11, 2026-12-26, 13 checks, of 129).
+The same six places, multiplied: -300 and -200 make +100 and "paid under +100".
+make_fixture._total_minimum lists all 1,267 tickets of one to three legs near enough
+a line for rounding to decide them, and judges each in whole numbers. The code before
+the fix is wrong on 218: 145 singles, 4 pairs and 65 threes refused on the line, 2
+threes refused just over it, and 2 LET IN just under it. So the tolerance is pinned
+from both sides, and 7 totals DraftKings printed itself agree. 6 fail on that code. Sabotaged ten ways:
+  T1  the rounded decimals multiplied again, both places  6 fail
+  T2  only in check() / only in suggest()                 5 / 6 fail
+  T3  the line itself refused: suggest() / check()        7 / 8 fail
+  T4  suggest()'s tolerance removed / widened to 1e-6     1 / 2 fail
+  T5  check()'s tolerance widened to half a point         7 fail
+  T6  the ticket paid at its own prices, not the board's  1 fail
+  T7  no fallback for a leg with no American price        the suite stops with an error
 """
 
 import ast
@@ -556,6 +571,73 @@ ok("  and the record says BET at -156 and at -155, +14.1%, and NO BET at -154",
    [(o["floor"], o["status"], o["code"], o["legs"], o["value"] and round(o["value"], 3)) for o in LIMIT["offers"]]
    == [(-156, "BET", "bet", ["TULN -102", "UNLV -155"], 0.141), (-155, "BET", "bet", ["TULN -102", "UNLV -155"], 0.141), (-154, "NO BET", "no_ticket_worth_it", [], None)],
    LIMIT["offers"])
+
+# ---------------------- 11. a ticket at exactly the minimum total (2026-12-26)
+# The six-place decimals again, multiplied. The truth here is whole-number arithmetic.
+from fractions import Fraction  # noqa: E402
+
+
+def pays(*american):
+    """What the legs make, exactly, in points of American odds: 100 for +100."""
+    out = Fraction(1)
+    for a in american:
+        out *= 1 + (Fraction(a, 100) if a > 0 else Fraction(100, -a))
+    return (out - 1) * 100
+
+
+def reaches(total, *american, **leg):
+    """check() and suggest(), which have to agree, on legs as bet_board writes them."""
+    board = [dict(board_leg(a, **leg), game=str(i), label=str(i)) for i, a in enumerate(american)]
+    promo = dict(P2, min_legs=len(board), max_legs=len(board), min_total_american=total)
+    # A leg past +100 is never suggested, so only check() can answer for one.
+    said = pb.check(board, promo) == [], pb.suggest(board, promo, leg_max_american=1000)["qualifying"] == 1
+    return said[0] if said[0] == said[1] else said
+
+
+ok("the case found: -300 and -200 make exactly +100, and their six-place prices 1.9999995",
+   pays(-300, -200) == 100 and board_leg(-300)["decimal"] * board_leg(-200)["decimal"] < 2 - 1e-9)
+ok("A TICKET AT EXACTLY THE MINIMUM TOTAL IS ALLOWED: -300 and -200 at +100",
+   reaches(100, -300, -200) is True, reaches(100, -300, -200))
+ok("  a point shorter on either leg is refused and says why, a point longer is allowed",
+   reaches(100, -301, -200) is False and reaches(100, -300, -201) is False
+   and reaches(100, -299, -200) is True and reaches(100, -300, -199) is True and reaches(101, -300, -200) is False
+   and pb.check([board_leg(-300), board_leg(-201)], {"min_total_american": 100}) == ["pays under +100"])
+ok("  and so are the other pairs it refused: -260/-225 at +100, -275/-120 at +150, -120/-110 at +250",
+   all(pays(a, b) == t and reaches(t, a, b) is True and reaches(t, a - 1, b) is False
+       for t, a, b in ((100, -260, -225), (150, -275, -120), (250, -120, -110))))
+NEAR = make_fixture._total_minimum()
+wrong = [r for r in NEAR if r[2] != r[3]]
+ok("EVERY TICKET ROUNDING COULD DECIDE, one to three legs from -101 to -400 at seven totals: each as whole numbers say",
+   not wrong, wrong[:4])
+ok("  the list is the one meant: 444 exactly on a line, 408 just over, 415 just under, and nobody trimmed it",
+   [sum(r[4] == side for r in NEAR) for side in (0, 1, -1)] == [444, 408, 415], [sum(r[4] == side for r in NEAR) for side in (0, 1, -1)])
+ok("  IT IS NO LOOSER: -258/-282/-303 is a hundred-thousandth of a point short of +150, was let in, and is refused",
+   Fraction(-1, 10 ** 5) < pays(-258, -282, -303) - 150 < 0 and reaches(150, -258, -282, -303) is False)
+ok("  AND A PART OF A POINT SHORT IS SHORT: -167/-399 is +99.95",
+   99.9 < pays(-167, -399) < 100 and reaches(100, -167, -399) is False)
+# DraftKings' own published totals (dknetwork.draftkings.com, "most bet player props", the day
+# given): the legs, and the total it printed. The five nearest a whole number from below, one
+# a tenth of a point short of +600, and the one that lands on a whole number.
+PRINTED = [("2026-02-24", (-172, -125, 102), 474), ("2026-07-04", (220, 428, 227), 5424), ("2026-12-19", (-112, -108, 546), 2254),
+           ("2026-03-15", (448, 950, -194), 8619), ("2026-03-18", (174, 202, -167), 1222), ("2026-06-17", (-129, 101, -104), 599),
+           ("2026-01-25", (400, 425), 2525)]
+ok("THE SLIP SAYS THE SAME: DraftKings prints a total rounded down, so each of 7 it published reaches the number printed and not the next",
+   all(math.floor(pays(*l)) == shown and reaches(shown, *l) is True and reaches(shown + 1, *l) is False for _, l, shown in PRINTED)
+   and sum(round(pays(*l)) != shown for _, l, shown in PRINTED) == 6, [(l, float(pays(*l)), shown) for _, l, shown in PRINTED])
+ok("tickets of real boards, refused until now: +100/-750/-900/-170 is +300 exactly, -625/-142/-575/-750/-192 a hair over",
+   pays(100, -750, -900, -170) == 300 and reaches(300, 100, -750, -900, -170) is True
+   and 0 < pays(-625, -142, -575, -750, -192) - 300 < 0.001 and reaches(300, -625, -142, -575, -750, -192) is True)
+ok("  underdogs too: +150 and -500 are +200, and +149 is not enough",
+   pays(150, -500) == 200 and reaches(200, 150, -500) is True and reaches(200, 149, -500) is False)
+bare = [{k: v for k, v in board_leg(a).items() if k != "american"} for a in (-300, -200)]
+ok("legs with no American price are judged by the decimal they carry, as before: exact it is allowed, rounded it is not",
+   pb.check([dict(l, decimal=pb.american_to_decimal(a)) for l, a in zip(bare, (-300, -200))], {"min_total_american": 100}) == []
+   and pb.check(bare, {"min_total_american": 100}) == ["pays under +100"])
+line = pb.suggest([board_leg(-300), board_leg(-200)], dict(P2, max_legs=2, min_total_american=100))["value"]
+free = pb.suggest([board_leg(-300), board_leg(-200)], dict(P2, max_legs=2))["value"]
+ok("ONLY WHO QUALIFIES CHANGED: what the ticket pays and is worth is still worked out from the board's own prices",
+   line == free and line["decimal"] == board_leg(-300)["decimal"] * board_leg(-200)["decimal"]
+   and pb.evaluate([board_leg(-300), board_leg(-200)], dict(P2, min_total_american=100))["decimal"] == line["decimal"], (line, free))
 
 print("parlay boost: {} checks pass".format(checks["pass"]) if not checks["fail"]
       else "parlay boost: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))

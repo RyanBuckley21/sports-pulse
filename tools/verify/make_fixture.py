@@ -447,6 +447,48 @@ def _leg_minimum(eve):
                                         "legs": ["{} {:+d}".format(l["side"], l["american"]) for l in r["legs"]], "value": r.get("value")} for r in rows]}
 
 
+def _total_minimum():
+    """EVERY TICKET SO NEAR A MINIMUM TOTAL THAT ROUNDING COULD DECIDE IT (2026-12-26), with
+    the truth and Python's answer, for run.js to hold bets.js to and test_parlay_boost to
+    hold parlay_boost to. Two and three legs from -101 to -400 at seven totals, and one leg at
+    each price. Six places move a leg by 5 in ten million at most, so three legs by 1.5 in a
+    million: those within 5 in a million of the line are all that can matter. Whole numbers
+    only, so the truth is not a float's.
+      [total, legs, 1 when it pays the total or more, Python's answer, 0 when exactly on it]"""
+    import parlay_boost
+    near = set()
+
+    def look(total, legs):
+        pays, stake = 1, 1
+        for p in legs:
+            pays, stake = pays * (p + 100), stake * p
+        gap = pays * 100 - stake * (total + 100)
+        if abs(gap) * 200000 <= stake * (total + 100):
+            near.add((total, tuple(-p for p in legs), int(gap >= 0), (gap > 0) - (gap < 0)))
+
+    for total in (100, 150, 200, 250, 300, 400, 500):
+        for a in range(101, 401):
+            for b in range(a, 401):
+                pays, stake = (a + 100) * (b + 100), a * b
+                look(total, (a, b))
+                # The third leg that lands on the line lies between these two whole prices.
+                short = stake * (total + 100) - pays * 100
+                c = pays * 10000 // short if short > 0 else 0
+                for last in (c, c + 1):
+                    if b <= last <= 400:
+                        look(total, (a, b, last))
+    # One leg, held to its own price and to the prices a point either side.
+    near |= {(-t, (-p,), int(p <= t), (p < t) - (p > t)) for t in range(101, 401) for p in (t - 1, t, t + 1) if p > 100}
+    rows = []
+    for total, legs, truth, side in sorted(near):
+        board = [{"game": str(i), "label": str(i), "american": a, "decimal": round(parlay_boost.american_to_decimal(a), 6), "fair": 0.5}
+                 for i, a in enumerate(legs)]
+        promo = {"boost_pct": 50, "min_legs": len(legs), "max_legs": len(legs), "min_total_american": total}
+        said = {int(parlay_boost.check(board, promo) == []), parlay_boost.suggest(board, promo)["qualifying"]}
+        rows.append([total, list(legs), truth, said.pop() if len(said) == 1 else "check and suggest differ", side])
+    return rows
+
+
 def build():
     with open(MOCK) as fh:
         mock = json.load(fh)
@@ -477,6 +519,7 @@ def build():
         "verify_nfl_cards": _nfl_cards(),
         "verify_picks": picks,
         "verify_leg_minimum": _leg_minimum(picks["eve"]),
+        "verify_total_minimum": _total_minimum(),
     }
 
     with open(OUT, "w") as fh:

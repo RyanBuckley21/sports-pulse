@@ -132,6 +132,44 @@ def shorter_than(leg, floor_american):
     return leg["decimal"] < floor - 1e-9 if own is None else own < floor
 
 
+def own_price(leg):
+    """A leg's decimal price from its own American one, or the decimal it was given
+    when it carries none. WHAT A MINIMUM TOTAL IS HELD TO (2026-12-26), and nothing
+    else: what a ticket pays and is worth still comes from `decimal`.
+
+    The board's decimals are rounded to six places, and multiplied together they
+    miss a line they are exactly on. -300 and -200 pay +100 (4/3 x 3/2 = 2) and
+    came to 1.9999995, "pays under +100". It went wrong the other way too:
+    -258/-282/-303 is a hundred-thousandth of a point short of +150 and was let
+    in. All 4,545,100 three-leg tickets from -101 to -400, at each of +100,
+    +150, +200, +250, +300, +400 and +500, against exact fractions:
+
+      rounded prices, 1e-9 allowed (until then)    67 refused wrongly   2 let in
+      rounded prices, 1e-6 allowed                 30                   5
+      rounded prices, 1e-5 allowed                  0                  78
+      own prices, 1e-9 allowed                      0                   0
+      own prices, nothing allowed                  24                   0
+
+    SO THE TOLERANCE IS NOT WIDER. It is there for the last bit of a float (4/3
+    has none exactly), and no two-, three- or four-leg ticket of those prices
+    is under a line by less than it.
+
+    AND DRAFTKINGS GIVES NO SLACK EITHER (measured 2026-12-26). Its terms ask for
+    "+300 or longer" and its rules pay on American odds; neither says how a total
+    is rounded. Its own articles show it: of 77 parlays printed within 1.5 points
+    of what their legs make, 74 are that total rounded DOWN, and so are 33 of the
+    34 where the nearest whole number is the one above (-129/+101/-104 is
+    +599.904 and printed +599, -172/-125/+102 is +474.995 and printed +474).
+    Rounded down, a slip shows a whole-number minimum exactly when the total
+    reaches it, so this answer is the same whether DraftKings checks the number
+    it shows or the one behind it. A wider tolerance would pass tickets whose
+    slip says less than the offer asks. Not measured: totals under even money,
+    and same-game parlays, which are priced another way and never built here.
+    bets.js repeats this as `ownPrice`."""
+    own = american_to_decimal(leg.get("american"))
+    return leg["decimal"] if own is None else own
+
+
 def check(legs, promo):
     """Why these legs do NOT qualify for `promo`, as a list of short reasons;
     [] when they do. Every promo term is optional (None = not part of today's
@@ -162,7 +200,7 @@ def check(legs, promo):
     if min_total_dec is not None and legs:
         total = 1.0
         for leg in legs:
-            total *= leg["decimal"]
+            total *= own_price(leg)
         if total < min_total_dec - 1e-9:
             reasons.append("pays under {:+d}".format(int(min_total)))
     return reasons
@@ -424,11 +462,14 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
             abs(a["g"] - b["g"]) <= 1e-15 and a["p"] > b["p"] + 1e-12)
 
     games = set()
+    # What a ticket pays, and what it is held to the minimum total by: `at`, from
+    # the legs' own prices (own_price). They differ in the seventh place.
+    own = [own_price(leg) for leg in pool]
 
-    def walk(start, need, dec, p, chosen):
+    def walk(start, need, dec, at, p, chosen):
         nonlocal best_value, best_growth
         if need == 0:
-            if min_total is not None and dec < min_total - 1e-9:
+            if min_total is not None and at < min_total - 1e-9:
                 return
             out["qualifying"] += 1
             f, g = kelly(p, dec)
@@ -448,7 +489,7 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
                 continue
             chosen.append(leg)
             games.add(leg.get("game"))
-            walk(i + 1, need - 1, dec * leg["decimal"], p * leg["fair"], chosen)
+            walk(i + 1, need - 1, dec * leg["decimal"], at * own[i], p * leg["fair"], chosen)
             games.discard(leg.get("game"))
             chosen.pop()
 
@@ -461,7 +502,7 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
             continue
         sizes.append(size)
     for size in sizes:
-        walk(0, size, 1.0, 1.0, [])
+        walk(0, size, 1.0, 1.0, 1.0, [])
 
     def ticket(c):
         boosted = 1.0 + (c["dec"] - 1.0) * (1.0 + boost)

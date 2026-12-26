@@ -1124,6 +1124,35 @@ async function recordPageChecks(browser, base) {
        page.length === 302 && other.length === 0 && page.every((r) => r.board === "011" && r.exact === "011"), other.length + " differ, the first " + JSON.stringify(other[0]));
   }
 
+  // A TICKET AT EXACTLY THE LOWEST TOTAL AN OFFER ALLOWS (2026-12-26): the same rounding,
+  // multiplied. Every ticket near enough a line for it to matter, with the truth from whole
+  // numbers and Python's answer beside it (make_fixture._total_minimum). The calculator works
+  // from exact prices and never had the fault, so it is held to the same list.
+  const totals = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8")).verify_total_minimum;
+  if (!totals) ok("total minimum: the fixture carries Python's answers", !IS_SOURCE_TREE);
+  else {
+    const said = await p.evaluate((rows) => rows.map(([total, legs]) => {
+      const dec = (a) => 1 + (a > 0 ? a / 100 : 100 / -a), sign = (n) => (n > 0 ? "+" : "") + n, n = String(legs.length);
+      const board = legs.map((a, i) => ({ sport: "nfl", id: String(i), side: "S" + i, display: sign(a), american: a, decimal: +dec(a).toFixed(6), fair: 0.5 }));
+      const exact = legs.map((a, i) => ({ dec: dec(a), game: String(i), side: "S" + i }));
+      return [SP.bets.suggest(board, { boost: "50", legs: n, maxlegs: n, total: sign(total), floor: "" }).qualifying,
+        SP.offerMath.misfit(exact, exact.reduce((x, l) => x * l.dec, 1), { min: legs.length, max: null, floor: null, total: total, day: null, sports: [] }).length ? 0 : 1];
+    }), totals);
+    const near = totals.map((r, i) => ({ total: r[0], legs: r[1].join("/"), truth: r[2], python: r[3], page: said[i][0], calculator: said[i][1] }));
+    const of = (t, l) => near.find((x) => x.total === t && x.legs === l) || {};
+    ok("A TICKET AT EXACTLY THE LOWEST TOTAL IS ALLOWED: -200 and -300 at +100, and -155 alone at -155 with -156 out",
+       of(100, "-200/-300").page === 1 && of(-155, "-155").page === 1 && of(-155, "-156").page === 0 && of(-155, "-154").page === 1, JSON.stringify([of(100, "-200/-300"), of(-155, "-155")]));
+    ok("  and it is no looser: -258/-282/-303, a hundred-thousandth of a point short of +150, was let in and is refused",
+       of(150, "-258/-282/-303").page === 0, JSON.stringify(of(150, "-258/-282/-303")));
+    const wrong = near.filter((x) => x.page !== x.truth || x.python !== x.truth), calc = near.filter((x) => x.calculator !== x.truth);
+    ok("  THE PAGE AND PYTHON ARE RIGHT ON ALL 1,267 TICKETS ROUNDING COULD DECIDE", near.length === 1267 && !wrong.length, near.length + " tickets, " + wrong.length + " wrong, the first " + JSON.stringify(wrong[0]));
+    ok("  and the boost calculator says the same of every one", !calc.length, calc.length + " wrong, the first " + JSON.stringify(calc[0]));
+    const kept = await p.evaluate(() => { const legs = [-300, -200].map((a, i) => ({ sport: "nfl", id: String(i), side: "S" + i, display: String(a), american: a, decimal: +(1 + 100 / -a).toFixed(6), fair: [0.74, 0.65][i] }));
+      const run = (total) => { const t = SP.bets.suggest(legs, { boost: "50", legs: "2", maxlegs: "2", total: total, floor: "" }).value; return t && [t.ev, t.p, t.pays]; }; return [run("+100"), run(""), 0.74 * 0.65 * (1 + (legs[0].decimal * legs[1].decimal - 1) * 1.5) - 1]; });
+    ok("  only who qualifies changed: what that ticket pays and is worth still comes from the board's own prices",
+       !!kept[0] && JSON.stringify(kept[0]) === JSON.stringify(kept[1]) && Math.abs(kept[0][0] - kept[2]) < 1e-12 && kept[2] < 0.2025 - 3e-7, JSON.stringify(kept));
+  }
+
   // A GAME THAT HAS STARTED IS NOT ON THE BOARD. BUF's game an hour gone and KC's an hour
   // away (start_utc is the one field edited; the fixture's rows predate it and carry none,
   // which must keep them listed).
