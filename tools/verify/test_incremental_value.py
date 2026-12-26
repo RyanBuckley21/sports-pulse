@@ -117,7 +117,7 @@ ok("merged at 12:30 AM Eastern on the 27th: START is the 28th, never the day alr
 ok("midnight Eastern is 05:00Z in winter and 04:00Z in summer",
    iv.midnight("2027-01-01").hour == 5 and iv.midnight("2027-07-01").hour == 4)
 ok("a week begins on Monday", iv.monday("2027-01-03") == "2026-12-28" and iv.monday("2027-01-04") == "2027-01-04")
-ok("PR #101 was merged at 2:16 PM Eastern on December 26, so START is December 27", (iv.MERGED_AT, iv.first_full_day(iv.MERGED_AT)) == ("2026-12-26T18:16:05Z", "2026-12-27"))
+ok("PR #101 was merged at 1:16 PM Eastern on December 26, so START is December 27", (iv.MERGED_AT, iv.first_full_day(iv.MERGED_AT)) == ("2026-12-26T18:16:05Z", "2026-12-27"))
 ok("the plan's numbers are the plan's", (iv.PLANNED["nba"], iv.SETTLE_DAYS, iv.MIN_COVERAGE, iv.PLANNING_SIZE, iv.SEED, iv.RESAMPLES)
    == (1535, 10, .9, .4, 17, 2000))
 
