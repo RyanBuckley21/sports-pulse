@@ -1,246 +1,257 @@
 # Does our model know anything the price does not?
 
-**Status: DRAFT of 2026-12-26, for Ryan and the independent reviewer. Nothing here is
-registered, running or built.** Start date, filled in only on approval: `START: ____-__-__`
+**A fixed research protocol. It takes effect when [PR #101](https://github.com/RyanBuckley21/sports-pulse/pull/101)
+is merged, with the direction approved by Ryan on 2026-12-26.**
 
-This plan reads records the forward test already writes. It changes no model, rule,
-workflow, schedule, registration or credit limit, and cannot change the forward test's
-verdict.
+**START is the first full Eastern calendar day after that merge** (GitHub's `merged_at`). The
+rule sets it, never a person, and it is never moved earlier. Nothing collected before START
+counts anywhere in this plan. Changing any rule here after START ends this plan and begins a
+new one with a new START.
+
+The plan only reads records the forward test and the price log already write. It changes no
+model, rule, workflow, schedule, registration or credit limit, and cannot change the forward
+test's own verdict.
 
 ## The question
 
-**On the morning of an NBA game, once DraftKings' no-vig chance is known, does our
-independent ensemble's chance help say who will win?**
+**Primary, and the only test with a finding:** on the morning of an NBA game, once
+DraftKings' no-vig chance is allowed for, is our ensemble's chance still associated with who
+wins?
 
-One sport, one question, one reading. The NFL and college get the same measurement without
-a verdict, because neither collects enough games soon enough.
+Three different claims, kept apart throughout:
+
+1. **Association**: the ensemble's number carries information the price does not. The main
+   test asks this.
+2. **Better forecasts**: using it would have improved predictions of later games. The scores
+   ask this.
+3. **Profit**: bets at real prices would have made money. **Nothing here asks this**, and no
+   result here is a reason to bet.
 
 ## What already exists
 
-My December 26 assessment said no registered test asks this. It passed over `combined`, one
-of the forward test's seven selection rules: a frozen mix of market and ensemble
-(`experiment/capture.py`), in log odds, with no constant term.
+The forward test already records a frozen mix of market and ensemble (`combined` in
+`experiment/capture.py`). My December 26 assessment passed over it.
 
-| | Market weight | Ensemble weight | Rough 95% range for the ensemble weight | Games fitted |
+| | Market weight | Ensemble weight | Approximate planning range for the ensemble weight | Games fitted |
 | --- | --- | --- | --- | --- |
 | NFL | 1.277 | −0.285 | −0.73 to +0.16 | 1,355 |
 | NBA | 1.117 | −0.117 | −0.26 to +0.03 | 5,572 |
 | College | 0.951 | +0.121 | −0.07 to +0.31 | 3,261 |
 
-The ranges are my estimate, from the number of games and how far the ensemble strays from
-the market this season. The frozen files record none.
+**The ranges are my planning estimates, not confidence intervals from the original fits,
+which recorded no uncertainty.** I worked them out from the number of games and how far the
+ensemble strays from the market this season.
 
-**Confirmed**
-- The mix can be rebuilt from the saved rows: all 80 match to within rounding.
+- All 80 saved rows rebuild the mix to within rounding.
 - The weights were fitted on closing prices (for the NBA and college, the last price on
-  file). The forward test applies them to the price at prediction time.
-- No market-only version was fitted beside them, so the mix alone cannot separate what the
-  model adds from what rescaling the market adds.
-
-**What it means**
-- **None of the three is clearly different from zero.** The honest reading is "adds little
-  or nothing at closing prices", not "the model is backwards".
-- **It is not a contrarian signal.** The mix sides with the market in 219 of 221 NFL, 415 of
-  424 NBA and 762 of 769 college games this season, and moves the chance by 0.8 to 1.4
-  points on average. DraftKings' margin is about 2 points a side.
-
-**Is it enough? As data, yes. As the test, no.** Confirming a weight as small as its own
-would take about 17,000 NBA games, or about 68,000 by comparing log loss. So the main test
-measures the weight afresh, and the frozen mix is scored beside it.
+  file), but are applied to the price at prediction time. No market-only version was fitted
+  beside them, so the mix cannot separate the model from a rescaled market.
+- It sides with the market in 1,396 of 1,414 games this season. It is not a bet against the
+  model.
+- Confirming its own NBA weight would take roughly 17,000 games, so the main test estimates
+  the weight afresh and the frozen mix is scored beside it.
 
 ## The main test
 
-**Measurement.** One logistic fit, made once:
+`log odds(home team wins) = a + s × market + w × ensemble`
 
-`log odds of a home win = a + s × market + w × ensemble`
+Both predictors are **home-team log odds**, `ln(p / (1 − p))`:
 
-`a` and `s` let the market correct itself. With `w` at zero this is the calibrated
-market-only benchmark, so whatever `w` adds is the model's. **The finding rests on `w`
-alone; 0 means the model adds nothing.**
+- `market`: `p` is `market.decision.fair_home`, DraftKings' two-sided moneyline at prediction
+  time with the margin removed in proportion.
+- `ensemble`: `p` is `models.nba_ensemble.prob`, the home team's chance.
 
-**Games.** Every NBA regular-season game from the start date with a `morning` row that is
-not a trial, was written before tip by an approved version, and holds both
-`market.decision.fair_home` and `models.nba_ensemble.prob`. Picked or not, one row a game.
-Left out and counted: no row, no price, no final result, or not played on the day predicted.
+`a` and `s` let the market correct itself, so with `w` at zero this is a calibrated
+market-only forecast. The finding rests on `w` alone.
 
-**Uncertainty.** Resample whole game days 2,000 times (seed 17, as the forward test does),
-refit each time, take the middle 95%.
+### Which games
 
-**Planned number: 1,535 games, read once.** This is the NBA forward test's own number. It
-has an 82% chance of finding a weight of 0.40, and the same chance of ruling 0.40 out if
-the true weight is zero. At 0.40 the model would move about half of NBA chances by more
-than DraftKings' margin. **A smaller real weight could be missed.**
+A game **qualifies** when all of these hold in the forward test's files:
 
-| What the 95% range shows | Finding | What follows |
+1. It has a prediction row with `experiment` 2026-12, `sport` nba, `slot` morning, `pilot` false,
+   `phase` REG, a `slate_date` on or after START, and `predicted_at` before `start`. A new model
+   recipe is a new experiment and never joins this one.
+2. The row's own `eligible` flag is true (a two-sided price and no missing input), the price is
+   DraftKings', and both chances lie strictly between 0 and 1.
+3. Its season, numbers, settings and code are ones `experiment/versions.json` approves, at
+   the commit `forward-test.yml` names, and are not set aside there.
+4. Its result is `final`, with a home or away winner.
+
+- **Duplicates:** the first row on file for a game counts. Any later one is ignored and listed.
+- **Postponed games:** the recorder never writes a second morning row for a game, so one
+  played on another day settles as `void` or never settles, and does not qualify.
+- **Final results:** the last result or correction recorded within 10 days of the game's
+  start. Anything later is listed and changes nothing.
+- **Order:** by `start`, then by game ID as a number. **The sample is the first 1,535
+  qualifying games in that order.**
+
+**Coverage** is qualifying games divided by games played, over every Eastern date from START
+to the date of game 1,535. Games played come from ESPN's season schedule under the site's own
+counted-game rule (`fetchers.nba.fetch_season_games`), not from our logs, so a day we never
+collected counts fully against us. Dates with games and no qualifying row are listed.
+
+### When it is read
+
+**Once**, when more than 10 days have passed since the Eastern date of game 1,535: about March
+2028. There is no extension and no early look. If the 2027-28 regular season ends first, the
+plan closes as "record incomplete". Until then nobody works out `w`. The forward test's Tuesday
+report does show running scores for the same games, which is why these rules are fixed now.
+
+### Uncertainty and finding
+
+The 95% range comes from resampling whole game days 2,000 times (seed 17, as the forward test
+does) and refitting each time.
+
+| In this order | Finding | What it does and does not mean |
 | --- | --- | --- |
-| All above 0 | The model adds something | Propose a new forward test of a combined chance. No bet changes |
-| All below 0 | Its disagreement points the wrong way | Use the market's chance. Betting against the model would need its own test at real prices |
-| Includes 0, top below 0.40 | Nothing big enough to matter | Use the market's chance, as the NBA cards already do |
-| Includes 0, top 0.40 or more | Not settled | Say so. Going on is a new plan, not an extension |
-| Any, with under 90% of games counted | Record incomplete | No finding |
+| Coverage under 90% | Record incomplete | No finding. The numbers are printed and marked so |
+| Whole range above 0 | Positive association | The ensemble carries information beyond this price. Not yet a better forecast, and not a bet |
+| Whole range below 0 | Negative association | Also information, if real: given the price, home teams the ensemble likes more win less often. It can come from how closely the two numbers overlap. Not proof the model is backwards, and not a reason to bet against it |
+| Includes 0, top below +0.40 | Not established; +0.40 or more excluded | **Does not show the model adds nothing.** Smaller positive effects, and negative ones inside the range, remain possible |
+| Includes 0, top +0.40 or more | Not settled | Cannot tell a sizeable contribution from none |
 
-**Stopping.** Read once every counted result is a week old. It ends early, with no finding,
-only if the ensemble's recipe changes, DraftKings' price stops coming, or Ryan ends it;
-never because of how it looks. Nobody works out `w` before then. The forward test's Tuesday
-report does show running scores for the same games, which is why the rules are fixed now.
+**+0.40 is a planning size, not a betting threshold.** At 1,535 games there is about an 82%
+chance of a range clear of zero if the true weight is 0.40, and about the same chance of
+excluding +0.40 if it is zero. A weight of 0.40 would move about half of NBA chances by more
+than DraftKings' margin. That describes the size of the move, not whether bets on it would win.
 
-**Scores beside it, on identical games**: log loss, Brier score and calibration (slope,
-home lean, said against won in bands of at least 100 games) for
+**Repeated clubs.** Each club appears many times. A second range treats any two games that
+share a club as possibly related (a two-club cluster-robust error). It is printed beside the
+first. If it would give a different finding, the report says the result is sensitive to
+repeated clubs. **The finding stays with the day-based range.**
+
+**Two more checks, also unable to change the finding:** leaving out `a`, and using the morning
+average of all books (`market.consensus.fair_home`) where one is on file.
+
+### Would it have made better forecasts?
+
+Log loss, Brier score and calibration, **paired on identical games**, for:
 
 1. DraftKings as it stands
-2. DraftKings recalibrated
+2. DraftKings recalibrated (`a + s × market`)
 3. DraftKings recalibrated, plus the ensemble
 4. the frozen mix
 5. the ensemble alone
 
-2 against 1 is what recalibration is worth, 3 against 2 is what the model adds, and 4
-against 1 is the formula written before these games. For 2 and 3, each week is scored by a
-fit that never saw it. These are paired differences with ranges and do not decide the
-finding: even a weight of 0.40 needs about 5,800 games to show in log loss.
+- **First training period:** the sample's 2026-27 games (about 700).
+- **Scored games:** the sample's 2027-28 games (about 800), the same ones for all five.
+- **Strictly in time order:** before each Monday-to-Sunday week (Eastern), 2 and 3 are refitted
+  on every sample game whose result was on file before that Monday at 00:00, using the result
+  as it stood then. Nothing from that week or later is used.
+- **Reported:** 3 against 2 (what the ensemble adds), 2 against 1 (what recalibration adds) and
+  4 against 1 (the frozen mix as written), each with a 95% range over game days. Calibration is
+  the slope, the home lean, and said against won in bands of at least 100 games.
+- These are reported beside the finding even where they disagree with it. **They will probably
+  be inconclusive.** As a planning estimate, a paired log-loss comparison needs about four times
+  the games that estimating `w` does for the same effect. The two measure different things, so
+  that is a guide and not an equivalence.
 
-**Three checks, named now, that cannot change the finding:** leave out the home term;
-resample clubs instead of days; use the 5 AM average of all books instead of DraftKings.
+### A faster hint, not a finding
 
-### A faster hint, not a verdict
+`close − morning = a + s × market + w × ensemble`, in DraftKings home-team log odds, on every
+row meeting rules 1 to 3 in the 2026-27 regular season that has a DraftKings price marked
+`close`. Read once, 10 days after that season ends (April 2027), about 700 games. It asks
+whether the price tends to move toward the ensemble. It needs no results, assumes the close is
+the better number, and cannot replace the main test.
 
-If the closing price is about right, anything the ensemble knows that the morning price
-does not should show up as the price moving its way. That is far less noisy than who wins.
+### Other sports
 
-- **Fit once**, same NBA games, DraftKings log odds, prices marked `close`:
-  `close − morning = a + s × market + w × ensemble`
-- **Read** after the 2026-27 regular season (April 2027): about 700 games, ±0.04.
-- **It cannot replace the main test.** It assumes the close is right, misses anything the
-  market never learns, and a move is not a profit.
-
-### By sport
-
-| | Games | When | Precision of `w` | What it can say |
-| --- | --- | --- | --- | --- |
-| NBA | 1,535 | about February 2028 | ±0.27 | The one verdict |
-| College | 1,090 | about October 2028 | ±0.33 | A range, no verdict |
-| NFL | 1,070 | the 2030 season | ±0.51 | A range too wide to be useful |
-
-- The numbers are the forward test's own. Sports are never pooled.
-- **College:** no free source for injuries or opt-outs, some games with no moneyline, and a
-  frozen weight fitted partly on "last quoted" prices. Bowl and playoff games are reported
-  apart. Real counting starts in August 2027.
-- **NFL:** the saved rows have no all-books average, because two files name games
-  differently. It can be matched later by teams and date. DraftKings is unaffected.
+The same fit and game rules, regular season only, **with a range and no finding**: college at
+1,090 games (about October 2028) and the NFL at 1,070 (the 2030 season). Never pooled. College
+has no free source for injuries or opt-outs and some games with no moneyline. The NFL range
+will be too wide to be useful.
 
 ## Secondary question 1: early prices (NFL)
 
 **When DraftKings is out of line three days before a game, does it move back, and does
 Pinnacle add anything beyond the other books?**
 
-- **One observation a game:** the daily snapshot exactly three days before the game's
-  Eastern date (on file for 34 of 37 recent NFL games). Missing or unusable means left out
-  and counted, never replaced by another day.
-- **Every such game counts**, not only those that looked like value.
-- **Usable:** DraftKings, Pinnacle and at least five other books, both sides updated within
-  15 minutes, plus a DraftKings price marked `close`.
-- **Fit once**, home side, log odds:
-  `close − early = a + b × (other books − DraftKings) + c × (Pinnacle − other books)`.
-  `b` is broad disagreement; `c` is Pinnacle's own.
-- **One check:** repeat with the power method of removing the margin. All six games that
-  prompted this were favorites, so the arithmetic may be the cause.
-- **Read** at 200 usable games, about February 2028 (±0.39 on `b`). College is printed
-  beside it and will be too noisy to use. The NBA is out: no recent game had a price three
-  days ahead.
+`close − early = a + b × (others − DraftKings) + c × (Pinnacle − others)`, home-team log odds.
+
+- **One observation a game:** the price-log snapshot whose `capture_date` is exactly three days
+  before `game_date` **and on or after START**. Never another day's.
+- **`others`:** the average no-vig home chance of the eight surveyed books (FanDuel, BetMGM,
+  BetRivers, ESPN BET, Hard Rock, Bally, betPARX, Fliff), turned into log odds. Pinnacle and
+  DraftKings are never in it. At least five are needed.
+- **Fresh:** a book counts only with both prices, updated no more than 15 minutes before
+  `captured_at`. DraftKings and Pinnacle must both be fresh.
+- **Matching:** the price log uses nflverse IDs and the closing file ESPN's. A game is matched by
+  away club, home club and Eastern date, after `WSH`→`WAS` and `LAR`→`LA`, and must match exactly
+  one game. All 45 played by December 21 do. None or several means left out and counted.
+- **Sample:** the first 200 usable games by kickoff, or those on file when the 2027 season ends
+  (about February 2028). Every usable game counts, not only those that looked like value.
+- **One check:** repeat with the power method of removing the margin, because all six games that
+  prompted this were favorites. College is printed beside it, matched by ESPN ID.
 
 ## Secondary question 2: late news (NBA)
 
-**When a regular is newly ruled out during the day, has DraftKings' evening price already
-taken it in?**
+**Has DraftKings' evening price already taken in what changed on the injury list since the
+morning?**
 
-- **One observation a game:** its morning row matched with its late row. Matinees have no
-  late row; they are counted as left out.
-- **Two separate numbers**, home side, log odds, from `tonight's list` in `reviews.jsonl`
-  (nobody newly out means 0; no usable injury list means left out):
-  `known`, the morning adjustment, and `new`, the late adjustment minus the morning one.
-  Together they are the full adjustment, so old news is never credited as new.
-- **Fit once:** `close − late = a + b × new + c × known + d × (late − morning price)`.
-  `b` is the answer. `d` allows for how far the price had already moved.
-- **Against leakage:** a player is out only from when we saw it (`seen_at`), never from
-  ESPN's own time. The price is read last. Only the closing price comes from later.
-- **Read** after the 2026-27 regular season, about 500 pairs (±0.16 on `b`).
-- **A zero would not mean injuries are worthless.** Our source may be slower than the
-  sportsbook.
+`close − late = a + b × new + c × known + d × (late − morning price)`, home-team log odds.
 
-Late rows never enter the main test. All of this can be read later from `predictions.jsonl`,
-`reviews.jsonl` and `closing.jsonl` without touching the pinned code. **Neither secondary
-question can show a profit or stand in for results.** At best each suggests a new test.
+- **One observation a game:** its morning and late rows, both written on or after START and both
+  meeting rules 1 to 3 for their slot, to the end of the 2026-27 regular season (about 500).
+- **The adjustment** in each slot comes from that row's `nba_ensemble` review. Its `chance` and
+  its `tonight's list` answer are for the side picked, so both are first turned to the home
+  team's chance. Adjustment = log odds(tonight's list) − log odds(chance).
+- **Zero:** the injury list had answered, and no regular who played last time was Out. The review
+  then gives no `tonight's list` answer.
+- **Missing, never zero:** `availability` is null, there is no such review, or either club has no
+  list of regulars. The pair is left out and counted by reason.
+- **`known`** is the morning adjustment. **`new`** is the late adjustment minus the morning one.
+- **Reversals:** a player Out in the morning and not Out by evening moves `new` back toward his
+  club. Games with players newly out, players no longer out, or both are counted separately.
+- **Same inputs:** if the ensemble's own chance differs between the two rows, something other than
+  the injury list changed, and the pair is left out and counted.
+- **Leakage:** a player counts as Out only from when we saw it (`seen_at`), never ESPN's own time,
+  and each price is read after the list. Only the close comes from later.
+- **Limits:** a regular who missed the last game and returns tonight is invisible to this answer.
+  Finding nothing may only mean our source is slower than the sportsbook.
+
+For both questions, closing prices are the last `close` row recorded within 10 days of the game,
+the 95% range is over game days, and each is read once. **Neither is a finding, shows a profit, or
+stands in for results.**
 
 ## Real promotions: a checklist for Ryan
 
-Offers, stakes and results stay in your browser. They must never go in this repository,
-which is public.
+Offers, stakes and results stay in your browser. They must never go in this repository, which
+is public.
 
 1. **Enter every offer you see** before deciding, including ones you expect to skip.
-2. **Copy every limit**: boost, legs, shortest odds, lowest total, stake, both winnings
-   limits, and when it ends.
-3. **Don't keep adding games until one looks good.** Price the ones the page names, in its
-   order, then tap **Done entering prices**.
-4. **If you bet**, type the stake, total odds and payout off the slip, then tap **I placed
-   this bet**.
+2. **Copy every limit**: boost, legs, shortest odds, lowest total, stake, both winnings limits,
+   and when it ends.
+3. **Don't keep adding games until one looks good.** Price the ones the page names, in its order,
+   then tap **Done entering prices**.
+4. **If you bet**, type the stake, total odds and payout off the slip, then tap **I placed this
+   bet**.
 5. **If you don't**, tap **I passed on this offer**. Passes matter as much as bets.
-6. **If DraftKings refuses the ticket or cuts the stake**, keep your own note of why. The
-   journal has no place for it.
-7. **After the games**, mark the bet and every leg, including the suggested ticket if you
-   bet something else. Use **Off** for a game that was called off.
+6. **If DraftKings refuses the ticket or cuts the stake**, keep your own note of why. The journal
+   has no place for it.
+7. **After the games**, mark the bet and every leg, including the suggested ticket if you bet
+   something else. Use **Off** for a game that was called off.
 8. **Tap Export once a month** and keep the file somewhere private.
 
-**After 10 to 20 slips** you will know whether limits, rounding and payouts work as we
-think. **From winnings alone** it takes far longer: about 330 separate single-game 50%
-boosts, or 1,000 separate three-leg tickets. Tickets that share a game count as one set.
+After 10 to 20 slips you will know whether limits, rounding and payouts work as we think. From
+winnings alone it takes far longer: roughly 330 separate single-game 50% boosts, or 1,000 separate
+three-leg tickets. Tickets that share a game count as one set.
 
 ## How sure the numbers are
 
-- **Existing games were used only to plan**: how far forecasts differ, how much prices move,
-  how complete the records are. I did not score them against results for this plan, and none
-  counts in any test here.
-- **Sample sizes assume** games as spread out as this season's. Those for the secondary
-  questions rest on 45 NFL games and 21 NBA pairs and could be well off.
-- **Games on the same day** are handled by resampling whole days. The same club playing
-  often does not cause false alarms: if the price is right, results owe nothing to our model.
-- **Many looks:** one main test read once needs no correction. The hint and the two
-  secondary questions give five more ranges. With nothing there, there is still about a 23%
-  chance that one looks real, so none of them is a verdict.
+- **Existing games were used only to plan**: how far forecasts differ, how much prices move and
+  how complete the records are. They were not scored against results for this plan.
+- **Every sample size and chance here is a planning estimate.** They assume games as spread out as
+  this season's. The secondary ones rest on 45 NFL games and 21 NBA pairs and could be well off.
+- **One finding, read once, needs no correction for many looks.** The hint and the two secondary
+  questions print five more ranges. With nothing there, there is still about a 23% chance that at
+  least one looks real.
+- **One season** can answer the hint and the late-news question. **Two** can answer the main one, at
+  about 0.40. A weight near 0.30 would take three. The NFL question, or a small betting edge from
+  results alone, is not realistically answerable.
 
-| Answerable | What |
-| --- | --- |
-| This season | Whether the closing price moves our way, and whether late news is already priced (NBA) |
-| About two seasons | The main NBA question, for a weight of about 0.40. Early NFL prices |
-| Three or more | An NBA weight of 0.30 |
-| Not realistically | The NFL question, or a small betting edge from results alone |
+## Cost and upkeep
 
-## Where this differs from the reviewer's outline
-
-1. **Log loss is reported but does not decide.** The fitted weight asks the same question
-   with about a quarter of the games.
-2. **The frozen mix is scored, not the main test**, for the reasons above.
-3. **No market-only benchmark is fitted to old games.** The test carries its own.
-4. **One sport gets a verdict, not three.**
-5. **One addition:** the closing-price hint, which could show within months whether the long
-   test has much chance.
-
-## Start, cost and what it depends on
-
-- **Start:** the first Eastern game day after Ryan approves in writing. The date goes on the
-  `START` line in one commit, merged before that day's first forward-test run (13:05 UTC);
-  otherwise it is the next day. Every earlier row, today's 80 included, is out for good.
-- **Cost:** no money, credits, collection, jobs or schedules beyond what already runs. Later,
-  if approved, one small read-only script outside the pinned files, tested on made-up
-  numbers, and three readings: April 2027, February 2028 and October 2028.
-- **Depends on** the NBA season file the forward test already needs in October 2027. The
-  early-price part also needs the price log to continue
-  ([open question](odds-data-storage.md)).
-
-## Decisions for Ryan
-
-1. **Approve the question and method?** This sets the start date.
-2. **1,535 games or 2,600?** 2,600 would find a weight of 0.30 instead of 0.40, a year later
-   (early 2029). I recommend 1,535: both NBA answers then arrive together.
-3. **Allow the small reading script, before any reading?** I recommend writing it soon after
-   approval, so its arithmetic is fixed before there is anything to see.
-4. **Keep the two secondary questions?** I would. They cost nothing and can be dropped
-   without touching the main test.
+No money, credits, collection, jobs or schedules beyond what already runs. A small read-only script,
+reviewed separately, will do the arithmetic; where it and this document disagree, this document wins.
+The main test depends on the NBA season file the forward test already needs in October 2027, and the
+early-price part on the price log continuing ([open question](odds-data-storage.md)).

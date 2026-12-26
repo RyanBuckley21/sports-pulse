@@ -359,7 +359,7 @@ docs/                    schema, league how-to, MLB API field maps, dev notes
 - [`docs/dev-notes.md`](docs/dev-notes.md): process lessons
 - [`docs/odds-data-storage.md`](docs/odds-data-storage.md): whether the odds log may be public, what to ask the provider, and where else it could live
 - [`docs/price-availability.md`](docs/price-availability.md): where fresher prices could come from, what each way costs, and what to see before paying
-- [`docs/incremental-value-plan.md`](docs/incremental-value-plan.md): **draft, not running**: how to find out whether our model adds anything to the sportsbook's price, plus early prices, late news and a checklist for real promotions
+- [`docs/incremental-value-plan.md`](docs/incremental-value-plan.md): the fixed plan for finding out whether our model adds anything to the sportsbook's price, plus early prices, late news and a checklist for real promotions
 - [`CLAUDE.md`](CLAUDE.md): working agreement for AI coding sessions in this repo
 
 ## Honest caveats

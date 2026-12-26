@@ -1711,12 +1711,15 @@ nothing, makes no AI call, and nothing on the site reads it.
   anything else, and each row names what made it. A seasonal refresh moves ratings
   only, never a weight or a cut-off. An unapproved change suspends the verdict.
 - **It already holds a frozen market-and-model mix (`combined` in `experiment/capture.py`).**
-  Ensemble weights: NFL −0.285, NBA −0.117, college +0.121, fitted on closing prices, none
-  clearly different from zero (rough ranges in `docs/incremental-value-plan.md`). A session
-  told the owner nothing here asked whether the model adds to the price, and had missed it.
-  A negative weight is not a bet against the model: the mix sides with the market in 1,396
-  of 1,414 games. **That document is a DRAFT and nothing in it runs.** If it is approved,
-  nobody works out the model's weight on counted games before the planned number.
+  Ensemble weights: NFL −0.285, NBA −0.117, college +0.121, fitted on closing prices with no
+  uncertainty recorded. A session told the owner nothing here asked whether the model adds to
+  the price, and had missed it. A negative weight is not a bet against the model: the mix sides
+  with the market in 1,396 of 1,414 games.
+- **Whether the ensemble adds to DraftKings' price is a fixed protocol**
+  (`docs/incremental-value-plan.md`, approved by the owner 2026-12-26, in force from the first
+  full Eastern day after PR #101 was merged). NBA, 1,535 games, read once, about March 2028.
+  **Nobody works out the ensemble's weight on counted games before then**, in a script, a
+  report or a chat. Changing a rule in it after that day is a new plan with a new start.
 - **Due before each season's first game: the next approved file, and `CODE` moved to
   the commit that has it.** College in late August 2027, the NFL in early
   September, the NBA in October. Without it that sport's run fails and predicts
