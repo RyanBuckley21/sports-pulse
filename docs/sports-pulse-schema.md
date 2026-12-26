@@ -4,8 +4,9 @@
 > were built on; it is not a full list of today's payload. Since then: MLB was stood down and
 > the games are the NFL's, college football's and the NBA's; a game also carries prices,
 > Signal Scores, cautions and more that is not described here (`generate_insights.py`); and
-> **no field is AI-written**. The cards still draw `headline` and `summary` if one is there,
-> and nothing writes them: the AI code was removed on 2026-08-04.
+> **nothing fills the AI summary fields**. The code that generated them was removed on
+> 2026-08-04, and the production pipeline makes no generative AI calls. The cards still
+> draw `headline` and `summary` if one is there.
 
 The shape consumed by the Phase 2 Insights UI (`web/insights/mock-insights.json`
 → the six card builders in `web/insights/insights.js`). This is the **contract**

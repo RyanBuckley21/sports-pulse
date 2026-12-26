@@ -485,8 +485,9 @@ What it does not know, and says on the card:
 - **Tonight's injury report.** NBA clubs rest stars on a report published
   hours before tip. No free feed for it has been verified, so the lean is the
   standings and nothing else. NFL's QB-out override has no NBA counterpart.
-- **Whether it beats the price.** Unmeasurable until `data/nba_prices.jsonl`
-  (started 2026-11-11) has a season. Do not present 77.9% as value.
+- **Whether it beats the price.** Not established. `data/nba_prices.jsonl` (started
+  2026-11-11) has less than a season; for older closing prices see "NFL only", below.
+  Do not present 77.9% as value.
 
 Still open for NBA:
 - ~~No leaderboards~~ **Built 2026-11-11** (owner: "Who's hot should also
@@ -638,7 +639,9 @@ Measured, and pinned in `test_nba` where a test can pin it:
   that said "odds coverage 100%". ESPN strips the odds block when a game
   completes: 0 of 12 on 10-28, 0 of 170 in February 2026. Before tip it may or
   may not carry one: 10 of 10 a day ahead on 10-29, but 0 of 15 for 11-02 on
-  10-31. **NBA has no price history on this endpoint.** So:
+  10-31. **NBA has no price history on this endpoint** (the scoreboard; since 12-22 we
+  know ESPN's core feed does keep closing prices, see "NFL only" below). So, as written
+  on 10-31:
   - price capture must be sticky and close to tip;
   - a missed pre-game snapshot is gone for good;
   - `odds_first_seen` is the only CLV baseline NBA will ever have;
@@ -667,7 +670,7 @@ always-home on the same true-home games, with a paired 95% bootstrap interval:
 **THIS IS ACCURACY, NOT EDGE. Do not read the table as "NBA has edge".**
 Always-home is a weak baseline, and beating it says nothing about beating the
 market. This repo has the precedent: CFB hits 70.7% and returns −10.3%. And
-whether 65.7% is above or below the market can't be checked, because NBA has
+whether 65.7% is above or below the market couldn't be checked on 10-31, because NBA has
 no price history on this endpoint. **NBA's accuracy is measurable; its edge is
 not**, and won't be until prices accumulate going forward through
 `odds_first_seen`. Any claim that NBA picks have edge needs that forward
@@ -716,8 +719,8 @@ record and its named baseline, never this table.
 - **CLV** is measured from `odds_first_seen` only.
 - **Backtest accuracy** must beat **always-home, 0.5473** (pooled 2023-26,
   3,678 true-home decided games; 0.5543 was one season). "Always the favourite" is not available historically,
-  because there are no historical prices; it can only be measured going
-  forward.
+  because the scoreboard keeps no historical prices; when this was written it could only
+  be measured going forward.
 - **Cold start** uses prior-season margin (`build_prior_season_margin`, which
   returns game counts so the backtest picks the floor) plus the fitted home
   shift.
@@ -1082,8 +1085,10 @@ Open on the boost work:
 - ~~Predicted vs realised is not tracked.~~ **Logged from 2026-11-12** (above),
   for reference tickets. Which tickets the owner actually takes is still
   unrecorded: a static page has nowhere to write it.
-- **The no-vig chance is measured on NFL closing lines only.** CFB and NBA are
-  assumed alike. NBA can be checked once `data/nba_prices.jsonl` has a season.
+- ~~The no-vig chance is measured on NFL closing lines only.~~ **Measured on NBA and
+  college closing prices too since 2026-12-22**: sides −250 to +100 (the table above
+  `ALLOWANCE` in `prediction_cards.py`) and favorites at each market chance
+  (`MARKET_HISTORY`).
 - **No stake cap is modelled.** Boosts cap the stake, so the percentage is
   per dollar staked, not a dollar value.
 - ~~**The tray prices the board's leans only** (owner, 2026-11-10: keep it
@@ -1148,8 +1153,16 @@ Open on it:
   every game, but `signal_report` still grades only standouts. A per-game
   graded row for the model's pick is the next step if the owner wants the
   record on the Model Review tab.
-- **NFL only.** CFB has no price history to audit against and CFBD revises its
-  inputs; NBA has no prices yet. Same shape applies once either can be graded.
+- **NFL only.** No win model of this kind has been built or audited on `main` for the NBA
+  or college. This used to say neither had prices to audit against, which is out of date
+  (corrected 2026-12-26):
+  - `data/nba_prices.jsonl` has pre-game NBA prices from 2026-11-11 on, which is less than
+    a season.
+  - ESPN's scoreboard drops a finished game's price, but its core feed keeps closing
+    moneylines. On 12-22 they were saved for 3,690 NBA and 2,320 college games of 2023-24
+    to 2025-26, in `history/` on `claude/forward-test-data`. Nothing on `main` reads them,
+    some are the last price quoted and not a true close, and the college rows have no scores.
+  - CFBD still revises college's inputs.
 - **Who's Hot and props: what NOT to build** (2026-11-12). A "cleared X in 4 of
   his last 5" ladder was proposed and withdrawn: a recent hit rate is not a
   probability (window choice is arbitrary, context is ignored), and published
@@ -1417,7 +1430,8 @@ Open on it:
   the OLDEST of three times: DraftKings' own stamp on its price, Pinnacle's on its, and the
   page's last look at DraftKings' price on ESPN; or at the start (`line_shop._shop`). So
   publishing is one part of the wait and the books' stamps are another: at capture the older
-  of the two was already 16 to 179 seconds old (each day's median, 12-07 to 12-26).
+  of the two was already 15 to 179 seconds old (each day's median, 12-07 to 12-26, over
+  the 602 snapshots that have both).
   - **12-24, 12-25 and 12-26, the first mornings on the faster path:** page up 45 to 48
     seconds after the capture, with 12.5 to 14.2 minutes left on each side it had confirmed.
   - **12-23, on the older path:** 6.4 minutes after, with 7.8 to 8.6 left.
@@ -1959,8 +1973,8 @@ no outside service or stored token. It still depends on Actions running at
 all, and its own restarter crons are as late as the rest.
 
 **The clock (2026-12-06, `clock.yml`, `workflow_clock.py`).** Measured before
-it was built: from 2026-11-22 GitHub ran 1 to 4 of NBA price capture's 16
-hourly entries a day, and the daily update's first run arrived 8-9 hours late
+it was built: from 2026-11-22 to 12-05 GitHub ran 1 to 4 of NBA price capture's 16
+hourly entries a day (UTC), and the daily update's first run arrived 8-9 hours late
 on most days, so the Bets tab opened on yesterday's slate until midday. One
 job lives 330 minutes, ticks every 3 minutes, and dispatches (a)
 every driven workflow's latest due cron slot that has no run created at or
@@ -2284,16 +2298,18 @@ Open, in rough priority:
   (`tools/price_availability.py` reads it, by hand). Losses stop from
   its first scheduled run after merge, not before: 121 counted games were
   already gone on 2026-11-04, at about 56 a week. What it leaves open:
-  - ~~It has never run against the live feed.~~ **Running since 2026-11-11**: 451
-    runs and 2,319 price rows by 12-26. The first saw 20 events and priced 10.
+  - ~~It has never run against the live feed.~~ **Running since 2026-11-11.** By
+    2026-12-26 23:24 UTC GitHub listed 451 runs of the workflow, and the file held 444
+    `run` rows and 2,319 `price` rows. They differ on purpose: a run that sees nothing
+    priced writes no row. The first saw 20 events and priced 10.
     Zero priced on a day with evening games would mean the feed's shape changed.
   - **The hourly cadence has not been derived from the file yet** (16 entries, 13:20-04:20 UTC, plus
     09:20 since 2026-12-22 for the box scores). After
     two weeks, re-derive it from the file: `run` rows give arrival times,
     `price` rows give how early a line appears and how often it moves.
-    **Until 2026-12-06 GitHub ran only 1 to 4 of the 16 a day**, so those weeks
-    cannot answer this. Since 12-07 the file has 16 to 22 run rows a day, and the
-    two weeks were up on 12-20.
+    Run rows by UTC day: **1 to 4 from 11-11 to 12-05**, 5 on 12-06 (the clock started
+    at 21:43 UTC), 16 to 22 from 12-07 to 12-26. Only the days from 12-07 can answer
+    this, and the two weeks were up on 12-20.
   - **Nothing alarms on a silent day.** A day with games and no rows is only
     visible by looking. Add an alarm once a normal day's row count is known.
   - **ESPN's `dates=YYYYMMDD` day boundary is still unmeasured.** The capture

@@ -9,8 +9,10 @@ One free fix is built on this branch; everything else is a proposal.
 > did not go on publishing. The 15 minutes run from the **oldest** price in a comparison, by
 > each sportsbook's own time stamp, not from the moment we buy (or from our last look at
 > DraftKings' price, if that is older). At purchase the older of DraftKings' and Pinnacle's
-> stamps was already 16 to 179 seconds old (each day's median, December 7 to 26). The figures below are as
-> written on December 22, and count publishing only.
+> stamps was already 15 to 179 seconds old: each day's median, December 7 to 26, of
+> `captured_at` less the older `last_update`, over the 602 snapshots in
+> `data/line_prices.jsonl` that have both. The figures below are as written on December 22,
+> and count publishing only.
 
 ## The answer
 

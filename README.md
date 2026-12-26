@@ -307,10 +307,15 @@ holds any run in that window and does nothing (`slate_clock.grading_hold`, since
 2026-12-12). Commit messages carry the Eastern date. Cron times are fixed in UTC and are deliberately **not** shifted when US
 DST ends. The measured reasons are in `daily-stats-and-grade.yml`.
 
-Secrets: `CFBD_API_KEY` (optional; CFB runs keyless on committed cache or the ESPN fallback)
-and `ODDS_API_KEY` (optional; without it no other sportsbook's price is bought, so Picks has
-nothing to check DraftKings against). Used only by `daily-stats-and-grade.yml` and by the
-later price checks, which are switched off.
+Secrets, both optional:
+
+- `CFBD_API_KEY`: college football's statistics. Read by `daily-stats-and-grade.yml`,
+  `deploy-pages.yml`, `cfb-backtest.yml` and `fetch-logos.yml`. Without it CFB runs on the
+  committed cache or the ESPN fallback.
+- `ODDS_API_KEY`: other sportsbooks' prices. Read by `daily-stats-and-grade.yml` and by
+  `price-check.yml` (handed on by `check-prices.yml` and `check-prices-now.yml`), whose later
+  checks are switched off. Without it no other book's price is bought, so Picks has nothing
+  to check DraftKings against.
 
 ---
 

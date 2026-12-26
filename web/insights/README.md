@@ -1,10 +1,14 @@
 # Insights section
 
 The part of Sports Pulse that shows today's games, teams, players, picks and records.
-Everything on it is computed by the Python pipeline from public feeds. **No text on it is
-AI-generated**: the summaries it was first built around (July 2026, MLB only) are switched
-off in `config.yaml`, and the code that wrote them was removed on 2026-08-04. The cards
-still have a slot for one (`Cards.aiSummary`), which draws nothing.
+The scores, published chances, single-game decisions and records come from the Python
+pipeline. The offer calculator, its journal, the ticket arithmetic and the answer to a boost
+run in the reader's browser (`offer-math.js`, `offer-journal.js`, `offers.js`, `parlay.js`,
+`bets.js`, `picks.js`). **The production
+pipeline makes no generative AI calls**: the AI summaries this section was first built
+around (July 2026, MLB only) are switched off in `config.yaml`, and the code that generated
+them was removed on 2026-08-04. The cards still have a slot for one (`Cards.aiSummary`),
+which nothing fills.
 
 ## Structure
 
