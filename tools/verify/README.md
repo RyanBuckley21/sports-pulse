@@ -1551,7 +1551,7 @@ have checks now.
 
 ## The learning reports (2026-12-22)
 
-`test_learning_report` (293 checks). Patterns are tested on made-up picks with a
+`test_learning_report` (295 checks). Patterns are tested on made-up picks with a
 known answer, because real ones have none: sixty seasons of fair coin flips, cut
 every way the report cuts them, must almost never be called worth testing. The
 range is held to the printed t tables, and to missing one time in twenty over
@@ -1564,6 +1564,13 @@ left out, the closing price joined to the wrong side, a proposal read before its
 planned number or on more than it, trial rows counted, a late report counting
 later games, a report written twice. Each fails 1 to 3 checks. It also pins the
 betting rule to its date.
+
+**One name for two lists** (found 2026-12-23). The bets set beside similar passes
+took the name of the published picks' own list, which the next section counts. It
+needs a settled BET and a verified pass in one league and price range, and there had
+been no BET, so 293 checks passed. The two new ones run the whole report on such a
+page. On the old code both fail: with closing prices no report is written
+(`KeyError: 'outcome'`), and without them it counts 0 published picks, not 10.
 
 **A rule test's last day** (the owner's reviewer, 2026-12-22). With 99 of 100 bets
 at the deadline, one more on January 1 turned "Rejected" into "Your decision". The

@@ -798,6 +798,24 @@ none_ = section(text(stale_)[0], "Published picks at a verified price")
 ok("...and none at all, over every pick graded, when no page could vouch for one", row(none_, "All", "All time")[2:6] == ["0", "0–0–0", "0 / 0", "—"] and "picks have been graded and 0 had one" in none_, none_)
 ok("published picks have a return only where the page had a verified price for them", 0 < int(row(part, "All", "All time")[2]) < len(ALL) and "For the rest there is no return" in part, part)
 
+# TWO LISTS, ONE NAME (2026-12-23). The bets' comparison with similar passes took the name of
+# the list this section counts. With closing prices the report stopped on KeyError: 'outcome'
+# and none was written; without them it said no published pick had a verified price. It takes a
+# BET beside a verified pass in one league and price range, and there had been no BET. The real
+# page has both (WAS -200; CAR -171 and NYG -147), here on five days with made-up scores.
+# Its published picks are -185 and -326 each day, 4-1 apiece: +1.4 units on 10, +13.9%.
+beside, shut_beside = again(T.one, JAN, 5, four_in_five)
+for known_, shut_ in (("with", shut_beside), ("without", {})):
+    try:
+        with closing_at(shut_):
+            got = lr.build([], beside, [], None, dict(R, proposals=[]), T.CONFIG, T.dl.instant("2026-01-13T15:00:00Z"), False, None, [], [])[0]
+        set_beside, part = section(got, "Recommended bets"), section(got, "Published picks at a verified price")
+    except KeyError as exc:
+        set_beside, part = "", "no report: KeyError {}".format(exc)
+    ok("a bet set beside similar passes, {} closing prices, leaves the published picks their count and their return".format(known_),
+       "in the same league:** 5 bets" in set_beside and ("on the 5 of 5 where both have one" in set_beside) == bool(shut_)
+       and "and 10 had one." in part and row(part, "All", "All time")[2:7] == ["10", "8–2–0", "0 / 0", "+1.4", "+13.9%"], (set_beside[-300:], part[-700:]))
+
 # ------------------------------- 8c. beside what the page really recommended
 one_day = lambda rows_, wins=four_in_five, only_=None, n=120, **kw: again(rows_, JAN, n, wins, only_, **kw)     # noqa: E731
 bets_, shut_b = one_day(T.one, only_=T.WAS)                       # 120 days of WAS at -185, each a BET, four in five won
