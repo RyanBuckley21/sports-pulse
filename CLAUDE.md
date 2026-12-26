@@ -78,6 +78,8 @@ python3 signal_report.py --date D --rev <sha> --no-record           # grade from
 python3 -m tools.verify.test_price_checks       # noon, 6 PM and "Check prices now": reserve then mornings then schedule then the owner, never twice, the morning's file untouched, no key on the page, every game paid for found on its page or the job is red, a league that did not load is not a day off, an unchanged price is not a worse one at any price
 python3 -m tools.verify.test_price_switch       # config.yaml as committed with the switch BOTH ways, through the real workflow files in a throwaway git world: off does nothing, the third added bet asks the same hour, one bet from the page to a corrected score and the reports
 python3 -m tools.verify.test_price_study        # the 30-day study: plan and arithmetic fixed first, one recommendation one bet, morning only against all three on the same games, the owner's own apart, no verdict early, 3 bets a review, what was not collected is not evidence, no average without its count; later checks kept out of the registered rule tests
+python3 -m tools.verify.test_incremental_value  # the plan for whether our model adds to the price: which games count and in what order, a day never run counts against us, no forecast sees its own week, not knowing is not zero, refuses to answer early; made-up rows on purpose
+python3 -m tools.incremental_value --status    # how many games that plan has so far; never a weight
 python3 -m tools.price_availability            # what fresher prices would cost and find, from our own records (read-only, offline)
 python3 -m tools.moneyline_rules --nfl --paths  # the 2026-12-07 search for a positive-ROI moneyline rule (read-only; --nfl fetches nflverse)
 ```
@@ -1716,10 +1718,14 @@ nothing, makes no AI call, and nothing on the site reads it.
   the price, and had missed it. A negative weight is not a bet against the model: the mix sides
   with the market in 1,396 of 1,414 games.
 - **Whether the ensemble adds to DraftKings' price is a fixed protocol**
-  (`docs/incremental-value-plan.md`, approved by the owner 2026-12-26, in force from the first
-  full Eastern day after PR #101 was merged). NBA, 1,535 games, read once, about March 2028.
+  (`docs/incremental-value-plan.md`, approved by the owner 2026-12-26; PR #101 was merged that
+  day, so START is 2026-12-27). NBA, 1,535 games, read once, about March 2028.
   **Nobody works out the ensemble's weight on counted games before then**, in a script, a
   report or a chat. Changing a rule in it after that day is a new plan with a new start.
+  `tools/incremental_value.py` does the arithmetic and refuses to before the plan's own dates
+  (exit 3). Where it and the document disagree, the document wins and the script is a bug. Its
+  functions can be called by hand and nothing stops that, so don't. **Its test data is made up on
+  purpose** (owner's request): a fixture cut from the real rows would show their weight early.
 - **Due before each season's first game: the next approved file, and `CODE` moved to
   the commit that has it.** College in late August 2027, the NFL in early
   September, the NBA in October. Without it that sport's run fails and predicts

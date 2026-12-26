@@ -2094,3 +2094,29 @@ three stakes under a limit, the first stake again, other teams and back, and the
 
 Outside the suite, `leastOdds` and `leastBack` were set against whole-number arithmetic on 87,144
 chances and 471,960 payouts: none differed.
+
+```bash
+python3 -m tools.verify.test_incremental_value     # from the repo root
+```
+
+**`test_incremental_value`** (2026-12-26, 118 checks) covers `tools/incremental_value.py`, the
+arithmetic of `docs/incremental-value-plan.md`. **Its rows are made up, unlike every other suite's.**
+The real ones are the experiment, and a fixture cut from them would show their weight to whoever ran
+it. They have the forward test's shape, and the wins are drawn from a weight the suite chose, so there
+is a right answer to find. The day range and the club range are each checked the slow way.
+
+Sabotaged 39 ways, all caught, most by one or two checks. Two got through the first time and have a
+check now: a tie counted as a loss for the home team, and the "no home term" check repeating the main
+fit. The ones that matter most:
+
+| Sabotage | Checks that fail |
+| --- | --- |
+| a forecast sees its own week / the final word on an old game | 2 / 2 |
+| coverage measured on the days we ran | 1 |
+| every game used, not the first 1,535 | 1 |
+| a missing injury list, or no review, read as zero | 2 / 1 |
+| a player restored by evening ignored | 1 |
+| the pick's side not turned to the home team | 1 |
+| rows from before START | 1 |
+| the club range decides the finding | 1 |
+| `--status` fits anything | 1 |
