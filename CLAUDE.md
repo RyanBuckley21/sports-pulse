@@ -924,9 +924,11 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
     $80 had passed for $78.08; $3.60 for $3.12 on $1; +193.42 for the +200 an offer needed.
     It was too tight as well: held to $5 it refused $78.50, which is what a book that takes the
     boosted odds up to the next whole number would pay.
-  - **How DraftKings rounds is not known and nothing here assumes it.** Don't narrow this to
-    "to the nearest" without a slip that shows it. The lowest total odds are met by the total
-    DraftKings shows, never by one worked out here a fraction below.
+  - **Nothing here assumes how DraftKings rounds.** It was not known then. Since 2026-12-26
+    its own articles show a parlay's total rounded DOWN (33 of the 34 that can tell; evidence at
+    `parlay_boost.own_price`), never to the nearest. The allowance was not narrowed: how it
+    rounds BOOSTED odds and the payout is still unseen. The lowest total odds are met by the
+    total DraftKings shows, never by one worked out here a fraction below.
   - **A bet the offer does not explain is counted and not split**, whatever is wrong with it:
     the payout, the stake, the lowest total (+200 where it needs +300 credited the boost $25),
     its legs, or odds its legs do not make. `split` judges it from the bet and the terms at
@@ -980,10 +982,11 @@ Open on it:
   with each and the unfinished are counted. Read a record with many unfinished as partial.
 - **A bet or a pass saved without Done has no counted comparison.** The page warns first. He
   may prefer that saving the bet finishes it; that is his call.
-- **How DraftKings rounds has not been seen.** If it rounds each leg before multiplying, a long
-  ticket's total can be more than a point off (five legs at -110: +2436 here, +2442 there). The
-  slip then says so and will not save it; "I used it" in the journal takes it. The first real
-  slips settle this. A payout UNDER the terms is still taken, with a warning, as agreed
+- **How DraftKings rounds a payout or boosted odds has not been seen.** A total before the boost
+  has (2026-12-26, 76 three-leg parlays and a two): the plain product rounded down, legs not rounded first
+  (two-place legs explain 40 of 77 printed totals, whole prices 74). If a longer ticket ever does
+  come out more than a point off, the slip says so and will not save it; "I used it" in the
+  journal takes it. The first real slips settle this. A payout UNDER the terms is still taken, with a warning, as agreed
   before: a limit nobody typed does that, and it can only lower the estimate.
 - **A mark or result cleared here comes back from a file that has it**, and one offer entered
   on two phones is two offers.

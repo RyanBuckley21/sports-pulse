@@ -108,18 +108,18 @@ from -101 to -400 is asked, and even money both ways. On the code before the fix
   L6  a leg with no American price not checked           7 fail
   L7  its tolerance widened to 1e-6 / removed            1 / 1 fail
 
-A TICKET AT EXACTLY THE MINIMUM TOTAL (section 11, 2026-12-26, 12 checks, of 128).
+A TICKET AT EXACTLY THE MINIMUM TOTAL (section 11, 2026-12-26, 13 checks, of 129).
 The same six places, multiplied: -300 and -200 make +100 and "paid under +100".
 make_fixture._total_minimum lists all 1,267 tickets of one to three legs near enough
 a line for rounding to decide them, and judges each in whole numbers. The code before
 the fix is wrong on 218: 145 singles, 4 pairs and 65 threes refused on the line, 2
 threes refused just over it, and 2 LET IN just under it. So the tolerance is pinned
-from both sides. 6 fail on that code. Sabotaged ten ways:
+from both sides, and 7 totals DraftKings printed itself agree. 6 fail on that code. Sabotaged ten ways:
   T1  the rounded decimals multiplied again, both places  6 fail
   T2  only in check() / only in suggest()                 5 / 6 fail
-  T3  the line itself refused: suggest() / check()        6 / 7 fail
+  T3  the line itself refused: suggest() / check()        7 / 8 fail
   T4  suggest()'s tolerance removed / widened to 1e-6     1 / 2 fail
-  T5  check()'s tolerance widened to half a point         6 fail
+  T5  check()'s tolerance widened to half a point         7 fail
   T6  the ticket paid at its own prices, not the board's  1 fail
   T7  no fallback for a leg with no American price        the suite stops with an error
 """
@@ -613,8 +613,17 @@ ok("  the list is the one meant: 444 exactly on a line, 408 just over, 415 just 
    [sum(r[4] == side for r in NEAR) for side in (0, 1, -1)] == [444, 408, 415], [sum(r[4] == side for r in NEAR) for side in (0, 1, -1)])
 ok("  IT IS NO LOOSER: -258/-282/-303 is a hundred-thousandth of a point short of +150, was let in, and is refused",
    Fraction(-1, 10 ** 5) < pays(-258, -282, -303) - 150 < 0 and reaches(150, -258, -282, -303) is False)
-ok("  AND A PART OF A POINT SHORT IS SHORT: -167/-399 is +99.95. What a slip would show for it is DraftKings' to say",
+ok("  AND A PART OF A POINT SHORT IS SHORT: -167/-399 is +99.95",
    99.9 < pays(-167, -399) < 100 and reaches(100, -167, -399) is False)
+# DraftKings' own published totals (dknetwork.draftkings.com, "most bet player props", the day
+# given): the legs, and the total it printed. The five nearest a whole number from below, one
+# a tenth of a point short of +600, and the one that lands on a whole number.
+PRINTED = [("2026-02-24", (-172, -125, 102), 474), ("2026-07-04", (220, 428, 227), 5424), ("2026-12-19", (-112, -108, 546), 2254),
+           ("2026-03-15", (448, 950, -194), 8619), ("2026-03-18", (174, 202, -167), 1222), ("2026-06-17", (-129, 101, -104), 599),
+           ("2026-01-25", (400, 425), 2525)]
+ok("THE SLIP SAYS THE SAME: DraftKings prints a total rounded down, so each of 7 it published reaches the number printed and not the next",
+   all(math.floor(pays(*l)) == shown and reaches(shown, *l) is True and reaches(shown + 1, *l) is False for _, l, shown in PRINTED)
+   and sum(round(pays(*l)) != shown for _, l, shown in PRINTED) == 6, [(l, float(pays(*l)), shown) for _, l, shown in PRINTED])
 ok("tickets of real boards, refused until now: +100/-750/-900/-170 is +300 exactly, -625/-142/-575/-750/-192 a hair over",
    pays(100, -750, -900, -170) == 300 and reaches(300, 100, -750, -900, -170) is True
    and 0 < pays(-625, -142, -575, -750, -192) - 300 < 0.001 and reaches(300, -625, -142, -575, -750, -192) is True)

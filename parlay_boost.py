@@ -154,10 +154,18 @@ def own_price(leg):
     has none exactly), and no two-, three- or four-leg ticket of those prices
     is under a line by less than it.
 
-    THIS IS ARITHMETIC, NOT THE BOOK'S WORD. DraftKings decides from the total
-    on its own slip. A ticket a fraction of a point under stays refused here,
-    though a slip could show the minimum: -167 and -399 make +99.95... and are
-    not +100. bets.js repeats this as `ownPrice`."""
+    AND DRAFTKINGS GIVES NO SLACK EITHER (measured 2026-12-26). Its terms ask for
+    "+300 or longer" and its rules pay on American odds; neither says how a total
+    is rounded. Its own articles show it: of 77 parlays printed within 1.5 points
+    of what their legs make, 74 are that total rounded DOWN, and so are 33 of the
+    34 where the nearest whole number is the one above (-129/+101/-104 is
+    +599.904 and printed +599, -172/-125/+102 is +474.995 and printed +474).
+    Rounded down, a slip shows a whole-number minimum exactly when the total
+    reaches it, so this answer is the same whether DraftKings checks the number
+    it shows or the one behind it. A wider tolerance would pass tickets whose
+    slip says less than the offer asks. Not measured: totals under even money,
+    and same-game parlays, which are priced another way and never built here.
+    bets.js repeats this as `ownPrice`."""
     own = american_to_decimal(leg.get("american"))
     return leg["decimal"] if own is None else own
 
