@@ -2099,7 +2099,7 @@ chances and 471,960 payouts: none differed.
 python3 -m tools.verify.test_incremental_value     # from the repo root
 ```
 
-**`test_incremental_value`** (2026-12-26, 118 checks) covers `tools/incremental_value.py`, the
+**`test_incremental_value`** (2026-12-26, 134 checks) covers `tools/incremental_value.py`, the
 arithmetic of `docs/incremental-value-plan.md`. **Its rows are made up, unlike every other suite's.**
 The real ones are the experiment, and a fixture cut from them would show their weight to whoever ran
 it. They have the forward test's shape, and the wins are drawn from a weight the suite chose, so there
@@ -2120,3 +2120,15 @@ fit. The ones that matter most:
 | rows from before START | 1 |
 | the club range decides the finding | 1 |
 | `--status` fits anything | 1 |
+
+**Corrected the same day, before merging**, after the owner's reviewer read `a3f6e15` (both of their
+findings reproduced first). 16 checks were added and 11 of them fail on that version:
+
+- **A plan that had closed could be completed later.** With 1,534 games by April 30, 2028, one in
+  October 2028 made the sample whole. The deadline is now asked before the count, and `--status` asks
+  the same function. It had also counted early NFL prices past their own last day.
+- **A day-11 correction taught later forecasts** though the finding ignored it. Training now stops at
+  the earlier of that Monday and the game's own ten days.
+- **Any provider with "draft" in its name passed for DraftKings.** Now it is the whole name, spaced or not.
+
+Taking out any one of the three fails only its own checks: 3, 3 and 2.

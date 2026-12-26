@@ -261,7 +261,8 @@ def unapproved(row, reg):
 
 
 def draftkings(name):
-    return "draft" in str(name or "").lower()
+    """The feeds write it "DraftKings" and "Draft Kings". Nothing else is it."""
+    return "".join(str(name or "").lower().split()) == "draftkings"
 
 
 def usable(row, reg, start):
@@ -321,6 +322,11 @@ def order(row):
     return instant(row["start"]), int(row["id"])
 
 
+def in_time(sport, day):
+    """Whether a game played on `day` can still count. Only the NBA's plan has a last day."""
+    return sport != "nba" or day <= CLOSES
+
+
 def qualifying(files, sport, start):
     """Every game that qualifies, in the plan's order, and why the rest do not."""
     rows, again = firsts([r for r in files["predictions"] if r.get("sport") == sport and r.get("slot") == "morning"])
@@ -329,7 +335,7 @@ def qualifying(files, sport, start):
         results[r["key"]].append(r)
     good, why = [], Counter()
     for r in rows.values():
-        reason = usable(r, files["versions"], start)
+        reason = usable(r, files["versions"], start) or (None if in_time(sport, r["slate_date"]) else "after the plan closed")
         history = results["{}|{}".format(sport, r["id"])]
         won = None if reason else result_at(history, settled_by(r))
         if reason or won is None:
@@ -404,7 +410,8 @@ PAIRS = ((2, 1, "what the ensemble adds"), (1, 0, "what recalibration adds"), (3
 def in_time_order(sample):
     """[(row, [five home chances])] for the sample's games after the first
     season. Before each Monday the two fitted forecasts are made again from
-    results on file by then, as they stood then."""
+    results on file by then, as they stood then. A game's own ten days hold here
+    too: a correction the finding ignores must not teach a forecast."""
     out, fits = [], {}
     for r in sample:
         if r["slate_date"] <= FIRST_SEASON_ENDS:
@@ -412,7 +419,7 @@ def in_time_order(sample):
         week = monday(r["slate_date"])
         if week not in fits:
             now = midnight(week)
-            past = [(g, result_at(g["history"], now)) for g in sample if instant(g["start"]) < now]
+            past = [(g, result_at(g["history"], min(now, settled_by(g)))) for g in sample if instant(g["start"]) < now]
             past = [(g, y) for g, y in past if y is not None]
             ys = [y for _, y in past]
             fits[week] = (logistic([[1.0, market(g)] for g, _ in past], ys),
@@ -631,8 +638,9 @@ class NotYet(Exception):
 
 def reading_day(good, sport, today):
     """(the sample, its last date, whole), or NotYet. `whole` is False when the
-    plan closed before the planned number was played."""
-    sample = good[:PLANNED[sport]]
+    plan closed before the planned number was played. The deadline is asked
+    BEFORE the count: a later season must never complete a plan that has closed."""
+    sample = [g for g in good if in_time(sport, g["slate_date"])][:PLANNED[sport]]
     if len(sample) == PLANNED[sport]:
         last = sample[-1]["slate_date"]
         if today <= plus(last, SETTLE_DAYS):
@@ -725,9 +733,14 @@ def read_late(files, start, today):
                       ["Injury list since the morning: " + ("; ".join("{} {}".format(k, n) for k, n in sorted(kinds.items())) or "nothing") + ".", ""])
 
 
-def read_early(files, start, today):
+def early_sample(files, start):
+    """The NFL games that count, for the reading and for --status alike."""
     use, why = early_games(files, start, "nfl")
-    use = [u for u in use if u["day"] <= EARLY_CLOSES][:EARLY_GAMES]
+    return [u for u in use if u["day"] <= EARLY_CLOSES][:EARLY_GAMES], why
+
+
+def read_early(files, start, today):
+    use, why = early_sample(files, start)
     last = use[-1]["day"] if len(use) == EARLY_GAMES else EARLY_CLOSES
     if today <= plus(last, SETTLE_DAYS):
         raise NotYet("{} of {} usable games. Read after {}.".format(len(use), EARLY_GAMES, plus(last, SETTLE_DAYS))
@@ -743,9 +756,14 @@ def status(files, start, today):
     out = ["START {}. Nothing earlier counts. Today is {}.".format(start, today), ""]
     for sport, n in PLANNED.items():
         good, why, _ = qualifying(files, sport, start)
-        out += ["{}: {:,} of {:,} games".format(sport.upper(), min(len(good), n), n)] + ["  " + r for r in reasons(why)]
+        try:
+            closed = not reading_day(good, sport, today)[2]
+        except NotYet:
+            closed = False
+        out += ["{}: {:,} of {:,} games{}".format(sport.upper(), min(len(good), n), n, ". Closed: record incomplete" if closed else "")]
+        out += ["  " + r for r in reasons(why)]
     out += ["", "Hint: {} games".format(len(hint(files, start)[0])), "Late news: {} pairs".format(len(late_pairs(files, start)[0])),
-            "Early prices: {} of {} NFL games".format(min(len(early_games(files, start, "nfl")[0]), EARLY_GAMES), EARLY_GAMES)]
+            "Early prices: {} of {} NFL games".format(len(early_sample(files, start)[0]), EARLY_GAMES)]
     return out
 
 

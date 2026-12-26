@@ -1723,7 +1723,8 @@ nothing, makes no AI call, and nothing on the site reads it.
   **Nobody works out the ensemble's weight on counted games before then**, in a script, a
   report or a chat. Changing a rule in it after that day is a new plan with a new start.
   `tools/incremental_value.py` does the arithmetic and refuses to before the plan's own dates
-  (exit 3). Where it and the document disagree, the document wins and the script is a bug. Its
+  (exit 3). **A deadline is asked before a count**: its first version let a game in October 2028
+  complete a plan that had closed in April. Where it and the document disagree, the document wins and the script is a bug. Its
   functions can be called by hand and nothing stops that, so don't. **Its test data is made up on
   purpose** (owner's request): a fixture cut from the real rows would show their weight early.
 - **Due before each season's first game: the next approved file, and `CODE` moved to

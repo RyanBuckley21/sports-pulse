@@ -12,7 +12,8 @@ are drawn from a weight this file chose, so there is a right answer to find.
 What it holds: the fit finds a weight that was put there; both ranges are what their
 definitions say, checked the slow way; which games count, in what order, and what a late
 or corrected result does; coverage counts a day that never ran; nothing before START; no
-forecast sees its own week; nobody newly out is zero and not knowing is not; the NFL match;
+forecast sees its own week or a correction past its game's ten days; a plan that has closed
+is never completed later; nobody newly out is zero and not knowing is not; the NFL match;
 every finding at its edge; and that it will not answer early.
 
 Sabotage: see tools/verify/README.md.
@@ -203,6 +204,11 @@ left("before START", predicted_at="2027-01-01T04:59:59Z")
 left("written after the start", predicted_at="2027-01-06T00:00:00Z")
 left("not eligible: no two-sided moneyline", eligible=False, why_not=["no two-sided moneyline"])
 left("not DraftKings' price", market={"decision": dict(price, provider="ESPN BET")})
+left("not DraftKings' price", market={"decision": dict(price, provider="Draft Day Sports")})
+ok("DraftKings is known by its whole name, however it is spaced or capitalised",
+   all(map(iv.draftkings, ("DraftKings", "Draft Kings", "draftkings", " Draft  Kings "))))
+ok("and nothing that only looks like it is",
+   not any(map(iv.draftkings, ("Draft Day Sports", "Overdraft", "DraftKings - Live Odds", "DraftKings Pick6", "Kings", "", None))))
 left("no usable chance", market={"decision": dict(price, fair_home=1.0)})
 left("no usable chance", models={"nba_ensemble": {"prob": None}})
 left("numbers not approved", version=dict(VERSION, frozen="f9"))
@@ -259,6 +265,37 @@ ok("until the plan closes, incomplete", iv.reading_day(three[:2], "nba", "2028-0
 short = files(predictions=[row(1)], results=[result(1)])
 text = "\n".join(iv.read_main(short, START, "2028-05-11", schedule=[]))
 ok("a closed plan says so and prints no weight", "Record incomplete" in text and "Weight" not in text)
+
+# The deadline comes before the count (the owner's reviewer, 2026-12-26). At a3f6e15 a game
+# played in October 2028 completed a sample that had closed one short in April.
+def ends(*days):
+    """Two games in 2027 and one on each of these days, all with results."""
+    return three[:2] + [dict(row(100 + i, day=d), won=1, history=[]) for i, d in enumerate(days)]
+
+
+ok("a last game played on April 30, 2028 is in time, and is read once its ten days are up",
+   tried(iv.reading_day, ends("2028-04-30"), "nba", "2028-05-11")[1:] == ("2028-04-30", True)
+   and raises(iv.NotYet, iv.reading_day, ends("2028-04-30"), "nba", "2028-05-10"))
+ok("one played on May 1 is not, on the first day it could be asked or years later",
+   all(tried(iv.reading_day, ends("2028-05-01"), "nba", d) == (three[:2], "2028-04-30", False) for d in ("2028-05-11", "2028-05-12", "2030-01-01")))
+ok("nor does a whole later season complete it", all(
+   tried(iv.reading_day, ends("2028-10-24", "2028-10-25", "2028-10-26"), "nba", d) == (three[:2], "2028-04-30", False) for d in ("2028-11-20", "2029-06-01")))
+ok("before the ten days are up it is still too early, not closed", raises(iv.NotYet, iv.reading_day, ends("2028-05-01"), "nba", "2028-05-10"))
+iv.PLANNED["nba"] = 1535
+many = [dict(row(i), won=1, history=[]) for i in range(1534)] + [dict(row(1534, day="2028-10-24"), won=1, history=[])]
+got = tried(iv.reading_day, many, "nba", "2028-11-20")
+ok("at the real size: 1,534 by the deadline and one in October 2028 is incomplete", (len(got[0]), got[1], got[2]) == (1534, "2028-04-30", False), got[1:])
+iv.PLANNED["nba"] = 3
+V3 = dict(VERSION, config="c2", frozen="f2", id="nba-v3", season=2029)
+later = files(predictions=[row(1), row(2), row(3, day="2028-10-24", version=V3)],
+              results=[result(1), result(2), result(3, at="2028-10-26T12:00:00Z")],
+              versions=dict(REG, versions=REG["versions"] + [dict(REG["versions"][1], id="nba-v3", season=2029, **{"from": "2028-10-01"})]))
+text = "\n".join(iv.status(later, START, "2028-11-20"))
+ok("--status counts as the reading does: 2 of 3, closed, and the late game under its own reason",
+   "NBA: 2 of 3 games. Closed: record incomplete" in text and "after the plan closed: 1" in text, text)
+ok("and does not call it closed while a result may still come", "Closed" not in "\n".join(iv.status(later, START, "2028-05-10")))
+text = str(tried(iv.read_main, later, START, "2028-11-20", schedule=[]))
+ok("the reading itself: incomplete, 2 of 3, and no weight", "**Record incomplete.** 2 of 3 games" in text and "Weight" not in text, text[:200])
 iv.PLANNED["nba"] = 1535
 ok("neither the hint nor the late news before May 2027", raises(iv.NotYet, iv.read_hint, files(), START, "2027-04-30")
    and raises(iv.NotYet, iv.read_late, files(), START, "2027-04-30") and raises(iv.NotYet, iv.read_early, files(), START, "2028-03-10"))
@@ -305,6 +342,29 @@ sunday["results"].append(dict(target, winner="away" if target["winner"] == "home
 other = iv.in_time_order(iv.qualifying(sunday, "nba", START)[0])
 ok("a correction filed on Wednesday is not known on the Monday before it, and is on the next",
    next((r["slate_date"] for (r, c), (_, d) in zip(table, other) if c != d), None) == "2027-11-15")
+
+# Training keeps each game's own ten days too (the same reviewer). At a3f6e15 a correction on
+# day 11 left the finding alone and moved every forecast from the next Monday on.
+def corrected(late, **word):
+    """The forecasts, and the results graded, when one November game is changed this long after its start."""
+    w = copy.deepcopy(world)
+    when = (iv.instant(table[i][0]["start"]) + late).isoformat()
+    w["results"].append(dict(target_was, **dict({"winner": flip, "type": "correction", "settled_at": when}, **word)))
+    g = iv.qualifying(w, "nba", START)[0]
+    return [c for _, c in iv.in_time_order(g)], [r["won"] for r in g], sum(r["late_words"] for r in g)
+
+
+target_was = next(r for r in world["results"] if r["key"] == "nba|" + table[i][0]["id"])
+flip = "away" if target_was["winner"] == "home" else "home"
+plain, graded = [c for _, c in table], [r["won"] for r in sample]
+ten = datetime.timedelta(days=10)
+for name, late, word in (("on day 11", datetime.timedelta(days=11), {}), ("at ten days to the second", ten, {}),
+                         ("on day 11, called off", datetime.timedelta(days=11), {"status": "void", "winner": None})):
+    ok("a correction {} changes no grade and no later week's training, and is counted".format(name), corrected(late, **word) == (plain, graded, 1))
+got = corrected(ten - datetime.timedelta(seconds=1))
+moved = [r["slate_date"] for (r, c), d in zip(table, got[0]) if c != d]
+ok("one second earlier it is the result: graded, and learned from on the next Monday and not before",
+   got[1] != graded and got[2] == 0 and moved[:1] == ["2027-11-22"], moved[:1])
 
 iv.RESAMPLES = 40
 iv.PLANNED["nba"] = len(sample)
@@ -426,6 +486,10 @@ for name, lines, ends, want in (
 ok("five fresh books are enough", len(early_of([snap(stale=iv.SURVEY[:3])], [close_nfl()])[0]) == 1)
 ok("a game with several mornings on file is one game", len(early_of([snap(took="2027-01-06"), snap(), snap(took="2027-01-08")], [close_nfl()])[0]) == 1)
 ok("college is matched by its number", len(early_of([snap("77", "UL", "STAN", sport="cfb")], [closing("77", at="2027-01-12T12:00:00Z", start="2027-01-11T01:00:00Z", sport="cfb", clubs=("ULL", "STAN"))], "cfb")[0]) == 1)
+
+use = [snap(g, day=d) for g, d in (("a", "2028-02-29"), ("b", "2028-03-01"))]
+text = "\n".join(iv.status(files(lines=use, closing=[close_nfl("1", start="2028-03-01T01:00:00Z"), close_nfl("2", start="2028-03-02T01:00:00Z")]), START, "2028-03-20"))
+ok("--status counts early prices to their own last day, February 29, 2028, as the reading does", "Early prices: 1 of 200 NFL games" in text, text)
 
 rng, made = random.Random(3), []
 for i in range(60):
