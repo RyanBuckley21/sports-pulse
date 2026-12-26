@@ -10,17 +10,6 @@
     "team": "WSH",
     "template_version": "v2"
   },
-  "amon-ra st. brown|det": {
-    "entity": "Amon-Ra St. Brown",
-    "generated_at": "2026-12-21T10:04:46.940312+00:00",
-    "last_game_date": "2026-12-20",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "DET",
-    "template_version": "v2"
-  },
   "anthony davis|wsh": {
     "entity": "Anthony Davis",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
@@ -35,12 +24,23 @@
   "blake corum|la": {
     "entity": "Blake Corum",
     "generated_at": "2026-12-16T22:44:57.213479+00:00",
-    "last_game_date": "2026-12-20",
+    "last_game_date": "2026-12-25",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
     "team": "LA",
+    "template_version": "v2"
+  },
+  "bo nix|den": {
+    "entity": "Bo Nix",
+    "generated_at": "2026-12-26T12:05:09.244568+00:00",
+    "last_game_date": "2026-12-25",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "DEN",
     "template_version": "v2"
   },
   "bones hyland|min": {
@@ -74,17 +74,6 @@
     "summary": null,
     "takeaways": [],
     "team": "CAR",
-    "template_version": "v2"
-  },
-  "caleb williams|chi": {
-    "entity": "Caleb Williams",
-    "generated_at": "2026-12-16T22:44:57.213479+00:00",
-    "last_game_date": "2026-12-19",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "CHI",
     "template_version": "v2"
   },
   "carnell tate|ten": {
@@ -233,7 +222,7 @@
   "jaxon smith-njigba|sea": {
     "entity": "Jaxon Smith-Njigba",
     "generated_at": "2026-12-16T22:44:57.213479+00:00",
-    "last_game_date": "2026-12-19",
+    "last_game_date": "2026-12-25",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -255,7 +244,7 @@
   "jordan love|gb": {
     "entity": "Jordan Love",
     "generated_at": "2026-12-21T10:04:46.940312+00:00",
-    "last_game_date": "2026-12-20",
+    "last_game_date": "2026-12-25",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -266,7 +255,7 @@
   "josh allen|buf": {
     "entity": "Josh Allen",
     "generated_at": "2026-12-21T10:04:46.940312+00:00",
-    "last_game_date": "2026-12-19",
+    "last_game_date": "2026-12-25",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -307,6 +296,17 @@
     "team": "KC",
     "template_version": "v2"
   },
+  "khalil shakir|buf": {
+    "entity": "Khalil Shakir",
+    "generated_at": "2026-12-26T12:05:09.244568+00:00",
+    "last_game_date": "2026-12-25",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "BUF",
+    "template_version": "v2"
+  },
   "kris dunn|den": {
     "entity": "Kris Dunn",
     "generated_at": "2026-12-24T10:04:32.006262+00:00",
@@ -343,7 +343,7 @@
   "pat bryant|den": {
     "entity": "Pat Bryant",
     "generated_at": "2026-12-25T10:02:33.396491+00:00",
-    "last_game_date": "2026-12-20",
+    "last_game_date": "2026-12-25",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -360,17 +360,6 @@
     "summary": null,
     "takeaways": [],
     "team": "LA",
-    "template_version": "v2"
-  },
-  "rome odunze|chi": {
-    "entity": "Rome Odunze",
-    "generated_at": "2026-12-16T22:44:57.213479+00:00",
-    "last_game_date": "2026-12-19",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "CHI",
     "template_version": "v2"
   },
   "stephen curry|gs": {
@@ -393,6 +382,17 @@
     "summary": null,
     "takeaways": [],
     "team": "CAR",
+    "template_version": "v2"
+  },
+  "tony pollard|ten": {
+    "entity": "Tony Pollard",
+    "generated_at": "2026-12-26T12:05:09.244568+00:00",
+    "last_game_date": "2026-12-20",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "TEN",
     "template_version": "v2"
   },
   "toumani camara|por": {
