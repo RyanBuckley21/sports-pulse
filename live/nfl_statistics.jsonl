@@ -454,3 +454,9 @@
 {"event":"new","fact":{"game":"2026_16_BUF_DEN","statistics":"missing","team":"DEN","week":16},"key":"2026_16_BUF_DEN|DEN","scope":"nfl","seen_at":"2026-12-26T01:41:52Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_LA_SEA","statistics":"missing","team":"LA","week":16},"key":"2026_16_LA_SEA|LA","scope":"nfl","seen_at":"2026-12-26T05:42:08Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_LA_SEA","statistics":"missing","team":"SEA","week":16},"key":"2026_16_LA_SEA|SEA","scope":"nfl","seen_at":"2026-12-26T05:42:08Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_BUF_DEN","statistics":"complete","team":"BUF","week":16},"key":"2026_16_BUF_DEN|BUF","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_BUF_DEN","statistics":"complete","team":"DEN","week":16},"key":"2026_16_BUF_DEN|DEN","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_GB_CHI","statistics":"complete","team":"CHI","week":16},"key":"2026_16_GB_CHI|CHI","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_GB_CHI","statistics":"complete","team":"GB","week":16},"key":"2026_16_GB_CHI|GB","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_LA_SEA","statistics":"complete","team":"LA","week":16},"key":"2026_16_LA_SEA|LA","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_LA_SEA","statistics":"complete","team":"SEA","week":16},"key":"2026_16_LA_SEA|SEA","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}

@@ -361,3 +361,6 @@
 {"event":"new","fact":{"player":"Elijah Hicks","position":"DB","status":"RES","team":"CHI","week":16},"key":"CHI|00-0037096","scope":"nfl","seen_at":"2026-12-25T17:07:31Z","source":"nflverse_rosters"}
 {"event":"cleared","fact":{"player":"Jeremiyah Love","position":"RB","status":"RES","team":"ARI","week":16},"key":"ARI|00-0041027","scope":"nfl","seen_at":"2026-12-25T17:07:31Z","source":"nflverse_rosters"}
 {"event":"cleared","fact":{"player":"Warren Brinson","position":"DL","status":"RES","team":"GB","week":16},"key":"GB|00-0040016","scope":"nfl","seen_at":"2026-12-25T17:07:31Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Kyle Dugger","position":"DB","status":"RES","team":"CIN","week":16},"key":"CIN|00-0036231","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Oren Burks","position":"LB","status":"RES","team":"CIN","week":16},"key":"CIN|00-0034754","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Akeem Davis-Gaither","position":"LB","status":"RES","team":"IND","week":16},"key":"IND|00-0036298","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_rosters"}
