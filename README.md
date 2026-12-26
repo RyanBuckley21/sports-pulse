@@ -339,6 +339,7 @@ fetchers/                mlb, nfl, cfb, epl, nba (+ archived worldcup)
 *_backtest.py            standalone calibration/backtests (never touch the live ledger)
 nfl_odds_backtest.py     NFL picks vs the closing line, and at the owner's price bands
 tools/devig_calibration.py  how well a no-vig price predicts NFL results, by price band
+tools/incremental_value.py  the arithmetic of docs/incremental-value-plan.md; counts games now, refuses to answer before its dates
 tools/moneyline_rules.py    pre-set moneyline rules (NFL closing lines 2006-26, the store's price paths): none beats the vig
 cfb_opponent_backtest.py CFB: opponent-adjusted form vs raw, walk-forward (run via cfb-backtest.yml)
 mlb_estimate_calibration.py  implied_total vs actual runs
