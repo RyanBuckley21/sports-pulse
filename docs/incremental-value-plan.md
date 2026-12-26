@@ -93,7 +93,7 @@ collected counts fully against us. Dates with games and no qualifying row are li
 ### When it is read
 
 **Once**, when more than 10 days have passed since the Eastern date of game 1,535: about March
-2028. There is no extension and no early look. If the 2027-28 regular season ends first, the
+2028. There is no extension and no early look. If game 1,535 has not been played by 2028-04-30, the
 plan closes as "record incomplete". Until then nobody works out `w`. The forward test's Tuesday
 report does show running scores for the same games, which is why these rules are fixed now.
 
@@ -116,8 +116,8 @@ excluding +0.40 if it is zero. A weight of 0.40 would move about half of NBA cha
 than DraftKings' margin. That describes the size of the move, not whether bets on it would win.
 
 **Repeated clubs.** Each club appears many times. A second range treats any two games that
-share a club as possibly related (a two-club cluster-robust error). It is printed beside the
-first. If it would give a different finding, the report says the result is sensitive to
+share a club as possibly related (a two-club cluster-robust error, with one fewer degree of
+freedom than there are clubs). It is printed beside the first. If it would give a different finding, the report says the result is sensitive to
 repeated clubs. **The finding stays with the day-based range.**
 
 **Two more checks, also unable to change the finding:** leaving out `a`, and using the morning
@@ -140,7 +140,8 @@ Log loss, Brier score and calibration, **paired on identical games**, for:
   as it stood then. Nothing from that week or later is used.
 - **Reported:** 3 against 2 (what the ensemble adds), 2 against 1 (what recalibration adds) and
   4 against 1 (the frozen mix as written), each with a 95% range over game days. Calibration is
-  the slope, the home lean, and said against won in bands of at least 100 games.
+  the slope (1 is right), the average home chance minus the share of home wins, and said against
+  won for the favored side in ten-point bands of at least 100 games.
 - These are reported beside the finding even where they disagree with it. **They will probably
   be inconclusive.** As a planning estimate, a paired log-loss comparison needs about four times
   the games that estimating `w` does for the same effect. The two measure different things, so
@@ -150,7 +151,7 @@ Log loss, Brier score and calibration, **paired on identical games**, for:
 
 `close − morning = a + s × market + w × ensemble`, in DraftKings home-team log odds, on every
 row meeting rules 1 to 3 in the 2026-27 regular season that has a DraftKings price marked
-`close`. Read once, 10 days after that season ends (April 2027), about 700 games. It asks
+`close`. Least squares, read once, from 2027-05-01, about 700 games. It asks
 whether the price tends to move toward the ensemble. It needs no results, assumes the close is
 the better number, and cannot replace the main test.
 
@@ -178,8 +179,8 @@ Pinnacle add anything beyond the other books?**
 - **Matching:** the price log uses nflverse IDs and the closing file ESPN's. A game is matched by
   away club, home club and Eastern date, after `WSH`→`WAS` and `LAR`→`LA`, and must match exactly
   one game. All 45 played by December 21 do. None or several means left out and counted.
-- **Sample:** the first 200 usable games by kickoff, or those on file when the 2027 season ends
-  (about February 2028). Every usable game counts, not only those that looked like value.
+- **Sample:** the first 200 usable games by kickoff, or those played by 2028-02-29 if there are
+  fewer. Read once, more than 10 days after the last of them. Every usable game counts, not only those that looked like value.
 - **One check:** repeat with the power method of removing the margin, because all six games that
   prompted this were favorites. College is printed beside it, matched by ESPN ID.
 
@@ -191,7 +192,8 @@ morning?**
 `close − late = a + b × new + c × known + d × (late − morning price)`, home-team log odds.
 
 - **One observation a game:** its morning and late rows, both written on or after START and both
-  meeting rules 1 to 3 for their slot, to the end of the 2026-27 regular season (about 500).
+  meeting rules 1 to 3 for their slot, to the end of the 2026-27 regular season (about 500). Read
+  once, from 2027-05-01.
 - **The adjustment** in each slot comes from that row's `nba_ensemble` review. Its `chance` and
   its `tonight's list` answer are for the side picked, so both are first turned to the home
   team's chance. Adjustment = log odds(tonight's list) − log odds(chance).
@@ -209,8 +211,8 @@ morning?**
 - **Limits:** a regular who missed the last game and returns tonight is invisible to this answer.
   Finding nothing may only mean our source is slower than the sportsbook.
 
-For both questions, closing prices are the last `close` row recorded within 10 days of the game,
-the 95% range is over game days, and each is read once. **Neither is a finding, shows a profit, or
+Both use least squares, with the 95% range over game days. Closing prices, here and in the hint, are
+DraftKings' last `close` row recorded within 10 days of the game. **Neither is a finding, shows a profit, or
 stands in for results.**
 
 ## Real promotions: a checklist for Ryan
