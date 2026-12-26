@@ -94,6 +94,19 @@ cashes 49.9%, worth +18.5%, Kelly 13.5%; at 25%, +7.1%. Sabotaged four ways:
   M2  the maximum ignored by the search             5 fail
   M3  check() ignoring the maximum                  1 fail
   M4  a maximum under the minimum searched anyway   1 fail
+
+A LEG AT EXACTLY THE SHORTEST PRICE (section 10, 2026-12-26, 11 checks, of 116).
+The board's six-place decimal made -155 "shorter than -155", and 144 other
+minimums like it, and turned a BET of 2026-12-24 into No bet. Every minimum
+from -101 to -400 is asked, and even money both ways. On the code before the fix
+5 fail. Sabotaged nine ways:
+  L1  the rounded decimal compared again, both places    5 fail
+  L2  only in check() / only in eligible_legs()          2 / 5 fail
+  L3  the minimum itself refused                         7 fail
+  L4  a point shorter allowed                            6 fail
+  L5  American prices compared as plain numbers          2 fail
+  L6  a leg with no American price not checked           7 fail
+  L7  its tolerance widened to 1e-6 / removed            1 / 1 fail
 """
 
 import ast
@@ -490,6 +503,59 @@ ok("check(): two legs against Max legs 1 'takes at most 1 leg'; one leg passes",
 ok("the page's copy reads both terms: a Max legs field, and a minimum floored at 1, not 2",
    'field("max", "Most legs"' in FORM and "num(promo.maxlegs)" in JS and "Math.max(1, Math.floor(num(promo.legs) || 2))" in JS
    and "Math.max(2," not in JS)
+
+# ------------------------- 10. a leg at exactly the shortest price (2026-12-26)
+# The board stores a leg's decimal to six places, so the line itself was refused at 145 of
+# these 300 minimums. `board_leg` is a leg as bet_board writes it.
+def board_leg(american, **more):
+    dec = pb.american_to_decimal(american)
+    return dict({"game": "g{}".format(american), "label": "{:+d}".format(american), "american": american,
+                 "decimal": round(dec, 6), "fair": 0.95 / dec}, **more)
+
+
+def fits(leg, floor):
+    """check() and eligible_legs(), which have to agree."""
+    said = pb.check([leg], {"leg_floor_american": floor}) == [], len(pb.eligible_legs([leg], {"leg_floor_american": floor})) == 1
+    return said[0] if said[0] == said[1] else said
+
+
+ok("the case found: -155 is stored as 1.645161, under the 1.6451612903 it is",
+   board_leg(-155)["decimal"] == 1.645161 < pb.american_to_decimal(-155) - 1e-9)
+ok("A LEG AT EXACTLY THE SHORTEST PRICE ALLOWED IS ALLOWED: -155 against -155",
+   fits(board_leg(-155), -155) is True, fits(board_leg(-155), -155))
+ok("  -156 is refused and named, -154 is allowed",
+   fits(board_leg(-156), -155) is False and fits(board_leg(-154), -155) is True
+   and pb.check([board_leg(-156)], {"leg_floor_american": -155}) == ["-156 is shorter than -155"])
+ok("  -100 and +100 are one price, whichever the leg or the offer says; -101 is shorter than both",
+   all(fits(board_leg(a), f) is (a != -101) for a in (-101, -100, 100) for f in (-100, 100)))
+down, up = (-115, -120, -145, -155, -170, -300), (-105, -110, -130, -140, -156, -175)
+ok("  at prices stored too low and at prices stored too high: the line itself in, a point shorter out",
+   all(board_leg(a)["decimal"] < pb.american_to_decimal(a) - 1e-9 for a in down)
+   and all(board_leg(a)["decimal"] > pb.american_to_decimal(a) + 1e-9 for a in up)
+   and all(fits(board_leg(f), f) is True and fits(board_leg(f - 1), f) is False for f in down + up),
+   [(f, fits(board_leg(f), f), fits(board_leg(f - 1), f)) for f in down + up])
+ok("  the two minimums among the reference promos are as they were: -200 and -250 in, -201 and -251 out",
+   all(fits(board_leg(f), f) is True and fits(board_leg(f - 1), f) is False for f in (-200, -250)))
+from tools.verify import make_fixture  # noqa: E402 -- the block run.js holds bets.js to
+LIMIT = make_fixture._leg_minimum(make_fixture._picks()["eve"])
+ok("  EVERY MINIMUM from -101 to -400, and even money both ways: the line in, a point longer in, a point shorter out",
+   len(LIMIT["table"]) == 302 and all(r["board"] == "011" for r in LIMIT["table"]), [r for r in LIMIT["table"] if r["board"] != "011"][:3])
+ok("a leg with no American price is judged by its decimal as before: exact, it is right at all 302",
+   all(r["exact"] == "011" for r in LIMIT["table"]), [r for r in LIMIT["table"] if r["exact"] != "011"][:3])
+ok("  and already rounded it is still refused at the same 145, because nobody widened the tolerance",
+   sum(r["rounded"] == "001" for r in LIMIT["table"]) == 145 and all(r["rounded"] in ("001", "011") for r in LIMIT["table"])
+   and fits({"game": "g", "decimal": 1.5 - 2e-9, "fair": 0.6}, -200) is False and fits({"game": "g", "decimal": 1.5 - 1e-10, "fair": 0.6}, -200) is True)
+EVE = json.load(open(os.path.join(HERE, "christmas_eve_fixture.json")))
+eve_legs = [dict(l, game="{}:{}".format(l["sport"], l["id"]), label="{} {:+d}".format(l["side"], l["american"]))
+            for l in EVE["legs"] if l["side"] in ("TULN", "WYO", "UNLV", "SDSU")]
+eve_named = [names(pb.suggest(eve_legs, dict(P2, max_legs=2, min_total_american=100, leg_floor_american=f))["value"])
+             for f in (-156, -155, -154)]
+ok("THE OFFER IT TURNED ROUND (2026-12-24): 50% on two legs at +100 with a -155 minimum names TULN -102 and UNLV -155",
+   eve_named == [["TULN -102", "UNLV -155"], ["TULN -102", "UNLV -155"], None], eve_named)
+ok("  and the record says BET at -156 and at -155, +14.1%, and NO BET at -154",
+   [(o["floor"], o["status"], o["code"], o["legs"], o["value"] and round(o["value"], 3)) for o in LIMIT["offers"]]
+   == [(-156, "BET", "bet", ["TULN -102", "UNLV -155"], 0.141), (-155, "BET", "bet", ["TULN -102", "UNLV -155"], 0.141), (-154, "NO BET", "no_ticket_worth_it", [], None)],
+   LIMIT["offers"])
 
 print("parlay boost: {} checks pass".format(checks["pass"]) if not checks["fail"]
       else "parlay boost: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))

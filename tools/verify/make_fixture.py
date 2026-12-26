@@ -415,12 +415,45 @@ def _picks(logs=None):
     return out
 
 
+def _leg_minimum(eve):
+    """PYTHON'S OWN ANSWERS ABOUT THE SHORTEST PRICE AN OFFER ALLOWS A LEG, for run.js to
+    hold bets.js to and test_parlay_boost to hold to the truth (2026-12-26).
+      table    every minimum from -101 to -400 and both spellings of even money, with the
+               leg a point shorter, the leg at it and the leg a point longer: 1 allowed, 0
+               refused. `board` as bet_board stores a leg, `exact` and `rounded` for one with
+               no American price, whole and to six places
+      offers   decision_log's answer on the page of 2026-12-24 (`eve`, _picks' set) to 50%
+               on two legs at +100, at the minimums around UNLV's -155"""
+    import boost_log
+    import decision_log
+    import parlay_boost
+    table = []
+    for floor in list(range(-400, -99)) + [100]:
+        legs = [-101, -100, 100] if abs(floor) == 100 else [floor - 1, floor, floor + 1]
+
+        def allowed(leg):
+            return "".join(str(len(parlay_boost.eligible_legs([dict(leg(a, parlay_boost.american_to_decimal(a)), fair=0.5)],
+                                                              {"leg_floor_american": floor}))) for a in legs)
+        table.append({"floor": floor, "legs": legs, "board": allowed(lambda a, d: {"american": a, "decimal": round(d, 6)}),
+                      "exact": allowed(lambda a, d: {"decimal": d}), "rounded": allowed(lambda a, d: {"decimal": round(d, 6)})})
+    promos, now = boost_log.REFERENCE_PROMOS, datetime.datetime.fromisoformat(eve["now"])
+    boost_log.REFERENCE_PROMOS = [(str(f), {"boost_pct": 50, "min_legs": 2, "min_total_american": 100, "leg_floor_american": f}) for f in (-156, -155, -154)]
+    try:
+        rows = decision_log.boosts({"generated_at": eve["now"], "insights": {"picks": eve["picks"], "bets": {"legs": eve["legs"]}}}, [], now,
+                                   decision_log._iso(now + datetime.timedelta(minutes=1)))
+    finally:
+        boost_log.REFERENCE_PROMOS = promos
+    return {"table": table, "offers": [{"floor": int(r["promo_id"]), "status": r["status"], "code": r["code"],
+                                        "legs": ["{} {:+d}".format(l["side"], l["american"]) for l in r["legs"]], "value": r.get("value")} for r in rows]}
+
+
 def build():
     with open(MOCK) as fh:
         mock = json.load(fh)
 
     now = (datetime.datetime.now(datetime.timezone.utc)
            .replace(microsecond=0).isoformat().replace("+00:00", "Z"))
+    picks = _picks()
 
     data = {
         "generated_at": now,
@@ -442,7 +475,8 @@ def build():
         },
         # Read by run.js alone; the app ignores keys it does not know.
         "verify_nfl_cards": _nfl_cards(),
-        "verify_picks": _picks(),
+        "verify_picks": picks,
+        "verify_leg_minimum": _leg_minimum(picks["eve"]),
     }
 
     with open(OUT, "w") as fh:

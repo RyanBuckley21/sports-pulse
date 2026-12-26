@@ -61,7 +61,7 @@ python3 -m tools.verify.test_evidence            # what kind of number each resu
 python3 -m tools.verify.test_prediction_cards    # Picks tab cards: whose chance it is, what earns BET, UNAVAILABLE is not NO BET, no guess stated as fact
 python3 -m tools.verify.test_decision_log        # the Picks tab's record: before the start only, one primary decision a game, a bet only with proof it could be taken, passes apart, unclear = abstained, a moved game in either order, one ticket once
 python3 -m tools.verify.test_learning_report     # weekly and monthly reports: luck is not a pattern, the owner's ten questions in order and two more, the furthest club against fair seasons, missing closing prices counted and never read as an answer, a drafted test registered before its games and suspended if it changes, a proposed rule beside what the page really recommended, at verified prices, over its own days only, at a bar fixed when it begins, read once; calibration as said against happened; nothing reads them
-python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
+python3 -m tools.verify.test_parlay_boost        # boosted parlays: boost on winnings, no-vig chance, promo terms as hard lines, a leg at exactly the shortest price allowed, which ticket to suggest, never two sides of a game, a boosted single (Max legs)
 python3 -m tools.verify.test_boost_log           # boost-ticket log: today's games only, pre-game, write-once a day, settles by side, void is not a win, shared-leg record, one record per leg rule, append-only
 python3 -m tools.verify.test_caution_notes       # card cautions: NFL QB injury report, CFB early read (display only)
 python3 -m tools.verify.test_cfbd_budget         # CFBD monthly budget: count survives every return, no call past it
@@ -1214,8 +1214,9 @@ Open on it:
 - **"Best value" and "bankroll growth" tickets are no longer drawn.** They are still logged.
 - **A single game's label on Winners is not withdrawn by a typed price.** It is for the odds
   printed beside it, and the slip already refuses to repeat it beside others (`tag`).
-- **One small fault in the verified search, left alone on purpose**: a −155 floor refuses a leg
-  at −155. `docs/backlog.md` 12.
+- ~~A −155 floor refuses a leg at −155 in the verified search.~~ **Fixed 2026-12-26**: the leg's
+  American price decides (`parlay_boost.shorter_than`, `shorterThan` in bets.js), because the
+  board's decimal is rounded to six places. **Never compare that decimal with an exact price.**
 - **When an offer ends, the page drops the boost and the reason is folded away**: "That offer has
   ended" is inside the closed calculator.
 

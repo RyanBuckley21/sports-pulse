@@ -109,6 +109,29 @@ def fair_prob(odds, side_is_home):
     return pair[0] if side_is_home else pair[1]
 
 
+def shorter_than(leg, floor_american):
+    """Whether a leg is shorter than the shortest price a promo allows
+    (`leg_floor_american`). A leg AT that price is not.
+
+    THE LEG'S OWN AMERICAN PRICE DECIDES IT (2026-12-26). `decimal` was compared
+    instead, and bet_board stores that to six places: -155 is on the board as
+    1.645161 and the line is 1.6451612903, so a -155 leg was "shorter than
+    -155". So was the leg at 145 of the 300 lines from -101 to -400 (-115, -120,
+    -145, -155, -170 and -300 among them; not -150, -200 or -250), and on the
+    board of 2026-12-24 a -155 line turned a BET into No bet. Both prices go
+    through american_to_decimal, so -100 and +100 are one price, and two equal
+    prices are the same number and need no allowance for rounding.
+
+    A leg that carries no American price is judged by its decimal exactly as
+    before (tools/wager_log.py and tools/boost_replay.py build such legs).
+    bets.js repeats this as `shorterThan`."""
+    floor = american_to_decimal(floor_american)
+    if floor is None:
+        return False
+    own = american_to_decimal(leg.get("american"))
+    return leg["decimal"] < floor - 1e-9 if own is None else own < floor
+
+
 def check(legs, promo):
     """Why these legs do NOT qualify for `promo`, as a list of short reasons;
     [] when they do. Every promo term is optional (None = not part of today's
@@ -130,15 +153,10 @@ def check(legs, promo):
     if max_legs is not None and len(legs) > max_legs:
         reasons.append("takes at most {} leg{}".format(int(max_legs), "" if int(max_legs) == 1 else "s"))
     floor = promo.get("leg_floor_american")
-    floor_dec = american_to_decimal(floor)
-    if floor_dec is not None:
-        for leg in legs:
-            # Compared in DECIMAL, where "shorter" is simply "smaller": in
-            # American terms -250 < -200 < +120 happens to order the same way,
-            # but +100 and -100 are one price with two spellings.
-            if leg["decimal"] < floor_dec - 1e-9:
-                reasons.append("{} is shorter than {:+d}".format(
-                    leg.get("label") or "a leg", int(floor)))
+    for leg in legs:
+        if shorter_than(leg, floor):
+            reasons.append("{} is shorter than {:+d}".format(
+                leg.get("label") or "a leg", int(floor)))
     min_total = promo.get("min_total_american")
     min_total_dec = american_to_decimal(min_total)
     if min_total_dec is not None and legs:
@@ -321,14 +339,13 @@ def eligible_legs(legs, promo=None, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     2026-12-07); suggest() never puts two legs of one game on a ticket."""
     promo = promo or {}
     cap = american_to_decimal(leg_max_american)
-    floor = american_to_decimal(promo.get("leg_floor_american"))
     out = []
     for leg in legs or []:
         if leg.get("fair") is None or leg.get("decimal") is None:
             continue
         if cap is not None and leg["decimal"] > cap + 1e-9:
             continue
-        if floor is not None and leg["decimal"] < floor - 1e-9:
+        if shorter_than(leg, promo.get("leg_floor_american")):
             continue
         out.append(leg)
     return out

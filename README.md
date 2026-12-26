@@ -315,7 +315,7 @@ nba_signals.py           NBA Signal Score: points margin per game, last season's
 nba_backtest.py          NBA signal measurements, and `--fit` for the numbers config.yaml ships
 nfl_winprob.py           NFL win probability: price-blind, refit weekly from results, graded against the closing price
 nfl_calibration.py       watches each weekly refit: did the chances jump, are they still right? In observation: it decides nothing
-parlay_boost.py          boosted-parlay arithmetic: no-vig chance, promo terms, value of a profit boost
+parlay_boost.py          boosted-parlay arithmetic: no-vig chance, promo terms (a leg at exactly the shortest price allowed counts), value of a profit boost
 espn_dates.py            ESPN month-window fetch (ESPN stopped accepting date ranges 2026-09-15)
 slate_clock.py           Eastern slate boundary, kickoff labels, fall-forward window
 training_capture.py      MLB append-only feature/outcome stores
