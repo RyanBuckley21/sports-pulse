@@ -1101,6 +1101,29 @@ async function recordPageChecks(browser, base) {
   ok("  a field that is not a number is ignored, not read as zero, and a phone's minus sign is a minus",
      /no boost entered$/.test(found.typo) && !/CWS|BUF|KC|BAY|SMU/.test(found.minus) && found.num === "-200,null,null,null,300", found.typo + " | " + found.minus + " | " + found.num);
 
+  // A LEG AT EXACTLY THE SHORTEST PRICE AN OFFER ALLOWS (2026-12-26). The board's decimal is
+  // rounded to six places, so -155 was "shorter than -155". Every minimum from -101 to -400
+  // and even money both ways, against Python's own answers (make_fixture._leg_minimum): the
+  // leg a point shorter, the leg at it, a point longer.
+  const limit = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8")).verify_leg_minimum;
+  if (!limit) ok("leg minimum: the fixture carries Python's answers", !IS_SOURCE_TREE);
+  else {
+    const page = await p.evaluate((table) => {
+      const one = (floor, leg) => SP.bets.suggest([Object.assign({ sport: "nfl", id: "1", side: "A", display: "", fair: 0.5 }, leg)], { boost: "50", legs: "1", maxlegs: "1", total: "", floor: String(floor) }).eligible;
+      const exact = (a) => 1 + (a > 0 ? a / 100 : 100 / -a), six = (a) => +exact(a).toFixed(6);
+      return table.map((r) => ({ floor: r.floor, legs: r.legs, board: r.legs.map((a) => one(r.floor, { american: a, decimal: six(a) })).join(""),
+        exact: r.legs.map((a) => one(r.floor, { decimal: exact(a) })).join(""), rounded: r.legs.map((a) => one(r.floor, { decimal: six(a) })).join("") }));
+    }, limit.table);
+    const at = (f) => (page.find((r) => r.floor === f) || {}).board;
+    ok("A LEG AT EXACTLY THE SHORTEST PRICE ALLOWED IS ALLOWED: at a -155 minimum -156 is out, -155 and -154 are in",
+       at(-155) === "011" && page.find((r) => r.floor === -155).legs.join() === "-156,-155,-154", JSON.stringify(page.find((r) => r.floor === -155)));
+    ok("  even money is one price however the leg or the offer spells it, and -200 and -250 are as they were",
+       at(-100) === "011" && at(100) === "011" && at(-200) === "011" && at(-250) === "011", [at(-100), at(100), at(-200), at(-250)].join());
+    const other = page.filter((r, i) => JSON.stringify(r) !== JSON.stringify(limit.table[i]));
+    ok("  THE PAGE AND PYTHON AGREE AT ALL 302 MINIMUMS, with an American price and without one",
+       page.length === 302 && other.length === 0 && page.every((r) => r.board === "011" && r.exact === "011"), other.length + " differ, the first " + JSON.stringify(other[0]));
+  }
+
   // A GAME THAT HAS STARTED IS NOT ON THE BOARD. BUF's game an hour gone and KC's an hour
   // away (start_utc is the one field edited; the fixture's rows predate it and carry none,
   // which must keep them listed).
@@ -2280,6 +2303,21 @@ async function parlayOfferChecks(browser, base) {
   });
 
   // ---- 4. whose answer it is
+  // His offer with a shortest leg of -155, the price UNLV was at (2026-12-26): the verified
+  // answer said No bet over the ticket it called a BET at -156.
+  step("AN OFFER THAT ALLOWS NO LEG SHORTER THAN -155 CAN USE UNLV AT -155: a BET there and at -156, and No bet at -154", async () => {
+    const seen = []; let p;
+    for (const floor of ["-156", "-155", "-154"]) { if (p) await close(p); p = await eve({ max: "2", floor }); seen.push(await checked(p)); }
+    return [p, BET(seen[0]) && BET(seen[1]) && seen[2].status === "NO BET" && seen[2].code === "no_ticket_worth_it", JSON.stringify(seen.map((v) => [v.status, v.code, v.text.slice(0, 160)]))];
+  });
+  step("  and the record says the same three things", async () => {
+    const p = await open("eve"), want = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8")).verify_leg_minimum.offers;
+    const got = await p.evaluate(([floors, day]) => fetch("data.json").then((r) => r.json()).then((data) => floors.map((f) => {
+      const a = SP.picks.boost(data, day, { day: day, sports: [], t: {}, promo: { boost: "50", legs: "2", maxlegs: "", total: "+100", floor: String(f) } }), t = a.status === "BET" ? a.boost.ticket : null;
+      return { floor: f, status: a.status, code: a.code, legs: t ? t.legs.map((l) => l.side + " " + l.display) : [], value: t ? +t.ev.toFixed(6) : null };
+    })), [want.map((x) => x.floor), EVE]);
+    return [p, want.length === 3 && JSON.stringify(got) === JSON.stringify(want.map((x) => Object.assign({}, x, { value: x.value == null ? null : +x.value.toFixed(6) }))), JSON.stringify([got, want])];
+  });
   step("HOUSTON + UNLV SUGGESTED, TULANE + UNLV VERIFIED: the heading says it is another, the ticket above says it is not one, and each is said when they are the same", async () => {
     const p = await eve(), a = await ticket(p), v = await checked(p); await mine(p, ["TULN", "UNLV"]); const b = await ticket(p), w = await checked(p);
     return [p, a.legs === "HOU+UNLV" && /Not a verified bet\. A different parlay is: see below\.$/.test(a.cost) && v.title === "A different parlay is a verified bet" && BET(v) && /Those odds were checked at 5:04 AM ET\. Good until 5:19 AM ET\./.test(v.text) && !/Is it a/.test(await say(p)) &&

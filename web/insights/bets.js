@@ -481,6 +481,14 @@
     return out;
   }
 
+  // Whether a leg is shorter than the shortest price an offer allows. Its own American price
+  // decides, because the board's decimal is rounded to six places: until 2026-12-26 a -155 leg
+  // was refused as shorter than -155. parlay_boost.shorter_than, which has the rest of it.
+  function shorterThan(l, floor) {
+    var line = toDecimal(floor), own = toDecimal(num(l.american));
+    return line != null && (own == null ? l.decimal < line - 1e-9 : own < line);
+  }
+
   function sameLegs(a, b) {
     return a.length === b.length && a.every(function (l, i) { return l === b[i]; });
   }
@@ -490,7 +498,7 @@
     var boostPct = num(promo.boost);
     if (boostPct == null || boostPct <= 0) { out.why = "no boost entered"; return out; }
     var boost = boostPct / 100;
-    var floorDec = toDecimal(num(promo.floor));
+    var floor = num(promo.floor);
     var minTotal = toDecimal(num(promo.total));
     // A single counts since 2026-12-07 (parlay_boost's SUGGEST_EXTRA_LEGS
     // block): Min legs 1 searches singles too, Max legs 1 singles only.
@@ -500,8 +508,7 @@
     var pool = legs.filter(function (l) {
       if (typeof l.fair !== "number" || typeof l.decimal !== "number") return false;
       if (l.decimal > LEG_MAX_DEC + 1e-9) return false;
-      if (floorDec != null && l.decimal < floorDec - 1e-9) return false;
-      return true;
+      return !shorterThan(l, floor);
     });
     pool.sort(function (a, b) {
       return b.decimal - a.decimal || (a.side + " " + a.display < b.side + " " + b.display ? -1 : 1);

@@ -932,6 +932,24 @@ under the minimum names nothing and says why. Sabotaged four ways in Python
 browser checks, the maximum ignored by the search 2, the tray ignoring it 1,
 and a maximum under the minimum searched anyway 1.
 
+**A leg at exactly the shortest price an offer allows (section 10, 2026-12-26, 116 checks; 3
+browser checks in `track record`, 2 in `parlay offer`).** The board stores −155 as 1.645161 and the
+minimum is 1.6451612903, so −155 was refused as "shorter than −155", as was the leg at 145 of the
+300 minimums from −101 to −400. `make_fixture._leg_minimum` writes down Python's own answers: every
+minimum with the leg a point shorter, at it and a point longer, and the real offer of 2026-12-24
+that went from BET to No bet. `run.js` holds the page to them. On the code before the fix 5 Python
+checks and 4 browser checks fail. Sabotaged 9 ways in Python and 7 in `bets.js`:
+
+| Broken | Python fails | Page fails |
+| --- | --- | --- |
+| the rounded decimal compared again | 5 (`check` alone 2, `eligible_legs` alone 5) | 4 |
+| the minimum itself refused | 7 | 5 |
+| a point shorter allowed | 6 | 5 |
+| American prices compared as plain numbers (−100 under +100) | 2 | 2 |
+| legs with no American price not checked | 7 | 1 |
+| the tolerance widened to 1e-6 / removed | 1 / 1 | 1 / not tried |
+| the minimum ignored | not tried | 6 |
+
 The browser suite's `bets` group (now 235 checks in all, was 218) pins the
 page's numbers to that module on the same board, plus two bugs it found while
 being written: a promo change that rebuilt the rows swallowed a tap made in
