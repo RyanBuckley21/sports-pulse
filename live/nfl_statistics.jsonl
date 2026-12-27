@@ -478,3 +478,15 @@
 {"event":"new","fact":{"game":"2026_16_TB_ATL","statistics":"missing","team":"TB","week":16},"key":"2026_16_TB_ATL|TB","scope":"nfl","seen_at":"2026-12-27T21:15:31Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_CAR_PIT","statistics":"missing","team":"CAR","week":16},"key":"2026_16_CAR_PIT|CAR","scope":"nfl","seen_at":"2026-12-27T21:39:47Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_CAR_PIT","statistics":"missing","team":"PIT","week":16},"key":"2026_16_CAR_PIT|PIT","scope":"nfl","seen_at":"2026-12-27T21:39:47Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_ARI_NO","statistics":"complete","team":"ARI","week":16},"key":"2026_16_ARI_NO|ARI","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_ARI_NO","statistics":"complete","team":"NO","week":16},"key":"2026_16_ARI_NO|NO","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_CAR_PIT","statistics":"complete","team":"CAR","week":16},"key":"2026_16_CAR_PIT|CAR","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_CAR_PIT","statistics":"complete","team":"PIT","week":16},"key":"2026_16_CAR_PIT|PIT","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_CLE_BAL","statistics":"complete","team":"BAL","week":16},"key":"2026_16_CLE_BAL|BAL","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_CLE_BAL","statistics":"complete","team":"CLE","week":16},"key":"2026_16_CLE_BAL|CLE","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_LAC_MIA","statistics":"complete","team":"LAC","week":16},"key":"2026_16_LAC_MIA|LAC","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_LAC_MIA","statistics":"complete","team":"MIA","week":16},"key":"2026_16_LAC_MIA|MIA","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_NE_NYJ","statistics":"complete","team":"NE","week":16},"key":"2026_16_NE_NYJ|NE","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_NE_NYJ","statistics":"complete","team":"NYJ","week":16},"key":"2026_16_NE_NYJ|NYJ","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_TB_ATL","statistics":"complete","team":"ATL","week":16},"key":"2026_16_TB_ATL|ATL","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_TB_ATL","statistics":"complete","team":"TB","week":16},"key":"2026_16_TB_ATL|TB","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}

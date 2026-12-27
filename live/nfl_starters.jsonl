@@ -91,3 +91,6 @@
 {"event":"cleared","fact":{"game":"2026_16_TB_ATL","player":"Baker Mayfield","player_id":"00-0034855","team":"TB","week":16},"key":"2026_16_TB_ATL|TB","scope":"nfl","seen_at":"2026-12-27T21:15:31Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_CAR_PIT","player":"Bryce Young","player_id":"00-0039150","team":"CAR","week":16},"key":"2026_16_CAR_PIT|CAR","scope":"nfl","seen_at":"2026-12-27T21:39:47Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_CAR_PIT","player":"Will Howard","player_id":"00-0040203","team":"PIT","week":16},"key":"2026_16_CAR_PIT|PIT","scope":"nfl","seen_at":"2026-12-27T21:39:47Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_CLE_BAL","player":"Jacoby Brissett","player_id":"00-0033119","team":"BAL","week":16},"key":"2026_16_CLE_BAL|BAL","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_CLE_BAL","player":"Shedeur Sanders","player_id":"00-0040668","team":"CLE","week":16},"key":"2026_16_CLE_BAL|CLE","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_schedule"}
+{"event":"changed","fact":{"qb":["Drew Allar","Will Howard","Cooper Rush","Mason Rudolph"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"espn_depth"}
