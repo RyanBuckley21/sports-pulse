@@ -1,0 +1,114 @@
+---
+paths:
+  - "web/**"
+  - "prediction_cards.py"
+  - "parlay_boost.py"
+  - "boost_log.py"
+  - "bet_board.py"
+  - "evidence.py"
+  - "tools/verify/run.js"
+  - "tools/tokens/**"
+---
+
+# The site, Picks, Parlay, boosts and the offer calculator
+
+Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` and `betting.md`.
+
+## The frontend
+
+- Vanilla JS IIFEs registering `SP.views.<name> = {mount, unmount}`, driven by `web/shell.js`. Script
+  order in `index.html` matters. `insights.css` is scoped under `body.insights-scope` because it
+  collides with `app.css`. The league selection lives only in `sport-state.js`.
+- **A new local CSS or JS file goes in the deploy workflow's copy list and its cache-bust loop**, or
+  the build fails. Design tokens come from `tools/tokens/tokens.py` (`python3 -m tools.tokens.audit`).
+- **Read the drawn page, and look at the picture.** Checks that read fields passed while the page
+  named a ruled-out quarterback and printed a line over the teams' names.
+- Built for an iPhone: keep the navigation glass, team colors, flat rows and thin dividers, and keep
+  what the reader opened open across a redraw. A cold launch lands on Picks whatever its address.
+- Every tab shows the freshness stamp (`web/freshness.js`). Its rule is the Eastern slate day, not an age.
+- A league that failed to load is **named** (`boards_failed`, `insights.games_failed`). Never say it
+  has games, or none: nobody knows.
+
+## Words
+
+- **Only Picks recommends.** Every other page repeats its answer (`SP.picks.tag`, `.standing`, `.boost`),
+  and `tag` will not repeat BET or NO BET beside a different price.
+- **BET**: every requirement checked and met. **NO BET**: everything needed was checked and it failed.
+  **UNAVAILABLE**: something is missing, expired, contradictory or unconfirmed. The page prints the
+  *reason* instead of UNAVAILABLE (`WORDS` in `picks.js`, by `code`), so a new code needs words.
+- "No bet at 5:04 AM" needs `bet.then` from Python. Never infer one from a time or a price.
+- **Two models, two names**: "Win Model" is the NFL's chance, "Signal Score" the 0 to 100 rating, which
+  never carries a percent sign. The NBA and college have no chance of ours: theirs is the market's.
+- **Every return has a kind** (`evidence.py`): `evidence` in the payload, `data-evidence` and its label
+  on the page. Don't print "ROI", "proven" or "unproven".
+- Never state a guess as a fact, and print a factor only when it reads the way it points.
+- Green is a verified BET and nothing else.
+
+## The betting rule (`prediction_cards.py`)
+
+- BET needs a DraftKings price in −250 to +100, confirmed within 15 minutes, with value left against
+  Pinnacle **and** the other books' average after `ALLOWANCE` (2 points) comes off each. Our model
+  disagreeing with the market is never a reason.
+- The books' average counts only while DraftKings' price has not moved since that snapshot.
+- **`bet` and `PRODUCTION` are in the fingerprints of registered tests, and `gap` and `consensus` in the
+  dated rule's digest.** Editing the first two suspends those tests. `RULE` dates the betting rule and
+  `LABELS` the meaning of the words. What is missing is decided in `stands` and `missing`, never in `bet`.
+- "Winner unclear" is decided in Python (`card["unclear"]`): an abstention, never a wrong pick.
+- It does not read the forward test's reviewer, on purpose, while that is on trial.
+
+## Winners and Parlay (`picks.js`, `parlay.js`)
+
+- One chance a game, the recorded one (`sides[k].market`): the page must show what `decision_log`
+  grades. Ryan turned down a DraftKings-only number.
+- The suggested parlay is the likeliest ticket of the day's likely winners, one a game, whose **whole**
+  return is 2, 3 or 5 times the stake. Never forced, never a bet, and it has no record to print.
+- Print the time of the odds beside a gain. Verified and estimated stay in two boxes, and a cap on
+  winnings can take the verified box's BET away but never give one.
+- **An answer is for the prices it was given at.** A price typed for a leg, or a slip that disagrees,
+  withdraws it (`withdrawn`); it never creates one, and `SP.picks.boost` is not told, because Python
+  mirrors it. A BET goes on the second its prices or its offer run out.
+- The payout on the slip decides (`SP.offers.against`): more than the stake, never the same. A BET is
+  described by the figures it was judged on.
+- `SP.bets.suggest` stays though nothing draws it: it is `parlay_boost.suggest`'s copy, and the
+  verified answer is built on it.
+
+## Boosts (`parlay_boost.py`, `bets.js`, `boost_log.py`)
+
+- **A boosted ticket is priced from the market, not the model.** The boost multiplies winnings, not the
+  payout. The chance is the two-sided price with the vig removed; a one-sided price gives none.
+- Ryan's own limits (2026-11-10): no single shorter than −150, and parlays only with a DraftKings profit
+  boost.
+- Legs come from every priced side, one a game, none longer than +100 (`SUGGEST_LEG_MAX_AMERICAN`).
+  Measure the no-vig method past +100 before moving that.
+- **There is no default promo.** `boost_log`'s five reference promos are a measurement, not a default.
+- **Compare a leg by its American price, never by the board's six-place decimal**, nor a product of
+  those with a total (`shorter_than`, `own_price`; `shorterThan`, `ownPrice`). Keep the tolerance at 1e-9.
+- The Python and the JS copies must agree; `run.js` holds them together.
+- The ticket log is write-once per day, promo and kind, with one record per ticket rule, never pooled.
+  A void leg is not a win. Tickets share legs, so judge them against the simulated range.
+- `bet_board` lists sort by Signal Score. A price never re-ranks them.
+
+## The offer calculator and its journal (`offer-math.js`, `offers.js`, `offer-journal.js`)
+
+- **It describes and never recommends.** The journal never leaves the browser, and no real offer, stake
+  or result goes in the repository.
+- **Nothing is worked out from figures that don't belong together** (`clash`). Slip figures are held to
+  the ticket they were typed for and cleared when it changes. The offer's day is asked in `misfit`,
+  and an offer keeps its own day when it is corrected.
+- `offerMath.share` is the one place a payout is divided between ticket and boost. **Rounding explains
+  less than one point of odds or one cent**, and nothing assumes how DraftKings rounds. A real bet the
+  offer does not explain is counted and never split.
+- A chance needs both sides at prices under 15 minutes old, and Pinnacle's counts only while the morning's
+  snapshot is itself current. The three limits mean three things:
+  `maxStake` the stake, `maxExtra` what the boost adds, `maxWin` everything won without the stake.
+- The first finished comparison is the one that counts (**Done entering prices**, or the page's own
+  current prices). A bet is in dollars only when `confirmed` off the slip. A suggested
+  ticket counts once every leg is marked, and never with a game called off.
+- **A restore keeps what is here, adds what is missing and says where they disagree.** Don't make it a sync.
+- The 2-point allowance is a sensitivity test, never "a range" or proof.
+
+## Who's Hot
+
+- It is descriptive: production, minutes and the next game. No threshold calls anything a "role
+  change", and don't build "cleared X in 4 of 5" ladders: a recent hit rate is not a probability. The
+  prop builder is parked until there is a free source of prop lines.

@@ -1,0 +1,31 @@
+---
+paths:
+  - ".github/workflows/**"
+  - "workflow_clock.py"
+  - "slate_clock.py"
+---
+
+# Workflows, the clock and slate dates
+
+Invariants 3, 7, 9, 10 and 14 in `CLAUDE.md` live in these files. Each header records why its crons,
+timeouts and permissions are what they are. Evidence: `docs/history/operations.md`.
+
+- **The cron lines are the schedule.** `clock.yml` reads them and dispatches any slot with no run, so a
+  new scheduled workflow with a `workflow_dispatch` trigger is driven automatically. GitHub's own late
+  copy still arrives, up to about 13 hours later, so **every driven workflow must be safe to run twice**.
+- To stop the clock, **disable the workflow**. Cancelling a run past 30 minutes dispatches its successor.
+  It holds a runner all day, which costs nothing on a public repository: if this one ever goes private,
+  stop the clock first. It is one chained job: never dispatch a second.
+- **Nothing is graded, rebuilt or captured between midnight and 4 AM Eastern** (`grading_hold`, the daily
+  job's first step). No cron entry may fall in that window.
+- Crons are in UTC and **don't shift with US DST**. The reasoning is in `daily-stats-and-grade.yml`.
+- **A push or dispatch made with `GITHUB_TOKEN` starts no `workflow_run`.** The daily job starts the
+  deploy itself as its last step; the clock's own deploy rule is the fallback, so keep both.
+- `deploy-pages.yml`'s grading alarm lists its sports by hand, because it runs before `pip install`. A new
+  graded sport must be added there or nobody is watching it.
+- Only MLB's grading step is strict. The others are `continue-on-error`, for reasons in the header.
+- MLB's capture crons, training-capture alarm and grading alarm are switched off in place, to be restored
+  together (`docs/leagues.md`).
+- **The browser job is pinned to `ubuntu-24.04`.** Move the image and the Playwright pin together or not
+  at all: `ubuntu-latest` once left it red without running a check.
+- CI finds suites by glob, blocks the network, and fails on a changed committed file.
