@@ -623,8 +623,9 @@
   function journalPart(now) {
     var s = J.summary(now), b = J.load(), shown = b.entries.slice().sort(function (x, y) { return x.saved_at < y.saved_at ? 1 : -1; });
     var most = open.all ? shown.length : 20, c = s.count;
-    var out = '<details class="of-fold of-journal" data-fold="journal"' + (open.journal ? " open" : "") + '><summary>Your offer journal <span class="bet-count">' + plural(s.offers, "offer") + " entered</span></summary>";
+    var out = '<details class="of-fold of-journal" data-fold="journal"' + (open.journal ? " open" : "") + '><summary>Your offer journal <span class="bet-count">' + plural(s.offers, "offer") + (J.complete() ? " entered" : " on this page") + "</span></summary>";
     if (J.trouble()) out += '<p class="of-warn">' + esc(J.trouble()) + "</p>";
+    if (s.unread) out += '<p class="of-warn" data-unread>' + plural(s.unread, "saved offer") + " could not be read by this version of the page. " + (s.unread === 1 ? "It is kept as it is, goes" : "They are kept as they are, go") + " into every export, and " + (s.unread === 1 ? "is" : "are") + " in no number here.</p>";
     out += '<p class="of-note">Private. It is kept in this browser and sent nowhere. Safari can delete a site’s saved data, after about a week without a visit for example, so export it. ' +
       (s.exported_at ? "Last export: " + esc(clock(Date.parse(s.exported_at))) + "." : s.offers ? "<b>Never exported.</b>" : "") + "</p>";
     if (s.offers) {
@@ -636,7 +637,7 @@
           (s.repeats ? " " + plural(s.repeats, "repeat") + " of a ticket already counted left out." : "") + (s.reduced ? " " + s.reduced + " left out for a game called off, win or lose." : "")) +
         (s.bets.n + s.paper.n ? '<p class="of-note">A few tickets say nothing about whether this works. Most lose even when the numbers are right.</p>' : "") + "</div>";
     }
-    out += '<div class="of-row"><button type="button" class="of-btn" data-of="export"' + (s.offers ? "" : " disabled") + '>Export</button><label class="of-btn">Restore<input type="file" accept=".json,application/json" data-of-file hidden></label></div><p class="of-said" role="status">' + esc(said) + "</p>";
+    out += '<div class="of-row"><button type="button" class="of-btn" data-of="export"' + (s.offers || s.unread ? "" : " disabled") + '>Export</button><label class="of-btn">Restore<input type="file" accept=".json,application/json" data-of-file hidden></label></div><p class="of-said" role="status">' + esc(said) + "</p>";
     out += shown.slice(0, most).map(function (e) {
       var st = J.status(e, now);
       return '<details class="of-entry" data-entry="' + esc(e.id) + '" data-fold="e:' + esc(e.id) + '"' + (open["e:" + e.id] ? " open" : "") + '><summary><span class="of-status" data-status="' + st + '">' + st + "</span> " + esc(clock(Date.parse(e.saved_at))) + " · " + points(e.terms.boost) + "% boost, " + usd(e.terms.stake) + "</summary>" + (open["e:" + e.id] ? entryBody(e, now) : "") + "</details>";
@@ -725,7 +726,6 @@
     owed = false;
     var now = Date.now(), e = offer();
     if (e && J.status(e, now) !== "open") { active = null; e = null; ownDay(); saidTop = "That offer has ended. It is in your journal."; remember(); }
-    paint("said", saidTop && '<p class="of-said" role="status">' + esc(saidTop) + "</p>");
     paint("terms", termsPart(now));
     if (!e) { ["games", "results", "slip"].forEach(function (p) { root.querySelector('[data-part="' + p + '"]').innerHTML = ""; painted[p] = painted.more = painted.done = painted.slipOut = null; }); }
     else {
@@ -744,6 +744,8 @@
     }
     paint("journal", journalPart(now));
     paint("help", helpPart());
+    // Last: giving the journal the answer and reading it for the list are where trouble is found.
+    paint("said", (saidTop && '<p class="of-said" role="status">' + esc(saidTop) + "</p>") + (J.trouble() ? '<p class="of-warn" role="status">' + esc(J.trouble()) + "</p>" : ""));
     announce();
   }
   // Tells the Parlay section when the offer in hand is another one, or has other terms.
@@ -751,7 +753,8 @@
   function announce() {
     var e = offer(), key = JSON.stringify([active, entered, e && e.terms, typed, slip.keys, slip.stake, slip.odds, slip.payout]);
     if (key !== told) { told = key; document.dispatchEvent(new Event("offers:terms")); }
-    if (worked) { worked = false; document.dispatchEvent(new Event("offers:worked")); }
+    // An offer that was not saved does not put the calculator away: that is where it is said.
+    if (worked) { worked = false; if (!J.unsaved()) document.dispatchEvent(new Event("offers:worked")); }
   }
   // The journal counts the first finished comparison. When the one on screen is another, say so.
   function keptWords(e, r, now) {
@@ -802,16 +805,19 @@
     if (e && !J.locked(e, now)) { J.correct(e.id, t, now, said_terms(e.terms, true)); checking = []; loaded = false; open.edit = false; }   // the prices already typed still count
     else { active = J.add(t, now); reset(); }
     ownDay();
-    saidTop = J.trouble() || "";
+    saidTop = "";
     entered = day(now);
     remember();
   }
   function download(now) {
-    var body = J.exported(now), name = "sports-pulse-offers-" + day(now) + ".json", file = null;
+    // A file of what is on this page alone is not a backup of the journal, and is not named as one.
+    var body = J.exported(now), all = J.complete(), name = "sports-pulse-offers-" + (all ? "" : "this-page-only-") + day(now) + ".json", file = null;
+    var words = "Exported " + name + (all ? ". Keep it somewhere private." : ". It has what is on this page, which may not be all that is saved, so it is not counted as an export of your journal.");
+    if (!body) { said = "Not exported: this browser would not open the saved journal, so there was nothing to put in a file. Try again."; return; }
     try { file = new File([body], name, { type: "application/json" }); } catch (err) { /* an old browser */ }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {      // the iPhone's Save to Files
       said = "";
-      navigator.share({ files: [file] }).then(function () { J.kept(now); said = "Exported " + name + ". Keep it somewhere private."; }, function () { said = "Not exported: the share sheet was closed."; }).then(refresh);
+      navigator.share({ files: [file] }).then(function () { J.kept(now); said = words; }, function () { said = "Not exported: the share sheet was closed."; }).then(refresh);
       return;
     } else {
       var a = document.createElement("a"), url = URL.createObjectURL(new Blob([body], { type: "application/json" }));
@@ -819,7 +825,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
     }
     J.kept(now);
-    said = "Exported " + name + ". Keep it somewhere private.";
+    said = words;
   }
 
   var ACT = {
@@ -922,7 +928,7 @@
     }
   };
   function done(ok, id, words) {
-    said = ok ? words : "That could not be saved.";
+    said = !ok ? "That could not be saved." : J.unsaved() ? "Not saved: it is on this page only. Export it before you leave." : words;
     if (!ok) return;
     active = null; reset(); remember();
     open.journal = open["e:" + id] = true;
@@ -959,7 +965,7 @@
     var reader = new FileReader();
     reader.onload = function () {
       var r = J.restore(String(reader.result), Date.now());
-      said = r.error || "Restored: " + r.added + " added, " + r.updated + " updated, " + r.same + " already here." + (r.conflicts ? " " + plural(r.conflicts, "offer") + " did not agree with the file: what was here is kept, and the offer says how." : "") + (r.unread ? " " + r.unread + " could not be read." : "");
+      said = r.error || (r.unsaved ? "Not saved, on this page only: " : "Restored: ") + r.added + " added, " + r.updated + " updated, " + r.same + " already here." + (r.conflicts ? " " + plural(r.conflicts, "offer") + " did not agree with the file: what was here is kept, and the offer says how." : "") + (r.unread ? " " + r.unread + " could not be read." : "");
       refresh();
     };
     reader.readAsText(e.target.files[0]);

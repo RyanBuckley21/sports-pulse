@@ -43,6 +43,8 @@
  *   offer journal              Its private journal: suggestions that cannot change
  *                              once a game begins, bets settled apart from them,
  *                              and an export that comes back whole.
+ *   offer kept                 Nothing in it goes missing: past 2,000 offers, through an
+ *                              export and a restore, and when the browser is full.
  *   offer record               What counts in it: the first finished comparison,
  *                              amounts read off the slip, games called off, and cents.
  *   offer limits               The offer's own limits to the cent, what rounding can
@@ -4132,6 +4134,191 @@ async function offerCountChecks(browser, base) {
   settled();
 }
 
+// NOTHING IN THE JOURNAL GOES MISSING (the independent review, 2026-12-27, backlog 77). Reading
+// stopped at 2,000 offers and the next save wrote back what had been read, so number 2,001 was
+// "saved" and then deleted, by an export too. Every offer here is made up, in a browser made for
+// the check. "Full" is the browser's own limit and its own refusal, not a stand-in.
+async function offerKeptChecks(browser, base) {
+  const { open, say, enter, book, at, step, wake, later, settled } = offerSteps(browser, base);
+  const KEY = "sp.offers.v1", T0 = Date.parse("2026-12-01T12:00:00Z"), iso = (ms) => new Date(ms).toISOString();
+  const made = (i, more) => Object.assign({ id: "made-up-" + i, saved_at: iso(T0 + i * 1000), updated_at: iso(T0 + i * 1000), terms: { sports: [], day: null, boost: 0.5, stake: 10, min: 1, max: null, floor: null, total: null, maxStake: null, maxExtra: null, maxWin: null, expires: null },
+    status: "declined", decided_at: null, suggestion: null, latest: null, began: null, results: {}, actual: null, log: [] }, more);
+  const many = (n) => Array.from({ length: n }, (_, i) => made(i));
+  const file = (entries) => JSON.stringify({ format: "sports-pulse-offers", version: 1, removed: 0, entries });
+  const holding = (entries, o) => at(Object.assign({ store: { [KEY]: JSON.stringify({ entries, removed: 0, exported_at: null }) } }, o));
+  const unfold = async (p) => { await p.evaluate(() => { document.querySelector(".of-journal").open = true; }); await p.waitForTimeout(120); };
+  const restore = async (p, body) => { await p.setInputFiles("[data-of-file]", { name: "x.json", mimeType: "application/json", buffer: Buffer.from(body) }); await p.waitForTimeout(400); return p.$eval(".of-journal .of-said", (x) => x.textContent); };
+  const save = async (p) => { const [f] = await Promise.all([p.waitForEvent("download"), p.click('[data-of="export"]')]); await p.waitForTimeout(150); return JSON.parse(fs.readFileSync(await f.path(), "utf8")); };
+  const ids = (list) => list.map((e) => e.id).join(), alike = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // Fills this origin's storage to the last character, less `spare`.
+  const brim = (p, spare) => p.evaluate((spare) => {
+    let lo = 0, hi = 8e6; localStorage.removeItem("filler");
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; try { localStorage.setItem("filler", "x".repeat(mid)); lo = mid; } catch (e) { hi = mid; } }
+    localStorage.setItem("filler", "x".repeat(lo - spare)); return lo;
+  }, spare || 0);
+  const drain = (p) => p.evaluate(() => localStorage.removeItem("filler"));
+  const TERMS = { boost: "50", stake: "25", min: "2" };
+  const bet = (result) => ({ at: iso(T0 + 5e6), legs: [], dec: 3, stake: 10, payout: 40, confirmed: true, result, returned: null, settled_at: result && iso(T0 + 6e6) });
+  const won = made(1, { status: "used", actual: bet("won") }), lost = made(1, { status: "used", actual: bet("lost") });
+  // A second tab is this page again in a frame: its own copy of the journal's code on the same
+  // storage. `refuse` makes one tab's saves fail, `shut` that many of its next reads.
+  const tabs = async (entries) => {
+    const p = await holding(entries, { init: () => {
+      const set = Storage.prototype.setItem, get = Storage.prototype.getItem; window.refuse = false; window.shut = 0;
+      Storage.prototype.setItem = function (k, v) { if (window.refuse && k === "sp.offers.v1") throw new Error("full"); return set.call(this, k, v); };
+      Storage.prototype.getItem = function (k) { if (window.shut > 0 && k === "sp.offers.v1") { window.shut--; throw new Error("shut"); } return get.call(this, k); };
+    } });
+    await p.evaluate(() => new Promise((done) => { const f = document.createElement("iframe"); f.onload = () => { window.B = f.contentWindow.SP.offerJournal; window.A = SP.offerJournal; window.T = { boost: 0.5, stake: 10, min: 1, sports: [] }; done(); }; f.src = location.pathname; document.body.appendChild(f); }));
+    return p;
+  };
+
+  await step("OFFER NUMBER 2,001 ENTERED ON THE PAGE STAYS: after its own save, the next one and a reload", async () => {
+    const p = await holding(many(2000)); await enter(p, TERMS); await wake(p); await unfold(p);
+    const one = await book(p), id = one.entries.map((e) => e.id).find((x) => !/^made-up/.test(x)), said = await say(p, "journal");
+    await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await goRoute(p, "#/offer"); await unfold(p);
+    const got = await p.evaluate((id) => !!SP.offerJournal.get(id), id), after = await book(p), again = await say(p, "journal");
+    return [id && one.entries.length === 2001 && got && after.entries.length === 2001 && after.entries.some((e) => e.id === id) && /2001 offers you entered/.test(said) && /2001 offers you entered/.test(again), JSON.stringify([id, one.entries.length, got, after.entries.length])];
+  });
+  await step("  on either side of the old limit: 1,999, 2,000, 2,001 and 5,000 stored, one more added, and every one still there after another save", async () => {
+    const p = await at(), r = await p.evaluate(([all, KEY]) => {
+      const J = SP.offerJournal, now = Date.parse("2026-12-23T10:04:00Z"), T = { boost: 0.5, stake: 10, min: 1, sports: [] };
+      return [1999, 2000, 2001, 5000].map((n) => {
+        localStorage.setItem(KEY, JSON.stringify({ entries: all.slice(0, n) }));
+        const a = J.add(T, now), b = J.add(T, now + 1), held = JSON.parse(localStorage.getItem(KEY)).entries;
+        return [n, !!J.get(a), !!J.get(b), J.load().entries.length - n, held.length - n, held[0].id === "made-up-0" && held[n - 1].id === "made-up-" + (n - 1), JSON.parse(J.exported(now)).entries.length - n].join(" ");
+      });
+    }, [many(5000), KEY]);
+    return [r.every((x) => /^\d+ true true 2 2 true 2$/.test(x)), r.join(" | ")];
+  });
+  await step("ONE MORE RESTORED INTO 2,000 IS THERE AFTERWARDS, as the page says", async () => {
+    const p = await holding(many(2000)); await unfold(p); const said = await restore(p, file([made(9000)]));
+    const r = await p.evaluate(() => { const J = SP.offerJournal; J.reopen("made-up-1", Date.now()); return [!!J.get("made-up-9000"), J.load().entries.length]; }), n = (await book(p)).entries;
+    return [said === "Restored: 1 added, 0 updated, 0 already here." && r[0] && r[1] === 2001 && n.length === 2001 && n[2000].id === "made-up-9000", said + " " + r + " " + n.length];
+  });
+  await step("A FILE OF 2,001 COMES IN WHOLE, and only what is not an offer is called unreadable", async () => {
+    const p = await at(); await unfold(p); const a = await restore(p, file(many(2001))), n = (await book(p)).entries.length; await p.evaluate((k) => localStorage.removeItem(k), KEY);
+    const mixed = many(2001); mixed.unshift({ id: "nonsense" }); mixed.splice(1500, 0, null); mixed.push(made(7000, { terms: { boost: -1 } }));
+    const b = await restore(p, file(mixed)), after = (await book(p)).entries;
+    return [a === "Restored: 2001 added, 0 updated, 0 already here." && n === 2001 && b === "Restored: 2001 added, 0 updated, 0 already here. 3 could not be read." && ids(after) === ids(many(2001)), a + " | " + b];
+  });
+  await step("A JOURNAL ALREADY PAST 2,000 IS READ, EXPORTED AND LEFT WHOLE: the file has all 2,503, and so has the browser once the export is done", async () => {
+    const all = many(2503), p = await holding(all); await unfold(p); const said = await say(p, "journal"), out = await save(p), here = await book(p);
+    const keys = Object.keys(out).sort().join();
+    await p.evaluate((k) => localStorage.removeItem(k), KEY); const back = await restore(p, JSON.stringify(out)), round = await book(p), twice = await restore(p, JSON.stringify(out));
+    return [/2503 offers you entered/.test(said) && alike(out.entries, all) && out.version === 1 && keys === "entries,exported_at,format,removed,version" && alike(here.entries, all) && !!here.exported_at &&
+      back === "Restored: 2503 added, 0 updated, 0 already here." && alike(round.entries, all) && twice === "Restored: 0 added, 0 updated, 2503 already here.", [said.slice(0, 60), out.entries.length, here.entries.length, back, twice].join(" | ")];
+  });
+  await step("  and a restore still settles disagreements the same way out there: offer 2,400's own result is kept, 2,401's missing bet comes in", async () => {
+    const mine = many(2500), its = many(2500); mine[2400] = made(2400, { status: "used", actual: bet("won") }); its[2400] = made(2400, { status: "used", actual: bet("lost") }); its[2401] = made(2401, { status: "used", actual: bet("won") });
+    const p = await holding(mine); await unfold(p); const said = await restore(p, file(its)), e = (await book(p)).entries;
+    return [/^Restored: 0 added, 1 updated, 2499 already here\. 1 offer did not agree with the file/.test(said) && e.length === 2500 && e[2400].actual.result === "won" && /the file has the bet as lost, not won/.test(e[2400].log.map((l) => l.what).join()) && e[2401].actual.result === "won", said];
+  });
+  await step("INSIDE ONE OFFER NOTHING IS CUT EITHER: 75 lines of its log, with an old disagreement first, 25 legs and 45 marks", async () => {
+    const leg = (i) => ({ key: "nba:made-" + i + ":T" + i, game: "nba:made-" + i, sport: "nba", side: "T" + i, opponent: "U" + i, at_home: false, start: "2026-12-05T00:00:00Z", american: -110, other: -110, p: 0.5 });
+    const legs = Array.from({ length: 25 }, (_, i) => leg(i)), results = {}; for (let i = 0; i < 45; i++) results["nba:made-" + i + ":T" + i] = "won";
+    const full = made(1, { status: "used", results, actual: { at: iso(T0 + 5e6), legs, dec: 50, stake: 1, payout: 74.5, confirmed: true, result: null, returned: null, settled_at: null },
+      log: Array.from({ length: 75 }, (_, i) => ({ at: iso(T0 + i), what: i ? "made-up line " + i : "Restore: the file has the bet as lost, not won" })) });
+    const p = await holding([full]); await unfold(p); const out = await save(p), here = (await book(p)).entries[0], notes = await p.evaluate(() => SP.offerJournal.conflicts(SP.offerJournal.get("made-up-1")).length);
+    return [alike(out.entries, [full]) && alike(here, full) && notes === 1, JSON.stringify([here.log.length, here.actual.legs.length, Object.keys(here.results).length, notes])];
+  });
+  await step("A STORED OFFER THIS VERSION CANNOT READ is said, counted nowhere, and still there after a save and in an export. One in a file is not let in", async () => {
+    const odd = { id: "made-up-odd", saved_at: "later", note: "from another version" }, p = await holding([made(0), odd, made(1)]); await unfold(p);
+    const said = await say(p, "journal"), out = await save(p); await p.evaluate(() => SP.offerJournal.reopen("made-up-1", Date.now())); const here = (await book(p)).entries;
+    const back = await restore(p, file([made(5), { id: "from-a-file" }])), end = (await book(p)).entries;
+    return [/1 saved offer could not be read by this version of the page\. It is kept as it is/.test(said) && /2 offers you entered/.test(said) && ids(out.entries) === "made-up-0,made-up-1,made-up-odd" && alike(here[2], odd) && /1 added.*1 could not be read/.test(back) && ids(end) === "made-up-0,made-up-1,made-up-5,made-up-odd", ids(end) + " | " + back];
+  });
+
+  await step("A FULL BROWSER IS NOT CALLED SAVED: what was stored is untouched, the page says so where he is looking, and an export has everything", async () => {
+    const p = await holding(many(100)); await brim(p); const was = await p.evaluate((k) => localStorage.getItem(k), KEY); await enter(p, TERMS); await wake(p);
+    const top = await say(p, "said"), kept = await p.evaluate((k) => localStorage.getItem(k), KEY);
+    await p.$eval('[data-of="declined"]', (x) => x.click()); await p.waitForTimeout(150); const said = await p.$eval(".of-journal .of-said", (x) => x.textContent), out = await save(p), still = await p.evaluate((k) => localStorage.getItem(k), KEY);
+    await drain(p); await p.evaluate(() => SP.offerJournal.reopen("made-up-1", Date.now())); await wake(p); const end = await book(p), quiet = await say(p, "said");
+    return [/This browser would not save the journal\. Export it/.test(top) && kept === was && still === was && /^Not saved: /.test(said) && out.entries.length === 101 && out.entries[100].status === "declined" && end.entries.length === 101 && end.entries[100].status === "declined" && quiet === "",
+      JSON.stringify([top, said, kept === was, out.entries.length, end.entries.length, quiet])];
+  });
+  await step("  nor one entered on the ticket: with no room the calculator is not put away, because the warning is in it", async () => {
+    const panel = async (full) => { const p = await at(); if (full) await brim(p); await enterOffer(p, TERMS); return [await p.$eval(".pl-panel", (x) => x.open), full && /would not save/.test(await say(p, "said")), (await book(p)).entries.length].join(); };
+    const a = await panel(false), b = await panel(true); return [a === "false,false,1" && b === "true,true,0", a + " | " + b];
+  });
+  await step("  room for the offer and not for its answer: that is said as well", async () => {
+    const p = await at(); await brim(p, 700); await enter(p, TERMS); const e = (await book(p)).entries, top = await say(p, "said");
+    return [e.length === 1 && e[0].suggestion === null && /This browser would not save the journal/.test(top), JSON.stringify([e.length, top])];
+  });
+  await step("  a restore with no room says it is on this page only. The stored journal is as it was, and an export has both", async () => {
+    const p = await holding(many(50)); await brim(p, 400); await unfold(p); const was = await p.evaluate((k) => localStorage.getItem(k), KEY), said = await restore(p, file(many(60).slice(40)));
+    const kept = await p.evaluate((k) => localStorage.getItem(k), KEY), out = await save(p); await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300);
+    return [said === "Not saved, on this page only: 10 added, 0 updated, 10 already here." && kept === was && ids(out.entries) === ids(many(60)) && ids((await book(p)).entries) === ids(many(50)), said + " | " + out.entries.length];
+  });
+  await step("  another tab's offer, saved while this one could not, is joined and not written over", async () => {
+    const p = await holding(many(3)); await brim(p); await enter(p, TERMS); await drain(p);
+    await p.evaluate(([k, b]) => localStorage.setItem(k, b), [KEY, JSON.stringify({ entries: many(3).concat(made(8)), removed: 2, exported_at: null })]);
+    await p.evaluate(() => SP.offerJournal.reopen("made-up-1", Date.now())); const b = await book(p);
+    return [b.entries.length === 5 && b.entries.some((e) => e.id === "made-up-8") && b.entries.some((e) => !/^made-up/.test(e.id)) && b.entries.find((e) => e.id === "made-up-1").status === "open" && b.removed === 2, ids(b.entries) + " " + b.removed];
+  });
+  await step("A JOURNAL THAT CANNOT BE READ, WITH NO ROOM TO PUT IT ASIDE, is left where it is, and nothing is saved over it. With room it is put aside, and what was entered since is saved", async () => {
+    const torn = JSON.stringify({ entries: many(300) }).slice(0, -2), p = await at({ store: { [KEY]: torn, filler: "x".repeat(51e5) } }); await enter(p, TERMS); await wake(p);
+    const top = await say(p, "said"), held = await p.evaluate((k) => localStorage.getItem(k), KEY); await drain(p); await p.evaluate(() => SP.offerJournal.add({ boost: 0.5, stake: 10, min: 1, sports: [] }, Date.now()));
+    const since = (await book(p)).entries.length, still = await p.evaluate(() => SP.offerJournal.unsaved()); await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300);
+    const aside = await p.evaluate(() => Object.keys(localStorage).filter((k) => /unread/.test(k)).map((k) => localStorage.getItem(k)));
+    return [/no room to put it aside\. It was left as it is/.test(top) && held === torn && since === 2 && !still && (await book(p)).entries.length === 2 && aside.length === 1 && aside[0] === torn, JSON.stringify([top, held === torn, since, still, aside.length])];
+  });
+  await step("  nor one whose offers are not a list, which used to read as an empty journal. One with no count and no date is read as before", async () => {
+    const odd = JSON.stringify({ entries: { a: made(1) }, removed: 0 }), p = await at({ store: { [KEY]: odd } }); await enter(p, TERMS); const top = await say(p, "said"), n = (await book(p)).entries.length;
+    const aside = await p.evaluate(() => Object.keys(localStorage).filter((k) => /unread/.test(k)).map((k) => localStorage.getItem(k))), q = await at({ store: { [KEY]: JSON.stringify({ entries: many(2) }) } }); await unfold(q);
+    return [/It was put aside, not deleted/.test(top) && n === 1 && aside.length === 1 && aside[0] === odd && /2 offers you entered/.test(await say(q, "journal")) && (await say(q, "said")) === "", JSON.stringify([top, n, aside.length])];
+  });
+  await step("  and one the browser would not open is not replaced by an empty one when it saves again", async () => {
+    const p = await tabs(many(5)), r = await p.evaluate(() => { shut = 1; const a = A.add(T, Date.now()), out = [A.unsaved()]; shut = 9; const b = A.add(T, Date.now() + 1); out.push(A.unsaved(), A.trouble()); shut = 0; const c = A.add(T, Date.now() + 2); return out.concat(A.unsaved(), A.trouble(), [a, b, c].every((id) => A.get(id))); }), n = (await book(p)).entries;
+    return [r[0] === false && r[1] === true && /would not open the saved journal/.test(r[2]) && r[3] === false && r[4] === null && r[5] && n.length === 8 && ids(n.slice(0, 5)) === ids(many(5)), JSON.stringify(r) + " " + n.length];
+  });
+
+  // ---- the second review (2026-12-27): a copy that could not be saved, and then grew old
+  await step("AN UNSAVED COPY NEVER TAKES BACK WHAT ANOTHER TAB SAVED: a bet settled there as lost stays lost, its offer removed there stays removed", async () => {
+    const p = await tabs([won, made(2), made(3)]), r = await p.evaluate(() => {
+      const now = Date.now(); refuse = true; const id = A.add(T, now); refuse = false; B.settle("made-up-1", "lost", null, now + 1); B.remove("made-up-2", now + 2);
+      const file = JSON.parse(A.exported(now + 3)); A.kept(now + 3); return { id, file: file.entries, trouble: A.trouble(), notes: A.conflicts(A.get("made-up-1")).length };
+    }), b = await book(p), e = b.entries.find((x) => x.id === "made-up-1");
+    return [e.actual.result === "lost" && b.entries.length === 3 && b.removed === 1 && b.entries.some((x) => x.id === r.id) && !b.entries.some((x) => x.id === "made-up-2") && alike(r.file.map((x) => x.id).sort(), b.entries.map((x) => x.id).sort()) && r.notes === 0 && r.trouble === null && !!b.exported_at, JSON.stringify([e.actual.result, b.entries.length, b.removed, r.notes, r.trouble])];
+  });
+  await step("  the same offer changed in both is not guessed at: the saved one stays, the page says so, its file is not called a backup, and restoring that says where they differ", async () => {
+    const p = await tabs([made(1, { status: "used", actual: bet(null) }), made(2)]); await p.evaluate(() => { const now = Date.now(); refuse = true; A.settle("made-up-1", "won", null, now); window.id = A.add(T, now); refuse = false; B.settle("made-up-1", "lost", null, now + 1); });
+    const was = await p.evaluate((k) => localStorage.getItem(k), KEY); await wake(p); await unfold(p); const top = await say(p, "said"), refused = await restore(p, file([made(9)]));
+    const [f] = await Promise.all([p.waitForEvent("download"), p.click('[data-of="export"]')]); await p.waitForTimeout(150); const said = await p.$eval(".of-journal .of-said", (x) => x.textContent), body = fs.readFileSync(await f.path(), "utf8"), kept = await p.evaluate((k) => localStorage.getItem(k), KEY), id = await p.evaluate(() => window.id);
+    await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await goRoute(p, "#/offer"); await unfold(p); const back = await restore(p, body), b = (await book(p)).entries, e = b.find((x) => x.id === "made-up-1");
+    return [/both changed the same offer\. The other tab’s change is the one saved/.test(top) && /^Nothing was restored\. This page and another tab/.test(refused) && kept === was && /^sports-pulse-offers-this-page-only-/.test(f.suggestedFilename()) && /not counted as an export/.test(said) && /^Restored: 1 added.*1 offer did not agree/.test(back) &&
+      e.actual.result === "lost" && /the file has the bet as won, not lost/.test(e.log.map((l) => l.what).join()) && b.some((x) => x.id === id) && b.length === 3, JSON.stringify([top.slice(0, 50), refused.slice(0, 50), kept === was, f.suggestedFilename(), back, e.actual.result, b.length])];
+  });
+  await step("A READ THAT FAILS IS NOT A LOOK AT THE JOURNAL: after 1, 2 or 5 of them the other tab's saved offer is still there, and so is this one's", async () => {
+    const out = [];
+    for (const n of [1, 2, 5]) {
+      const p = await tabs([made(1)]), r = await p.evaluate((n) => { const now = Date.now(); refuse = true; const a = A.add(T, now); refuse = false; const b = B.add(T, now + 1); shut = n; A.reopen(a, now + 2); A.exported(now + 3); A.kept(now + 3); shut = 0; A.exported(now + 4); A.kept(now + 4); return [a, b, A.trouble()]; }, n), e = (await book(p)).entries.map((x) => x.id);
+      out.push(e.length === 3 && e.includes(r[0]) && e.includes(r[1]) && r[2] === null);
+    }
+    return [out.every(Boolean), out.join()];
+  });
+  await step("  a restore waits for it: with the journal shut nothing is restored and the page says so. Tried again, the result here is kept and the disagreement is said", async () => {
+    const out = [];
+    for (const n of [0, 1, 2, 5]) {
+      const p = await tabs([won]), r = await p.evaluate(([n, f]) => { const now = Date.now(); shut = n; const one = A.restore(f, now); shut = 0; A.add(T, now + 1); const mid = JSON.parse(localStorage.getItem(A.KEY)).entries[0].actual.result, two = A.restore(f, now + 2); return [one.error || [one.added, one.conflicts, one.unsaved].join(), mid, [two.added, two.conflicts, two.unsaved].join()]; }, [n, file([lost])]);
+      const e = (await book(p)).entries; out.push([n ? /^Nothing was restored\. This browser would not open the saved journal/.test(r[0]) : r[0] === "0,1,false", r[1] === "won", r[2] === "0,1,false", e.length === 2, e[0].actual.result === "won", /as lost, not won/.test(e[0].log.map((l) => l.what).join())].every(Boolean));
+    }
+    return [out.every(Boolean), out.join()];
+  });
+  await step("NO EMPTY FILE IS CALLED A BACKUP: with the journal shut the page exports nothing and says so. What is only on this page can still be taken out, under another name, and neither counts as an export", async () => {
+    const p = await tabs(many(5)); await unfold(p); let got = 0; p.on("download", () => got++); await p.evaluate(() => { shut = 1; }); await p.click('[data-of="export"]'); await p.waitForTimeout(150);
+    const said = await p.$eval(".of-journal .of-said", (x) => x.textContent), first = await book(p), direct = await p.evaluate(() => { shut = 1; const f = A.exported(Date.now()); A.kept(Date.now()); return f; }), none = got;
+    await p.evaluate(() => { refuse = true; A.add(T, Date.now()); refuse = false; }); await wake(p); await p.evaluate(() => { shut = 1; }); const [f] = await Promise.all([p.waitForEvent("download"), p.click('[data-of="export"]')]); await p.waitForTimeout(150);
+    const part = await p.$eval(".of-journal .of-said", (x) => x.textContent), second = await book(p), whole = await save(p), last = await book(p);
+    return [/^Not exported: this browser would not open the saved journal/.test(said) && none === 0 && direct === null && alike(first.entries, many(5)) && first.exported_at === null && /this-page-only/.test(f.suggestedFilename()) && /not counted as an export/.test(part) && second.exported_at === null && whole.entries.length === 6 && last.entries.length === 6 && !!last.exported_at,
+      JSON.stringify([said, none, direct, first.exported_at, f.suggestedFilename(), second.exported_at, whole.entries.length])];
+  });
+  await step("  and storage wiped while this page held an unsaved copy: that copy is the last one, and it is saved whole", async () => {
+    const p = await tabs(many(4)); await p.evaluate((k) => { refuse = true; A.add(T, Date.now()); refuse = false; localStorage.removeItem(k); A.add(T, Date.now() + 1); }, KEY); const b = (await book(p)).entries;
+    return [b.length === 6 && ids(b.slice(0, 4)) === ids(many(4)), String(b.length)];
+  });
+  settled();
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -4148,6 +4335,7 @@ const GROUPS = [
   ["offers", offerChecks],
   ["offer slip", offerSlipChecks],
   ["offer journal", offerJournalChecks],
+  ["offer kept", offerKeptChecks],
   ["offer record", offerRecordChecks],
   ["offer limits", offerLimitChecks],
   ["offer count", offerCountChecks],
