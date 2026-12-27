@@ -630,6 +630,9 @@ def run(data, generated_at, config=None, store_path=STORE_PATH):
         # closing one. Backfilling here keeps the card showing what the pick
         # cost all the way through the game, and keeps it agreeing with the
         # ledger -- which settles from that same stored number.
+        #
+        # AFTER THE STORE IS WRITTEN, never before: until this loop `ent["odds"]`
+        # means "this run fetched it", and _first_seen_snapshot relies on that.
         for pk, ent in sport_entities.items():
             if not ent.get("odds"):
                 stored = (updated_games_store.get(sport_key) or {}).get(pk) or {}
@@ -871,10 +874,11 @@ def _games_store_writable(game_entities, games_store, game_date):
                    "committed".format(len(started), len(game_entities), game_date))
 
 
-def _first_seen_snapshot(ent, prev, now_iso):
-    """Both moneylines as they read the FIRST time this game carried a scored
-    standout and a price for that standout's side, stamped with when -- or None
-    while either is missing. The caller keeps the first non-None result forever.
+def _first_seen_snapshot(ent, now_iso):
+    """Both moneylines as they read the FIRST time a run built this game with a
+    scored standout AND fetched a price for that standout's side, stamped with
+    when -- or None while either is missing. The caller keeps the first non-None
+    result forever.
 
     WHY THE BOOK'S OPEN IS NOT THE BASELINE. ESPN's `*_ml_open` is the book's
     own opening number, which can predate our first sighting of a game by days.
@@ -887,11 +891,30 @@ def _first_seen_snapshot(ent, prev, now_iso):
     from where the board actually came in. The move was over before the model
     had an opinion, and the open-anchored report was crediting it to the model.
 
-    THE ANCHOR CONDITION IS THE BACKFILL'S, so live numbers and the 10-22
-    measurement are the same quantity: a standout with a non-zero score, and a
-    moneyline for its side (leading token, any market -- the moment a pick and a
-    price coexist). It reads the odds THIS RUN WILL STORE, sticky merge
-    included, because that is the state the backfill read from each commit.
+    THE ANCHOR CONDITION IS THE BACKFILL'S, with one thing added: a standout
+    with a non-zero score, and a moneyline for its side (leading token, any
+    market -- the moment a pick and a price coexist), and since 2026-12-27 the
+    price has to be THIS RUN'S OWN.
+
+    WHY NOT THE STICKY PRICE, which this read until then. ESPN drops a game's
+    odds around the actual start. A pick past the price cap then has no price to
+    be held against (espn_odds.apply_bettability), so its standout comes back,
+    and the game was anchored on its own last price: no movement at all, for a
+    pick the page had been withholding. GT @ UGA (cfb 401856760, 2026-11-28) was
+    anchored at -8000 at 21:19Z on a price from 19:25Z. In the committed store's
+    history that was 9 of 265 anchors (7 college, 2 NFL): every one past the cap,
+    on a price 50 minutes to 19 hours old. The other 256 were priced by the run
+    that anchored them. The 9 stay as written. A game that loses its price before
+    its pick appears now gets no anchor, which every reader takes as unmeasured,
+    never as no movement.
+
+    WHAT THIS DOES NOT SAY: that the game had not started. It says whose fetch
+    the price came from, not when the book last stood behind it, and a feed that
+    still lists odds after kickoff would still be believed (docs/backlog.md, 84).
+
+    `ent["odds"]` is this run's fetch only because run() writes the store BEFORE
+    it puts the stored price back on the entity for the card. That order is held
+    by test_clv_first_seen, and there is no `prev` here to read by mistake.
 
     BOTH SIDES ARE KEPT, unlike the backfill, which kept only the standout
     side's price: a standout can flip sides between this moment and grading,
@@ -905,7 +928,7 @@ def _first_seen_snapshot(ent, prev, now_iso):
     standout = ent.get("standout") or {}
     if not standout.get("score"):
         return None
-    odds = ent.get("odds") or (prev or {}).get("odds")
+    odds = ent.get("odds")
     home = (ent.get("home") or {}).get("abbr")
     away = (ent.get("away") or {}).get("abbr")
     if espn_odds.for_side(odds, standout.get("side"), home, away) is None:
@@ -967,9 +990,11 @@ def _carry_forward_games_store(entities, store, now_iso, game_date=None):
             "odds": ent.get("odds") or (prev or {}).get("odds"),
             # THE PRICE WHEN THE PICK FIRST EXISTED, written once and never
             # overwritten -- the baseline closing-line value is measured from.
-            # See _first_seen_snapshot for why the book's own open is not it.
+            # Unlike `odds` above it is never taken from a stored price: see
+            # _first_seen_snapshot, and there too for why the book's own open
+            # is not it.
             "odds_first_seen": ((prev or {}).get("odds_first_seen")
-                                or _first_seen_snapshot(ent, prev, now_iso)),
+                                or _first_seen_snapshot(ent, now_iso)),
             "story": text.get("story"), "summary": text.get("summary"),
             "betting_note": text.get("betting_note"),
         }
