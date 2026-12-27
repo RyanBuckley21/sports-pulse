@@ -80,6 +80,8 @@ question for the provider: `docs/odds-data-storage.md`.
 
 ## Stored prices
 
+- `market_last_update` beside a book's `last_update` is there to be looked at. **Nothing may read it for
+  freshness, a price or an answer** until backlog 76 is decided. Rows without it are ordinary rows.
 - ESPN drops a game's line when it ends, so a missed pre-game price is gone. `nba_price_capture.py` is
   capture only, and its rows are **not** filtered by the counted-game rule: a reader must filter them.
 - An average at the close says how many bets it rests on. The registered tests never read the closing

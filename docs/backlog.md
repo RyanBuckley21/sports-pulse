@@ -204,10 +204,28 @@ outcome or real journal was opened to write this. The historical examples are th
   the season's schedule can be printed beside a verdict as a supplement. It never enters the frozen
   verdict or its denominator.
 - **76.** **The books' average can hold a price that has run out.** `prediction_cards.consensus` asks when the
-  snapshot was bought, and `stands` checks only DraftKings' and Pinnacle's own times. In a
-  synthetic reproduction, with every number made up, a surveyed book's three-hour-old quote was averaged in
-  and still counted as current. No real case has been looked for. `consensus` is in the dated rule's
-  digest, so a fix needs a new `RULE` date.
+  snapshot was bought, never how old a surveyed book's own quote is, and counts one with a missing, unreadable
+  or future stamp too. With made-up prices this turned a No bet into a BET, and hid another. Pinnacle has to
+  clear the rule by its own checked price, so stale books alone cannot make a BET. **Not fixed.** Measured on
+  December 27 from time stamps alone, by the bookmaker's `last_update`:
+  - **Run out when bought: none on file.** 0 of 6,222 quotes (710 snapshots, December 3 to 26; the oldest was
+    14.8 minutes). When the first page of December 23 to 26 went up, 0 of 1,720, of which 437 were for that
+    day's games.
+  - **Run out before the answer did: usual.** An answer's end counts DraftKings' and Pinnacle's stamps, not the
+    other averaged books'. On those four pages, 30 of the 38 same-day comparisons with an end time could outlive
+    at least one book's quote, by 1 to 136 seconds.
+  - **Neither says that no market was stale, or that no answer was affected.** The provider calls the
+    bookmaker's stamp deprecated and defines only the market's own: when it last saw those odds, not when they
+    changed. It says a suspended market's stamp stops and the market goes after about 15 minutes, so a
+    suspended moneyline may not show in what we have. The market's own stamp is now kept where the feed gives
+    one (`market_last_update`). Nothing reads it, and no earlier row has it. Whether any answer would have
+    been different was not worked out: a registered test counts those pages.
+  - **Direction for later, not approved to build:** check each quote as of the purchase, end an answer when the
+    first price it used runs out, and keep the average on the page as history after that. It changes what earns a
+    BET, so it needs a new `RULE` date, which suspends `no-allowance-2` with no verdict.
+  - **The guard on that date has a gap, open until then.** Its digest (`test_learning_report`) covers `bet`,
+    `judged`, `consensus`, `gap` and `_worth`, not `card_for`, `stands` or `line_shop`'s `attach`, `_shop` and
+    `fresh_prices`. The same filter put in `card_for` changed answers and passed.
 - **78.** **Two MLB dates still read UNRESOLVED where results were on file.** On July 28 and September 22 a later run
   graded the next day's store, let in by one postponed game, and displaced 7 hits, 9 misses and 1 push from
   the latest-run view. **Since December 27 both ways it happened are blocked**, and tested on made-up games
