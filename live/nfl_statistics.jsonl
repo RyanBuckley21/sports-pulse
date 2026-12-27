@@ -464,3 +464,7 @@
 {"event":"new","fact":{"game":"2026_16_CIN_IND","statistics":"missing","team":"IND","week":16},"key":"2026_16_CIN_IND|IND","scope":"nfl","seen_at":"2026-12-27T01:00:35Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_WAS_MIN","statistics":"missing","team":"MIN","week":16},"key":"2026_16_WAS_MIN|MIN","scope":"nfl","seen_at":"2026-12-27T05:32:26Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_WAS_MIN","statistics":"missing","team":"WAS","week":16},"key":"2026_16_WAS_MIN|WAS","scope":"nfl","seen_at":"2026-12-27T05:32:26Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_CIN_IND","statistics":"complete","team":"CIN","week":16},"key":"2026_16_CIN_IND|CIN","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_CIN_IND","statistics":"complete","team":"IND","week":16},"key":"2026_16_CIN_IND|IND","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_WAS_MIN","statistics":"complete","team":"MIN","week":16},"key":"2026_16_WAS_MIN|MIN","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_player_stats"}
+{"event":"changed","fact":{"game":"2026_16_WAS_MIN","statistics":"complete","team":"WAS","week":16},"key":"2026_16_WAS_MIN|WAS","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_player_stats"}

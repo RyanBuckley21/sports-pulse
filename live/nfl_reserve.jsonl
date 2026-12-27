@@ -364,3 +364,12 @@
 {"event":"new","fact":{"player":"Kyle Dugger","position":"DB","status":"RES","team":"CIN","week":16},"key":"CIN|00-0036231","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_rosters"}
 {"event":"cleared","fact":{"player":"Oren Burks","position":"LB","status":"RES","team":"CIN","week":16},"key":"CIN|00-0034754","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_rosters"}
 {"event":"cleared","fact":{"player":"Akeem Davis-Gaither","position":"LB","status":"RES","team":"IND","week":16},"key":"IND|00-0036298","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Mike Green","position":"LB","status":"RES","team":"BAL","week":16},"key":"BAL|00-0040722","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Camden Brown","position":"WR","status":"RES","team":"DAL","week":16},"key":"DAL|00-0040930","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Reggie Gilliam","position":"RB","status":"RES","team":"NE","week":16},"key":"NE|00-0036187","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Martin Emerson","position":"DB","status":"RES","team":"NO","week":16},"key":"NO|00-0037250","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Sean Murphy-Bunting","position":"DB","status":"RES","team":"PIT","week":16},"key":"PIT|00-0035239","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Andrew Wingard","position":"DB","status":"RES","team":"ARI","week":16},"key":"ARI|00-0035378","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Ikem Ekwonu","position":"OL","status":"RES","team":"CAR","week":16},"key":"CAR|00-0037229","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Tyler Goodson","position":"RB","status":"RES","team":"DAL","week":16},"key":"DAL|00-0037120","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
+{"event":"cleared","fact":{"player":"Trey Moore","position":"LB","status":"RES","team":"MIA","week":16},"key":"MIA|00-0041526","scope":"nfl","seen_at":"2026-12-27T13:09:12Z","source":"nflverse_rosters"}
