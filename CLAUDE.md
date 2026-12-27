@@ -145,6 +145,7 @@ has it.
 | **`no-allowance-2`**, the registered betting-rule test | Editing its entry, its registration or the code that judges it: its fingerprints suspend it. Changed judging code needs a new test under a new id |
 | **Price-availability study** (`learning/price_checks.json`, `price_study.py`, `data/price_study.jsonl`) | Switching on `line_shop.extra_checks.active` without Ryan, or editing the plan or anything its fingerprint covers |
 | **Incremental-value plan** (`docs/incremental-value-plan.md`, `tools/incremental_value.py`) | Changing a rule in it, or working out the ensemble's weight on counted games before the plan's own dates, in a script, a report or a chat |
+| **NBA movement study** (`docs/nba-movement-plan.md`, `tools/nba_movement/`) | Changing a rule or a file it fingerprints, or working out its slope or its forecasts for games on or after its start before 2027-05-01 |
 | **Registrations, fingerprints, methods, verdicts, reports on file** | Any edit. A correction is a new row, and a finished test stays finished |
 | **The private betting journal** (the reader's browser, and `tools/wager_log.py` on Ryan's machine) | Any real offer, stake or result in a commit, a log or a fixture. This repository is public |
 

@@ -129,6 +129,8 @@ Dated figures, all hypothetical or forecasts. The full record is in [`docs/histo
   and it is still arithmetic: too few sample tickets have finished to judge.
 - **Whether our models add anything to the price is under test**: a [frozen forward test](CLAUDE.md#protected-experiments-and-records)
   and a [fixed plan](docs/incremental-value-plan.md). The plan's main question is due about March 2028.
+  Whether the price moves toward a newer NBA player model is [a separate study](docs/nba-movement-plan.md),
+  read once from May 2027.
 
 ## Running it
 
@@ -225,6 +227,7 @@ Times are UTC. Each file's header gives the measured reason for its schedule.
 - [`docs/leagues.md`](docs/leagues.md): adding, pausing and restoring a league, and the yearly EPL club update
 - [`learning/README.md`](learning/README.md): how a change to a pick or a bet earns its way in
 - [`docs/incremental-value-plan.md`](docs/incremental-value-plan.md): the fixed plan for whether our models add to the price
+- [`docs/nba-movement-plan.md`](docs/nba-movement-plan.md): the fixed plan for whether the price moves toward the NBA player model
 - [`docs/roi.md`](docs/roi.md) and [`SPORTS_PULSE_REVIEW.md`](SPORTS_PULSE_REVIEW.md): model comparisons, all simulated
 - [`docs/price-availability.md`](docs/price-availability.md) and [`docs/odds-data-storage.md`](docs/odds-data-storage.md): what fresher prices would cost, and whether the price log may be public
 - [`docs/wagers.md`](docs/wagers.md): the private wager journal, kept on your own machine

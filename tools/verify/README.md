@@ -104,6 +104,7 @@ checked, not the suites.
 | `test_evidence` | One set of words for what kind of number a result is |
 | `test_learning_report` | Luck is not a pattern; registered tests cannot be moved, read early or read twice |
 | `test_incremental_value` | The fixed plan's arithmetic, and its refusal to answer early. **Made-up rows on purpose** |
+| `test_nba_movement` | The NBA movement study: a price chosen as it could have been at the time, no late report, no later game naming a player, every finding at its edge, no early answer, no changed file |
 | `test_roi_lab` | Replays, paper decisions, expired quotes, one feed down |
 | `tools.tokens.test_colorkit` | Color arithmetic, against reference values |
 
