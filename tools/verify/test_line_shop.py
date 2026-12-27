@@ -70,6 +70,9 @@ SNAPSHOTS (2026-12-21). In-memory sabotage: leaking an edge, keeping a
 game past kickoff, allowing a future capture, skipping the time or venue
 match, and skipping the offline join each fail one check. Using unfiltered
 prices fails three (stale, future and undated input).
+
+THE MARKET'S OWN STAMP (2026-12-27, backlog 76). Kept beside the bookmaker's and
+read by nothing. Every game, price and stamp in that section is made up.
 """
 
 import copy
@@ -652,6 +655,124 @@ paired = ls.price_replay(sv_edit + sv_res, OWNER)["survey"]
 ok("shopping comparison evaluates the identical side at both books",
    paired["matched"] == 1 and abs(paired["matched_configured_roi"] - 100/179) < 1e-9
    and abs(paired["matched_best_roi"] - 2/3) < 1e-9)
+
+# ---------------------------------------- the market's own stamp, kept and not used
+import prediction_cards  # noqa: E402
+import price_checks  # noqa: E402
+
+AT = datetime.datetime(2031, 1, 15, 10, 3, tzinfo=datetime.timezone.utc)
+TIP, BOOKMAKER, MARKET = "2031-01-16T00:00:00Z", "2031-01-15T10:02:40Z", "2031-01-15T09:51:07Z"
+ALL_TEN = ls.settings(OWNER)["books"] + ls.settings(OWNER)["survey"]
+NONE = object()                 # the feed left the field out
+
+
+def quote(home, away, stamp, key="h2h"):
+    market = {"key": key, "outcomes": [{"name": "Boston Celtics", "price": home}, {"name": "Utah Jazz", "price": away}]}
+    return market if stamp is NONE else dict(market, last_update=stamp)
+
+
+def answer(stamp, markets=None):
+    """One made-up game priced by all ten books. DraftKings' price is good enough to be a bet."""
+    price = {"draftkings": (-110, -110)}
+    return [{"id": "made-up", "commence_time": TIP, "home_team": "Boston Celtics", "away_team": "Utah Jazz",
+             "bookmakers": [{"key": b, "title": b.title(), "last_update": BOOKMAKER, "markets": markets or [quote(*price.get(b, (-140, 118)), stamp)]}
+                            for b in ALL_TEN + ["pinnacle"]]}]
+
+
+def made_up():
+    legs = [{"sport": "nba", "id": "1", "side": s, "opponent": o, "at_home": s == "BOS", "american": -110, "provider": "DraftKings",
+             "start_utc": TIP, "price_captured_at": "2031-01-15T10:03:30Z"} for s, o in (("BOS", "UTAH"), ("UTAH", "BOS"))]
+    return {"insights": {"bets": {"legs": legs}, "games": [
+        {"id": "1", "sport": "nba", "start_utc": TIP, "home": {"abbr": "BOS", "name": "Celtics"}, "away": {"abbr": "UTAH", "name": "Jazz"},
+         "odds": {"home_ml": -110, "away_ml": -110, "provider": "DraftKings", "captured_at": "2031-01-15T10:03:30Z"}}]}}
+
+
+def purchase(stamp):
+    """(the rows, what went wrong, paid calls) of one league bought through the real code."""
+    client = Stub(events=answer(stamp))
+    rows, why = ls.bought(client, made_up(), "nba", ls.Purse(400), "2031-01-15", ls.settings(OWNER), lambda: AT)
+    return rows, why, client.paid
+
+
+def shown(rows, minutes):
+    """The board and the card a page built that long after the purchase would carry."""
+    data, now = made_up(), AT + datetime.timedelta(minutes=minutes)
+    for leg in data["insights"]["bets"]["legs"]:
+        leg["price_captured_at"] = now.isoformat()
+    board = ls.attach(data["insights"]["bets"], rows, OWNER, now)
+    shops = {("nba", "1", leg["side"]): leg.get("shop") for leg in board["legs"]}
+    return board, prediction_cards.card_for(data["insights"]["games"][0], ls.latest_snapshots(rows)[("nba", "1")], shops, {}, OWNER, now)
+
+
+def without(rows):
+    """The same rows as they were written before the field existed."""
+    rows = copy.deepcopy(rows)
+    for row in rows:
+        for price in (row.get("prices") or {}).values():
+            price.pop("market_last_update", None)
+    return rows
+
+
+def kept(rows):
+    return {b: p.get("market_last_update", NONE) for b, p in rows[0]["prices"].items()}
+
+
+own, why, paid = purchase(MARKET)
+before, _, _ = purchase(NONE)
+ok("the market's stamp is kept beside the bookmaker's, each as it came, for all ten books",
+   {b: (p["last_update"], p["market_last_update"]) for b, p in own[0]["prices"].items()} == dict.fromkeys(ALL_TEN + ["pinnacle"], (BOOKMAKER, MARKET)), own[0]["prices"])
+ok("a feed that gives none leaves the row exactly as it always was",
+   before[0]["prices"]["pinnacle"] == {"home": -140, "away": 118, "title": "Pinnacle", "last_update": BOOKMAKER} and before == without(own))
+ok("...and the field costs nothing: one paid call, one credit, nothing wrong", (paid, why, own[-1]["credits_used"]) == (1, None, before[-1]["credits_used"]))
+WRONG = {"nothing": None, "a number": 1926151360, "a number a price could be": -110, "true": True, "a list": [MARKET], "an object": {"at": MARKET}}
+for what, stamp in WRONG.items():
+    rows, why, paid = purchase(stamp)
+    ok("a market stamp that is {} is left out, and the quote, the purchase and its cost stand".format(what), rows == before and why is None and paid == 1, (why, rows[0]["prices"]["pinnacle"]))
+TEXT = {"no date": "yesterday", "empty": "", "without a zone": "2031-01-15T10:02:40", "hours old": "2031-01-15T06:00:00Z", "from the future": "2031-01-15T11:00:00Z"}
+for what, stamp in TEXT.items():
+    rows, why, paid = purchase(stamp)
+    ok("one that is text, {}, is kept as it came and never corrected".format(what), set(kept(rows).values()) == {stamp} and without(rows) == before and why is None and paid == 1, (why, kept(rows)))
+SPREADS, TOTALS = quote(-300, 240, "2031-01-15T01:01:01Z", "spreads"), quote(-300, 240, "2031-01-15T02:02:02Z", "totals")
+ok("the prices and the stamp are both the h2h market's, wherever it stands among the others", all(
+    ls.book_prices(answer(NONE, markets)[0], ["draftkings"], "pinnacle")["draftkings"] ==
+    {"home": -120, "away": 102, "title": "Draftkings", "last_update": BOOKMAKER, "market_last_update": MARKET}
+    for h in [quote(-120, 102, MARKET)] for markets in ([h, SPREADS, TOTALS], [SPREADS, h, TOTALS], [SPREADS, TOTALS, h])))
+ok("...an h2h market with no stamp does not borrow another's",
+   "market_last_update" not in ls.book_prices(answer(NONE, [SPREADS, quote(-120, 102, NONE)])[0], ["draftkings"], "pinnacle")["draftkings"])
+ok("...and a book with no h2h market is still left out", ls.book_prices(answer(NONE, [SPREADS, TOTALS])[0], ["draftkings"], "pinnacle") == {})
+
+# NOTHING READS IT. The page of a row with any stamp is the page of the same row without.
+edge_, card_ = shown(before, 1)
+ok("the made-up card is a bet with an end, so there is an answer to move",
+   card_["sides"]["home"]["bet"]["status"] == "BET" and card_["sides"]["home"]["bet"]["expires_at"] == "2031-01-15T10:17:40+00:00" and edge_["edges"], card_["sides"]["home"]["bet"])
+ok("no board, average, answer or expiry moves with it, while the prices are good and after", all(
+    shown(purchase(stamp)[0], minutes) == shown(before, minutes) for stamp in [MARKET, *TEXT.values(), *WRONG.values()] for minutes in (1, 14, 15, 240)))
+ok("...nor which quotes count as fresh", all(
+    {b: p["home"] for b, p in ls.fresh_prices(own[0], AT + datetime.timedelta(minutes=m)).items()} ==
+    {b: p["home"] for b, p in ls.fresh_prices(before[0], AT + datetime.timedelta(minutes=m)).items()} for m in (0, 14, 15)))
+mixed = copy.deepcopy(before)   # yesterday's row, from before the field, beside today's
+for row in mixed:
+    row["captured_at"] = "2031-01-14T10:03:00Z"
+ok("old rows and new ones are read together, and the newest speaks for the game",
+   ls.latest_snapshots(mixed + own)[("nba", "1")] is own[0] and shown(mixed + own, 1)[1] == shown(own, 1)[1] and shown(mixed, 1)[1]["market"]["books"] == 9)
+with tempfile.TemporaryDirectory() as tmp:
+    path = os.path.join(tmp, "line_prices.jsonl")
+    ls.append(mixed, path)
+    first = Path(path).read_bytes()
+    ls.append(own, path)
+    ok("a new row goes after the old ones, which stay as they were", Path(path).read_bytes().startswith(first) and ls.load(path) == mixed + own)
+# A game gone from the page is asked for again if DraftKings had a price in range on it, and
+# any NUMBER in its entry counts as one. So a number in the stamp must never be kept.
+gone = made_up()
+gone["insights"]["games"] = []
+
+
+def asked_for(stamp):
+    rows = ls.priced_rows(made_up(), "nba", [dict(e, bookmakers=[dict(b, markets=[quote(-900, 600, stamp)]) for b in e["bookmakers"]]) for e in answer(NONE)], 1, 400, AT, "2031-01-15", ls.settings(OWNER))
+    return price_checks.eligible(gone, "nba", AT, "schedule", rows)
+
+
+ok("a number in the stamp is not taken for a price", asked_for(-110) == asked_for(NONE) == asked_for(MARKET) and asked_for(NONE)[1][0] == "no_game", asked_for(-110))
 
 print("line shop: {} checks pass".format(checks["pass"]) if not checks["fail"]
       else "line shop: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))

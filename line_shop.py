@@ -51,7 +51,8 @@ THE FILE, data/line_prices.jsonl, is APPEND-ONLY (invariant 6):
                  call's cost and the credits left after it. A call that FAILED leaves
                  one too, with its cost, and is no key unless it was charged.
   snapshot rows  one per joined game: our game id and clubs, the feed's event,
-                 and every book's two prices with their `last_update`. Raw
+                 and every book's two prices with their `last_update`, and the
+                 market's own stamp where the feed gave one (added 2026-12-27). Raw
                  prices, never derived numbers, so any rule can be re-applied.
   result rows    one per snapshot once its game is decided, through the
                  graders' own adapters (boost_log.adapter_resolver).
@@ -220,7 +221,15 @@ def join(sport, events, games):
 def book_prices(event, books, reference):
     """{book: {"home", "away", "title", "last_update"}} from one feed event's
     h2h market, for the configured books and the reference. A book without
-    both prices is left out: one side cannot be compared or de-vigged."""
+    both prices is left out: one side cannot be compared or de-vigged.
+
+    `last_update` is the BOOKMAKER's stamp, and every freshness test reads it. The v4 docs
+    (read 2026-12-27) call it deprecated and define only the market's own: when the provider
+    last saw that market's odds, which stops when the market is suspended. That one is kept
+    beside it as `market_last_update`, TO BE LOOKED AT AND NOTHING ELSE (backlog 76): no
+    price, answer or expiry reads it. A row without it is from before, or the feed gave
+    none. Only text is kept, as it came: price_checks.eligible takes any number in a book's
+    entry for a price."""
     want = set(books) | {reference}
     out = {}
     for bm in event.get("bookmakers") or []:
@@ -235,6 +244,8 @@ def book_prices(event, books, reference):
             continue
         out[bm["key"]] = {"home": home, "away": away, "title": bm.get("title"),
                           "last_update": bm.get("last_update")}
+        if isinstance(market.get("last_update"), str):
+            out[bm["key"]]["market_last_update"] = market["last_update"]
     return out
 
 
