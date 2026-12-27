@@ -105,6 +105,8 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   current prices). A bet is in dollars only when `confirmed` off the slip. A suggested
   ticket counts once every leg is marked, and never with a game called off.
 - **A restore keeps what is here, adds what is missing and says where they disagree.** Don't make it a sync.
+- **What the journal reads is what its next save writes back**, so nothing is cut for its number, and a
+  stored offer it cannot read is carried along (`unread`). A save the browser refused is never called saved.
 - The 2-point allowance is a sensitivity test, never "a range" or proof.
 
 ## Who's Hot

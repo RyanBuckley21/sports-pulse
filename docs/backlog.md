@@ -58,6 +58,10 @@ Each number is written out in bold and not as a Markdown list, which would count
 - **27.** **How DraftKings rounds boosted odds and payouts has not been seen**, only totals before the boost
   (rounded down). Two readings of the small print are assumed: lowest total odds is before the boost,
   and a cap on total winnings leaves the stake out. The first real slips settle all of it.
+- **81.** **The offer journal ends where the browser's storage does.** It has no limit of its own since 77. A full
+  made-up offer takes about 4,200 characters and Chromium stops at 5.2 million for the whole site, so
+  roughly 1,200 of them. Safari's figure has not been measured. A refused save is said on the page and
+  what is stored stays, but until there is room or the page is closed, new entries are on that page only.
 - **28.** **Smaller limits of the calculator**: a wrong sign on a near-even game is not caught; Done is tapped
   after seeing the answer, so read a record with many unfinished offers as partial; one offer entered
   on two phones is two offers; a mark cleared here comes back from a file that has it; correcting an
@@ -183,7 +187,7 @@ Each number is written out in bold and not as a Markdown list, which would count
 
 ## From the independent integrity audit (added 2026-12-27)
 
-**None is fixed, and being here authorizes no fix.** *Confirmed* means the behavior was reproduced with
+**None of those below is fixed, and being here authorizes no fix.** *Confirmed* means the behavior was reproduced with
 made-up data or read in the code; how often it has mattered is not known, except where an item says. No
 outcome or real journal was opened to write this. The historical examples are the independent reviewer's.
 
@@ -200,10 +204,6 @@ outcome or real journal was opened to write this. The historical examples are th
   synthetic reproduction, with every number made up, a surveyed book's three-hour-old quote was averaged in
   and still counted as current. No real case has been looked for. `consensus` is in the dated rule's
   digest, so a fix needs a new `RULE` date.
-- **77.** **The private journal loses offers past 2,000** (`MOST` in `offer-journal.js`). At the limit, adding or
-  restoring an offer reports success and stores it. The next read drops everything past 2,000, which
-  is whatever was added last, so it disappears from the page and from an export, and the next save deletes it. A file with more
-  than 2,000 is cut, and the rest is reported as unreadable.
 - **78.** **A later regrade can hide a settled result.** `signal_report.latest_run_rows` takes the newest run with
   picks, whatever their outcome, so a run that came back UNRESOLVED or PENDING replaces one that was
   graded. **It has happened**, as the independent review found in two MLB examples, July 28 and
@@ -225,5 +225,6 @@ outcome or real journal was opened to write this. The historical examples are th
 
 ## Closed
 
-12, 13 and 14 were fixed on December 24 and 26. What was wrong, and the gap assessment that opened this
+12, 13 and 14 were fixed on December 24 and 26, and 77 (the private journal lost offers past 2,000) on
+December 27. What was wrong, and the gap assessment that opened this
 file, are in [`docs/history/records-and-experiments.md`](history/records-and-experiments.md).

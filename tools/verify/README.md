@@ -114,7 +114,7 @@ workflow files in a throwaway repository.
 | Group | Guards |
 | --- | --- |
 | `picks`, `parlay`, `parlay offer` | What Winners and Parlay draw, held to the record's own rows; when an answer lapses |
-| `offers`, `offer slip`, `offer journal`, `offer record`, `offer limits`, `offer count` | The offer calculator and its private journal, and that the page sends nothing anywhere |
+| `offers`, `offer slip`, `offer journal`, `offer kept`, `offer record`, `offer limits`, `offer count` | The offer calculator and its private journal, that nothing in it goes missing, and that the page sends nothing anywhere |
 | `track record`, `track record by day`, `evidence` | Past picks and prices; every result on every tab has its label |
 | `nfl starters`, `boards failed`, `games failed`, `freshness`, `hot context` | What the page says when something is missing, unverified or old |
 | `router`, `re-entry`, `detail-history`, `player-detail`, `game-only-league`, `ai-note` | Navigation in one document, and leagues with no boards |
