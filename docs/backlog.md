@@ -19,6 +19,7 @@ Each number is written out in bold and not as a Markdown list, which would count
 | Late May 2027 | **17.** EPL club table: add three promoted clubs, fetch logos, prune three in August. [`docs/leagues.md`](leagues.md) |
 | Late August 2027 (college), early September (NFL), October (NBA) | **18.** **Forward test: the next season's approved file, and `CODE` moved to the commit that has it**, before each first game. Without it that sport's run fails and predicts nothing |
 | From 2027-05-01 | **19.** **The incremental-value plan's two early questions**, the hint and late NBA news, are each read once. [The plan](incremental-value-plan.md) is the authority on every date here |
+| From 2027-05-01, after 19's hint is on file | **87.** **The NBA movement study**, read once. [Its plan](nba-movement-plan.md) has the steps |
 | About March 2028 | **73.** **The plan's main question**, read once, more than 10 days after its game 1,535. Closed as incomplete if that game has not been played by 2028-04-30 |
 | By about March 2028 | **74.** **The plan's early NFL prices question**, read once, more than 10 days after the last of its first 200 usable games, or of those played by 2028-02-29 if there are fewer |
 

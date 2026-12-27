@@ -12,6 +12,8 @@ paths:
   - "reports/**"
   - "docs/incremental-value-plan.md"
   - "tools/incremental_value.py"
+  - "docs/nba-movement-plan.md"
+  - "tools/nba_movement/**"
   - "tools/paper_tracking.py"
   - "tools/wager_log.py"
   - ".github/workflows/forward-test.yml"
@@ -109,6 +111,14 @@ paths:
   `--status` counts games and nothing else.
 - Where the document and `tools/incremental_value.py` disagree, the document wins and the script is a
   bug. Its test data is made up on purpose: real rows would show their weight early.
+
+## The NBA movement study
+
+- `docs/nba-movement-plan.md` is fixed from its merge. START is the next full Eastern day, read from git. Read
+  once, from 2027-05-01, **after** the incremental-value plan's hint is on file. `--status` only counts.
+- **Editing a file in its table of fingerprints ends or blocks the study**, and `test_nba_movement` fails. Don't
+  "fix" the table. Only reading a public file whose format changed may be repaired, as the plan says.
+- It is a forecast rebuilt afterwards, not one recorded at the time, and its answer is about movement, not profit.
 
 ## Shadow models and paper decisions (`roi_lab.py`, `tools/paper_tracking.py`)
 
