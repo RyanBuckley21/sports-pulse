@@ -473,10 +473,14 @@ EDGE = ["", "When", "Finished, with a price", "Right", "Prices expected", "Diffe
 
 def closing(rows, since=None, until=None):
     """The move toward our picks from our first sighting to the last pre-game
-    price, by league. The one baseline this repository trusts (odds_first_seen)."""
+    price, by league. The one baseline this repository trusts (odds_first_seen).
+    SETTLED PICKS ONLY, as signal_report.clv_record_lines has it: a pick still PENDING
+    carries a movement too. Four bowl games filed under two wrong days and then graded
+    on their own were counted three times each, so the report of 2026-12-22 said 100
+    college picks where 92 were settled."""
     out = []
     graded = [r for g in signal_report.latest_run_rows(rows).values() for r in g if r.get("clv_first_delta") is not None
-              and r.get("sport") in NAMES and (not since or r["date"] >= since) and (not until or r["date"] <= until)]
+              and r.get("verdict") in ("HIT", "MISS", "PUSH") and r.get("sport") in NAMES and (not since or r["date"] >= since) and (not until or r["date"] <= until)]
     for sport in NAMES:
         got = [{"day": r["date"], "x": r["clv_first_delta"]} for r in graded if r["sport"] == sport]
         if got:
