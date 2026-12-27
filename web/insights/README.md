@@ -1,10 +1,14 @@
 # Insights section
 
-A section of Sports Pulse that pairs MLB API data with AI-generated summaries to
-**explain** the most important context for today's games, teams, and players. The
-goal is explanation, **not** predicting winners.
-
-Built in approval-gated phases; each phase waits for sign-off before the next.
+The part of Sports Pulse that shows today's games, teams, players, picks and records.
+The scores, published chances, single-game decisions and records come from the Python
+pipeline. The offer calculator, its journal, the ticket arithmetic and the answer to a boost
+run in the reader's browser (`offer-math.js`, `offer-journal.js`, `offers.js`, `parlay.js`,
+`bets.js`, `picks.js`). **The production
+pipeline makes no generative AI calls**: the AI summaries this section was first built
+around (July 2026, MLB only) are switched off in `config.yaml`, and the code that generated
+them was removed on 2026-08-04. The cards still have a slot for one (`Cards.aiSummary`),
+which nothing fills.
 
 ## Structure
 
@@ -68,8 +72,9 @@ possible, and a payload without it is single-league by construction — the
 committed mock behind the dev views is exactly that, and its games and teams
 carry no `sport` at all.
 
-Every league in the picker can now fill Games and Teams: all four registered
-builders are in `active_game_sports` (`[mlb, epl, cfb, nfl]`). This paragraph
+Every league in the picker can fill Games: `active_game_sports` is
+`[nfl, cfb, nba]` (2026-12-26). The NBA has no team profiles, so its Teams tab is
+always empty; MLB and the EPL are stood down. This paragraph
 used to say scoping could only ever EMPTY those tabs, because
 `_active_game_sports` then resolved to `[mlb]`. That stopped being true as each
 league went live.
@@ -96,10 +101,10 @@ The suite covers the section's re-entry contract (cache keyed by source file,
 accordion collapsing on return, delegated handlers surviving repeated mounts) and
 the `insights-scope-leak-check` regression guard. See `tools/verify/README.md`.
 
-## Phase roadmap
+## Phase roadmap (July 2026, finished)
 
 1. ~~Scaffolding & placeholder pages~~ — done.
 2. ~~Data layer — players and games render from the live pipeline output~~ — done.
-3. AI summaries — the "explain, don't predict" layer over that data.
+3. ~~AI summaries~~ — built, switched off, and removed on 2026-08-04.
 4. ~~Navigation from the main site + deploy wiring + go live~~ — done; the tab
    bar replaced the hub, which was retired rather than routed.

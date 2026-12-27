@@ -5,6 +5,9 @@ on 2026-07-19, mapping the Insights schema (`docs/sports-pulse-schema.md`) to re
 responses. No adapter code was written — this is a feasibility/gap check before
 building Phase 3 on top of Phase 2's assumptions.
 
+(Phase 3, the AI summaries marked "AI" below, was built. The code that generated them was
+removed on 2026-08-04, and the production pipeline makes no generative AI calls.)
+
 ## Discovery findings
 
 ### Probable pitchers

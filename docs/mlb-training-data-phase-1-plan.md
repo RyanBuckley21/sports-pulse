@@ -1,6 +1,7 @@
 # MLB training-data capture — Phase 1 implementation plan
 
-**Status:** Proposed — pending sign-off. No code written.
+**Status:** Built the same day (`training_capture.py`, commit 9fbc20f). Switched off since
+2026-10-29, when MLB was stood down (#72). The plan below is as proposed, before any code.
 **Scope:** Phase 0 (schema) + Phase 1 (daily capture pipeline) of the predictive
 model initiative described in `predictive-model-scoping.md`.
 **Date:** 2026-07-26
