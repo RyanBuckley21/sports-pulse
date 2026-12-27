@@ -44,6 +44,24 @@ A **counted game** is one of the 82 (not preseason, the play-in, the playoffs, t
 Cup final), played from START to the last day of the 2026-27 regular season (2027-04-11 on the schedule now),
 with both clubs past five games.
 
+**How many were played comes from ESPN's season schedule, never from anything a forecast needs.** The script asks
+for it itself at the reading, October to June, and uses the project's own rule for a counted game: regular season,
+standard game, finished. Every such game counts against coverage, whatever is missing: its price, its box score, its
+play-by-play, its injury report or its forecast.
+
+| If | Then |
+| --- | --- |
+| A month fails after three tries, comes back cut short, or has no list of games | **Not verified** |
+| An event cannot be read, one game is listed twice with different days or clubs, or a club has over 82 games | **Not verified** |
+| Fewer than the league's 1,230 games are listed as finished (a hole in the answer, or a game canceled for good) | Each absent one is **counted as played in the period and missed**. If coverage is then under 90%: **not verified** |
+| The box-score files lack a game that the schedule has | It counts, and has no forecast |
+| They have it on another day | The schedule's day stands. It has no forecast, and it counts if *either* day is in the period |
+| They have a game the schedule does not | It is named in the report and never counted. If it was a real one, it is already among the absent |
+
+**Not verified means no finding of any kind.** The script stops before any slope is worked out, so the one reading is
+not used up, and it may be run again when ESPN answers in full. If the count can never be verified, the study ends as
+"record incomplete" with the slope never worked out.
+
 **The decision window** comes from the scheduled start alone:
 
 - **opens** at 5:30 PM Eastern, or 90 minutes before the scheduled start if that is earlier
@@ -111,6 +129,14 @@ rough copy of the market can still help correct it. So the fit is repeated with 
 valid price** (the capture before, within 24 hours) added. If an older price explains the movement as well, the
 model has shown nothing of its own. No other control or variant is tried.
 
+**The control has its own coverage rule: at least 90% of the usable games must have that earlier price**, exactly 90%
+included (270 of 300 is enough, 269 is not). It runs on the games that have one. If too few do, or the fit fails, the
+control is *unavailable*, and then:
+
+- **no positive finding is possible**, neither "meaningful" nor "positive but insufficient"
+- a whole range below 0.10 is still "evidence against movement of the meaningful size", which needs no control
+- anything else is inconclusive, and the report says the control could not be run
+
 ## When it is read, and what each answer means
 
 **Once, on or after 2027-05-01**, and only after the incremental-value plan's own movement question has been
@@ -118,7 +144,7 @@ answered and filed. No early look. No extension.
 
 | In this order | Finding | What follows |
 | --- | --- | --- |
-| Under 300 usable games, usable games under 90% of counted games, or the forecasts are not reproduced | **Record incomplete** | No finding. Stop |
+| Count of games played not verified, under 300 usable games, usable games under 90% of games played (exactly 90% is enough), or the forecasts are not reproduced | **Record incomplete** | No finding. Stop |
 | Whole range below 0.10, and above 0 both alone and with the control | **Positive but economically insufficient movement** | Real, and too small. Deprioritize |
 | Whole range below 0.10 otherwise | **Evidence against movement of the meaningful size** | Deprioritize |
 | Whole range above 0.10, and the control's range is above 0 with its estimate at least 0.10 | **Economically meaningful movement** | Worth proposing a study of results and obtainable prices. Not a bet |
@@ -185,6 +211,7 @@ scatter, because 20 days is a small sample:
 | The code or a package behaves differently | Before anything else it must reproduce [356 forecasts](../tools/nba_movement/reference.json) of games to December 21: average miss at most 0.002, largest at most 0.02. When written, the largest was 0.0000005. A fail is "record incomplete" | That checks the model, not each new input |
 | An injury report is replaced or removed | A replaced file carries a later upload time, so it is refused | Such games fall back to an earlier report, or are lost and counted |
 | A player's identity or club is known only later | Names come from earlier days only | A new player is unmatched until his first game. He has no minutes in the model by then either |
+| The box-score files lack a game | It still counts, as above, and the number is printed | Later forecasts of those two clubs miss that game too |
 | Weights learn from the games they predict | None is fitted after 2026-04-12 | None |
 | Somebody looks early | The script gives counts only until the date. The forecast code refuses later games too | Nothing stops a person calling the functions by hand. **Don't** |
 | It shows a live run would work | It doesn't | A feed that fails, a late report or a slow job would only show in a live run |
@@ -204,7 +231,7 @@ judge, the frozen numbers and the rules here are never repaired.
 | Price-availability study | That one buys prices from The Odds API and is switched off. This one uses no key, no credit and none of its files |
 | `no-allowance-2`, Picks, the learning reports | Not registered in `learning/`, whose fingerprints are unchanged. Nothing reads this |
 
-What they do share is `data/nba_prices.jsonl`, which is only read, and ESPN's closing prices, which are public.
+What they do share is `data/nba_prices.jsonl`, which is only read, and ESPN's closing prices and schedule, which are public.
 
 **This adds one finding to a season that already has several.** With nothing there, the chance of a false "meaningful"
 is well under 1 in 100, but it should still be read as one of several questions asked of the same season.
@@ -214,7 +241,7 @@ is well under 1 in 100, but it should still be read as one of several questions 
 ```bash
 python3 -m tools.nba_movement.study --status      # counts only, any time
 # From 2027-05-01, once:
-pip install -r tools/nba_movement/requirements.txt        # and pdftotext; in a scratch environment
+pip install -r tools/nba_movement/requirements.txt        # everything it needs, in a new environment; also pdftotext
 python3 -m tools.nba_movement.study --decisions d.json --hint-answer FILE
 python3 -m tools.nba_movement.model --decisions d.json --out f.json --work FOLDER
 python3 -m tools.nba_movement.study --read --forecasts f.json --hint-answer FILE
@@ -228,8 +255,8 @@ running the last step.** Where a script and this document disagree, this documen
 
 | File | SHA-256 |
 | --- | --- |
-| `study.py` | `e24be2431c28db487416b698323f5d3d6c9681cfab207549c6fdc8dc45d03ed5` |
-| `model.py` | `f798fadf3e0974fdd2acfeffc9c0ea08fa23eb6fb92d8538a45de8195a9eed88` |
+| `study.py` | `5125deba5defed37cb0c3d15c754b221e6945582ce0f769dfa4d8d00520671dc` |
+| `model.py` | `f5b373f2ee0cb2f580bf293589bda8981e68cb108a77cac5ba6b6602f4fe6f48` |
 | `reports.py` | `eb826a8d6a5cfd07fd1480dce0fc1f8a28ead6563173e20dd9dd02b2cf6468f6` |
 | `frozen.json` | `6165359450b19ba4b12a01d28a1623efae7f15f145d15002714053c535111912` |
 | `reference.json` | `ad868f1efb64b2b82f7be9cf3ce130011b936f848313fe229c2f234c8751fee5` |

@@ -47,7 +47,8 @@ def main(argv=None):
         return 3
     forecasts = {(r["event_id"], r["day"]): r for r in built["rows"]}
     closes = study.closing_prices(sorted({r["event_id"] for r in asked["rows"] if not r["why_not"]}))
-    rows, _ = study.assemble(asked["rows"], forecasts, closes, built["played"])
+    rows, _ = study.assemble(asked["rows"], forecasts, closes,
+                             [{"event_id": g, "day": d} for g, d in built["box_days"].items()])
     rows = [r for r in rows if r["previous"] is not None]
     names = sorted({r["day"] for r in rows})
     y = np.array([study.logit(r["close"]) - study.logit(r["price"]) for r in rows])

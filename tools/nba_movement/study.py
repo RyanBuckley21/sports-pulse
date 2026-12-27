@@ -10,7 +10,8 @@ this is a bug.
 
 IT WRITES NOTHING IN THE REPOSITORY and nothing on the site or in a workflow reads it. It opens
 data/nba_prices.jsonl, which an existing job already writes, and asks ESPN's free record for closing
-prices. It never opens the forward test's records, a game result, The Odds API, or any other study.
+prices and for the season's schedule. It never opens the forward test's records, a score, The Odds API,
+or any other study.
 
 IT REFUSES TO LOOK EARLY: exit 3 before 2027-05-01, before the incremental-value plan's own movement
 answer is on file, or if a frozen file differs from the one that was merged.
@@ -53,8 +54,13 @@ PREVIOUS_WITHIN = 24                  # hours back the control price may come fr
 MAX_MARGIN = .15
 MIN_PRIOR_GAMES = 5
 
+SCHEDULE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+CLUBS, CLUB_GAMES = 30, 82
+SEASON_GAMES = CLUBS * CLUB_GAMES // 2
+
 MEANINGFUL = .10
-MIN_GAMES, MIN_COVERAGE = 300, .90
+MIN_GAMES, MIN_COVERAGE = 300, .90    # usable games, and their share of the games played
+MIN_CONTROL = .90                     # share of usable games that need an earlier price for the control
 SEED, RESAMPLES = 17, 10000
 
 MEANINGFUL_MOVEMENT = "Evidence of economically meaningful movement"
@@ -241,6 +247,108 @@ def closing_prices(events, get=None):
     return out
 
 
+# ------------------------------------------------ the count of games played
+
+def season_events(last=None, get=None):
+    """Every event on ESPN's NBA scoreboard from October to June (or to `last`), a month at a time. A month
+    that fails, is cut short or has no list of events raises: a season with a hole in it looks whole."""
+    import espn_dates
+    if get is None:
+        import requests
+        session = requests.Session()
+
+        def get(month):
+            for attempt in range(3):
+                try:
+                    answer = session.get(SCHEDULE, params={"dates": month, "limit": espn_dates.SCOREBOARD_LIMIT}, timeout=30)
+                    answer.raise_for_status()
+                    return answer.json()
+                except (requests.RequestException, ValueError) as why:
+                    if attempt == 2:
+                        raise RuntimeError("ESPN's schedule for {} did not come: {}".format(month, why))
+    end = datetime.date.fromisoformat(last) if last else datetime.date(SEASON_YEAR, 6, 30)
+    out = []
+    for month in espn_dates.month_keys(datetime.date(SEASON_YEAR - 1, 10, 1), end):
+        payload = get(month)
+        if not isinstance((payload or {}).get("events"), list):
+            raise RuntimeError("ESPN's schedule for {} has no list of games".format(month))
+        out += espn_dates.checked_events(payload, what="ESPN's schedule for " + month)
+    return out
+
+
+def count_played(events, first, last, box_days=None, whole=True, season=SEASON_YEAR):
+    """The games coverage is measured against, from ESPN's schedule and nothing a forecast needs:
+    {"played": [...], "absent": n, "problems": [...], "notes": [...]}.
+
+    A counted game is the project's own rule (fetchers/nba.py): season type 2 AND competition type 1, and
+    finished. It is written out here because that file is due to change for the playoffs before this is
+    read, and because its reader drops a game it cannot read without a word. Here that is a problem.
+
+    `absent` is how many of the league's 1,230 games the schedule does not show as finished. Nobody knows
+    when they were, so each is taken as played in the period and missed. `box_days` is the day the
+    box-score files give each game: it can add one to the count and never take one away."""
+    games, unread, moved, box_days = {}, [], [], box_days or {}
+    for event in events:
+        try:
+            if (int(event["season"]["type"]), int(event["season"]["year"])) != (2, season):
+                continue
+            one = event["competitions"][0]
+            if int(one["type"]["id"]) != 1:       # the NBA Cup final and the All-Star games
+                continue
+            done = one["status"]["type"]["completed"]
+            if not isinstance(done, bool):
+                raise ValueError("no word on whether it finished")
+            side = {c["homeAway"]: c["team"]["abbreviation"] for c in one["competitors"]}
+            row = {"event_id": str(event["id"]), "day": eastern_day(instant(event["date"])),
+                   "home": side["home"], "away": side["away"]}
+        except (KeyError, IndexError, TypeError, ValueError):
+            unread.append(str(event.get("id") if isinstance(event, dict) else event))
+            continue
+        if not done:                              # still to play, or the shell of a postponed game
+            continue
+        if games.setdefault(row["event_id"], row) != row:
+            moved.append(row["event_id"])
+    problems = []
+    if unread:
+        problems.append("{} event(s) could not be read: {}".format(len(unread), ", ".join(sorted(unread)[:5])))
+    if moved:
+        problems.append("listed twice with different days or clubs: " + ", ".join(sorted(set(moved))[:5]))
+    days = defaultdict(list)
+    for g in games.values():
+        days[g["home"]].append(g["day"])
+        days[g["away"]].append(g["day"])
+    if whole:
+        over = sorted(club for club, played in days.items() if len(played) > CLUB_GAMES)
+        if over or len(days) > CLUBS:
+            problems.append("more games than the league plays: {} clubs, over {} games: {}".format(
+                len(days), CLUB_GAMES, ", ".join(over) or "none"))
+    played = [
+        {"event_id": i, "day": g["day"]} for i, g in sorted(games.items(), key=lambda x: (x[1]["day"], x[0]))
+        if any(first <= day <= last for day in (g["day"], box_days.get(i, g["day"])))
+        and min(sum(d < g["day"] for d in days[club]) for club in (g["home"], g["away"])) >= MIN_PRIOR_GAMES]
+    only = sorted(i for i, day in box_days.items() if first <= day <= last and i not in games)
+    return {"played": played, "absent": max(0, SEASON_GAMES - len(games)) if whole else 0, "problems": problems,
+            "notes": ["played by ESPN's schedule and not in the box-score files: {}".format(
+                          sum(g["event_id"] not in box_days for g in played)),
+                      "on another day there: {}".format(
+                          sum(box_days.get(g["event_id"], g["day"]) != g["day"] for g in played)),
+                      "in those files and not finished on the schedule (never counted): " + (", ".join(only) or "none")]}
+
+
+def unverified(count, usable):
+    """Why the share of games played cannot be relied on, or None. Games the schedule does not show are
+    allowed only while coverage passes with every one of them counted as missed."""
+    if count["problems"]:
+        return "; ".join(count["problems"])
+    total = len(count["played"]) + count["absent"]
+    if not total:
+        return "the schedule lists no games played"
+    if count["absent"] and usable / total < MIN_COVERAGE:
+        return ("{} of the season's {:,} games are not on the schedule as finished, and with them counted as "
+                "missed coverage is under {:.0%}").format(count["absent"], SEASON_GAMES, MIN_COVERAGE)
+    return None
+
+
 # -------------------------------------------------------------- arithmetic
 
 def solve(m, v):
@@ -348,10 +456,13 @@ def shared_clubs(rows):
 # ----------------------------------------------------------------- verdict
 
 def verdict(main, control, games, coverage, rebuilt=True):
-    """(finding, sentence). The order is the plan's, and it is the whole of the decision. Without the
-    control nothing positive can be claimed; a finding against the model does not need it."""
+    """(finding, sentence). The order is the plan's, and it is the whole of the decision. `coverage` is None
+    when the count of games played is not verified. `control` is None when it could not be run: then nothing
+    positive can be claimed, and a finding against the model still can."""
     if not rebuilt:
         return INCOMPLETE, "the forecast code no longer reproduces its reference forecasts"
+    if coverage is None:
+        return INCOMPLETE, "the count of games played is not verified"
     if games < MIN_GAMES:
         return INCOMPLETE, "{} usable games, and the plan needs {}".format(games, MIN_GAMES)
     if coverage < MIN_COVERAGE:
@@ -362,9 +473,12 @@ def verdict(main, control, games, coverage, rebuilt=True):
     if main["high"] < MEANINGFUL:
         if main["low"] > 0 and beyond_noise:
             return TOO_SMALL, "the whole range is above 0 and below {:.2f}".format(MEANINGFUL)
-        return AGAINST, "the whole range is below {:.2f}".format(MEANINGFUL)
+        return AGAINST, "the whole range is below {:.2f}".format(MEANINGFUL) + (
+            "; it is above 0, but the control could not be run" if main["low"] > 0 and control is None else "")
     if main["low"] > MEANINGFUL and beyond_noise and control["b"] >= MEANINGFUL:
         return MEANINGFUL_MOVEMENT, "the whole range is above {:.2f}, with the earlier price allowed for".format(MEANINGFUL)
+    if main["low"] > 0 and control is None:
+        return INCONCLUSIVE, "positive, but the control could not be run, so nothing positive is claimed"
     if main["low"] > 0 and not beyond_noise:
         return INCONCLUSIVE, "positive, but not once DraftKings' own earlier price is allowed for"
     if main["low"] > 0:
@@ -373,8 +487,8 @@ def verdict(main, control, games, coverage, rebuilt=True):
 
 
 def assemble(rows, forecasts, closes, played):
-    """(usable rows, why each other played game was left out). `played` is every counted game in the
-    period with both clubs past five games: it is the denominator, so a game never seen counts against us."""
+    """(usable rows, why each other played game was left out). `played` comes from count_played: every
+    counted game in the period. A game with no price, no forecast or no box score is in it all the same."""
     decided = {(r["event_id"], r["day"]): r for r in rows}
     out, why = [], Counter()
     on = {(g["event_id"], g["day"]) for g in played}
@@ -400,11 +514,18 @@ def assemble(rows, forecasts, closes, played):
     return out, +why
 
 
-def report(rows, why, played, rebuilt):
+def report(rows, why, count, rebuilt):
+    """(finding, text). With an unverified count no slope is worked out, so the one reading is not spent."""
+    doubt = unverified(count, len(rows))
+    if doubt:
+        finding, because = verdict(None, None, len(rows), None, rebuilt)
+        return finding, "FINDING: {} ({}: {})\nNo slope was worked out.".format(finding, because, doubt)
+    played = len(count["played"]) + count["absent"]
     main = slope(rows) if len(rows) > 10 else None
     paired = [r for r in rows if r["previous"] is not None]
-    control = slope(paired, previous=True) if len(paired) > max(10, MIN_COVERAGE * len(rows)) else None
-    coverage = len(rows) / played if played else 0.0
+    enough = len(rows) > 10 and len(paired) / len(rows) >= MIN_CONTROL
+    control = slope(paired, previous=True) if enough else None
+    coverage = len(rows) / played
     finding, because = verdict(main, control, len(rows), coverage, rebuilt)
     show = lambda s: "not available" if s is None else "{b:+.4f} [{low:+.4f}, {high:+.4f}]".format(**s)
     changed = [r for r in rows if abs(logit(r["close"]) - logit(r["price"])) > 1e-9]
@@ -412,9 +533,12 @@ def report(rows, why, played, rebuilt):
     middle = lambda xs: sorted(xs)[len(xs) // 2] if xs else float("nan")
     lines = ["FINDING: {} ({})".format(finding, because),
              "usable {} of {} games played ({:.1%}); left out: {}".format(len(rows), played, coverage, dict(why) or "none"),
+             "  season games ESPN does not show as finished, counted as played and missed: {}".format(count["absent"]),
+             "  " + "; ".join(count["notes"]),
              "b, the later move for one unit of model with the price held fixed: " + show(main),
              "  error {:.4f} over {} days".format(main["error"], main["days"]) if main else "",
-             "control, with DraftKings' earlier price added ({} games): {}".format(len(paired), show(control)),
+             "control, with DraftKings' earlier price added ({} of {} usable games have one): {}".format(
+                 len(paired), len(rows), show(control)),
              "beside it, unable to change the finding:",
              "  if games that share a club are related: " + (show(shared_clubs(rows)) if main else "not available"),
              "  the plain slope of (close - price) on (model - price): " + show(plain_slope(rows) if main else None),
@@ -533,14 +657,23 @@ def main(argv=None, today=None):
     if (built["first"], built["last"]) != (first, last) or built["frozen"] != fingerprints():
         print("refused: these forecasts were built for another period or by other code")
         return 3
+    try:
+        events = season_events(last if args.rehearsal else None)
+    except RuntimeError as why:
+        print("not read, and no slope was worked out: {}".format(why))
+        return 3
+    count = count_played(events, first, last, built["box_days"], whole=not args.rehearsal)
+    if count["problems"]:
+        print("not read, and no slope was worked out: " + "; ".join(count["problems"]))
+        return 3
     forecasts = {(r["event_id"], r["day"]): r for r in built["rows"]}
     closes = closing_prices(sorted({r["event_id"] for r in rows if not r["why_not"]}))
-    usable, why = assemble(rows, forecasts, closes, built["played"])
+    usable, why = assemble(rows, forecasts, closes, count["played"])
     if args.rehearsal:
         print("REHEARSAL on games to {}. Already looked at. Not evidence.".format(OPEN_DATA_ENDS))
     print("forecasts file sha256 " + digest(open(args.forecasts, "rb").read()))
-    print(report(usable, why, len(built["played"]), built["reference_ok"])[1])
-    return 0
+    print(report(usable, why, count, built["reference_ok"])[1])
+    return 3 if unverified(count, len(usable)) else 0
 
 
 if __name__ == "__main__":

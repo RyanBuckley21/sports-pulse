@@ -423,7 +423,8 @@ class Rebuild:
         """(passed, mean difference, largest) against the forecasts made when the plan was written."""
         with open(os.path.join(HERE, "reference.json"), encoding="utf-8") as handle:
             kept = json.load(handle)["games"]
-        gaps = [abs(self.forecast(g, archive.get(r["report"]))["chance"] - r["chance"]) for g, r in kept.items()]
+        gaps = [abs(self.forecast(g, archive.get(r["report"]))["chance"] - r["chance"]) if g in self.day else 1.0
+                for g, r in kept.items()]                # a game the files have lost is not reproduced
         mean, most = sum(gaps) / len(gaps), max(gaps)
         return mean <= REFERENCE_MEAN and most <= REFERENCE_MAX, mean, most
 
@@ -448,25 +449,35 @@ def main(argv=None, today=None):
     archive = reports.Archive(os.path.join(args.work, "reports"), requests.Session())
     passed, mean, most = built.reference(archive)
     print("reference forecasts: mean difference {:.6f}, largest {:.6f}: {}".format(mean, most, "pass" if passed else "FAIL"))
-    played = [{"event_id": g, "day": built.day[g]} for g in built.games.game_id
-              if asked["first"] <= built.day[g] <= asked["last"] and built.features.played[g] >= study.MIN_PRIOR_GAMES]
-    known, rows = {(p["event_id"], p["day"]) for p in played}, []
+    rows = []
     for r in asked["rows"]:
-        if r["why_not"] or (r["event_id"], r["day"]) not in known:
-            continue                                  # no price, or not played that day: study.py says which
+        if r["why_not"]:
+            continue
+        game, row = r["event_id"], {"event_id": r["event_id"], "day": r["day"], "at": r["at"]}
+        rows.append(row)
+        # A game these files lack is SAID here and still counted: study.py takes the games played from
+        # ESPN's schedule, because a file short of games would otherwise shorten the count as well.
+        if game not in built.day:
+            row["why_not"] = "not in the box-score files"
+            continue
+        if built.day[game] != r["day"]:
+            row["why_not"] = "the box-score files have it on another day"
+            continue
+        if built.features.played[game] < study.MIN_PRIOR_GAMES:
+            row["why_not"] = "a club has under five earlier games in the box-score files"
+            continue
         name, report = reports.choose(study.instant(r["at"]), archive.get)
-        row = {"event_id": r["event_id"], "day": r["day"], "at": r["at"], "report": name}
+        row["report"] = name
         if report is None:
             row["why_not"] = "no injury report readable ten minutes before the price"
         else:
-            row.update(built.forecast(r["event_id"], report), uploaded=report["uploaded"].isoformat())
-        rows.append(row)
+            row.update(built.forecast(game, report), uploaded=report["uploaded"].isoformat())
     with open(args.out, "w", encoding="utf-8") as out:
         json.dump({"first": asked["first"], "last": asked["last"], "frozen": study.fingerprints(), "reference_ok": passed,
-                   "reference": [mean, most], "changed_seasons": changed, "played": played, "rows": rows}, out, indent=1)
+                   "reference": [mean, most], "changed_seasons": changed, "box_days": built.day, "rows": rows}, out, indent=1)
     print("forecasts file sha256 " + study.digest(open(args.out, "rb").read()))
-    print("{} forecasts for {} games played; names not matched {}; club reports missing {}".format(
-        sum("chance" in r for r in rows), len(played), sum(len(r.get("names_not_matched", ())) for r in rows),
+    print("{} forecasts for {} priced games; names not matched {}; club reports missing {}".format(
+        sum("chance" in r for r in rows), len(rows), sum(len(r.get("names_not_matched", ())) for r in rows),
         sum(len(r.get("clubs_with_no_report", ())) for r in rows)))
     return 0
 

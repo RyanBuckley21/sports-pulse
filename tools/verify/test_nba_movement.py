@@ -9,7 +9,7 @@ Two kinds of data, on purpose:
   the suite, months before it may be read.
 
 What it holds: a price is taken by a rule somebody could follow at the time; a missing capture is never
-filled in; a report uploaded four seconds late is refused, cached or not; a name is never settled by a later
+filled in; the games played are counted from the schedule, never from what a forecast needs; a report uploaded four seconds late is refused, cached or not; a name is never settled by a later
 game; a model that knows nothing gets a slope of zero though the plain slope says otherwise; every finding at
 its edge; and that it will not answer early or with changed files.
 
@@ -312,6 +312,153 @@ def test_count():
     check("only DraftKings' own two-sided close, never a stand-in", set(got) == {"1"} and near(got["1"], .5 / (.5 + 120 / 220)), got)
 
 
+def season(late=334, drop=(), first="2027-01-10"):
+    """A whole made-up season as ESPN lists it: 82 rounds of 15, everybody once a round. The last `late` games
+    are on or after `first`. `drop` leaves out games by their place in the season."""
+    clubs, out = ["C{:02d}".format(i) for i in range(30)], []
+    begin, early = datetime.date(2026, 10, 20), study.SEASON_GAMES - late
+    for r in range(82):
+        ring = clubs[1:][r % 29:] + clubs[1:][:r % 29]
+        pairs = [(clubs[0], ring[0])] + [(ring[i], ring[29 - i]) for i in range(1, 15)]
+        for home, away in pairs:
+            n = len(out)
+            day = begin + datetime.timedelta(n // 15) if n < early else \
+                datetime.date.fromisoformat(first) + datetime.timedelta((n - early) // 15)
+            out.append({"id": str(n), "date": "{}T23:30Z".format(day), "season": {"type": 2, "year": 2027},
+                        "competitions": [{"type": {"id": "1"}, "status": {"type": {"completed": True}},
+                                          "competitors": [{"homeAway": "home", "team": {"abbreviation": home}},
+                                                          {"homeAway": "away", "team": {"abbreviation": away}}]}]})
+    return [e for i, e in enumerate(out) if i not in drop]
+
+
+def judged(events, usable, slope=.2, previous=None, box=None):
+    """The judge's own path from a schedule to a finding, with `usable` complete games among those played.
+    `previous` is how many of them have an earlier price (all, unless said)."""
+    first, last = "2027-01-10", "2027-04-30"
+    made, late = made_up(random.Random(11), usable, slope=slope, wobble=.05), season()[-334:]
+    rows, forecasts, closes = [], {}, {}
+    for i, (event, m) in enumerate(zip(late, made)):
+        day = study.eastern_day(T(event["date"]))
+        at = "{}T21:00:00+00:00".format(event["date"][:10])
+        rows.append({"event_id": event["id"], "day": day, "home": m["home"], "away": m["away"], "why_not": None, "at": at,
+                     "start": T(event["date"]).isoformat(), "price": m["price"], "start_moved_later": False,
+                     "previous": m["previous"] if previous is None or i < previous else None})
+        forecasts[event["id"], day] = {"at": at, "chance": m["model"], "names_not_matched": [], "clubs_with_no_report": []}
+        closes[event["id"]] = m["close"]
+    count = study.count_played(events, first, last, box)
+    good, why = study.assemble(rows, forecasts, closes, count["played"])
+    return quick_report(good, why, count) + (count,)
+
+
+def quick_report(rows, why, count):
+    """study.report with 200 resamples in place of 10,000: enough for findings this far from an edge."""
+    whole = study.slope
+    study.slope = lambda rows, previous=False: whole(rows, previous, 200)
+    try:
+        return study.report(rows, why, count, True)
+    finally:
+        study.slope = whole
+
+
+def test_denominator():
+    print("games played come from the schedule, not from what a forecast needs")
+    whole = season()
+    count = study.count_played(whole, "2027-01-10", "2027-04-30")
+    check("a whole season: 334 in the period, none absent, no problem",
+          (len(count["played"]), count["absent"], count["problems"]) == (334, 0, []), count["problems"])
+    finding, text, count = judged(whole, 300)
+    check("300 usable of 334 played is 89.8%: incomplete", finding == study.INCOMPLETE and "89.8%" in text, text[:200])
+    ids = [e["id"] for e in whole[-34:]]
+    box = {e["id"]: study.eastern_day(T(e["date"])) for e in whole if e["id"] not in ids}
+    again, text, count = judged(whole, 300, box=box)
+    check("the box-score files losing those 34 changes nothing", again == study.INCOMPLETE and len(count["played"]) == 334, text[:200])
+    check("  and says how many they lack", "not in the box-score files: 34" in text, text)
+    finding, text, count = judged(season(drop=range(1196, 1230)), 300)
+    check("the SCHEDULE losing them: each is counted as played and missed, and nothing is worked out",
+          finding == study.INCOMPLETE and count["absent"] == 34 and "No slope was worked out" in text and "b, the" not in text, text[:300])
+    finding, text, _ = judged(whole, 301)
+    check("301 of 334 is 90.1%: a finding", finding == study.MEANINGFUL_MOVEMENT, text[:200])
+    played = [{"event_id": str(i), "day": "d"} for i in range(340)]
+    say = lambda usable, absent: study.unverified({"problems": [], "played": played[:340 - absent], "absent": absent}, usable)
+    check("absent games: 306 of 340 is exactly 90% and enough, 305 is not", say(306, 10) is None and say(305, 10) is not None)
+    edge = lambda usable: study.verdict({"b": .2, "low": .15, "high": .3}, {"b": .2, "low": .15, "high": .3}, usable, usable / 340)[0]
+    check("the same edge in the verdict", (edge(306), edge(305)) == (study.MEANINGFUL_MOVEMENT, study.INCOMPLETE))
+    strong = {"b": .2, "low": .15, "high": .3}
+    check("a count that is not verified is incomplete whatever the slope",
+          study.verdict(strong, strong, 900, None)[0] == study.INCOMPLETE)
+
+    print("a schedule that cannot be trusted")
+    count = lambda events, **more: study.count_played(events, "2027-01-10", "2027-04-30", **more)
+    copy = lambda e, **more: dict(json.loads(json.dumps(e)), **more)
+    moved = whole + [copy(whole[-1], date="2027-03-29T23:30Z")]
+    check("one game on two days is a problem", "listed twice" in " ".join(count(moved)["problems"]))
+    check("the same row twice is not, and counts once", not count(whole + [whole[-1]])["problems"] and len(count(whole + [whole[-1]])["played"]) == 334)
+    for name, broken in (("no clubs", {"competitions": [dict(whole[-1]["competitions"][0], competitors=[])]}), ("no date", {"date": None}),
+                         ("no word on whether it finished", {"competitions": [dict(whole[-1]["competitions"][0], status={})]}),
+                         ("no season", {"season": {}})):
+        got = count(whole[:-1] + [copy(whole[-1], **broken)])
+        check("an event with {} is a problem, not a game fewer".format(name), "could not be read" in " ".join(got["problems"]), got["problems"])
+        check("  and stops a finding", judged(whole[:-1] + [copy(whole[-1], **broken)], 330)[0] == study.INCOMPLETE)
+    check("an 83rd game for a club is a problem", "more games than" in " ".join(count(whole + [copy(whole[-1], id="x")])["problems"]))
+    shell = copy(whole[-1], id="shell")
+    shell["competitions"][0]["status"]["type"]["completed"] = False
+    check("a postponed game's shell is not a game", (len(count(whole + [shell])["played"]), count(whole + [shell])["problems"]) == (334, []))
+    got = count(whole, box_days={whole[-1]["id"]: "2027-01-02"})
+    check("the box-score files putting a game before the start does not shorten the count", len(got["played"]) == 334, got["notes"])
+    late = whole[study.SEASON_GAMES - 335]
+    check("  and putting one after it lengthens it", len(count(whole, box_days={late["id"]: "2027-01-10"})["played"]) == 335)
+    got = count(whole, box_days={"stranger": "2027-02-01"})
+    check("a game only the box-score files have is named and not counted", len(got["played"]) == 334 and "stranger" in " ".join(got["notes"]))
+    check("a club's first five games are not in it", len(study.count_played(whole, "2026-10-20", "2027-04-30")["played"]) == 1230 - 5 * 15)
+
+    print("the project's own rule, on real events")
+    for name, year, want in (("nba_games_fixture.json", 2026, ["401809837", "401810002"]), ("nba_games_fixture.json", 2027, ["401909881", "401909882"]),
+                             ("nba_postponed_fixture.json", 2026, ["401810547", "401850920"])):
+        with open(os.path.join(_ROOT, "tools", "verify", name), encoding="utf-8") as handle:
+            events = [e for k, e in json.load(handle).items() if k[0] != "_"]
+        kept, study.MIN_PRIOR_GAMES = study.MIN_PRIOR_GAMES, 0
+        try:
+            got = study.count_played(events, "2025-10-01", "2027-06-30", whole=False, season=year)
+        finally:
+            study.MIN_PRIOR_GAMES = kept
+        check("{} {}: no Cup final, All-Star game, preseason or postponed shell".format(name, year),
+              (sorted(g["event_id"] for g in got["played"]), got["problems"]) == (want, []), got)
+
+    print("fetching it")
+    asked = []
+    got = study.season_events(get=lambda month: asked.append(month) or {"events": [{"id": month}]})
+    check("October to June, a month at a time", asked == ["202610", "202611", "202612"] + ["2027{:02d}".format(m) for m in range(1, 7)] and len(got) == 9, asked)
+    for name, bad in (("no answer", None), ("an answer with no list", {}), ("a full page", {"events": [{}] * 500})):
+        try:
+            study.season_events(get=lambda month: bad if month == "202702" else {"events": []})
+            check(name + " for one month stops it", False)
+        except RuntimeError:
+            check(name + " for one month stops it", True)
+
+
+def test_control_coverage():
+    print("the control needs an earlier price for 90% of usable games")
+    whole = season()
+    for usable, enough in ((310, 279), (330, 297)):
+        finding, text, _ = judged(whole, usable, previous=enough)
+        check("{} of {} is exactly 90%: it runs".format(enough, usable), finding == study.MEANINGFUL_MOVEMENT and "({} of {} usable".format(enough, usable) in text, text[:300])
+        finding, text, _ = judged(whole, usable, previous=enough - 1)
+        check("{} of {}: it does not, and nothing positive is claimed".format(enough - 1, usable),
+              finding == study.INCONCLUSIVE and "could not be run" in text and "have one): not available" in text, text[:300])
+    rows = made_up(random.Random(11), 300, slope=.2, wobble=.05)
+    for r in rows:
+        r.update(start="2027-01-11T00:00:00Z", at="2027-01-10T22:30:00Z", start_moved_later=False, unmatched=0, no_report=0)
+    count = {"played": [{"event_id": str(i), "day": "d"} for i in range(300)], "absent": 0, "problems": [], "notes": []}
+    say = lambda n: quick_report([dict(r, previous=r["previous"] if i < n else None) for i, r in enumerate(rows)], {}, count)[0]
+    check("the reviewer's own case: 270, 271 and 300 of 300 agree", {say(270), say(271), say(300)} == {study.MEANINGFUL_MOVEMENT})
+    check("  and 269 cannot be positive", say(269) == study.INCONCLUSIVE)
+    finding, text, _ = judged(whole, 310, slope=0.0, previous=0)
+    check("no control at all: a model that moves nothing is still evidence against", finding == study.AGAINST, text[:200])
+    span = {"b": .05, "low": .02, "high": .08}
+    got = study.verdict(span, None, 300, 1.0)
+    check("small and above 0 without a control: against, never 'positive', and it says why", got[0] == study.AGAINST and "could not be run" in got[1], got)
+
+
 def test_refusals():
     print("not early, and not with other files")
     check("the start is the day after the merge, on the Eastern calendar",
@@ -321,7 +468,7 @@ def test_refusals():
     check("not before the other plan's answer is on file", "incremental-value" in (study.why_not_yet("2027-05-01", None, True) or ""))
     check("nor with a file that is not there", study.why_not_yet("2027-05-01", here + ".no", True) is not None)
     check("from May 1 with it", study.why_not_yet("2027-05-01", here, True) is None)
-    kept = study.merged_commit, study.unchanged_since, study.observations
+    kept, reading = (study.merged_commit, study.unchanged_since, study.observations), study.observations
     said = io.StringIO()
     try:
         study.observations = lambda *a, **k: (_ for _ in ()).throw(AssertionError("prices were read"))
@@ -341,6 +488,42 @@ def test_refusals():
         check("before the merge there is no study", unmerged == 3)
     finally:
         study.merged_commit, study.unchanged_since, study.observations = kept
+
+    print("a schedule that is not whole stops the reading before a closing price or a slope")
+    names = ("merged_commit", "unchanged_since", "season_events", "closing_prices", "slope", "PRICES")
+    kept = {n: getattr(study, n) for n in names}
+    never = lambda *a, **k: (_ for _ in ()).throw(AssertionError("went on"))
+    said = io.StringIO()
+    with tempfile.TemporaryDirectory() as folder:
+        built = os.path.join(folder, "f.json")
+        with open(built, "w") as out:
+            json.dump({"first": "2027-01-06", "last": study.SEASON_ENDS, "frozen": study.fingerprints(), "rows": [], "box_days": {}, "reference_ok": True}, out)
+        try:
+            study.merged_commit, study.unchanged_since = lambda: ("abc", T("2027-01-05T15:00:00Z")), lambda c: []
+            study.closing_prices = study.slope = never
+            study.PRICES = built                  # opened and never read: a test does not touch data/
+            study.observations = lambda *a, **k: ({}, 0)
+            read = lambda: study.main(["--read", "--hint-answer", here, "--forecasts", built], today="2027-05-02")
+            with contextlib.redirect_stdout(said):
+                study.season_events = lambda last=None: (_ for _ in ()).throw(RuntimeError("February did not come"))
+                failed = read()
+                study.season_events = lambda last=None: season()[:-1] + [{"id": "bad", "season": {"type": 2, "year": 2027}}]
+                unreadable = read()
+            check("a month that failed: exit 3", failed == 3 and "February did not come" in said.getvalue(), said.getvalue())
+            check("an event nobody can read: exit 3", unreadable == 3 and "could not be read" in said.getvalue(), said.getvalue())
+        finally:
+            for n in names:
+                setattr(study, n, kept[n])
+            study.observations = reading
+
+    print("what a new environment is told to install")
+    with open(os.path.join(_ROOT, "tools", "nba_movement", "requirements.txt"), encoding="utf-8") as handle:
+        listed = {re.split(r"[=<>]", line)[0].strip() for line in handle if line.strip() and line[0] != "#"}
+    used = set()
+    for name in ("model.py", "study.py", "reports.py", "power.py"):
+        with open(os.path.join(_ROOT, "tools", "nba_movement", name), encoding="utf-8") as handle:
+            used |= set(re.findall(r"^\s*(?:import|from) (numpy|pandas|scipy|requests|pyarrow|yaml)\b", handle.read(), re.M))
+    check("every package the study imports is in its own list", used <= listed and "requests" in used, (used, listed))
 
     print("the files are the ones the plan names")
     with open(os.path.join(_ROOT, study.PLAN), encoding="utf-8") as handle:
@@ -362,7 +545,8 @@ def test_refusals():
 
 
 def main():
-    for test in (test_window, test_decision, test_reports, test_names, test_slope, test_verdict, test_count, test_refusals):
+    for test in (test_window, test_decision, test_reports, test_names, test_slope, test_verdict, test_count,
+                 test_denominator, test_control_coverage, test_refusals):
         test()
     print("\n{pass} passed, {fail} failed".format(**checks))
     return 1 if checks["fail"] else 0
