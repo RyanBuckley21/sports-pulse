@@ -32,8 +32,12 @@
   var SP = (window.SP = window.SP || {});
   var KEY = "sp.offers.v1", FORMAT = "sports-pulse-offers", VERSION = 1;
   var STATUS = ["open", "used", "declined", "expired"], BY = ["page", "done", "preview"], RESULT = ["won", "lost", "refunded", "other"], LEG = ["won", "lost", "void"];
+  var HERE = " What you enter is on this page only. Export it before you leave the page.";
   var UNSAVED = "This browser would not save the journal. Export it before you leave the page.";
-  var memory = null, under = null;    // what is held when the browser will not store it, and what was stored at that moment
+  var SHUT = "This browser would not open the saved journal. It was left as it is." + HERE;
+  var NO_ROOM = "The saved journal could not be read, and there was no room to put it aside. It was left as it is." + HERE;
+  var CLASH = "This page and another tab both changed the same offer. The other tab’s change is the one saved, and nothing from this page has been saved since. Export this page’s copy, reload, then restore that file.";
+  var memory = null;              // what is held when the browser will not store it
 
   function iso(ms) { return new Date(ms).toISOString(); }
   function text(v, most) { return typeof v === "string" && v.length <= (most || 60) ? v : null; }
@@ -119,51 +123,68 @@
   }
   function whole(b) { return b.entries.concat(b.unread); }
 
-  // Storage can throw, be full or hold something unreadable. A journal that cannot be
-  // read is put aside, never written over, and the page says it. `stuck` is one that could
-  // not be moved, for want of room, or not be opened at all: it stays where it is. Until
-  // 2026-12-27 the page said "put aside, not deleted" of the first and the next save deleted it.
-  var trouble = null, stuck = null;
-  function load() {
-    if (memory) return memory;
-    var raw = null;
-    try {
-      raw = window.localStorage.getItem(KEY);
-      var b = book(raw ? JSON.parse(raw) : {});
-      stuck = null;
-      return b;
-    } catch (err) {
-      try {
-        if (!raw) throw err;
-        window.localStorage.setItem(KEY + ".unread." + Date.now(), raw); window.localStorage.removeItem(KEY);
-        stuck = null; trouble = "The saved journal could not be read. It was put aside, not deleted. Restore from an exported file.";
-      } catch (e) {
-        stuck = (raw ? "The saved journal could not be read, and there was no room to put it aside. It was left as it is." : "This browser would not open the journal.") + " What you enter is on this page only. Export it before you leave the page.";
-      }
-      return book({});
-    }
+  // A BOOK KNOWS WHAT IT WAS READ FROM (`from`: the stored text, null when nothing was stored,
+  // undefined when the browser would not open it), and is written only over that. A copy that
+  // could not be saved grows old: another tab settled a bet as lost, and the copy, saved for an
+  // offer that had nothing to do with it, put it back to won (2026-12-27, the second review).
+  function stored(raw) {
+    var kept = { entries: [] }, b;
+    if (raw) try { kept = JSON.parse(raw); } catch (err) { kept = null; }
+    if (!kept || !Array.isArray(kept.entries)) throw new Error(NO_ROOM);
+    b = book(kept);
+    b.from = raw;
+    return b;
   }
-  // False when the browser refused. What was stored before is still there, and this page goes
-  // on with `memory`. WHAT IS STORED AND WAS NEVER SEEN HERE IS NOT WRITTEN OVER: another tab
-  // may have saved since the refusal, or the journal would not open and now does. It is joined
-  // in as a restore would join it, and one that still cannot be read refuses the save.
-  function save(b) {
+  // THIS PAGE'S OWN CHANGES, PUT ON WHAT IS STORED NOW. An offer nobody touched here is taken
+  // as it is stored. One changed here and in another tab as well is not settled by guessing:
+  // it throws, nothing is written, and the page says so. Throws too where storage does.
+  function upon(b) {
+    var raw = window.localStorage.getItem(KEY);
+    if (raw === b.from) return b;
+    if (!raw) { b.from = raw; return b; }                                 // wiped, which no tab does: this copy is all there is
+    function by(list) { return list.reduce(function (o, e) { o[e.id] = JSON.stringify(e); return o; }, Object.create(null)); }
+    var now = stored(raw), was = by(b.from ? stored(b.from).entries : []), is = by(b.entries), there = by(now.entries), mine = Object.create(null), gone = 0;
+    Object.keys(Object.assign({}, was, is)).forEach(function (id) {
+      if (is[id] === was[id] || is[id] === there[id]) return;
+      if (there[id] !== was[id]) throw new Error(CLASH);
+      mine[id] = true;
+      if (!is[id]) gone++;
+    });
+    now.entries = now.entries.filter(function (e) { return !mine[e.id]; }).concat(b.entries.filter(function (e) { return mine[e.id]; }));
+    now.removed = Math.max(now.removed + gone, b.removed);
+    now.exported_at = [now.exported_at, b.exported_at].filter(Boolean).sort().pop() || null;
+    return now;
+  }
+
+  // Storage can throw, be full or hold something unreadable. A journal that cannot be
+  // read is put aside, never written over, and the page says it. `stuck` says why what is on
+  // this page may not be all that is stored: it would not open, could not be put aside for want
+  // of room, or has another tab's change to the same offer. It is asked again at every look.
+  var trouble = null, stuck = null;
+  function why(err) { return err.message === CLASH || err.message === NO_ROOM ? err.message : SHUT; }
+  function load() {
+    var b;
     try {
-      var there = (memory || stuck) && window.localStorage.getItem(KEY);
-      if (there && there !== under) {
-        var t = book(JSON.parse(there));
-        join(b, t.entries, Date.now());
-        b.unread = t.unread; b.removed = Math.max(b.removed, t.removed); b.exported_at = b.exported_at || t.exported_at;
-        stuck = null;                                                     // seen now, so it is joined once
-      }
-      window.localStorage.setItem(KEY, JSON.stringify({ entries: whole(b), removed: b.removed, exported_at: b.exported_at }));
-      memory = under = stuck = null;
-      return true;
+      b = memory ? upon(memory) : stored(window.localStorage.getItem(KEY));
+      if (memory) memory = b;
+      stuck = null;
     } catch (err) {
-      memory = b;
-      try { under = stuck ? null : window.localStorage.getItem(KEY); } catch (e) { under = null; }
-      return false;
+      stuck = why(err);
+      b = memory || book({});
+      if (stuck === NO_ROOM) {                                           // unless there is
+        try {
+          window.localStorage.setItem(KEY + ".unread." + Date.now(), window.localStorage.getItem(KEY)); window.localStorage.removeItem(KEY);
+          stuck = b.from = null; trouble = "The saved journal could not be read. It was put aside, not deleted. Restore from an exported file.";
+        } catch (e) { /* it stays where it is, and nothing is saved over it */ }
+      }
     }
+    return b;
+  }
+  // False when it was not stored. What was there before still is, and this page goes on with `memory`.
+  function save(b) {
+    try { b = upon(b); stuck = null; } catch (err) { memory = b; stuck = why(err); return false; }
+    try { window.localStorage.setItem(KEY, JSON.stringify({ entries: whole(b), removed: b.removed, exported_at: b.exported_at })); memory = null; return true; }
+    catch (err) { memory = b; return false; }
   }
   // Read, change, write: another tab may have written since this one last looked.
   function change(id, fn, now) {
@@ -353,12 +374,19 @@
       .reduce(function (out, e) { return out.concat(e.actual.legs); }, []);
   }
 
+  // Null when the journal would not open and this page has nothing of its own: an empty file
+  // would look like a backup (2026-12-27, the second review). `complete` is whether what is on
+  // this page includes everything stored, and only a complete file counts as an export.
+  var backup = false;
+  function complete() { return !stuck; }
   function exported(now) {
     var b = load();
+    backup = complete();
+    if (!backup && !b.entries.length) return null;
     return JSON.stringify({ format: FORMAT, version: VERSION, exported_at: iso(now), removed: b.removed, entries: whole(b) }, null, 1);
   }
   // Told apart from making the file: an iPhone's share sheet can be closed without saving.
-  function kept(now) { var b = load(); b.exported_at = iso(now); save(b); }
+  function kept(now) { if (!backup) return; var b = load(); b.exported_at = iso(now); save(b); }
   // TWO COPIES OF ONE OFFER, MADE ONE (2026-12-24, the owner's reviewer). The copy changed
   // last used to replace the other whole. A phone where the suggestion was marked a day later
   // knew nothing of the bet settled on this one, and restoring it deleted the bet and its
@@ -416,16 +444,13 @@
     try { data = JSON.parse(raw); } catch (err) { return { error: "That file is not a journal export." }; }
     if (!data || data.format !== FORMAT || !Array.isArray(data.entries)) return { error: "That file is not a journal export." };
     if (data.version !== VERSION) return { error: "That file is from another version of this page." };
-    var came = data.entries.map(entry).filter(Boolean), b = load(), out = join(b, came, now);
-    out.unread = data.entries.length - came.length;                       // not offers, or not whole ones. Never "too many"
-    b.removed = Math.max(b.removed, number(data.removed) || 0);
-    out.unsaved = !save(b);
-    return out;
-  }
-  function join(b, list, now) {
-    var by = Object.create(null), out = { added: 0, updated: 0, same: 0, conflicts: 0 };
+    var b = load(), by = Object.create(null), came = data.entries.map(entry).filter(Boolean);
+    // Without what is stored there is nothing to compare the file with, and a result in it
+    // would come in as new and later stand against the one kept here.
+    if (stuck) return { error: "Nothing was restored. " + stuck };
+    var out = { added: 0, updated: 0, same: 0, conflicts: 0, unread: data.entries.length - came.length };       // unread: not whole offers. Never "too many"
     b.entries.forEach(function (e, i) { by[e.id] = i; });
-    list.forEach(function (e) {
+    came.forEach(function (e) {
       if (by[e.id] == null) { by[e.id] = b.entries.push(e) - 1; out.added++; return; }
       var m = meet(b.entries[by[e.id]], e);
       // Kept with the entry too: the line on the page is gone after a reload.
@@ -434,12 +459,14 @@
       if (m.changed) out.updated++; else out.same++;
       b.entries[by[e.id]] = m.entry;
     });
+    b.removed = Math.max(b.removed, number(data.removed) || 0);
+    out.unsaved = !save(b);
     return out;
   }
 
   SP.offerJournal = {
     KEY: KEY, load: load, get: get, add: add, correct: correct, freeze: freeze, same: same, decide: decide, confirm: confirm, reopen: reopen, settle: settle, mark: mark, remove: remove,
     status: status, locked: locked, final: final, conflicts: conflicts, legs: all, bet: bet, outcome: outcome, paper: paper, summary: summary, riding: riding, exported: exported, kept: kept, restore: restore,
-    trouble: function () { return stuck || (memory ? UNSAVED : trouble); }, unsaved: function () { return !!memory; }
+    trouble: function () { return stuck || (memory ? UNSAVED : trouble); }, unsaved: function () { return !!memory; }, complete: complete
   };
 })();

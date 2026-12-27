@@ -107,6 +107,8 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - **A restore keeps what is here, adds what is missing and says where they disagree.** Don't make it a sync.
 - **What the journal reads is what its next save writes back**, so nothing is cut for its number, and a
   stored offer it cannot read is carried along (`unread`). A save the browser refused is never called saved.
+- **A copy is written only over what it was read from** (`from`, `upon`). A failed read is not an empty journal:
+  nothing is restored or called a backup until it opens. The same offer changed in two tabs is never settled by a guess.
 - The 2-point allowance is a sensitivity test, never "a range" or proof.
 
 ## Who's Hot

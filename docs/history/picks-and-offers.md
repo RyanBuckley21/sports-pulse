@@ -95,6 +95,11 @@ checked against his slip. Owner-approved as a limited first version. Rules that 
   same read-then-write lost more, all reproduced with made-up offers: an offer's log past 60 lines,
   20 legs and 40 marks; a stored offer the page could not read; a journal it could not read, when there was no
   room for the copy it said it had made; and another tab's save, after a refusal in this one.
+  The first fix joined a stale copy in as a restore would, and the second review (same day) broke it: an
+  unrelated unsaved offer put another tab's lost bet back to won, a failed read counted as a look at the
+  journal, and a restore or an export begun on one saw an empty journal. So a copy now keeps the stored
+  text it came from, only its own changes go on what is stored now, and the same offer changed in both
+  is refused: export, reload, restore, where the usual rules say what differed.
 - **The first finished comparison of an offer is the one that counts**, with its source, and
   "nothing fits" is one (`final`). The page's own current prices finish it by themselves
   (`by: page`, the independent morning benchmark). Typed prices are a preview until he taps

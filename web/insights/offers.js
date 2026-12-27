@@ -623,7 +623,7 @@
   function journalPart(now) {
     var s = J.summary(now), b = J.load(), shown = b.entries.slice().sort(function (x, y) { return x.saved_at < y.saved_at ? 1 : -1; });
     var most = open.all ? shown.length : 20, c = s.count;
-    var out = '<details class="of-fold of-journal" data-fold="journal"' + (open.journal ? " open" : "") + '><summary>Your offer journal <span class="bet-count">' + plural(s.offers, "offer") + " entered</span></summary>";
+    var out = '<details class="of-fold of-journal" data-fold="journal"' + (open.journal ? " open" : "") + '><summary>Your offer journal <span class="bet-count">' + plural(s.offers, "offer") + (J.complete() ? " entered" : " on this page") + "</span></summary>";
     if (J.trouble()) out += '<p class="of-warn">' + esc(J.trouble()) + "</p>";
     if (s.unread) out += '<p class="of-warn" data-unread>' + plural(s.unread, "saved offer") + " could not be read by this version of the page. " + (s.unread === 1 ? "It is kept as it is, goes" : "They are kept as they are, go") + " into every export, and " + (s.unread === 1 ? "is" : "are") + " in no number here.</p>";
     out += '<p class="of-note">Private. It is kept in this browser and sent nowhere. Safari can delete a site’s saved data, after about a week without a visit for example, so export it. ' +
@@ -810,11 +810,14 @@
     remember();
   }
   function download(now) {
-    var body = J.exported(now), name = "sports-pulse-offers-" + day(now) + ".json", file = null;
+    // A file of what is on this page alone is not a backup of the journal, and is not named as one.
+    var body = J.exported(now), all = J.complete(), name = "sports-pulse-offers-" + (all ? "" : "this-page-only-") + day(now) + ".json", file = null;
+    var words = "Exported " + name + (all ? ". Keep it somewhere private." : ". It has what is on this page, which may not be all that is saved, so it is not counted as an export of your journal.");
+    if (!body) { said = "Not exported: this browser would not open the saved journal, so there was nothing to put in a file. Try again."; return; }
     try { file = new File([body], name, { type: "application/json" }); } catch (err) { /* an old browser */ }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {      // the iPhone's Save to Files
       said = "";
-      navigator.share({ files: [file] }).then(function () { J.kept(now); said = "Exported " + name + ". Keep it somewhere private."; }, function () { said = "Not exported: the share sheet was closed."; }).then(refresh);
+      navigator.share({ files: [file] }).then(function () { J.kept(now); said = words; }, function () { said = "Not exported: the share sheet was closed."; }).then(refresh);
       return;
     } else {
       var a = document.createElement("a"), url = URL.createObjectURL(new Blob([body], { type: "application/json" }));
@@ -822,7 +825,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
     }
     J.kept(now);
-    said = "Exported " + name + ". Keep it somewhere private.";
+    said = words;
   }
 
   var ACT = {
@@ -925,7 +928,7 @@
     }
   };
   function done(ok, id, words) {
-    said = !ok ? "That could not be saved." : J.unsaved() ? "Not saved: this browser refused, so it is on this page only. Export it before you leave." : words;
+    said = !ok ? "That could not be saved." : J.unsaved() ? "Not saved: it is on this page only. Export it before you leave." : words;
     if (!ok) return;
     active = null; reset(); remember();
     open.journal = open["e:" + id] = true;

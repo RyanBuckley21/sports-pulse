@@ -61,7 +61,7 @@ Each number is written out in bold and not as a Markdown list, which would count
 - **81.** **The offer journal ends where the browser's storage does.** It has no limit of its own since 77. A full
   made-up offer takes about 4,200 characters and Chromium stops at 5.2 million for the whole site, so
   roughly 1,200 of them. Safari's figure has not been measured. A refused save is said on the page and
-  what is stored stays, but until there is room or the page is closed, new entries are on that page only.
+  what is stored stays, but new entries are on that page only until a later one can be saved.
 - **28.** **Smaller limits of the calculator**: a wrong sign on a near-even game is not caught; Done is tapped
   after seeing the answer, so read a record with many unfinished offers as partial; one offer entered
   on two phones is two offers; a mark cleared here comes back from a file that has it; correcting an

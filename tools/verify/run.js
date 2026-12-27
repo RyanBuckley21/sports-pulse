@@ -4158,6 +4158,19 @@ async function offerKeptChecks(browser, base) {
   }, spare || 0);
   const drain = (p) => p.evaluate(() => localStorage.removeItem("filler"));
   const TERMS = { boost: "50", stake: "25", min: "2" };
+  const bet = (result) => ({ at: iso(T0 + 5e6), legs: [], dec: 3, stake: 10, payout: 40, confirmed: true, result, returned: null, settled_at: result && iso(T0 + 6e6) });
+  const won = made(1, { status: "used", actual: bet("won") }), lost = made(1, { status: "used", actual: bet("lost") });
+  // A second tab is this page again in a frame: its own copy of the journal's code on the same
+  // storage. `refuse` makes one tab's saves fail, `shut` that many of its next reads.
+  const tabs = async (entries) => {
+    const p = await holding(entries, { init: () => {
+      const set = Storage.prototype.setItem, get = Storage.prototype.getItem; window.refuse = false; window.shut = 0;
+      Storage.prototype.setItem = function (k, v) { if (window.refuse && k === "sp.offers.v1") throw new Error("full"); return set.call(this, k, v); };
+      Storage.prototype.getItem = function (k) { if (window.shut > 0 && k === "sp.offers.v1") { window.shut--; throw new Error("shut"); } return get.call(this, k); };
+    } });
+    await p.evaluate(() => new Promise((done) => { const f = document.createElement("iframe"); f.onload = () => { window.B = f.contentWindow.SP.offerJournal; window.A = SP.offerJournal; window.T = { boost: 0.5, stake: 10, min: 1, sports: [] }; done(); }; f.src = location.pathname; document.body.appendChild(f); }));
+    return p;
+  };
 
   await step("OFFER NUMBER 2,001 ENTERED ON THE PAGE STAYS: after its own save, the next one and a reload", async () => {
     const p = await holding(many(2000)); await enter(p, TERMS); await wake(p); await unfold(p);
@@ -4196,7 +4209,6 @@ async function offerKeptChecks(browser, base) {
       back === "Restored: 2503 added, 0 updated, 0 already here." && alike(round.entries, all) && twice === "Restored: 0 added, 0 updated, 2503 already here.", [said.slice(0, 60), out.entries.length, here.entries.length, back, twice].join(" | ")];
   });
   await step("  and a restore still settles disagreements the same way out there: offer 2,400's own result is kept, 2,401's missing bet comes in", async () => {
-    const bet = (result) => ({ at: iso(T0 + 5e6), legs: [], dec: 3, stake: 10, payout: 40, confirmed: true, result, returned: null, settled_at: result && iso(T0 + 6e6) });
     const mine = many(2500), its = many(2500); mine[2400] = made(2400, { status: "used", actual: bet("won") }); its[2400] = made(2400, { status: "used", actual: bet("lost") }); its[2401] = made(2401, { status: "used", actual: bet("won") });
     const p = await holding(mine); await unfold(p); const said = await restore(p, file(its)), e = (await book(p)).entries;
     return [/^Restored: 0 added, 1 updated, 2499 already here\. 1 offer did not agree with the file/.test(said) && e.length === 2500 && e[2400].actual.result === "won" && /the file has the bet as lost, not won/.test(e[2400].log.map((l) => l.what).join()) && e[2401].actual.result === "won", said];
@@ -4241,19 +4253,68 @@ async function offerKeptChecks(browser, base) {
     const p = await holding(many(3)); await brim(p); await enter(p, TERMS); await drain(p);
     await p.evaluate(([k, b]) => localStorage.setItem(k, b), [KEY, JSON.stringify({ entries: many(3).concat(made(8)), removed: 2, exported_at: null })]);
     await p.evaluate(() => SP.offerJournal.reopen("made-up-1", Date.now())); const b = await book(p);
-    return [b.entries.length === 5 && b.entries.some((e) => e.id === "made-up-8") && b.entries.some((e) => !/^made-up/.test(e.id)) && b.entries[1].status === "open" && b.removed === 2, ids(b.entries) + " " + b.removed];
+    return [b.entries.length === 5 && b.entries.some((e) => e.id === "made-up-8") && b.entries.some((e) => !/^made-up/.test(e.id)) && b.entries.find((e) => e.id === "made-up-1").status === "open" && b.removed === 2, ids(b.entries) + " " + b.removed];
   });
-  await step("A JOURNAL THAT CANNOT BE READ, WITH NO ROOM TO PUT IT ASIDE, is left where it is, and nothing is saved over it", async () => {
+  await step("A JOURNAL THAT CANNOT BE READ, WITH NO ROOM TO PUT IT ASIDE, is left where it is, and nothing is saved over it. With room it is put aside, and what was entered since is saved", async () => {
     const torn = JSON.stringify({ entries: many(300) }).slice(0, -2), p = await at({ store: { [KEY]: torn, filler: "x".repeat(51e5) } }); await enter(p, TERMS); await wake(p);
     const top = await say(p, "said"), held = await p.evaluate((k) => localStorage.getItem(k), KEY); await drain(p); await p.evaluate(() => SP.offerJournal.add({ boost: 0.5, stake: 10, min: 1, sports: [] }, Date.now()));
-    const same = await p.evaluate((k) => localStorage.getItem(k), KEY); await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300);
+    const since = (await book(p)).entries.length, still = await p.evaluate(() => SP.offerJournal.unsaved()); await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300);
     const aside = await p.evaluate(() => Object.keys(localStorage).filter((k) => /unread/.test(k)).map((k) => localStorage.getItem(k)));
-    return [/no room to put it aside\. It was left as it is/.test(top) && held === torn && same === torn && aside.length === 1 && aside[0] === torn, JSON.stringify([top, held === torn, same === torn, aside.length])];
+    return [/no room to put it aside\. It was left as it is/.test(top) && held === torn && since === 2 && !still && (await book(p)).entries.length === 2 && aside.length === 1 && aside[0] === torn, JSON.stringify([top, held === torn, since, still, aside.length])];
+  });
+  await step("  nor one whose offers are not a list, which used to read as an empty journal. One with no count and no date is read as before", async () => {
+    const odd = JSON.stringify({ entries: { a: made(1) }, removed: 0 }), p = await at({ store: { [KEY]: odd } }); await enter(p, TERMS); const top = await say(p, "said"), n = (await book(p)).entries.length;
+    const aside = await p.evaluate(() => Object.keys(localStorage).filter((k) => /unread/.test(k)).map((k) => localStorage.getItem(k))), q = await at({ store: { [KEY]: JSON.stringify({ entries: many(2) }) } }); await unfold(q);
+    return [/It was put aside, not deleted/.test(top) && n === 1 && aside.length === 1 && aside[0] === odd && /2 offers you entered/.test(await say(q, "journal")) && (await say(q, "said")) === "", JSON.stringify([top, n, aside.length])];
   });
   await step("  and one the browser would not open is not replaced by an empty one when it saves again", async () => {
-    const p = await holding(many(5), { init: () => { const get = Storage.prototype.getItem; window.__shut = true; Storage.prototype.getItem = function (k) { if (window.__shut && k === "sp.offers.v1") throw new Error("shut"); return get.call(this, k); }; } });
-    const top = await say(p, "said"), n = await p.evaluate(() => { const J = SP.offerJournal, T = { boost: 0.5, stake: 10, min: 1, sports: [] }; J.load(); window.__shut = false; J.kept(Date.now()); window.__shut = true; J.add(T, Date.now()); window.__shut = false; J.add(T, Date.now() + 1); return J.load().entries.length; });
-    return [/would not open the journal/.test(top) && n === 7 && (await book(p)).entries.length === 7, top + " " + n];
+    const p = await tabs(many(5)), r = await p.evaluate(() => { shut = 1; const a = A.add(T, Date.now()), out = [A.unsaved()]; shut = 9; const b = A.add(T, Date.now() + 1); out.push(A.unsaved(), A.trouble()); shut = 0; const c = A.add(T, Date.now() + 2); return out.concat(A.unsaved(), A.trouble(), [a, b, c].every((id) => A.get(id))); }), n = (await book(p)).entries;
+    return [r[0] === false && r[1] === true && /would not open the saved journal/.test(r[2]) && r[3] === false && r[4] === null && r[5] && n.length === 8 && ids(n.slice(0, 5)) === ids(many(5)), JSON.stringify(r) + " " + n.length];
+  });
+
+  // ---- the second review (2026-12-27): a copy that could not be saved, and then grew old
+  await step("AN UNSAVED COPY NEVER TAKES BACK WHAT ANOTHER TAB SAVED: a bet settled there as lost stays lost, its offer removed there stays removed", async () => {
+    const p = await tabs([won, made(2), made(3)]), r = await p.evaluate(() => {
+      const now = Date.now(); refuse = true; const id = A.add(T, now); refuse = false; B.settle("made-up-1", "lost", null, now + 1); B.remove("made-up-2", now + 2);
+      const file = JSON.parse(A.exported(now + 3)); A.kept(now + 3); return { id, file: file.entries, trouble: A.trouble(), notes: A.conflicts(A.get("made-up-1")).length };
+    }), b = await book(p), e = b.entries.find((x) => x.id === "made-up-1");
+    return [e.actual.result === "lost" && b.entries.length === 3 && b.removed === 1 && b.entries.some((x) => x.id === r.id) && !b.entries.some((x) => x.id === "made-up-2") && alike(r.file.map((x) => x.id).sort(), b.entries.map((x) => x.id).sort()) && r.notes === 0 && r.trouble === null && !!b.exported_at, JSON.stringify([e.actual.result, b.entries.length, b.removed, r.notes, r.trouble])];
+  });
+  await step("  the same offer changed in both is not guessed at: the saved one stays, the page says so, its file is not called a backup, and restoring that says where they differ", async () => {
+    const p = await tabs([made(1, { status: "used", actual: bet(null) }), made(2)]); await p.evaluate(() => { const now = Date.now(); refuse = true; A.settle("made-up-1", "won", null, now); window.id = A.add(T, now); refuse = false; B.settle("made-up-1", "lost", null, now + 1); });
+    const was = await p.evaluate((k) => localStorage.getItem(k), KEY); await wake(p); await unfold(p); const top = await say(p, "said"), refused = await restore(p, file([made(9)]));
+    const [f] = await Promise.all([p.waitForEvent("download"), p.click('[data-of="export"]')]); await p.waitForTimeout(150); const said = await p.$eval(".of-journal .of-said", (x) => x.textContent), body = fs.readFileSync(await f.path(), "utf8"), kept = await p.evaluate((k) => localStorage.getItem(k), KEY), id = await p.evaluate(() => window.id);
+    await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await goRoute(p, "#/offer"); await unfold(p); const back = await restore(p, body), b = (await book(p)).entries, e = b.find((x) => x.id === "made-up-1");
+    return [/both changed the same offer\. The other tab’s change is the one saved/.test(top) && /^Nothing was restored\. This page and another tab/.test(refused) && kept === was && /^sports-pulse-offers-this-page-only-/.test(f.suggestedFilename()) && /not counted as an export/.test(said) && /^Restored: 1 added.*1 offer did not agree/.test(back) &&
+      e.actual.result === "lost" && /the file has the bet as won, not lost/.test(e.log.map((l) => l.what).join()) && b.some((x) => x.id === id) && b.length === 3, JSON.stringify([top.slice(0, 50), refused.slice(0, 50), kept === was, f.suggestedFilename(), back, e.actual.result, b.length])];
+  });
+  await step("A READ THAT FAILS IS NOT A LOOK AT THE JOURNAL: after 1, 2 or 5 of them the other tab's saved offer is still there, and so is this one's", async () => {
+    const out = [];
+    for (const n of [1, 2, 5]) {
+      const p = await tabs([made(1)]), r = await p.evaluate((n) => { const now = Date.now(); refuse = true; const a = A.add(T, now); refuse = false; const b = B.add(T, now + 1); shut = n; A.reopen(a, now + 2); A.exported(now + 3); A.kept(now + 3); shut = 0; A.exported(now + 4); A.kept(now + 4); return [a, b, A.trouble()]; }, n), e = (await book(p)).entries.map((x) => x.id);
+      out.push(e.length === 3 && e.includes(r[0]) && e.includes(r[1]) && r[2] === null);
+    }
+    return [out.every(Boolean), out.join()];
+  });
+  await step("  a restore waits for it: with the journal shut nothing is restored and the page says so. Tried again, the result here is kept and the disagreement is said", async () => {
+    const out = [];
+    for (const n of [0, 1, 2, 5]) {
+      const p = await tabs([won]), r = await p.evaluate(([n, f]) => { const now = Date.now(); shut = n; const one = A.restore(f, now); shut = 0; A.add(T, now + 1); const mid = JSON.parse(localStorage.getItem(A.KEY)).entries[0].actual.result, two = A.restore(f, now + 2); return [one.error || [one.added, one.conflicts, one.unsaved].join(), mid, [two.added, two.conflicts, two.unsaved].join()]; }, [n, file([lost])]);
+      const e = (await book(p)).entries; out.push([n ? /^Nothing was restored\. This browser would not open the saved journal/.test(r[0]) : r[0] === "0,1,false", r[1] === "won", r[2] === "0,1,false", e.length === 2, e[0].actual.result === "won", /as lost, not won/.test(e[0].log.map((l) => l.what).join())].every(Boolean));
+    }
+    return [out.every(Boolean), out.join()];
+  });
+  await step("NO EMPTY FILE IS CALLED A BACKUP: with the journal shut the page exports nothing and says so. What is only on this page can still be taken out, under another name, and neither counts as an export", async () => {
+    const p = await tabs(many(5)); await unfold(p); let got = 0; p.on("download", () => got++); await p.evaluate(() => { shut = 1; }); await p.click('[data-of="export"]'); await p.waitForTimeout(150);
+    const said = await p.$eval(".of-journal .of-said", (x) => x.textContent), first = await book(p), direct = await p.evaluate(() => { shut = 1; const f = A.exported(Date.now()); A.kept(Date.now()); return f; }), none = got;
+    await p.evaluate(() => { refuse = true; A.add(T, Date.now()); refuse = false; }); await wake(p); await p.evaluate(() => { shut = 1; }); const [f] = await Promise.all([p.waitForEvent("download"), p.click('[data-of="export"]')]); await p.waitForTimeout(150);
+    const part = await p.$eval(".of-journal .of-said", (x) => x.textContent), second = await book(p), whole = await save(p), last = await book(p);
+    return [/^Not exported: this browser would not open the saved journal/.test(said) && none === 0 && direct === null && alike(first.entries, many(5)) && first.exported_at === null && /this-page-only/.test(f.suggestedFilename()) && /not counted as an export/.test(part) && second.exported_at === null && whole.entries.length === 6 && last.entries.length === 6 && !!last.exported_at,
+      JSON.stringify([said, none, direct, first.exported_at, f.suggestedFilename(), second.exported_at, whole.entries.length])];
+  });
+  await step("  and storage wiped while this page held an unsaved copy: that copy is the last one, and it is saved whole", async () => {
+    const p = await tabs(many(4)); await p.evaluate((k) => { refuse = true; A.add(T, Date.now()); refuse = false; localStorage.removeItem(k); A.add(T, Date.now() + 1); }, KEY); const b = (await book(p)).entries;
+    return [b.length === 6 && ids(b.slice(0, 4)) === ids(many(4)), String(b.length)];
   });
   settled();
 }
