@@ -249,12 +249,6 @@ reviewer's. 83 to 86 came out of the work on 80, which read the stores and the l
   short as −6500. "Sacramento State" is the other such identifier so far. **To fix, in both functions together:**
   match the whole identifier first, and keep the first-word match that the EPL's "ARS or Draw" needs. It
   changes which picks are priced and shown, so it is its own change.
-- **85.** **The learning report counts line movement on picks that were never settled there.** `learning_report.closing`
-  takes every row with a `clv_first_delta`; `signal_report.clv_record_lines` takes only HIT, MISS and PUSH.
-  College has 95 settled observations and 8 PENDING ones: four bowl games (401874406, 401874403, 401874404,
-  401874295) filed under both December 12 and 13, then graded on their own dates, so each is counted three
-  times. The December 22 report's 100 college picks are 92 settled and those 8. No NFL or NBA row is affected.
-  Reports on file stay as they are.
 - **86.** **A pick past the price cap comes back on the Games card once ESPN drops the odds.** The cap
   (`espn_odds.apply_bettability`) runs before the stored price is put back, so it has nothing to test. The card
   then changes from "Not offered, −8000" to "Best Angle UGA, −8000", and moves up the list. In the committed
@@ -286,3 +280,10 @@ file, are in [`docs/history/records-and-experiments.md`](history/records-and-exp
 evidence puts 27 before the real kickoff, 2 are in the same minute and none is shown to be after it. No record was
 changed. The evidence, its limits and the one defect fixed on the way are in
 [`docs/history/operations.md`](history/operations.md).
+
+85 (the learning report counted line movement on picks never settled there) was fixed on December 27.
+`learning_report.closing` now takes only HIT, MISS and PUSH, as `signal_report.clv_record_lines` does. The rows it
+drops are 8 PENDING ones: four college bowl games filed under December 12 and 13, then graded on their own
+dates. College goes from 103 picks at +0.24 points (−0.3 to +0.8) to 95 at +0.28 (−0.3 to +0.9): not settled either
+way, before or after. No NFL or NBA figure changes. The December 22 report stays as written: it says 100 picks
+and +0.19 (−0.3 to +0.7), where its 92 settled ones give +0.23 (−0.4 to +0.8).

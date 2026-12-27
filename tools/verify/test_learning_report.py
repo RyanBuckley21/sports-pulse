@@ -219,6 +219,42 @@ hit = next(r for g in lr.signal_report.latest_run_rows(flagged).values() for r i
 hit["flags"] = ["unverified_starter"]
 ok("...and so is one on a game the site held back", sum(i["offered"] for i in lr.ledger_picks(flagged, T.CONFIG)) == sum(i["offered"] for i in ALL) - 1)
 
+
+# LINE MOVEMENT RESTS ON SETTLED PICKS (backlog 85). A PENDING pick carries a movement as real
+# looking as a settled one's, and four bowl games filed under two wrong days, then graded on
+# their own, were counted three times each: 100 college picks printed where 92 were settled.
+def moved(day, game, verdict, delta, run="10:00:00Z"):
+    """MADE UP: one ledger row, with nothing on it that this figure does not read."""
+    return {"date": day, "sport": "cfb", "gamePk": str(game), "status": "recorded", "bet_type": "moneyline", "verdict": verdict, "clv_first_delta": delta, "run_id": day + "T" + run}
+
+
+SETTLED = [moved("2027-02-0{}".format(d), d, v, x) for d, v, x in ((1, "HIT", .01), (2, "MISS", -.02), (3, "PUSH", .04), (4, "HIT", 0.0), (5, "MISS", .02), (6, "HIT", 0.0))]
+WHOLE = lr.closing(SETTLED)
+ok("a win, a loss and a push each count toward line movement, and so does a price that did not move", [r[:3] for r in WHOLE] == [["College", 6, "+0.83 points"]], WHOLE)
+ok("  over the range a day's picks give together", WHOLE[0][3] == lr.span(lr.spread([{"day": r["date"], "x": r["clv_first_delta"]} for r in SETTLED], lambda i: i["x"])) != "—", WHOLE)
+UNSETTLED = ("PENDING", "UNRESOLVED", "POSTPONED", "UNPRICED", None)
+ok("a pick that is not settled does not, whatever movement it carries", all(lr.closing(SETTLED + [moved("2027-02-06", 7, v, .5)]) == WHOLE for v in UNSETTLED)
+   and lr.closing([moved("2027-02-06", 7, v, .5) for v in UNSETTLED]) == [], [lr.closing(SETTLED + [moved("2027-02-06", 7, v, .5)]) for v in UNSETTLED])
+stranded = [moved(day, 6, "PENDING", x) for day, x in (("2027-01-30", 0.0), ("2027-01-31", -.0173))]
+ok("A GAME LEFT PENDING ON TWO EARLIER DAYS AND SETTLED ON ITS OWN COUNTS ONCE, on the day it was settled", lr.closing(stranded + SETTLED) == lr.closing(SETTLED + stranded) == WHOLE
+   and lr.closing(stranded + SETTLED, until="2027-01-31") == [], lr.closing(stranded + SETTLED))
+gone = moved("2027-02-06", 8, "HIT", None)
+ok("a settled pick with no movement on file is left out, and is not a zero", lr.closing(SETTLED + [gone, {k: v for k, v in gone.items() if k != "clv_first_delta"}]) == WHOLE)
+ok("the first and the last day asked for are both in it, and nothing past them", [r[:3] for r in lr.closing(SETTLED, since="2027-02-02", until="2027-02-03")] == [["College", 2, "+1.00 points"]]
+   and lr.closing(SETTLED, since="2027-02-07") == [], lr.closing(SETTLED, since="2027-02-02", until="2027-02-03"))
+waiting = [dict(r, verdict="PENDING", clv_first_delta=.3, run_id=r["date"] + "T05:00:00Z") for r in SETTLED]
+empty = [{"date": "2027-02-06", "sport": "cfb", "status": "no_picks", "run_id": "2027-02-06T23:00:00Z"}]
+ok("a day speaks through its latest run with picks: an earlier look at it, or a later one that found none, changes nothing", lr.closing(waiting + SETTLED + empty) == WHOLE, lr.closing(waiting + SETTLED + empty))
+ok("  ...and a result that run no longer stands by is not brought back from an older one",
+   [r[:2] for r in lr.closing(SETTLED + [moved("2027-02-06", 6, "UNRESOLVED", 0.0, run="12:00:00Z")])] == [["College", 5]])
+for v in ("HIT", "MISS", "PUSH") + UNSETTLED:
+    one, other = lr.closing([moved("2027-02-06", 7, v, .0123)]), lr.signal_report.clv_record_lines([moved("2027-02-06", 7, v, .0123)])
+    ok("  the ledger's own line and this one agree on whether {} counts".format(v or "a row with no verdict"), bool(one) == bool(other) and (not one or one[0][1] == 1 and "+1.23pp" in other[1]), (one, other))
+stood = [r for g in lr.signal_report.latest_run_rows(LEDGER).values() for r in g if r["sport"] == "cfb" and r.get("clv_first_delta") is not None]
+ok("THE REPORT PRINTS THE SETTLED COUNT: on the real rows of those four games' week it says 4 college picks, not 12",
+   (len(stood), sum(r["verdict"] == "PENDING" for r in stood)) == (12, 8) and row(section(text([])[0], "Did we beat the market?"), "College")[1] == "4",
+   (len(stood), row(section(text([])[0], "Did we beat the market?"), "College")))
+
 # ------------------------------------------------- 4. four answers, four places
 CLOSE = {("nfl", "2026-12-20", "WAS"): (.70, .30)}      # MADE UP closing chance: 70% for WAS
 WITH = T.one + T.dl.settle(T.one, T.answer(), T.day2)
