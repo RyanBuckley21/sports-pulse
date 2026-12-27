@@ -84,7 +84,7 @@ checked, not the suites.
 | **Scores and grading** | |
 | `test_nfl` | The NFL's fallback tiers, a tie is a push, the store's key is not ESPN's |
 | `test_nfl_live_inputs` | What is served equals what was graded; a quarterback's absence; missing or stale sources mean no bet |
-| `test_nfl_winprob` | No leakage, price-blind, a refit refused if it doesn't beat always-home or lost games |
+| `test_nfl_winprob` | No leakage, price-blind, a refit refused if its log loss doesn't beat the training seasons' home-win rate, or it lost games |
 | `test_nfl_calibration` | The refit's watch decides nothing and never sees its own games |
 | `test_cfb_signals`, `test_opponent_adjust` | College's fallback tiers; opponent-adjusted form and weights from the same form |
 | `test_cfb_grading`, `test_cfb_schedule` | A tie is unresolved, ESPN's page limit, bowl dates; a schedule fault is raised |

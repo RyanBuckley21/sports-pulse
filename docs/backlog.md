@@ -126,8 +126,9 @@ Each number is written out in bold and not as a Markdown list, which would count
   Changing that is a model change: test it on nflverse's injury history first.
 - **50.** **nflverse now names starters a week ahead.** It may be the pre-game feed the starter rule lacks, but
   past rows are filled in afterwards, so log it before trusting it.
-- **51.** **The refit's own gate checks neither calibration nor last week's model.** It asks for a clear win over
-  always-home and no fewer games (`nfl_winprob.refusal`). The watch notes calibration and stops nothing. `JUMP` can be proposed as a
+- **51.** **The refit's own gate checks neither calibration nor last week's model.** It asks for a log
+  loss clearly better than the training seasons' home-win rate gives, and no fewer games
+  (`nfl_winprob.refusal`). The watch notes calibration and stops nothing. `JUMP` can be proposed as a
   gate after 20 watched refits with no flag nobody can explain, and then needs a way to say "that
   change was meant".
 - **70.** **Past seasons could fill the NFL's price bands** on Track record now: `nfl_odds_backtest.py` has the
@@ -183,19 +184,21 @@ Each number is written out in bold and not as a Markdown list, which would count
 ## From the independent integrity audit (added 2026-12-27)
 
 **None is fixed, and being here authorizes no fix.** *Confirmed* means the behavior was reproduced with
-made-up data or read in the code; how often it has mattered is not known. No outcome or real journal was
-opened.
+made-up data or read in the code; how often it has mattered is not known, except where an item says. No
+outcome or real journal was opened to write this. The historical examples are the independent reviewer's.
 
 **Confirmed**
 
 - **75.** **The forward test's coverage leaves out games it never predicted.** The 95% condition divides by finished
   games that have a prediction row (`experiment/report.py`, `conditions`), so a game missed entirely is in
   neither number. The report prints games that had started when a run looked, outside the condition, and a
-  day with no run at all shows nowhere. The protocol and code are frozen: say so beside any verdict, and
-  count against the season's schedule, as the incremental-value plan does.
+  day with no run at all shows nowhere. The protocol and code are frozen. Coverage counted against
+  the season's schedule can be printed beside a verdict as a supplement. It never enters the frozen
+  verdict or its denominator.
 - **76.** **The books' average can hold a price that has run out.** `prediction_cards.consensus` asks when the
-  snapshot was bought, and `stands` checks only DraftKings' and Pinnacle's own times. A surveyed book's
-  three-hour-old quote was averaged in and still counted as current. `consensus` is in the dated rule's
+  snapshot was bought, and `stands` checks only DraftKings' and Pinnacle's own times. In a
+  synthetic reproduction, with every number made up, a surveyed book's three-hour-old quote was averaged in
+  and still counted as current. No real case has been looked for. `consensus` is in the dated rule's
   digest, so a fix needs a new `RULE` date.
 - **77.** **The private journal loses offers past 2,000** (`MOST` in `offer-journal.js`). At the limit, adding or
   restoring an offer reports success and stores it. The next read drops everything past 2,000, which
@@ -203,8 +206,10 @@ opened.
   than 2,000 is cut, and the rest is reported as unreadable.
 - **78.** **A later regrade can hide a settled result.** `signal_report.latest_run_rows` takes the newest run with
   picks, whatever their outcome, so a run that came back UNRESOLVED or PENDING replaces one that was
-  graded. **To investigate:** whether that has happened in the ledger, MLB's older rows above all. A
-  correction would be new rows, never an edit.
+  graded. **It has happened**, as the independent review found in two MLB examples, July 28 and
+  September 22: earlier runs holding 7 hits, 9 misses and 1 push between them were displaced from the
+  latest-run view. The original rows are still in the ledger. **Unresolved:** whether those grades should
+  count. A correction would be new rows, never an edit.
 - **79.** **The NFL refit can miss a changed training set.** `nfl_winprob.unchanged` compares the number of games,
   the seasons and the schema, not which games or their figures, so a swapped game or a corrected
   statistic with the same count is skipped until the next new game. **To investigate:** whether nflverse's
@@ -212,9 +217,11 @@ opened.
 
 **Needs investigation**
 
-- **80.** **Some past college prices marked pregame were recorded after the scheduled kickoff.** Reported by the
-  reviewer and not reproduced here. When those games really kicked off was not established: a delayed start
-  would make the prices good. Settle that from an independent source before calling any row wrong.
+- **80.** **Some past college prices marked pregame were recorded after the scheduled kickoff.** The independent
+  review confirmed one: Toledo–Buffalo (game 401869536, archived at commit `b545a7b`) has a price stamped
+  17:06:13 UTC against a scheduled kickoff of 17:00 UTC. **Unresolved:** when the game really kicked off, and
+  so whether the price is usable. A delayed start would make it good. Settle that from an independent source
+  before calling any row wrong.
 
 ## Closed
 

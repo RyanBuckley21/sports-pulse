@@ -135,7 +135,6 @@ Dated figures, all hypothetical or forecasts. The full record is in [`docs/histo
 Python 3.11 and `python3 -m pip install -r requirements.txt` (`requests` and `PyYAML`).
 
 ```bash
-python3 generate_stats.py                  # live fetch → output/data.json, and updates data/
 python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record    # read-only look at one date's grades
 python3 line_shop.py --report              # logged price edges, and what eight other books offered
 python3 boost_log.py --report              # sample boost tickets against what their prices implied
@@ -147,14 +146,21 @@ python3 -m tools.moneyline_rules --nfl --paths    # re-run the moneyline search 
 python3 workflow_clock.py --list           # which workflows run when
 ```
 
-> ⚠️ `generate_stats.py` **rewrites committed files** in `data/`, which the scheduled jobs own. Run it in a
-> scratch copy, so nothing already in your `data/` can be lost:
+**Build the data** (live fetch → `output/data.json`). ⚠️ `generate_stats.py` **rewrites committed files** in
+`data/`, which the scheduled jobs own, so run it in a new scratch copy. Each step runs only if the one
+before it worked:
 
 ```bash
-git worktree add --detach ../sports-pulse-scratch     # your last commit, without uncommitted edits
-(cd ../sports-pulse-scratch && python3 generate_stats.py)
-git worktree remove --force ../sports-pulse-scratch   # when done: deletes the scratch copy only
+scratch=$(mktemp -d) \
+  && git worktree add --detach "$scratch/sports-pulse" \
+  && (cd "$scratch/sports-pulse" && python3 generate_stats.py) \
+  && echo "Built in $scratch/sports-pulse"
 ```
+
+The copy starts from your last commit, without uncommitted edits, and stays there so you can preview it.
+To remove it later, find its exact path with `git worktree list` and use `git worktree remove <path>`. Git
+refuses while the copy holds generated changes. Add `--force` only once you have checked that the path is
+this scratch copy and that you need nothing in it.
 
 If it did run in your own checkout, look at `git status` and `git diff` first, and restore only the files
 you are sure that run changed. A blanket restore of `data/` also throws away work that was there before.
@@ -169,7 +175,7 @@ you are sure that run changed. A blanket restore of `data/` also throws away wor
 Without the keys the site still builds: college football runs on saved data or ESPN, and Picks has no other
 sportsbook to check DraftKings against.
 
-**Preview the site**, in the scratch copy or wherever `output/data.json` is
+**Preview the site**, from the scratch copy (`cd "$scratch/sports-pulse"`) or wherever `output/data.json` is
 
 ```bash
 mkdir -p site && cp web/*.html web/*.css web/*.js site/ && cp -r web/insights assets site/ \
@@ -190,7 +196,7 @@ Times are UTC. Each file's header gives the measured reason for its schedule.
 | `deploy-pages.yml` | 14:00, after each daily run, on push to `main` | Builds and publishes the site, and raises the missed-day alarms |
 | `record-picks.yml` | After each deploy, and 10:25, 12:25, 14:10, 16:05 | Writes down what the published Picks page said, settles finished games, writes the weekly and monthly reports |
 | `capture-nba-prices.yml` | Hourly, 13:20 to 04:20, and 09:20 | Saves NBA prices before they vanish at tip, and last night's box scores |
-| `refit-nfl-winprob.yml` | Tuesday and Wednesday, 11:37 | Refits the NFL Win Model. Refuses a fit that doesn't clearly beat always picking the home team, or that has fewer games than before. It doesn't compare it with last week's |
+| `refit-nfl-winprob.yml` | Tuesday and Wednesday, 11:37 | Refits the NFL Win Model. Refuses a fit whose log loss doesn't clearly beat giving every home team the home-win rate of the training seasons, or that has fewer games than before. It doesn't compare it with last week's |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35, 00:10 | Writes the frozen models' predictions to their own branch. Nothing on the site reads it |
 | `check-prices.yml`, `check-prices-now.yml`, `follow-bets.yml` | Noon and 6 PM Eastern, or by hand | **Switched off.** Later price checks for a 30-day study (`price-check.yml` does the work) |
 | `tests.yml` | Pull requests, push to `main` | Every test suite |

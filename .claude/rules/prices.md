@@ -60,16 +60,21 @@ question for the provider: `docs/odds-data-storage.md`.
   answer that league. `line_shop.Purse` keeps the provider's balance apart from our own estimate, and
   a league whose cost is unknown is not bought twice.
 - An empty league is not a day off until something says so (`insights.games_failed`, `not_loaded`).
-- **Four findings, kept apart** (`finding`, and `answers` in the plan): *evidence for* and *evidence
-  against* need the whole 95% range on one side of zero, *not enough evidence* means collected and not
-  settled, and *evidence not collected* means under 8 in 10 of what should be there. The last is never read
-  as an answer. On how many bets turn up, fewer than 3 added in at least 100 games looked at is evidence
-  against.
-- **Every figure keeps its denominator.** An average says how many of its bets it knows. Checks on record
-  are counted against checks with something to look at, later ones and mornings apart. 5 AM is compared
+- **Added is not missed.** A bet is *added* when a later scheduled check made it and no 5 AM page on record
+  did. It was *missed* only if that day's 5 AM page had a verified NO BET on the game.
+- **Four findings, kept apart** (`answers`): evidence for, evidence against, not enough evidence, and
+  evidence not collected, which is never read as an answer.
+  - **First, was it collected?** At least 80% of the later checks with something to look at, **and
+    separately** at least 80% of such mornings, must be on record whole. Otherwise the verdict is
+    inconclusive: not collected.
+  - **Do later checks find bets 5 AM missed? Decided by counts**, and only after at least 100 games on at
+    least 20 days had a verified answer at noon or 6 PM. 3 or more missed is evidence for, fewer than 3
+    added is evidence against, and 3 or more added with fewer than 3 missed is not enough.
+  - **Were they good prices, and was the same game's price better later? Decided by ranges** (`finding`).
+    The whole 95% range has to be on one side of zero, and at least 80% of the values have to be known.
+- **Every figure keeps its denominator.** An average says how many of its bets it knows. 5 AM is compared
   with all three checks only on games both answered. Passes and the owner's own checks have their own
   tables and are in no return or comparison.
-- **Added is not missed.** A bet was missed at 5 AM only if that day's 5 AM page had a verified NO BET.
 - `learning_report.one_look` keeps these pages out of the registered rule tests.
 - In a test, never read `extra_checks.active`: use `price_day.OFF` and `price_day.ON`.
 

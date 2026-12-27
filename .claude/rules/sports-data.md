@@ -70,8 +70,9 @@ The invariants in `CLAUDE.md` come first (1, 3 to 8, 11 and 13 above all). Evide
 - `data/nfl_winprob.json` holds the win model's weights. Only `nfl_winprob.py --fit` writes it. It is
   price-blind; prices appear only in `--audit` and on display. The weekly refit stays on (Ryan,
   2026-12-22).
-- **What a refit is held to (`refusal`):** its walk-forward log loss must beat always picking the home
-  team with the whole 95% range, and it must have at least as many games as the model on file. **It is not
+- **What a refit is held to (`refusal`):** its walk-forward log loss must beat the always-home baseline
+  with the whole 95% range, and it must have at least as many games as the model on file. That baseline
+  gives every home team one probability, the home-win rate of the training seasons (`p_home_rate`). **It is not
   compared with last week's model**, so a refit that forecasts worse than the one before can go live.
 - **Don't present the model's chance as value**: that has not been shown. On rows where it stood 5 or more
   points above the price, the price has been nearer so far, on thin evidence. The caution there is a note,
