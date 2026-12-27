@@ -460,3 +460,5 @@
 {"event":"changed","fact":{"game":"2026_16_GB_CHI","statistics":"complete","team":"GB","week":16},"key":"2026_16_GB_CHI|GB","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
 {"event":"changed","fact":{"game":"2026_16_LA_SEA","statistics":"complete","team":"LA","week":16},"key":"2026_16_LA_SEA|LA","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
 {"event":"changed","fact":{"game":"2026_16_LA_SEA","statistics":"complete","team":"SEA","week":16},"key":"2026_16_LA_SEA|SEA","scope":"nfl","seen_at":"2026-12-26T13:08:58Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_CIN_IND","statistics":"missing","team":"CIN","week":16},"key":"2026_16_CIN_IND|CIN","scope":"nfl","seen_at":"2026-12-27T01:00:35Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_CIN_IND","statistics":"missing","team":"IND","week":16},"key":"2026_16_CIN_IND|IND","scope":"nfl","seen_at":"2026-12-27T01:00:35Z","source":"nflverse_player_stats"}
