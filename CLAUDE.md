@@ -67,9 +67,10 @@ stays green and the damage shows up days later in an append-only file. Don't wea
    - If every sport fails, **raise**. Never write an empty `data.json` or store over a good one.
    - `odds` is **sticky**: a rebuild never replaces a stored price with `None`, because ESPN drops
      lines at kickoff. `betting_signals` and `standout` *are* rebuilt every run.
-   - `odds_first_seen` is **write-once**: both moneylines the first time a game had a scored standout
-     and a price for its side. It is the closing-line baseline. Taking it again later credits the
-     model with nothing; using the book's open credits it with moves made before it had an opinion.
+   - `odds_first_seen` is **write-once**: both moneylines the first time a run built a game with a
+     scored standout and **fetched** a price for its side itself, never the stored one carried forward.
+     It is the closing-line baseline. Taking it again later credits the model with nothing; using the
+     book's open credits it with moves made before it had an opinion.
 5. **Per-sport isolation.** One feed outage must not take other sports down, in
    `generate_stats.main` (leaderboards) or `_build_game_entities` (games). A sport contributes all of
    its rows or none of them.

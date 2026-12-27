@@ -11,7 +11,7 @@ predate our first sighting of a game by days; re-anchored on the price when
 the pick first existed, NFL fell to -0.50pp [-1.69, +0.76] and every sport
 spanned zero. Yet on 2026-10-29 production printed CFB's book-open mean,
 +1.87pp on 133 picks, with no caveat at all, because the only caveat was
-`n < 100`. Four things are pinned, all silent when wrong:
+`n < 100`. Five things are pinned, all silent when wrong:
 
   1. THE ANCHOR IS WRITTEN ONCE, at the backfill's condition (a scored
      standout AND a moneyline for its side), and never overwritten -- on the
@@ -29,12 +29,17 @@ spanned zero. Yet on 2026-10-29 production printed CFB's book-open mean,
      95% bootstrap interval and a verdict; the book-open line is always
      labelled NOT A MODEL RESULT and gets no verdict, at any n; the two
      pools are never merged.
+  5. THE ANCHOR'S PRICE IS THE RUN'S OWN, never the stored one carried forward
+     (2026-12-27, backlog 80). Without its odds a pick past the price cap comes
+     back, and nine of them were anchored on their own last price, so each read
+     as "the market did not move". This is about whose fetch the price came
+     from. It does not show that the game had not started.
 
 The fixture is REAL: first_seen_fixture.json holds each game's committed store
 entry at named commits of data/insights.games.json, trimmed, unedited. One
-edge was never captured -- a run whose fetch dropped the line while the store
-still held it -- so that case blanks ONLY the `odds` field of PHI @ JAX's
-final real state (documented at the assertion). Nothing reads data/.
+thing the store cannot show is what the FEED said, because the stored price is
+sticky: a run whose fetch dropped the line is built by blanking ONLY the `odds`
+field of a real state (documented at each assertion). Nothing reads data/.
 
 Sabotage-checked when written (2026-10-29, PYTHONDONTWRITEBYTECODE=1 and
 __pycache__ cleared), counts measured, of 37, sources byte-identical after:
@@ -52,12 +57,19 @@ __pycache__ cleared), counts measured, of 37, sources byte-identical after:
     printed beside our picks at n=133).
   * S5, the two baselines pooled: 3 fail -- the headline reports book-open
     movement as first capture.
+  * S6 (2026-12-27, of 48), the anchor reading the sticky price again: 5 fail --
+    UGA is anchored at its own -8000 and reads +0.0pp, and WAS at +160 on a run
+    that had no quote.
+  * S7, run() putting the stored price back before it writes the store: 1 fails,
+    the run() case, which is the only one that can see the order.
 """
 
 import copy
+import datetime
 import json
 import os
 import sys
+import tempfile
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, _ROOT)
@@ -225,6 +237,103 @@ ok("one first-capture pick prints no interval", "n=1, no interval" in
 ok("nothing measurable says NOTHING, rather than printing 0.0pp",
    lines([{"verdict": "HIT", "clv_delta": None, "clv_first_delta": None}]) == [])
 ok("an ungraded row is not evidence", lines([{"clv_delta": 0.05, "clv_first_delta": 0.05}]) == [])
+
+
+# --------------------------------- 5. the anchor's price is this run's own fetch
+def unpriced(entry):
+    """What a builder hands over once ESPN has dropped the line: `odds` blanked,
+    nothing else touched. The stored row cannot show this, its price is sticky."""
+    return dict(copy.deepcopy(entry), odds=None)
+
+
+# A PICK PAST THE CAP LOSES ITS ODDS. GT @ UGA, both real states: UGA 92 at -8000
+# had no standout while it was priced, and got it back at 21:19Z, 49 minutes after the
+# scheduled kickoff, when the feed had no price left to hold it against. The real store
+# anchored it there, at the 19:25Z price.
+uga = [s["entry"] for s in STATES["cfb/401856760"]]
+capped = replay("cfb/401856760", [uga[0], unpriced(uga[1])])
+ok("a pick past the cap has no anchor while it is priced and withheld (GT @ UGA, -8000)",
+   capped[0]["standout"] is None and capped[0]["odds_first_seen"] is None, capped[0])
+ok("  and gets NONE from its own last price when the odds go and the standout returns",
+   capped[1]["standout"]["score"] == 92 and capped[1]["odds_first_seen"] is None,
+   capped[1]["odds_first_seen"])
+ok("  though the stored price itself is kept, as before",
+   capped[1]["odds"] == uga[0]["odds"], capped[1]["odds"])
+uga_pick = sr.collect_picks({"401856760": capped[1]}, cfg, 0, False, sport_key="cfb")
+ok("  and the lean is still graded, at that price, with its movement unmeasured",
+   len(uga_pick) == 1 and uga_pick[0]["side"] == "UGA" and uga_pick[0]["price"] == -8000
+   and uga_pick[0]["clv_first"] is None, uga_pick)
+
+# A STANDOUT APPEARS ON A RUN WITH NO QUOTE, then a real quote arrives. IND @ WAS:
+# state 0 is priced (WAS +160) with no standout, state 1 is the pick at +170.
+ind_real = [s["entry"] for s in STATES["nfl/2026_04_IND_WAS"]]
+late = replay("nfl/2026_04_IND_WAS", [ind_real[0], unpriced(ind_real[1]), ind_real[1], unpriced(ind_real[1])])
+ok("a standout that appears on a run with no quote does not anchor on the stored one",
+   late[1]["standout"]["score"] == 51 and late[1]["odds"] == ind_real[0]["odds"]
+   and late[1]["odds_first_seen"] is None, late[1]["odds_first_seen"])
+ok("  the next run with its own quote does, both sides, stamped with that run",
+   late[2]["odds_first_seen"] == {"home_ml": 170, "away_ml": -205, "captured_at": "run-2", "side": "WAS"},
+   late[2]["odds_first_seen"])
+ok("  and it survives the run after that, whose quote is missing again",
+   late[3]["odds_first_seen"] == late[2]["odds_first_seen"], late[3]["odds_first_seen"])
+
+# NEVER-OBSERVED EDGE, one field edited: a block that lists no moneyline (its spread
+# is still kept). The good stored price must not stand in for it.
+blank = copy.deepcopy(ind_real[1])
+blank["odds"].update(home_ml=None, away_ml=None)
+ok("a block with no moneyline in it is not a quote",
+   replay("nfl/2026_04_IND_WAS", [ind_real[0], blank])[1]["odds_first_seen"] is None)
+
+
+# THE ORDER INSIDE run(), which all of the above rests on: the store is written from
+# what the builders fetched, and only then is the stored price put back on the entity
+# for the card. The other way round, a carried price would look like a fresh one.
+class Stop(Exception):
+    """Raised at the first step after both stores are saved: the rest of run() draws
+    the page and reads live files."""
+
+
+def real_run(odds, folder, now):
+    """One pass of generate_insights.run over GT @ UGA as a builder hands it over:
+    the pick, whatever the feed had, and the real price cap on top."""
+    ent = dict(copy.deepcopy(uga[1]), odds=odds, gamePk="401856760", sport="cfb")
+
+    def builder(config, game_date, box_cache, team_entities=None):
+        espn_odds.apply_bettability({"401856760": ent}, 0.9091, sport="cfb")
+        return {"401856760": ent}, dict(box_cache or {}), []
+
+    def stop(*a, **k):
+        raise Stop()
+
+    stubs = {"GAMES_STORE_PATH": os.path.join(folder, "games.json"),
+             "BOXSCORE_CACHE_PATH": os.path.join(folder, "box.json"),
+             "GAME_BUILDERS": {"cfb": builder}, "_active_game_sports": lambda config: ["cfb"],
+             "_resolve_training_outcomes": lambda *a, **k: None, "_write_back": stop}
+    saved = {k: getattr(gi, k) for k in stubs}
+    capture = gi.training_capture.capture_features
+    try:
+        for k, v in stubs.items():
+            setattr(gi, k, v)
+        gi.training_capture.capture_features = lambda rows: (0, 0)
+        gi.run({"sports": {}}, now, config=cfg, store_path=os.path.join(folder, "players.json"))
+    except Stop:
+        pass
+    finally:
+        for k, v in saved.items():
+            setattr(gi, k, v)
+        gi.training_capture.capture_features = capture
+    return ent, json.load(open(os.path.join(folder, "games.json")))["cfb"]["401856760"]
+
+
+with tempfile.TemporaryDirectory() as folder:
+    first_run = datetime.datetime(2026, 11, 28, 19, 25, tzinfo=datetime.timezone.utc)
+    _, before = real_run(copy.deepcopy(uga[0]["odds"]), folder, first_run)
+    card, after = real_run(None, folder, first_run + datetime.timedelta(hours=2))
+ok("run(), priced: the cap withholds the pick and nothing is anchored",
+   before["standout"] is None and before["odds"]["home_ml"] == -8000 and before["odds_first_seen"] is None, before)
+ok("run(), odds gone: the standout is back and still nothing is anchored",
+   after["standout"]["side"] == "UGA" and after["odds_first_seen"] is None, after["odds_first_seen"])
+ok("  while the card does get the stored price back", (card.get("odds") or {}).get("home_ml") == -8000, card.get("odds"))
 
 
 print("clv first seen: {} checks pass".format(checks["pass"]) if not checks["fail"]

@@ -76,6 +76,7 @@ Code comments cite some of these by title.
 | Searched for a positive-ROI moneyline rule (2026-12-07) | [`betting.md`](betting.md) |
 | First real ROI (2026-10-29): CFB is negative | [`betting.md`](betting.md) |
 | A later run may not undo a day (2026-12-27) | [`operations.md`](operations.md) |
+| College prices stamped after kickoff (2026-12-27) | [`operations.md`](operations.md) |
 | Open items as last listed (2026-12-26) | [`operations.md`](operations.md) |
 | Operational items (2026-12-26) | [`operations.md`](operations.md) |
 | docs/backlog.md: the gap assessment (2026-12-22) | [`records-and-experiments.md`](records-and-experiments.md) |

@@ -448,3 +448,59 @@ Operational items to keep in mind:
   store now exits clean when no games were played or the date is graded, and
   still records `no_store` and fails when games were played and nothing covers
   them.
+
+## College prices stamped after kickoff (2026-12-27)
+
+**The question (backlog 80).** Toledo–Buffalo (401869536, commit `b545a7b`) has a price stamped 17:06:13Z against a
+17:00Z schedule. Were such prices taken during play?
+
+**The answer.** 29 captures of 27 games, from 11 runs, are stamped at or after the scheduled start, out of 16,618
+captures of 662 games in every committed store from September 24 to December 27. **27 have evidence of being taken
+before the real kickoff, 2 fall in the same minute as it, and none is shown to be after it.** No row was
+changed or graded again.
+
+- **`captured_at` is our clock when ESPN was read.** ESPN gives no time for the book's quote. The stored `start` is
+  the schedule file's and can be old: Auburn–Mississippi State (three captures) and Tulane–Rice really
+  started 4¼ and 2½ hours after it.
+- **20 were placed by ESPN's play-by-play**, whose first play comes after the capture. Against official box scores of
+  19 other games that clock ran from 2.0 minutes early to 1.1 late, so a capture within that was not called.
+  The thinnest one called, Colorado State–Utah State, is 1.3 minutes before the first play.
+- **Two were placed by official box scores read for this**, both captured under a minute before kickoff:
+  [Southern Miss–ULM](https://ulmwarhawks.com/sports/football/stats/2026/southern-miss/boxscore/16562) (19:32Z) and
+  [Miami (OH)–Western Michigan](https://wmubroncos.com/sports/football/stats/2026/miami-university-oh-/boxscore/16869)
+  (00:05Z).
+- **Seven were too close for ESPN's clock.** The independent reviewer found their official box scores. The sites
+  could not be opened from here, so those times are as supplied:
+
+| Game | Captured | Official kickoff | Reads as |
+| --- | --- | --- | --- |
+| [Wake Forest–Miami](https://godeacs.com/sports/football/stats/2026/no-6-miami/boxscore/15010) | 17:06:13Z | 17:08Z | before |
+| [FAU–East Carolina](https://fausports.com/sports/football/stats/2026/east-carolina/boxscore/24587) | 18:00:31Z | 18:02Z | before |
+| [Southern Miss–Old Dominion](https://southernmiss.com/sports/football/stats/2026/old-dominion/boxscore/12381) | 18:00:31Z | 18:02Z | before |
+| [North Dakota State–San José State](https://stats.gobison.com/custompages/fb/2026/ndsu12.htm) | 20:31:30Z | 20:32Z | before, by 30 seconds |
+| [Oklahoma–Missouri](https://soonersports.com/sports/football/stats/2026/missouri/boxscore/15633) | 21:19:28Z | 21:20Z | before, by 32 seconds |
+| [Tennessee–Texas A&M](https://utsports.com/sports/football/stats/2026/texas-am/boxscore/29984) | 20:03:37Z | 20:03Z | same minute |
+| [Ohio State–Nebraska](https://ohiostatebuckeyes.com/sports/football/stats/2026/nebraska/boxscore/22224) | 17:11:45Z | 17:11Z | same minute |
+
+- **Toledo–Buffalo is one of the 20.** ESPN's first play is 17:10:57Z, and the
+  [official box score](https://utrockets.com/sports/football/stats/2026/buffalo/boxscore/24884), also as supplied, says
+  17:10Z.
+- **What this does not show.** Official times are to the minute, so the two calls by half a minute rest on nobody having
+  rounded up. Nobody confirmed that any of these prices could be bet. Pages built without a commit can't be
+  rebuilt.
+- **What rests on the two left open:** one priced, graded pick, Tennessee −115, and the same price was
+  captured 69 minutes earlier.
+- **Why there is no cutoff at the scheduled time.** It would have thrown away at least 27 good prices of 29. What
+  protects a price is ESPN dropping the odds at about the real start: the latest seen was 1.6 minutes after the first play.
+  Our own code does not check (backlog 84).
+
+**The defect found on the way, and fixed.** `odds_first_seen` could be taken from a price carried forward. When ESPN
+drops the odds, a pick past the price cap has nothing to be held against, so its standout comes back, and the
+store anchored it on its own last price. That made 9 of 265 anchors (7 college, 2 NFL), each reading as exactly no
+movement. An anchor now needs a price the same run fetched. Run over the committed stores since the field began, the new rule
+gives the same 256 anchors and none of the 9.
+
+- **The nine stay in the store's history and the ledger**, and still count in both movement reports. Without them
+  college is +0.31 points instead of +0.28, and the NFL −0.14 instead of −0.13. All four ranges include zero.
+- **It is about whose fetch the price came from**, not whether the game had started. A feed that kept listing odds
+  after kickoff would still be believed (backlog 84).

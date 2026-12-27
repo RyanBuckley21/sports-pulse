@@ -75,7 +75,7 @@ checked, not the suites.
 | `test_workflow_clock` | Which cron slots the clock owes, on real runs, and no crash loop |
 | **Prices** | |
 | `test_odds` | Sticky price, pulled lines, the price cap, closing-line value |
-| `test_clv_first_seen` | The write-once first price, and a report that names each baseline |
+| `test_clv_first_seen` | The write-once first price, from the same run's own fetch, and a report that names each baseline |
 | `test_mlb_odds` | The MLB price join, doubleheaders, moneyline picks only |
 | `test_line_shop` | The credit budget, the join, 15-minute expiry, snapshots, the survey, what a failed call costs |
 | `test_nba_price_capture` | Pre-game only, a row only when the price moves, append-only |

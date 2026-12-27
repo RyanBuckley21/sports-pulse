@@ -1,5 +1,5 @@
 {
- "_provenance": "REAL committed store states, in commit order, from data/insights.games.json's own history: each game's entry at each named commit, trimmed to the fields the store writer and the grader read (away, home, standout, odds, betting_signals, start, slate_date, status, generated_at). Nothing edited. 2026_05_PHI_JAX is the case that exposed the book-open baseline (ledger 2026-10-11: JAX HIT at -395, book-open CLV +32.2pp from +110): first anchorable at b78fe91 (-285), closing at 67049f0 (-395). cfb 401856713 first appeared UNPRICED (e4ae0a8) and was priced later (7c57440); nfl 2026_04_IND_WAS first appeared with NO SCORED STANDOUT (8a1a229) and gained one later (180295b). Found by scanning every store commit 2026-10-01..20.",
+ "_provenance": "REAL committed store states, in commit order, from data/insights.games.json's own history: each game's entry at each named commit, trimmed to the fields the store writer and the grader read (away, home, standout, odds, betting_signals, start, slate_date, status, generated_at). Nothing edited. 2026_05_PHI_JAX is the case that exposed the book-open baseline (ledger 2026-10-11: JAX HIT at -395, book-open CLV +32.2pp from +110): first anchorable at b78fe91 (-285), closing at 67049f0 (-395). cfb 401856713 first appeared UNPRICED (e4ae0a8) and was priced later (7c57440); nfl 2026_04_IND_WAS first appeared with NO SCORED STANDOUT (8a1a229) and gained one later (180295b). Found by scanning every store commit 2026-10-01..20. cfb 401856760 (GT @ UGA, added 2026-12-27) is a pick past the price cap: UGA -8000, no standout at ba22f5f (2026-11-28 19:25Z, before its 20:30Z kickoff), then the standout back at be0770b (21:19Z) with the 19:25Z price still stored, where the real store took its first-capture anchor from that old price.",
  "states": {
   "cfb/401856713": [
    {
@@ -80,6 +80,96 @@
       "side": "TENN"
      },
      "start": "Sat Oct 10 \u00b7 4:15 PM ET",
+     "status": "Preview"
+    }
+   }
+  ],
+  "cfb/401856760": [
+   {
+    "commit": "ba22f5f",
+    "entry": {
+     "away": {
+      "abbr": "GT",
+      "color": "#B3A369",
+      "name": "Georgia Tech"
+     },
+     "betting_signals": {
+      "moneyline": {
+       "flags": [],
+       "score": 92,
+       "side": "UGA"
+      }
+     },
+     "generated_at": "2026-11-22T17:40:42.109968+00:00",
+     "home": {
+      "abbr": "UGA",
+      "color": "#DC3C5C",
+      "name": "Georgia"
+     },
+     "odds": {
+      "away_ml": 2200,
+      "away_ml_open": 4000,
+      "captured_at": "2026-11-28T19:25:09Z",
+      "details": "UGA -36.5",
+      "home_ml": -8000,
+      "home_ml_open": -50000,
+      "moneyline_off": false,
+      "provider": "Draft Kings",
+      "spread": -36.5,
+      "spread_close": -36.5,
+      "spread_open": -35.5,
+      "total": 54.5
+     },
+     "slate_date": "2026-11-28",
+     "standout": null,
+     "start": "Sat Nov 28 \u00b7 3:30 PM ET",
+     "status": "Preview"
+    }
+   },
+   {
+    "commit": "be0770b",
+    "entry": {
+     "away": {
+      "abbr": "GT",
+      "color": "#B3A369",
+      "name": "Georgia Tech"
+     },
+     "betting_signals": {
+      "moneyline": {
+       "flags": [],
+       "score": 92,
+       "side": "UGA"
+      }
+     },
+     "generated_at": "2026-11-22T17:40:42.109968+00:00",
+     "home": {
+      "abbr": "UGA",
+      "color": "#DC3C5C",
+      "name": "Georgia"
+     },
+     "odds": {
+      "away_ml": 2200,
+      "away_ml_open": 4000,
+      "captured_at": "2026-11-28T19:25:09Z",
+      "details": "UGA -36.5",
+      "home_ml": -8000,
+      "home_ml_open": -50000,
+      "moneyline_off": false,
+      "provider": "Draft Kings",
+      "spread": -36.5,
+      "spread_close": -36.5,
+      "spread_open": -35.5,
+      "total": 54.5
+     },
+     "slate_date": "2026-11-28",
+     "standout": {
+      "bet_type": "moneyline",
+      "flags": [],
+      "market": "Moneyline",
+      "score": 92,
+      "side": "UGA"
+     },
+     "start": "Sat Nov 28 \u00b7 3:30 PM ET",
      "status": "Preview"
     }
    }

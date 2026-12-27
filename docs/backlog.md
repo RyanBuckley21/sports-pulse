@@ -185,7 +185,8 @@ Each number is written out in bold and not as a Markdown list, which would count
   short. Only once the later checks are on.
 - **67.** **ESPN's feeds have no published terms**, the 2-minute price follower's among them.
 - **68.** **`tools/clv_first_seen_backfill.py` anchors on the standout side's price only.** A standout that changed
-  sides would compare two sides' prices. None had when checked on 2026-10-29.
+  sides would compare two sides' prices. None had when checked on 2026-10-29. It also still anchors on a price
+  carried forward from an earlier run, which the live store stopped doing on 2026-12-27.
 - **72.** **On a sport's off day the daily capture can spend its credit on the next day's games** before the books
   have priced them (12-09 and 12-11). One credit; left as it is.
 
@@ -193,7 +194,8 @@ Each number is written out in bold and not as a Markdown list, which would count
 
 **None of those below is fixed, except the prevention half of 78, and being here authorizes no fix.** *Confirmed* means the behavior was reproduced with
 made-up data or read in the code; how often it has mattered is not known, except where an item says. No
-outcome or real journal was opened to write this. The historical examples are the independent reviewer's.
+outcome or real journal was opened to write 75 to 79. The historical examples there are the independent
+reviewer's. 83 to 86 came out of the work on 80, which read the stores and the ledger.
 
 **Confirmed**
 
@@ -240,16 +242,47 @@ outcome or real journal was opened to write this. The historical examples are th
   statistic with the same count is skipped until the next new game. **To investigate:** whether nflverse's
   corrections have ever been missed this way. `--fit --force` refits regardless.
 
+- **83.** **A team whose identifier has more than one word is never priced.** `espn_odds.for_side` and `clv` compare
+  the first word of a pick ("North") with the whole identifier ("North Dakota State"), so the pick has no
+  price, no price cap and no movement. All 7 graded North Dakota State picks are unpriced: 6 had the game's odds
+  stored, and the first (09-19) is from before prices were kept. The cap never held them either, at prices as
+  short as −6500. "Sacramento State" is the other such identifier so far. **To fix, in both functions together:**
+  match the whole identifier first, and keep the first-word match that the EPL's "ARS or Draw" needs. It
+  changes which picks are priced and shown, so it is its own change.
+- **85.** **The learning report counts line movement on picks that were never settled there.** `learning_report.closing`
+  takes every row with a `clv_first_delta`; `signal_report.clv_record_lines` takes only HIT, MISS and PUSH.
+  College has 95 settled observations and 8 PENDING ones: four bowl games (401874406, 401874403, 401874404,
+  401874295) filed under both December 12 and 13, then graded on their own dates, so each is counted three
+  times. The December 22 report's 100 college picks are 92 settled and those 8. No NFL or NBA row is affected.
+  Reports on file stay as they are.
+- **86.** **A pick past the price cap comes back on the Games card once ESPN drops the odds.** The cap
+  (`espn_odds.apply_bettability`) runs before the stored price is put back, so it has nothing to test. The card
+  then changes from "Not offered, −8000" to "Best Angle UGA, −8000", and moves up the list. In the committed
+  store: 51 rows of 22 games (19 college, 3 NFL), all after the scheduled start. A failed odds request before
+  kickoff would do the same; none is on file, and pages built without a commit can't be checked. **Grading is not
+  affected**: the graded pick was the same with and without the returned standout on all 51, because past-cap
+  leans are graded either way, and Track record still marks the game past the cap. The false zeros it
+  put in the movement record were a separate fault, fixed for new games (80, below). Changing the card needs
+  its own decision.
+
 **Needs investigation**
 
-- **80.** **Some past college prices marked pregame were recorded after the scheduled kickoff.** The independent
-  review confirmed one: Toledo–Buffalo (game 401869536, archived at commit `b545a7b`) has a price stamped
-  17:06:13 UTC against a scheduled kickoff of 17:00 UTC. **Unresolved:** when the game really kicked off, and
-  so whether the price is usable. A delayed start would make it good. Settle that from an independent source
-  before calling any row wrong.
+- **84.** **Nothing in the code stops a college or NFL price taken after kickoff.** Their status is only ever "Preview"
+  or "Final", so `_games_store_writable` can't see a game in progress. What protects the price today is ESPN
+  removing it at about the real start. **The existing freeze is not the answer as it stands**: it holds a
+  sport's whole store from the first kickoff, and 449 of 643 college games had their last price taken after
+  another game in the store had started. **To weigh first:** a per-game guard on ESPN's own state (`pre`), as the
+  NBA capture and the forward test have, and what it does with a missing state. A cutoff at the scheduled time
+  is wrong: the evidence puts 27 of the 29 prices past it before the real kickoff
+  ([what it is](history/operations.md)).
 
 ## Closed
 
 12, 13 and 14 were fixed on December 24 and 26, and 77 (the private journal lost offers past 2,000) on
 December 27. What was wrong, and the gap assessment that opened this
 file, are in [`docs/history/records-and-experiments.md`](history/records-and-experiments.md).
+
+80 (college prices stamped after the scheduled kickoff) was closed on December 27 as investigated: of 29, the
+evidence puts 27 before the real kickoff, 2 are in the same minute and none is shown to be after it. No record was
+changed. The evidence, its limits and the one defect fixed on the way are in
+[`docs/history/operations.md`](history/operations.md).
