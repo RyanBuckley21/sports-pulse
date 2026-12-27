@@ -79,3 +79,5 @@
 {"event":"changed","fact":{"qb":["Will Howard","Drew Allar","Cooper Rush","Mason Rudolph"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-26T21:37:38Z","source":"espn_depth"}
 {"event":"cleared","fact":{"game":"2026_16_CIN_IND","player":"Joe Burrow","player_id":"00-0036442","team":"CIN","week":16},"key":"2026_16_CIN_IND|CIN","scope":"nfl","seen_at":"2026-12-27T01:00:35Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_CIN_IND","player":"Anthony Richardson","player_id":"00-0039164","team":"IND","week":16},"key":"2026_16_CIN_IND|IND","scope":"nfl","seen_at":"2026-12-27T01:00:35Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_WAS_MIN","player":"Kirk Cousins","player_id":"00-0029604","team":"MIN","week":16},"key":"2026_16_WAS_MIN|MIN","scope":"nfl","seen_at":"2026-12-27T05:32:26Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_WAS_MIN","player":"Jayden Daniels","player_id":"00-0039910","team":"WAS","week":16},"key":"2026_16_WAS_MIN|WAS","scope":"nfl","seen_at":"2026-12-27T05:32:26Z","source":"nflverse_schedule"}
