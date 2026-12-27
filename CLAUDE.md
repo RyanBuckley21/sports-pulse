@@ -37,10 +37,12 @@ python3 -m pip install -r requirements.txt     # not bare `pip`: in the cloud co
 python3 -m tools.verify.test_<name>            # one suite, offline, from the repo root
 python3 -m tools.verify.make_fixture && node tools/verify/run.js    # browser suite; VERIFY_GROUPS="picks" runs one group
 python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record  # read-only grading look
-python3 generate_stats.py && git checkout -- data/    # live feeds, and REWRITES COMMITTED data/ files: restore them
+python3 generate_stats.py                     # live feeds, and REWRITES COMMITTED data/ files: scratch worktree only
 ```
 
-`tools/verify/README.md` lists what each suite guards. `README.md` has the other commands.
+**Run anything that writes `data/` in a scratch worktree** (steps in `README.md`), so work already in
+`data/` is never touched. Don't restore the folder in bulk: put back only files you have confirmed your
+own task changed. `tools/verify/README.md` lists what each suite guards.
 
 ## Non-negotiable invariants
 
@@ -138,7 +140,7 @@ has it.
 
 | Protected | What must not happen |
 | --- | --- |
-| **Forward test**: code frozen at commit `5b61cd9` (`CODE` in `forward-test.yml`), records on the branch `claude/forward-test-data` | Moving `CODE`, editing the frozen files, rewriting a record, or giving a verdict before the planned numbers |
+| **Forward test**: code frozen at commit `5b61cd9` (`CODE` in `forward-test.yml`), records on the branch `claude/forward-test-data` | Moving `CODE` without Ryan's approval (an approved season refresh is the planned exception), editing the frozen files, rewriting a record, or a verdict before the planned numbers or while an unapproved change is open |
 | **`no-allowance-2`**, the registered betting-rule test | Editing its entry, its registration or the code that judges it: its fingerprints suspend it. Changed judging code needs a new test under a new id |
 | **Price-availability study** (`learning/price_checks.json`, `price_study.py`, `data/price_study.jsonl`) | Switching on `line_shop.extra_checks.active` without Ryan, or editing the plan or anything its fingerprint covers |
 | **Incremental-value plan** (`docs/incremental-value-plan.md`, `tools/incremental_value.py`) | Changing a rule in it, or working out the ensemble's weight on counted games before the plan's own dates, in a script, a report or a chat |
@@ -150,22 +152,28 @@ has it.
 - **Retrospective research is allowed** with controls for leakage, multiple comparisons, overfitting,
   holdout contamination and walk-forward validation. In practice: write the question, the rule and
   the baseline down first, count every alternative tried, and compare on the same games with an
-  interval. Search `docs/history/` first: many ideas have already failed there.
+  interval. Fitting parameters, calibration and regularization are ordinary methods under the same
+  controls. Search `docs/history/` first: a past failure is evidence to weigh, not a ban.
 - **Market-informed forecasting and calibration work is allowed in principle under its own name.** It
   never enters the price-blind production models, Signal Scores, betting rules or the experiments above.
 - Four results here looked positive until the baseline was corrected. Name the baseline before the
   number, and treat "the market agrees with us" as unproven until you have.
-- A good backtest is a reason for a forward test, never for a production change.
+- **An interval that includes zero says not settled, not zero.** Overall accuracy against the price also
+  doesn't say what a model adds once the price is known.
+- A good backtest supports a proposal or a forward test. By itself it changes nothing in production.
 
 ## How to work here
 
-- **Measure, don't reason.** Check a claim against the live feed or real data before building on it.
-  If scoping shows a feature can't work, say so.
+- **Check what the work rests on.** Where being wrong would matter, test the claim against the code, the
+  live feed or real data first, as far as you can reach, and say what you assumed. If scoping shows a
+  feature can't work, say so.
 - **"Nothing threw" is the common failure.** Ask what the code does on an empty, partial or failed
   answer, then test that. Missing is not an answer: no data is not "nobody is hurt", "no games" or zero.
 - **Every result says what kind of number it is** (`evidence.py`): verified, hypothetical, forecast
-  accuracy, against the market, or an estimate. Only a BET the Picks tab gave is verified, and there
-  is none yet. A return needs a price somebody could have had, and an average says how many it rests on.
+  accuracy, against the market, or an estimate. Only a single-game BET on Picks that the record can prove
+  is verified; the Track record page has the count. A BET on a sample boost is hypothetical, because
+  nobody was offered it, and a private wager is in no figure here. A return needs a price somebody could
+  have had, and an average says how many it rests on.
 - **Comments say why**, with the date, number or incident. Don't strip existing blocks to tidy up.
   When behavior changes, correct the comment's facts.
 - **Documentation**: update what your change makes inaccurate or incomplete, in the same PR, and
@@ -205,9 +213,10 @@ has it.
   old `.pyc` running. Use `PYTHONDONTWRITEBYTECODE=1`.
 - **GitHub runs crons hours late or not at all**, so `clock.yml` dispatches them on time. The cron
   lines are the schedule: edit those, never the clock. They are in UTC and don't move with US DST.
-- **A push or dispatch made with `GITHUB_TOKEN` starts no other workflow**, so a job that needs a
-  deploy starts it itself.
-- `signal_core.py` holds the only copy of the Signal Score math. A change there moves every sport.
+- **A push made with `GITHUB_TOKEN` starts no workflow.** The token can start one by
+  dispatch (`workflow_dispatch`, `repository_dispatch`), but `workflow_run` listeners don't fire after a run it
+  started. So a job that needs a deploy dispatches it.
+- `signal_core.py` holds the only copy of the Signal Score math. A change there can move every sport.
 
 ## Where the rest is
 

@@ -5,6 +5,13 @@ failed ideas and reasons behind the current rules, word for word as they stood o
 Entries are not kept up to date or rewritten. Current rules are in [`CLAUDE.md`](../../CLAUDE.md) and
 `.claude/rules/`, open work in [`docs/backlog.md`](../backlog.md).
 
+**Two things in the archive not to repeat:**
+
+- It advises `git checkout -- data/` after a local run. That can discard unrelated work. Use a scratch
+  worktree (`README.md`, "Running it").
+- It says the NFL model "carries no information the closing price does not". The measurement was +0.01
+  points with a range of −2.5 to +2.4 on the Signal Score's picks: no edge shown, not proof of none.
+
 | File | What is in it |
 | --- | --- |
 | [`working-agreement.md`](working-agreement.md) | The old instructions in full: commands, invariants, conventions, git, lessons. Superseded |

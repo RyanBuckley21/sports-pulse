@@ -41,7 +41,7 @@ paths:
   Calibration is what was said against what happened, never the gap to the market, and "no miss shown" is
   not a yes.
 - Another betting rule is tested by running it beside this one on later games (`proposals` in
-  `learning/register.json`), never adopted from a search of old ones.
+  `learning/register.json`). A search of old games can suggest one and is not enough to adopt it.
 - **Editing the code that judges a test needs a new id for every open test**, never an edited row
   (`method`, `registrations.jsonl`). A test counts from the day after the report first saw it, and
   `withdraw` works only on the day of registering.
@@ -55,29 +55,43 @@ paths:
 
 - First-capture movement is the headline. The market comparison uses the same side's no-vig chance: with
   the vig left in, the vig alone prints a verdict.
-- A date and sport left PENDING is not graded again by itself. By hand:
-  `signal_report.py --date D --rev <the grading commit>`. College 2026-12-12 and 12-13 are not
-  failures (four bowl picks filed under the wrong dates).
+- A date and sport left PENDING is not graded again by itself. **Look first, which writes nothing:**
+  `signal_report.py --sport cfb --date D --rev <commit whose store holds that slate> --no-record`. Always
+  name the sport: the default is MLB. **Without `--no-record` it adds rows to the ledger for good**, and
+  the newest run with picks then speaks for that date, so do that only when Ryan has asked for the
+  regrade. College 2026-12-12 and 12-13 are not failures (four bowl picks filed under the wrong dates).
 
 ## The forward test
 
-- `CODE` in `forward-test.yml` is commit 5b61cd9, which is not in `main`'s history. **Moving it changes
-  what is being tested**: read `experiment/PROTOCOL.md` at that commit first. The frozen files never
-  change, and a better idea is a new experiment. Its record is `claude/forward-test-data`, rows only.
+- `CODE` in `forward-test.yml` is commit 5b61cd9, which is not in `main`'s history. `experiment/PROTOCOL.md`
+  at that commit is the authority; this is a summary. Its record is `claude/forward-test-data`, rows only.
+- **Moving `CODE` without approval changes what is being tested.** The frozen files on file never change,
+  and a better idea is a new experiment.
+- **An unapproved change suspends the verdict**: numbers, settings or code in any row that
+  `experiment/versions.json` doesn't approve for that season, or a change to the code that judges. Nothing
+  is read until Ryan has looked. Ryan then approves it, sets that fingerprint aside whole (its games count
+  as not covered), or starts a new experiment. Never game by game.
 - **No verdict before 1,070 NFL, 1,535 NBA and 1,090 college games.** The Tuesday report is progress,
   not evidence. A verdict is read once and kept; a later correction is named beside it and never changes
   it.
-- A seasonal refresh moves ratings only, never a weight or a cut-off, and needs an approved file and
-  `CODE` moved **before that sport's first game** (dates in `docs/backlog.md`).
+- **An approved season refresh is part of the protocol, not a breach of the freeze.**
+  `experiment/refresh.py` makes the new season's ratings and nothing else: no weight, cut-off, calibration
+  or setting. Ryan approves the file, it is added to `versions.json`, and `CODE` moves to the commit that
+  has it **before that sport's first game** (dates in `docs/backlog.md`). A season with no approved version
+  is not predicted.
 - A trial run writes to `pilot/`. Never put one in `live/`. Readers take a game's last row.
 - It already holds a frozen market-and-model mix (`combined`). A negative ensemble weight there is not a
   bet against the model.
 
 ## The incremental-value plan
 
-- `docs/incremental-value-plan.md` is fixed, and its START is 2026-12-27. **Nobody works out the ensemble's
-  weight on counted games before the plan's own date**, in a script, a report or a chat. The functions
-  can be called by hand and nothing stops that, so don't. `--status` counts games and nothing else.
+- `docs/incremental-value-plan.md` is fixed, its START is 2026-12-27, and it alone sets the dates. The main
+  question and the secondary ones have **different reading dates**, each read once: main, more than 10 days
+  after game 1,535 (about March 2028); the hint and the late-news question, from 2027-05-01; early NFL
+  prices, more than 10 days after the last game of their own sample.
+- **Nobody works out an answer on counted games before its own date**, above all the ensemble's weight, in a
+  script, a report or a chat. The functions can be called by hand and nothing stops that, so don't.
+  `--status` counts games and nothing else.
 - Where the document and `tools/incremental_value.py` disagree, the document wins and the script is a
   bug. Its test data is made up on purpose: real rows would show their weight early.
 

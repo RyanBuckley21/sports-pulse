@@ -16,11 +16,15 @@ timeouts and permissions are what they are. Evidence: `docs/history/operations.m
 - To stop the clock, **disable the workflow**. Cancelling a run past 30 minutes dispatches its successor.
   It holds a runner all day, which costs nothing on a public repository: if this one ever goes private,
   stop the clock first. It is one chained job: never dispatch a second.
-- **Nothing is graded, rebuilt or captured between midnight and 4 AM Eastern** (`grading_hold`, the daily
-  job's first step). No cron entry may fall in that window.
+- **The daily job grades and rebuilds nothing between midnight and 4 AM Eastern** (`grading_hold`, its first
+  step), and neither does the night's NBA box-score capture (`tools/capture_nba_replay.py`). Keep that
+  job's cron entries out of the window. Other workflows are not held: deploys, NBA prices and the forward
+  test may run then.
 - Crons are in UTC and **don't shift with US DST**. The reasoning is in `daily-stats-and-grade.yml`.
-- **A push or dispatch made with `GITHUB_TOKEN` starts no `workflow_run`.** The daily job starts the
-  deploy itself as its last step; the clock's own deploy rule is the fallback, so keep both.
+- **What `GITHUB_TOKEN` can start:** a push made with it starts nothing. A `workflow_dispatch` or
+  `repository_dispatch` made with it does start a workflow, which is how the clock works, but
+  `workflow_run` listeners don't fire when that run ends (measured 2026-12-07). So the daily job
+  dispatches the deploy itself as its last step; the clock's own deploy rule is the fallback, so keep both.
 - `deploy-pages.yml`'s grading alarm lists its sports by hand, because it runs before `pip install`. A new
   graded sport must be added there or nobody is watching it.
 - Only MLB's grading step is strict. The others are `continue-on-error`, for reasons in the header.

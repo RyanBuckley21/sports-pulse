@@ -26,16 +26,20 @@ The invariants in `CLAUDE.md` come first (1, 3 to 8, 11 and 13 above all). Evide
 
 ## Every sport
 
-- **A changed `signal_core.py` moves every sport's scores.** Re-run every sport's backtest. If
-  `backtest_season.py` reports "0 dates graded" with every date skipped, that is a bug, not a quiet week.
+- **A change to `signal_core.py` can move every sport's scores.** Show which outputs move. If none
+  should, the same scores on the same inputs is enough. Where scores move, re-run the backtest of each
+  sport they move for. `backtest_season.py` reporting "0 dates graded" with every date skipped is a bug.
 - **A feed that keeps failing is raised, never returned as `[]`.** An empty answer reads as a day off,
   and a day off clears the store.
 - **Served must equal graded.** A backtest has to score on the inputs the live builder hands the model.
-- Improve a model by adding information, not by tuning. A change counts only if it improves
-  walk-forward on the same games, with an interval.
-- **Accuracy is not edge.** No active sport's picks beat the market's chance. The NFL model knows nothing the
-  closing price does not (+0.01 points on 1,245 picks), so don't build a singles selector on the
-  current signals.
+- **Fitting, calibration and regularization are legitimate.** What needs control is the search: use only
+  what was known before each game, keep a holdout nothing was chosen on, count every variant tried, and
+  compare walk-forward on the same games with an interval. In the NFL win model the penalty's setting
+  barely mattered, so new inputs look like the better place to start.
+- **Accuracy is not edge.** No active sport's picks have been shown to beat the market's chance. The NFL
+  Signal Score's picks won 0.01 points more often than the closing price implied (1,245 picks, 2015 to
+  2025, 95% range −2.5 to +2.4). That shows no edge and doesn't rule out a small one, and it doesn't say
+  what a model adds once the price is known. A selector for single bets needs better evidence than that.
 - **The price caps are thin**: college's rests on 11 picks, and the NFL's is borrowed from it. Leans past
   the cap are withheld from the card, still graded, and reported on their own line.
 - Closing-line value is measured from `odds_first_seen` only. The book's open is printed as "MARKET
@@ -63,14 +67,17 @@ The invariants in `CLAUDE.md` come first (1, 3 to 8, 11 and 13 above all). Evide
   missing, every NFL game is held (`missing_statistics`). No probability is adjusted for it.
 - The starters line says *projected*, *TBD* or *unverified*. No feed here confirms a starter, so
   nothing may set *confirmed*. **Check the drawn card, not only the field.**
-- `data/nfl_winprob.json` holds the win model's weights. Only `nfl_winprob.py --fit` writes it, and it
-  refuses a worse fit. It is price-blind; prices appear only in `--audit` and on display. The weekly
-  refit stays on (Ryan, 2026-12-22).
-- **Never present the model's chance as value.** Where it stands 5 or more points above the price, the
-  price has been right. The caution on such a row is a note, never a filter or a sort key.
-- **The calibration watch (`nfl_calibration.py`) decides nothing**, and nothing may read its log to
-  decide anything without Ryan. Don't move a line because of what it flagged: a new line is a new
-  `VERSION`.
+- `data/nfl_winprob.json` holds the win model's weights. Only `nfl_winprob.py --fit` writes it. It is
+  price-blind; prices appear only in `--audit` and on display. The weekly refit stays on (Ryan,
+  2026-12-22).
+- **What a refit is held to (`refusal`):** its walk-forward log loss must beat always picking the home
+  team with the whole 95% range, and it must have at least as many games as the model on file. **It is not
+  compared with last week's model**, so a refit that forecasts worse than the one before can go live.
+- **Don't present the model's chance as value**: that has not been shown. On rows where it stood 5 or more
+  points above the price, the price has been nearer so far, on thin evidence. The caution there is a note,
+  not a filter or a sort key.
+- **The calibration watch (`nfl_calibration.py`) decides nothing**, and using its log to decide anything
+  needs Ryan. Its lines were set beforehand: a changed one is a new `VERSION`, not a reaction to a flag.
 
 ## NBA
 
@@ -79,9 +86,10 @@ The invariants in `CLAUDE.md` come first (1, 3 to 8, 11 and 13 above all). Evide
 - ESPN names a season for the year it **ends**; nflverse does the opposite.
 - Box scores are read **by key**. `didNotPlay` rows and blank-minutes lines with every stat at zero are
   not appearances. A blank stat beside real ones **raises**, and one failed summary fails the board.
-- **Don't raise the 5-game floor**: accuracy is flat and the baseline weakens, so it only looks better.
-- **Don't raise the threshold to 80** on the live 70 to 79 band. It was set by a rule fixed before
-  testing. Read the band again at about 100 live picks, against the market.
+- **A higher 5-game floor looked better only because its baseline got weaker**: accuracy was flat. Judge a
+  floor on the same games against the same baseline.
+- **The live 70 to 79 band is too small to justify a threshold of 80** by itself. The threshold came from a
+  rule fixed before testing. Read the band again at about 100 live picks, against the market.
 - Baselines: hit rate against the graded price's break-even, backtests against always-home on the
   same games. A figure with the home shift says it was fitted.
 - Playoff and play-in games are not handled yet (`docs/backlog.md`).

@@ -76,8 +76,8 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 
 - **A boosted ticket is priced from the market, not the model.** The boost multiplies winnings, not the
   payout. The chance is the two-sided price with the vig removed; a one-sided price gives none.
-- Ryan's own limits (2026-11-10): no single shorter than −150, and parlays only with a DraftKings profit
-  boost.
+- Ryan's own limits for placing bets (2026-11-10): no single shorter than −150 (`SINGLES_MIN_AMERICAN`),
+  and parlays only with a DraftKings profit boost. The betting rule's range is wider, and separate.
 - Legs come from every priced side, one a game, none longer than +100 (`SUGGEST_LEG_MAX_AMERICAN`).
   Measure the no-vig method past +100 before moving that.
 - **There is no default promo.** `boost_log`'s five reference promos are a measurement, not a default.
@@ -109,6 +109,6 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 
 ## Who's Hot
 
-- It is descriptive: production, minutes and the next game. No threshold calls anything a "role
-  change", and don't build "cleared X in 4 of 5" ladders: a recent hit rate is not a probability. The
-  prop builder is parked until there is a free source of prop lines.
+- It is descriptive: production, minutes and the next game. A recent hit rate ("cleared X in 4 of 5") is
+  not a probability, so don't print it as one, and no cut-off for a "role change" has been measured. The
+  prop builder is parked until there is a free source of prop lines (Ryan, 2026-11-11).

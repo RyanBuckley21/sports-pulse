@@ -12,8 +12,9 @@ JavaScript page. There is no server, no database and no AI at runtime. GitHub Ac
 schedule and commits its own records back to this repository.
 
 **What it can and can't claim.** The picks name a lot of winners. **They have not been shown to beat the
-sportsbook's price**, and the site has not yet found a single bet it could recommend. It says so, and it
-keeps the record that would show otherwise.
+sportsbook's price**, and most days the answer to "should I bet?" is no. From December 22 to 26, 2026, the
+first days on record, no single game met the betting rule. Sample boosts did say BET on most of those
+days, because the boost itself adds the value. The site keeps the record that would show otherwise.
 
 ## What it shows
 
@@ -22,7 +23,7 @@ keeps the record that would show otherwise.
 | **Picks: Winners** (`#/picks`) | Who should I pick? Today's games, the likeliest winner first, each with its odds, one chance and one label. The chance is the market's, the most accurate forecast tested. Tap a game for reasons, starters, prices and our models' own view. **This is the only list that recommends a bet** |
 | **Picks: Parlay** (`#/parlay`) | What's the suggested parlay? The ticket of likely winners most likely to win that returns at least 2, 3 or 5 times the stake. An estimate, never called a bet |
 | **Boost calculator** (inside Parlay) | What one DraftKings profit boost is worth in dollars, checked against your slip. It describes and never recommends. Its journal stays in your browser |
-| **Track record** (`#/record`) | Verified bets (none yet), past picks beside what their prices needed, price edges, sample boost tickets and a comparison of models |
+| **Track record** (`#/record`) | Verified bets, past picks beside what their prices needed, price edges, sample boost tickets and a comparison of models |
 | **Games** (`#/games`) | Each game's Signal Score, key facts, price and warnings, such as an injured or unconfirmed quarterback |
 | **Who's Hot** (`#/`) | Player leaderboards over recent games. Descriptive, not graded |
 | **Players**, **Teams** (`#/players`, `#/teams`) | Player and team profiles from the same day's games |
@@ -97,11 +98,14 @@ config.yaml ─▶ generate_stats.py
 
 ## What kind of number is it?
 
-One standard everywhere (`evidence.py`). The page labels every result with one of these:
+One standard everywhere (`evidence.py`). The page labels every result with one of these. Three things get
+called a bet, and only the first is ever in the verified record: a **single game** Picks recommended; a
+**sample boost**, a typical promotion nobody was actually offered, which is hypothetical even when it says
+BET; and **your own wagers**, which stay private and are in no figure here.
 
 | Label | What it is |
 | --- | --- |
-| **Verified** | A bet Picks recommended, at a price two other sources backed within 15 minutes and still good when the page went up. There is none yet |
+| **Verified** | A single-game bet Picks recommended, at a price two other sources backed within 15 minutes and still good when the page went up |
 | **Hypothetical** | What one unit on each would have returned at a price nobody confirmed could be had |
 | **Forecast accuracy** | How often a forecast was right. The Win Model's history is a replay of past seasons |
 | **Against the market** | Wins beside what the prices needed |
@@ -114,7 +118,9 @@ Dated figures, all hypothetical or forecasts. The full record is in [`docs/histo
 - **No model pick is offered as a bet.** By December 7, 2026 one unit on each at the listed price would have
   lost in every active league: NFL 39-25, −13.7%; college 186-67, −7.4%; NBA 61-29, −10.7%. Against the
   market's own chance they won 2.9 points less often than priced (413 picks, 95% range −6.5 to +0.5).
-- **The NFL picks know nothing the closing price doesn't**: +0.01 points on 1,245 picks [−2.5, +2.4].
+- **The NFL Signal Score's picks showed no edge over the closing price**: they won 0.01 points more often
+  than it implied (1,245 picks, 2015 to 2025, 95% range −2.5 to +2.4). That doesn't rule out a small edge
+  either way, and it doesn't say whether our models add anything once the price is known.
 - **The NBA lean was right 77.9% of the time** on a season held back for the test, against 61.5% for always
   taking the home team in those games. Those are heavy favorites, and whether they beat their price is not
   known. The lean does not know who is resting tonight.
@@ -122,7 +128,7 @@ Dated figures, all hypothetical or forecasts. The full record is in [`docs/histo
 - **A profit boost can be worth more than its stake.** That value comes from the boost, not from the picks,
   and it is still arithmetic: too few sample tickets have finished to judge.
 - **Whether our models add anything to the price is under test**: a [frozen forward test](CLAUDE.md#protected-experiments-and-records)
-  and a [fixed plan](docs/incremental-value-plan.md), neither with an answer yet.
+  and a [fixed plan](docs/incremental-value-plan.md). The plan's main question is due about March 2028.
 
 ## Running it
 
@@ -133,7 +139,7 @@ python3 generate_stats.py                  # live fetch → output/data.json, an
 python3 signal_report.py --sport nba --date YYYY-MM-DD --no-record    # read-only look at one date's grades
 python3 line_shop.py --report              # logged price edges, and what eight other books offered
 python3 boost_log.py --report              # sample boost tickets against what their prices implied
-python3 price_study.py --report            # what the later price checks added (none yet)
+python3 price_study.py --report            # what the later price checks added (switched off so far)
 python3 -m tools.price_availability        # what fresher prices would cost and find, from our own records
 python3 roi_lab.py                         # offline replay of model decisions
 python3 -m tools.roi_dashboard             # rebuild the model comparison
@@ -141,8 +147,17 @@ python3 -m tools.moneyline_rules --nfl --paths    # re-run the moneyline search 
 python3 workflow_clock.py --list           # which workflows run when
 ```
 
-> ⚠️ `generate_stats.py` **rewrites committed files** in `data/`, which the scheduled jobs own. Run
-> `git checkout -- data/` afterwards unless changing them was the point.
+> ⚠️ `generate_stats.py` **rewrites committed files** in `data/`, which the scheduled jobs own. Run it in a
+> scratch copy, so nothing already in your `data/` can be lost:
+
+```bash
+git worktree add --detach ../sports-pulse-scratch     # your last commit, without uncommitted edits
+(cd ../sports-pulse-scratch && python3 generate_stats.py)
+git worktree remove --force ../sports-pulse-scratch   # when done: deletes the scratch copy only
+```
+
+If it did run in your own checkout, look at `git status` and `git diff` first, and restore only the files
+you are sure that run changed. A blanket restore of `data/` also throws away work that was there before.
 
 | Variable | Effect |
 | --- | --- |
@@ -154,7 +169,7 @@ python3 workflow_clock.py --list           # which workflows run when
 Without the keys the site still builds: college football runs on saved data or ESPN, and Picks has no other
 sportsbook to check DraftKings against.
 
-**Preview the site**
+**Preview the site**, in the scratch copy or wherever `output/data.json` is
 
 ```bash
 mkdir -p site && cp web/*.html web/*.css web/*.js site/ && cp -r web/insights assets site/ \
@@ -175,7 +190,7 @@ Times are UTC. Each file's header gives the measured reason for its schedule.
 | `deploy-pages.yml` | 14:00, after each daily run, on push to `main` | Builds and publishes the site, and raises the missed-day alarms |
 | `record-picks.yml` | After each deploy, and 10:25, 12:25, 14:10, 16:05 | Writes down what the published Picks page said, settles finished games, writes the weekly and monthly reports |
 | `capture-nba-prices.yml` | Hourly, 13:20 to 04:20, and 09:20 | Saves NBA prices before they vanish at tip, and last night's box scores |
-| `refit-nfl-winprob.yml` | Tuesday and Wednesday, 11:37 | Refits the NFL Win Model. Refuses a worse fit |
+| `refit-nfl-winprob.yml` | Tuesday and Wednesday, 11:37 | Refits the NFL Win Model. Refuses a fit that doesn't clearly beat always picking the home team, or that has fewer games than before. It doesn't compare it with last week's |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35, 00:10 | Writes the frozen models' predictions to their own branch. Nothing on the site reads it |
 | `check-prices.yml`, `check-prices-now.yml`, `follow-bets.yml` | Noon and 6 PM Eastern, or by hand | **Switched off.** Later price checks for a 30-day study (`price-check.yml` does the work) |
 | `tests.yml` | Pull requests, push to `main` | Every test suite |

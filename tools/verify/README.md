@@ -6,9 +6,11 @@ non-zero on failure. The browser suite is one script, `run.js`. All of it is off
 ```bash
 python3 -m tools.verify.test_line_shop                 # one Python suite, from the repo root
 
-for f in tools/verify/test_*.py tools/tokens/test_*.py; do      # all of them
-  m=${f%.py}; python3 -m ${m//\//.} || echo "FAILED: $m"
-done
+( bad=0                                                # all of them: fails if any one does
+  for f in tools/verify/test_*.py tools/tokens/test_*.py; do
+    m=${f%.py}; python3 -m "${m//\//.}" || { echo "FAILED: $m"; bad=1; }
+  done
+  exit $bad )
 
 python3 -m tools.verify.make_fixture                   # once per checkout: writes web/data.json (gitignored)
 node tools/verify/run.js                               # the whole browser suite: expect "0 failed"
@@ -82,7 +84,7 @@ checked, not the suites.
 | **Scores and grading** | |
 | `test_nfl` | The NFL's fallback tiers, a tie is a push, the store's key is not ESPN's |
 | `test_nfl_live_inputs` | What is served equals what was graded; a quarterback's absence; missing or stale sources mean no bet |
-| `test_nfl_winprob` | No leakage, price-blind, a worse refit refused |
+| `test_nfl_winprob` | No leakage, price-blind, a refit refused if it doesn't beat always-home or lost games |
 | `test_nfl_calibration` | The refit's watch decides nothing and never sees its own games |
 | `test_cfb_signals`, `test_opponent_adjust` | College's fallback tiers; opponent-adjusted form and weights from the same form |
 | `test_cfb_grading`, `test_cfb_schedule` | A tie is unresolved, ESPN's page limit, bowl dates; a schedule fault is raised |
@@ -118,8 +120,9 @@ workflow files in a throwaway repository.
 | `router`, `re-entry`, `detail-history`, `player-detail`, `game-only-league`, `ai-note` | Navigation in one document, and leagues with no boards |
 | `insights-scope-leak-check`, `safe-area`, `standalone` | The two stylesheets kept apart, and the phone's edges |
 
-**What it can't cover**: Safari and a real home-screen launch. After a change to the shell, open it on an
-iPhone from the home screen, tap every tab, quit and reopen it.
+**What it can't cover**: Safari and a real home-screen launch. If a change could affect launch, navigation
+or the screen's edges, it is worth opening on an iPhone from the home screen. If nobody could, say so in
+the PR. Other shell changes don't need it.
 
 **Playwright** comes from `./node_modules` if present, or the global install. CI pins `playwright@1.56.1` on
 `ubuntu-24.04`. Move the two together, deliberately, and re-verify.
