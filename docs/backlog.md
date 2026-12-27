@@ -210,8 +210,8 @@ outcome or real journal was opened to write this. The historical examples are th
   digest, so a fix needs a new `RULE` date.
 - **78.** **Two MLB dates still read UNRESOLVED where results were on file.** On July 28 and September 22 a later run
   graded the next day's store, let in by one postponed game, and displaced 7 hits, 9 misses and 1 push from
-  the latest-run view. **It cannot happen again since December 27**
-  ([what changed](history/operations.md)). **Not done: putting the two dates back**, which waits for Ryan. It
+  the latest-run view. **Since December 27 both ways it happened are blocked**, and tested on made-up games
+  ([what changed, and what is not covered](history/operations.md)). **Not done: putting the two dates back**, which waits for Ryan. It
   would be new rows, never an edit, and has to settle:
   - which store and which first run each date's picks came from, shown and not assumed;
   - picks stored after first pitch, CLE @ CIN game 1 on July 28 among them. Others like it are already

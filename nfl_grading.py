@@ -141,15 +141,30 @@ def fetch_slate(session, config, date):
     schedule = _schedule(session, date)
     slate = slate_from_events(_fetch_events(session, config, {
         "dates": date.replace("-", ""), "limit": espn_dates.SCOREBOARD_LIMIT}), date, schedule)
-    absent = sorted(due_on(schedule, date) - set(slate))
-    if absent:
-        said = ("nfl {}: ESPN's answer has {} of the {} games nflverse has that day. Not in it: {}. Moved, or "
-                "left out: a pick on one is not graded by this run".format(
-                    date, len(slate), len(slate) + len(absent), ", ".join(absent)))
+    odd = _disagreements(slate, date, schedule)
+    if odd:
+        said = "nfl {}: {}".format(date, ". ".join(odd))
         sys.stderr.write("nfl_grading: warning: {}\n".format(said))
         if os.environ.get("GITHUB_ACTIONS"):
-            print("::warning title=NFL games missing from the day::" + said)
+            print("::warning title=NFL schedules disagree::" + said)
     return slate
+
+
+def _disagreements(slate, date, schedule):
+    """Where ESPN's slate and nflverse's schedule differ on the games of a day, in
+    sentences. Counted against nflverse's games alone: a game nflverse has on
+    another day used to be added to both sides, so one stray game and none of the six
+    due read "1 of the 7 games nflverse has that day"."""
+    due, days = due_on(schedule, date), {row.get("game_id"): row.get("gameday") for row in schedule}
+    absent, extra, out = sorted(due - set(slate)), sorted(set(slate) - due), []
+    if absent:
+        out.append("ESPN's answer has {} of the {} games nflverse has that day. Not in it: {}. Moved, or left "
+                   "out: a pick on one is not graded by this run".format(len(due) - len(absent), len(due), ", ".join(absent)))
+    if extra:
+        out.append("ESPN has {} that day and nflverse does not: {}. Graded on ESPN's day".format(
+            "a game" if len(extra) == 1 else "{} games".format(len(extra)),
+            ", ".join("{} (nflverse: {})".format(g, days.get(g) or "no day") for g in extra)))
+    return out
 
 
 def slate_from_events(events, date, schedule):
@@ -162,15 +177,23 @@ def slate_from_events(events, date, schedule):
 
     AN ANSWER WITH NO GAME FOR THE DATE IS "NO GAMES" ONLY WHEN THAT CAN BE TRUE.
     It raises OffDateSlate (a failed fetch: no row, the step fails) when
-      * nflverse has a game that day. Empty, all on other days, undated or not in
-        the join, the answer is not a day off, whatever its reason;
+      * nflverse has games that day and NOT ONE of them is in it. Empty, all on other
+        days, undated or not in the join, the answer is not a day off, whatever its
+        reason. A game nflverse has on ANOTHER day does not change that: an answer
+        that shares nothing with the day's schedule is not a short one;
       * ESPN sent only games from days that do not reach `date`, college's rule: it
         was asked one question and answered another;
       * or ESPN sent games and nflverse sent no season at all, so none of them can be
         joined. An empty file is not a day without football.
     The cost, accepted: when the only game of a day is moved, ESPN's true answer is
     empty while nflverse still has the old day, and the step fails until it
-    catches up. Nothing is lost by that: the pick is graded on the new day."""
+    catches up. Nothing is lost by that: the pick is graded on the new day.
+
+    A GAME THE TWO PUT ON DIFFERENT DAYS IS GRADED ON ESPN'S, and named. That is what
+    a real move looks like while nflverse has not caught up, and ESPN's own date is
+    what every other league here goes by. Leaving it out would lose the pick: ESPN
+    will not list the game on nflverse's day either. It takes one of the day's own
+    games beside it, or a day on which nflverse has none, to be believed."""
     ids, due = _by_espn_id(schedule), due_on(schedule, date)
     on, seen = {}, []
     for e in events:
@@ -180,12 +203,11 @@ def slate_from_events(events, date, schedule):
         if game_id and day == date:
             on[game_id] = e
     reached = bool(seen) and min(seen) <= date <= max(seen)
-    if not on and (due or (events and not (schedule and reached))):
-        raise OffDateSlate("ESPN answered nfl dates={} with {} event{} ({}), no known game on {}, where nflverse "
-                           "has {}".format(
-                               date.replace("-", ""), len(events), "" if len(events) == 1 else "s",
+    if (due and not due & set(on)) or (not on and events and not (schedule and reached)):
+        raise OffDateSlate("ESPN answered nfl dates={} with {} event{} ({}) and none of the games nflverse has on "
+                           "{}: {}".format(date.replace("-", ""), len(events), "" if len(events) == 1 else "s",
                                            "{} to {}".format(min(seen), max(seen)) if seen else "none with a readable date",
-                                           date, ", ".join(sorted(due)) or "none"))
+                                           date, ", ".join(sorted(due)) or "it has none"))
     return on
 
 

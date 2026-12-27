@@ -455,6 +455,23 @@ got, said = ask([event_at(1, SUN)], sheet)
 ok("one of the day's games is missing: the other is graded", got == ids(1), got)
 ok("  and the missing one is named", ids(2)[0] in said and ids(1)[0] not in said, said)
 
+# WHERE THE TWO SCHEDULES DISAGREE (independent review, 2026-12-27). ESPN says Sunday
+# for game 4 and nflverse says the 20th. Counted into the six that were due, it made an
+# answer with none of them read as a short one.
+stray = event_at(4, SUN)
+got, said = ask([stray], sheet)
+ok("none of the day's games and one from another day: an error, not a short answer", got == "OffDateSlate", got)
+ok("  that says which were due", all(g in said for g in ids(1, 2)) and ids(4)[0] not in said, said)
+ok("  the same with events nflverse does not know beside it", ask([stray, event_at(8, SUN)], sheet)[0] == "OffDateSlate")
+got, said = ask([stray, event_at(1, SUN)], sheet)
+ok("one of the day's games and one from another day: both, on ESPN's day", got == ids(1, 4), got)
+ok("  1 of the 2 that were due, the missing one named", "has 1 of the 2 games" in said and "Not in it: {}.".format(ids(2)[0]) in said, said)
+ok("  and the other day's game named with nflverse's day", "{} (nflverse: 2030-01-20)".format(ids(4)[0]) in said, said)
+got, said = ask([stray, event_at(1, SUN), event_at(2, SUN)], sheet)
+ok("all of the day's games and one more: nothing is called missing", got == ids(1, 2, 4) and "Not in it" not in said and ids(4)[0] in said, (got, said))
+got, said = ask([event_at(4, "2030-01-16T01:00Z")], sheet, "2030-01-15")
+ok("a game moved to a day nflverse has empty: graded there, and named", got == ids(4) and ids(4)[0] in said and "of the 0" not in said, (got, said))
+
 # Midnight in New York is 05:00Z in winter and 04:00Z in summer time.
 for stamp, day, want in (("2030-01-14T04:59Z", DAY, True), ("2030-01-14T05:00Z", DAY, False),
                          ("2029-09-10T03:59Z", "2029-09-09", True), ("2029-09-10T04:00Z", "2029-09-09", False),

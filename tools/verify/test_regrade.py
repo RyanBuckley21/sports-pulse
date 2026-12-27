@@ -22,8 +22,13 @@ a feed behaves. Everything goes through main() from the HTTP reply down, with th
 real NFL and MLB graders, a scratch directory and no network. The live data/
 files are never opened.
 
-Checked by running this file against signal_report.py and the workflow as they
-were at 5707ed5: the counts are in the pull request.
+Parts 10 to 14 come from the independent review of the first version (0ff6567), which
+reproduced each of them: a lost season phase, a ledger that could not be read or
+was half written, an override that changed nothing and said it had, two feeds that
+disagree on a day, and a pick swapped behind a bad answer.
+
+Checked by running this file against the code as it was at 5707ed5 and at 0ff6567:
+the counts are in the pull request.
 """
 
 import contextlib
@@ -127,15 +132,35 @@ def web(events, games=None):
 CLOCK = iter("{}T{:02d}:{:02d}:00Z".format(NEXT, 10 + i // 60, i % 60) for i in range(600))
 
 
-def grade(held, events=(), ledger=(), sport="nfl", games=None, argv=(), active=("nfl", "mlb"), at_rev=None, actions=False):
+def lines_of(raw):
+    out = []
+    for line in raw.splitlines():
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            pass
+    return out
+
+
+def grade(held, events=(), ledger=(), sport="nfl", games=None, argv=(), active=("nfl", "mlb"), at_rev=None, actions=False,
+          raw=None, opener=None, beside=None):
     """One run of main() on a store, a feed and a ledger. Returns (exit code, all it
-    printed, the rows it added, the ledger's rows after, Actions' output file)."""
+    printed, the rows it added, the ledger's rows after, Actions' output file).
+
+    `raw` is the ledger as bytes, or False for no file at all. `opener` stands in for
+    `open` inside signal_report. `beside` is the file a killed run left behind."""
     config = dict(copy.copy(BASE), active_game_sports=list(active))
     d, cwd, said = tempfile.mkdtemp(), os.getcwd(), io.StringIO()
     os.makedirs(os.path.join(d, "data"))
     json.dump({sport: held}, open(os.path.join(d, sr.STORE_PATH), "w"))
-    before = "".join(json.dumps(r, sort_keys=True) + "\n" for r in ledger)
-    open(os.path.join(d, sr.LEDGER_PATH), "w").write(before)
+    before = raw or b"" if raw is not None else "".join(json.dumps(r, sort_keys=True) + "\n" for r in ledger).encode()
+    path = os.path.join(d, sr.LEDGER_PATH)
+    if raw is not False:
+        with open(path, "wb") as f:
+            f.write(before)
+    if beside is not None:
+        with open(path + ".writing", "w") as f:
+            f.write(beside)
     real = sr.load_config, sr._now_iso, sr.requests.Session, sr.load_store, dict(os.environ)
     sr.load_config, sr._now_iso, sr.requests.Session = (lambda *a: copy.copy(config)), (lambda: next(CLOCK)), web(list(events), games)
     # render keeps the stdout it was defined with, so redirecting does not reach it.
@@ -148,22 +173,33 @@ def grade(held, events=(), ledger=(), sport="nfl", games=None, argv=(), active=(
     if actions:
         os.environ.update(GITHUB_ACTIONS="true", GITHUB_OUTPUT=os.path.join(d, "out"))
     os.chdir(d)
+    if opener:
+        sr.open = opener
     try:
         with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
             code = sr.main(["--sport", sport, "--date", DAY] + list(argv))
     except SystemExit as e:
         code = e.code
+    except (Exception, KeyboardInterrupt) as e:  # noqa: BLE001 -- a crash is a wrong exit code, not the end of the suite
+        code = repr(e)
     finally:
+        if opener:
+            del sr.open
         os.chdir(cwd)
         sr.render.__defaults__ = defaults
         sr.load_config, sr._now_iso, sr.requests.Session, sr.load_store = real[:4]
         os.environ.clear()
         os.environ.update(real[4])
-    after = open(os.path.join(d, sr.LEDGER_PATH)).read()
-    ok("the rows already on file are untouched", after.startswith(before), argv)
-    rows = [json.loads(line) for line in after.splitlines()]
+    after = b""
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            after = f.read()
+    ok("every byte already on file is untouched", after.startswith(before), argv)
+    left = path + ".writing"
+    ok("  and no half-written file is left", (open(left).read() if os.path.exists(left) else None) == beside, argv)
+    rows, added = lines_of(after), lines_of(after[len(before):])
     out = open(os.path.join(d, "out")).read() if os.path.exists(os.path.join(d, "out")) else ""
-    return code, said.getvalue(), rows[len(ledger):], rows, out
+    return code, said.getvalue(), added, rows, out
 
 
 def view(rows, sport="nfl"):
@@ -295,7 +331,7 @@ ok("  and with the day already graded there is nothing to do", (code, added) == 
 code, said, added, _, _ = grade(store(built=NEXT), FULL, argv=["--no-record"])
 ok("  a look at it is told it does not cover the day", (code, added) == (sr.EXIT_USAGE, []) and "covers " + NEXT in said, (code, said[-200:]))
 code, said, added, _, _ = grade(ahead, FULL, six, argv=["--rev", "abc1234", "--supersede", "wrong commit"], at_rev=store(built=NEXT))
-ok("  and no reason given by hand lets it in", (code, added) == (sr.EXIT_OK, []), (code, view(added)))
+ok("  and no reason given by hand lets it in", (code, added) == (REFUSED, []) and "NOT SUPERSEDED" in said, (code, view(added)))
 code, said, added, _, _ = grade(dict(store([1, 2]), **{gid(3): entry(3, NEXT)}), FULL)
 ok("a store with rows from both days gives only the earlier build's picks", view(added) == {"HIT": 2}, view(added))
 
@@ -356,6 +392,265 @@ for name, events, had in (("a normal run", FULL, []), ("a run that adds", FULL, 
     code, said, _, _, out = grade(store(), events, had, actions=True)
     ok("  {} sets neither".format(name), "::error" not in said and out == "", (said[:200], out))
 
+# ------------------------------------------------ 10. regular season or playoffs
+
+
+def phased(events, kind):
+    """The events with ESPN's `season.type`: 2 regular, 3 playoffs, None left out."""
+    return [{k: v for k, v in dict(e, season={"type": kind}).items() if k != "season" or kind} for e in events]
+
+
+def counted(rows, phase):
+    r = sr.ledger_totals([x for x in rows if x["sport"] == "nfl"], phase)[0]["outcome"]
+    return r["HIT"], r["MISS"], r["PUSH"]
+
+
+WAITING = [game(1, state="playing")] + FULL[1:]
+_, _, _, playoffs, _ = grade(store(), phased(WAITING, 3))
+ok("five playoff results and one still on", (counted(playoffs, "postseason"), counted(playoffs, "regular")) == ((5, 0, 0), (0, 0, 0)))
+got = grade(store(), phased(FULL, None), playoffs)
+refused("the next answer has no season type", got, {"HIT": 5, "PENDING": 1})
+ok("  none of them became regular season", counted(got[3], "regular") == (0, 0, 0), counted(got[3], "regular"))
+ok("  and it names the reason", "season phase (postseason to unknown)" in got[1], got[1][-400:])
+refused("the next answer calls them regular season", grade(store(), phased(FULL, 2), playoffs), {"HIT": 5, "PENDING": 1})
+code, said, _, rows, _ = grade(store(), phased(FULL, 3), playoffs)
+ok("the next answer agrees: all six are playoff results", (code, counted(rows, "postseason")) == (sr.EXIT_OK, (6, 0, 0)), (code, view(rows)))
+
+for kind in (None, 9):
+    code, said, added, odd, _ = grade(store(), phased(FULL, kind), actions=True)
+    ok("a first answer with season type {}: the results are kept".format(kind), (code, view(odd)) == (sr.EXIT_OK, {"HIT": 6}), (code, view(odd)))
+    ok("  and not as regular season", counted(odd, "regular") == (0, 0, 0), counted(odd, "regular"))
+    ok("  said out loud, and on their own line of the report", "::warning title=Season phase unknown::" in said and "Phase unknown:" in said, said[-300:])
+code, said, added, rows, _ = grade(store(), phased(FULL, 3), odd)
+ok("  a later answer that knows says so", (len(added), counted(rows, "postseason")) == (6, (6, 0, 0)), (code, len(added)))
+code, said, added, rows, _ = grade(store(), phased(FULL, None), odd)
+ok("  and one that still does not is nothing new", (code, added) == (sr.EXIT_OK, []), (code, len(added)))
+untagged = [{k: v for k, v in r.items() if k != "season_phase"} for r in six]
+code, said, added, rows, _ = grade(store(), FULL, untagged)
+ok("rows from before the field read as regular, and still agree with a regular answer", (code, added) == (sr.EXIT_OK, []), (code, len(added)))
+refused("  and do not become playoff results", grade(store(), phased(FULL, 3), untagged), {"HIT": 6})
+
+# --------------------------------------------------- 11. the ledger under the run
+SIX = "".join(json.dumps(r, sort_keys=True) + "\n" for r in six).encode()
+
+
+def denied(path, mode="r", *rest, **kw):
+    if str(path).endswith(sr.LEDGER_PATH) and "r" in mode:
+        raise PermissionError(13, "made up")
+    return open(path, mode, *rest, **kw)
+
+
+got = grade(store(), FULL[:2], six, opener=denied, actions=True)
+refused("a ledger that is there and cannot be read is not an empty one", got, {"HIT": 6})
+ok("  and the job goes red for it", got[4] == "refused=true\n" and "::error title=Grading run refused::" in got[1], got[1][-300:])
+refused("  nor when the answer is good", grade(store(), FULL, six, opener=denied), {"HIT": 6})
+refused("  nor for a gap", grade(store(built=NEXT), FULL, six, opener=denied), {"HIT": 6})
+
+
+def once(path, mode="r", *rest, **kw):
+    if str(path).endswith(sr.LEDGER_PATH) and "r" in mode and not tried:
+        tried.append(path)
+        raise OSError(5, "made up")
+    return open(path, mode, *rest, **kw)
+
+
+tried = []
+refused("  nor when only the first look at it failed, and it could be written", grade(store(), FULL[:2], six, opener=once), {"HIT": 6})
+ok("    (it did fail once)", len(tried) == 1, tried)
+code, said, added, _, _ = grade(store(), FULL, six, argv=["--no-record"], opener=denied)
+ok("  a look still works, and says the record cannot be shown", (code, added) == (sr.EXIT_OK, []) and "showing no record" in said, (code, said[:200]))
+code, said, _, rows, _ = grade(store(), FULL, raw=False)
+ok("no ledger yet is a first run, not a fault", (code, view(rows)) == (sr.EXIT_OK, {"HIT": 6}), (code, view(rows)))
+
+
+class Failing:
+    """A file that takes part of what it is given and then fails, as a full disk does."""
+
+    def __init__(self, f, at):
+        self.f, self.at, self.n = f, at, 0
+
+    def write(self, data):
+        self.n += 1
+        if self.at == "a third write" and self.n < 3:
+            return self.f.write(data)
+        if self.at == "flush":
+            return self.f.write(data)
+        self.f.write(data[:len(data) * 2 // 3])
+        self.f.flush()
+        raise OSError(28, "No space left on device (made up)")
+
+    def flush(self):
+        if self.at == "flush":
+            raise OSError(5, "made up")
+        self.f.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.f, name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.f.close()
+
+
+def failing(at):
+    def fake(path, mode="r", *rest, **kw):
+        f = open(path, mode, *rest, **kw)
+        return Failing(f, at) if sr.LEDGER_PATH in str(path) and set(mode) & set("awx+") else f
+    return fake
+
+
+CORRECTED = [game(1, (27, 24))] + FULL[1:]
+for at in ("the first write", "flush"):
+    got = grade(store(), CORRECTED, six, opener=failing(at), actions=True)
+    refused("a good correction, and the disk fails at {}".format(at), got, {"HIT": 6})
+    ok("  it does not claim to speak for the day", "now speaks for" not in got[1], got[1][:300])
+    ok("  and the job goes red", got[4] == "refused=true\n", got[4])
+got = grade(store(), CORRECTED, six, opener=failing("a third write"))
+ok("a disk that would fail on a third row: the whole run or none of it",
+   view(got[3]) in ({"HIT": 6}, {"HIT": 5, "MISS": 1}) and (got[0] == sr.EXIT_OK) == (len(got[2]) == 6), (got[0], view(got[3])))
+for name in ("fsync", "replace"):
+    real_os, seen = getattr(os, name), []
+
+    def boom(*a, **kw):
+        seen.append(name)
+        raise OSError(5, "made up")
+    setattr(os, name, boom)
+    try:
+        got = grade(store(), CORRECTED, six)
+    finally:
+        setattr(os, name, real_os)
+    refused("  or at {}".format(name), got, {"HIT": 6})
+    ok("    (that step was reached)", seen == [name], seen)
+real_os = os.fsync
+
+
+def stopped(*a):
+    raise KeyboardInterrupt
+
+
+os.fsync = stopped
+try:
+    got = grade(store(), CORRECTED, six)
+finally:
+    os.fsync = real_os
+ok("a run stopped by hand while it writes leaves the ledger, and nothing beside it", (got[0], got[2]) == ("KeyboardInterrupt()", []), got[0])
+got = grade(store(built=NEXT), FULL, opener=failing("the first write"))
+ok("a gap that cannot be written is refused too, not reported as recorded", (got[0], got[2]) == (REFUSED, []), (got[0], got[2]))
+refused("another run is writing, or was killed while it did", grade(store(), CORRECTED, six, beside="half"), {"HIT": 6})
+
+code, said, added, rows, _ = grade(store(), CORRECTED, raw=SIX[:-1])
+ok("a last line with no end does not swallow the first new row", (code, len(added), view(rows)) == (sr.EXIT_OK, 6, {"HIT": 5, "MISS": 1}), (code, len(added), view(rows)))
+
+# A damaged line. The day it could belong to waits; every other day goes on, and so
+# does everything that only reads.
+row = json.dumps(dict(six[0], date="2030-11-10"), sort_keys=True).encode()
+for text, line, stops in (("names another day", row[:-9], False), ("has a bad byte and names another day", row.replace(b"H6", b"\xff6"), False),
+                          ("names this day", SIX.splitlines()[0][:-9], True), ("names no day", b'{"away": "A1", "ba', True),
+                          ("is a merge marker", b"<<<<<<< HEAD", True), ("is a row with no date", b'{"away": "A1"}', True)):
+    raw = line + b"\n" + SIX
+    got = grade(store(), CORRECTED, raw=raw)
+    if stops:
+        refused("a damaged line that {}".format(text), got, {"HIT": 6})
+        ok("  and says which line, and what to do", "line 1 of" in got[1] and "git history" in got[1], got[1][-400:])
+    else:
+        ok("a damaged line that {}: this day is graded".format(text), (got[0], view(got[3])) == (sr.EXIT_OK, {"HIT": 5, "MISS": 1}), (got[0], view(got[3])))
+        ok("  and the line is still warned about", "unreadable line" in got[1], got[1][:200])
+    code, said, added, _, _ = grade(store(), FULL, raw=raw, argv=["--no-record"])
+    ok("  a report that only reads still works", code == sr.EXIT_OK and "Outcome-graded 6-0" in said, (code, said[-300:]))
+
+# ------------------------------------------------- 12. an override that would do nothing
+got = grade(none, FULL, six, argv=["--supersede", "made up"])
+refused("--supersede with no picks: the reader would still take the six", got, {"HIT": 6})
+ok("  it says why", "no picks" in got[1] and "now speaks for" not in got[1], got[1][-400:])
+code, said, added, rows, _ = grade(none, FULL, gap, argv=["--supersede", "made up"])
+ok("  over a day with no picks either, nothing is new", (code, added) == (sr.EXIT_OK, []), (code, added))
+real_clock = CLOCK
+for text, early in (("the same second", six[0]["run_id"]), ("a clock that is behind", "2030-11-18T01:00:00Z")):
+    CLOCK = iter([early] * 9)
+    got = grade(store(), CORRECTED, six)
+    refused("a run at {}: the reader would count both, or neither".format(text), got, {"HIT": 6})
+    ok("  it says so", "is not later than" in got[1], got[1][-300:])
+CLOCK = real_clock
+got = grade(store(), FULL[:2], six, argv=["--supersede", "four were called off"])
+ok("--supersede with picks still works", (got[0], view(got[3])) == (sr.EXIT_OK, {"HIT": 2}) and "now speaks for" in got[1], (got[0], view(got[3])))
+ok("  and the reason is on each row", all("four were called off" in r.get("note", "") for r in got[2]))
+got = grade(store(), CORRECTED, six, argv=["--supersede", "not needed"])
+ok("  where it was not needed, the run says the reason is not kept", got[0] == sr.EXIT_OK and "was not needed" in got[1], got[1][:300])
+for argv in (["--no-record"], ["--all-markets"], ["--min-score", "10"]):
+    got = grade(store(), FULL[:2], six, argv=["--supersede", "made up"] + argv)
+    ok("--supersede with {} is a contradiction".format(argv[0]), (got[0], got[2]) == (sr.EXIT_USAGE, []), (got[0], len(got[2])))
+got = grade(ahead, FULL, six, argv=["--supersede", "made up"])
+ok("--supersede on a store that does not cover the day: not done, and not exit 0", (got[0], got[2]) == (REFUSED, []), (got[0], len(got[2])))
+
+# --------------------------------------------------- 13. two feeds, two days for one game
+# nflverse has games 1 to 6 on Sunday and game 7 on Monday.
+seven = {gid(7): entry(7)}
+got = grade(seven, [game(7)])
+ok("ESPN's Sunday is game 7 and none of the six: not a short answer, an error", (got[0], got[2]) == (sr.EXIT_USAGE, []), (got[0], view(got[2])))
+got = grade(dict(store([1, 2]), **seven), [game(1), game(7)])
+ok("  with one of the six beside it, both are graded on ESPN's day", view(got[3]) == {"HIT": 2}, view(got[3]))
+ok("  counted against the six that were due, and the seventh named apart",
+   "has 1 of the 6 games" in got[1] and "does not: {} (nflverse: {})".format(gid(7), NEXT) in got[1], got[1][:500])
+
+# ------------------------------------------- 14. a pick swapped behind a bad answer
+# College's grader: ESPN's own ids are the store's, and a level score is a bad feed.
+
+
+def college(events, ledger=(), side="H1", keep=(1, 2)):
+    held = {"9%d" % n: entry(n) for n in keep}
+    if 1 in keep:
+        held["91"]["standout"]["side"] = side
+    return grade(held, events, ledger, sport="cfb", active=("cfb",))
+
+
+def sides(rows):
+    return {r.get("gamePk"): (r.get("side"), r.get("verdict")) for r in sr.latest_run_rows(rows).get((DAY, "cfb"), [])}
+
+
+on = college([game(1, state="playing"), game(2)])[3]
+got = college([game(1, (7, 7)), game(2)], on)
+level = got[3]
+ok("college: a pick waits, then its game ends 7-7: UNRESOLVED, with the score", sides(level).get("91") == ("H1", "UNRESOLVED")
+   and [r["observed"]["home_score"] for r in got[2] if r["gamePk"] == "91"] == [7], sides(level))
+got = college([game(1), game(2)], level, side="A1")
+ok("  the score is put right and the pick is now the other side: refused", (got[0], sides(got[3]).get("91")) == (REFUSED, ("H1", "UNRESOLVED")), (got[0], sides(got[3])))
+got = college([game(1), game(2)], level)
+ok("  the score is put right on the same pick: a result", (got[0], sides(got[3]).get("91")) == (sr.EXIT_OK, ("H1", "HIT")), (got[0], sides(got[3])))
+got = college([game(2)], level)
+ok("  the game is missing from the next answer: refused, it was played", (got[0], got[2]) == (REFUSED, []), (got[0], sides(got[3])))
+got = college([game(1, state="playing"), game(2)], level)
+ok("  or it is still on after all", sides(got[3]).get("91") == ("H1", "PENDING"), sides(got[3]))
+away = college([game(1, state="off"), game(2)], on)[3]
+got = college([game(1), game(2)], away, side="A1")
+ok("college: called off, then played with the other side picked: refused", (got[0], got[2]) == (REFUSED, []), (got[0], sides(got[3])))
+got = college([game(1), game(2)], away)
+ok("  and on the same pick, a result", sides(got[3]).get("91") == ("H1", "HIT"), sides(got[3]))
+# Gone from the day and back: the run on file has no such pick, the ones before it do.
+_, _, _, left, _ = grade(store(), [game(1, state="playing", day=NEXT)] + FULL[1:], off)
+ok("a called-off game leaves the day", view(left) == {"HIT": 5}, view(left))
+swapped = dict(store(), **{gid(1): entry(1, standout={"bet_type": "moneyline", "side": "A1", "score": 61, "flags": []})})
+refused("  and comes back with the other side picked", grade(swapped, FULL, left), {"HIT": 5})
+code, said, _, rows, _ = grade(store(), FULL, left)
+ok("  or as the pick it was: recorded", (code, view(rows)) == (sr.EXIT_OK, {"HIT": 6}), (code, view(rows)))
+
+# "Final" and "Final/OT" are one score.
+worded = copy.deepcopy(FULL)
+for e in worded:
+    e["competitions"][0]["status"]["type"]["description"] = "Final/OT"
+code, said, added, _, _ = grade(store(), worded, six)
+ok("a reworded status is not a corrected score", (code, added) == (sr.EXIT_OK, []), (code, len(added)))
+for text, answer in (("a new verdict", ("another rule", "MISS", "outcome")), ("the same verdict against an estimate", ("another rule", "HIT", "estimate"))):
+    adapter["grade"] = lambda pick, event, assume: answer
+    try:
+        refused("  and does not let a new rule in: {}".format(text), grade(store(), worded, six), {"HIT": 6})
+    finally:
+        adapter["grade"] = real_grade
+refused("another store with the flags changed", grade(dict(store(), **{gid(1): entry(1, standout={
+    "bet_type": "moneyline", "side": "H1", "score": 61, "flags": ["home_qb_out"]})}), FULL, six), {"HIT": 6})
+
+# --------------------------------------------------------------- the workflow
 STEPS = yaml.safe_load(open(os.path.join(_ROOT, ".github", "workflows", "daily-stats-and-grade.yml")))["jobs"]["grade-and-regenerate"]["steps"]
 graders = [s for s in STEPS if re.search(r"python3 signal_report\.py", s.get("run") or "") and s.get("id", "").startswith("grade_")]
 last = [i for i, s in enumerate(STEPS) if "outputs.refused" in str(s.get("if"))]

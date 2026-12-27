@@ -484,9 +484,10 @@ jobs:
 
       # A REFUSED GRADING RUN ENDS THE JOB RED (2026-12-27). Four of the five
       # grading steps are continue-on-error, so signal_report's exit code alone
-      # would leave a run green that was about to undo settled results. This is
-      # the only failure of theirs that does this: a gap or an outage stays as
-      # lenient as each step's own comment says.
+      # would leave a run green that was about to undo settled results, or that
+      # could not read or write the ledger. These are the only failures of theirs
+      # that do this: a gap or an outage stays as lenient as each step's own
+      # comment says.
       #
       # LAST, so that everything else has had its turn: every other league is
       # graded, today's slate is built and committed, and the deploy is asked for.
@@ -496,8 +497,8 @@ jobs:
       - name: Fail if a grading run was refused
         if: ${{ !cancelled() && (steps.grade_picks.outputs.refused || steps.grade_picks_epl.outputs.refused || steps.grade_picks_cfb.outputs.refused || steps.grade_picks_nba.outputs.refused || steps.grade_picks_nfl.outputs.refused) }}
         run: |
-          echo "A grading run would have undone results already on file, so it was refused and nothing of it was written."
-          echo "The annotation 'Grading run refused' names the league, the date and the picks. What is on file stands."
+          echo "A grading run was refused: it would have undone results on file, or the ledger could not be read or written."
+          echo "Nothing of it was written. The annotation 'Grading run refused' names the league, the date and the reason."
           exit 1
 
       # Backstop annotation so any failure in either half is always

@@ -69,7 +69,7 @@ checked, not the suites.
 | `test_board_failures` | A league whose boards raise is named, the others publish |
 | `test_slate_dates` | The Eastern slate, falling forward over a gap, an empty store, the hold until 4 AM |
 | `test_stand_down` | A paused league still settles its last pick, with no row and no fetch after that |
-| `test_regrade` | A later run may add to a graded day and never undo it; a store built after the day never grades it; a refusal turns the job red |
+| `test_regrade` | A later run may add to a graded day and not take back from it; a store dated after the day does not grade it; a ledger that cannot be read or written whole stops the run; a refusal turns the job red |
 | `test_season_phase` | Preseason and postseason picks stay out of the regular-season record |
 | `test_backtest_season` | The season backtest fails when it skipped every date |
 | `test_workflow_clock` | Which cron slots the clock owes, on real runs, and no crash loop |

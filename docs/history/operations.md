@@ -283,6 +283,19 @@ event's own Eastern day. A refusal ends the daily job red as its last step, afte
 - **The rule run over every repeat in the ledger:** the re-grades of 09-05, 09-12, 09-19 (college), 08-28
   (MLB) and 12-10 (NBA) go in, the identical ones are not written again, and the bad MLB ones are refused. So
   are the repeats of the four misfiled bowl picks, whose prices had moved.
+- **What the independent review of the first version found** (seven cases, all reproduced, all fixed before
+  merging). Playoff results graded again without a `season.type` became regular season. A ledger that could
+  not be read counted as empty, and a write that failed on the third row left a two-row run speaking for a
+  day of six, both with exit 0. `--supersede` with no picks said it had taken over and had not. An NFL
+  answer with none of the day's games and one from another day passed as short. A pick could be swapped
+  behind a bad answer (waiting, then a 7-7 tie, then the other side). "Final/OT" for "Final" counted as a
+  new score. Two runs in one second were both counted.
+- **Why the ledger is written beside itself and swapped in.** Appending and cutting the file back after a
+  failure needs a second write to work on a disk that has just failed one. This way the ledger is not touched
+  until the new file is complete, and the old bytes are in it as they were.
+- **What is not covered.** A store with no build day and nothing on file for its date. An *older* MLB store
+  graded for a later date through one postponed game, on a first run. A run made by hand on the day itself:
+  if prices move before the store is final, the next morning's run is refused as another pick.
 - **The NFL filter removes nothing on a real day.** 59 game days from the 2025 playoffs to 2026-12-26: 243
   events, each on its own Eastern date, the same games nflverse has. Five days without games: none.
 
