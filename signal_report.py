@@ -31,7 +31,11 @@ Append-only JSONL, like data/training/*.jsonl: rows are added, never rewritten,
 so two machines reporting different dates merge cleanly. Re-reporting a date
 appends a new run rather than editing the old one, and reads take only each
 date's most recent run_id -- so a day reported early with picks still PENDING
-and reported again once they finish counts once.
+and reported again once they finish counts once. A LATER RUN MAY ADD TO A DATE AND
+NOT TAKE BACK FROM IT: one that would is refused whole (compare_runs) unless a
+person says why (--supersede), and one that says nothing new is not written. A run
+goes on file whole or not at all (append_ledger), and only when what is on file for
+its date could be read (history_of).
 
 A date with nothing to grade is written down explicitly rather than left as an
 absence: `no_picks` (a store, but no market cleared the bar) and `no_store` (no
@@ -158,7 +162,9 @@ and never touch the other two. It is opt-in and labeled in the header.
 import argparse
 import datetime
 import json
+import os
 import random
+import re
 import subprocess
 import sys
 
@@ -206,6 +212,20 @@ SHORT_LABELS = {"first_five_moneyline": "First Five ML", "nrfi_yrfi": "First-Inn
 GRADED = ("HIT", "MISS")
 # Verdicts that a later re-run could still turn into a real result.
 RERUNNABLE = ("PENDING",)
+# Verdicts read off a final score. UNPRICED is one: the game is over and there is
+# no number to grade it against.
+FINISHED = GRADED + ("PUSH", "UNPRICED")
+
+# WHAT MAKES A LATER ROW THE SAME PICK as the one on file for that game. All of it
+# comes from the store, so one store read twice cannot differ, and in the ledger to
+# 2026-12-27 no re-grade from the same build ever did. A row written before a field
+# existed is not held to it. `flags` is here because the reports sort picks by it.
+PICK_TERMS = ("away", "home", "bet_type", "side", "point", "score", "flags", "price", "odds", "clv_first")
+# What `observed` holds besides numbers off the scoreboard. ESPN rewords "Final" to
+# "Final/OT" with the score unchanged, and that is not a corrected score.
+NOT_SCORES = ("state", "neutral_site")
+# The phase of a game its feed did not classify. Not None, which reads as regular.
+PHASE_UNKNOWN = "unknown"
 
 # What a graded row was measured against. These are kept in separate records:
 # "beat reality" and "agreed with our own estimate" are different claims, and one
@@ -215,7 +235,7 @@ BASIS_LABEL = {"outcome": "Outcome-graded", "estimate": "Estimate-graded",
                "assumed": "Assumed-line-graded"}
 BASIS_SUFFIX = {"outcome": "", "estimate": " (est)", "assumed": " (asm)"}
 
-EXIT_OK, EXIT_PENDING, EXIT_USAGE = 0, 1, 2
+EXIT_OK, EXIT_PENDING, EXIT_USAGE, EXIT_REFUSED = 0, 1, 2, 3
 
 
 # --------------------------------------------------------------------------- #
@@ -347,33 +367,84 @@ def _warn_unreadable(path, bad):
         sys.stderr.write("signal_report:   line {}: {}: {}\n".format(lineno, why, excerpt))
 
 
-def load_ledger(path=LEDGER_PATH):
-    """Every row ever appended, in file order. A missing file means "no history
-    yet"; a corrupt line is skipped rather than discarding the whole history --
-    but never silently, see _warn_unreadable."""
+class LedgerFault(Exception):
+    """The ledger cannot be read in full, or a run cannot be written to it whole.
+    Nothing may be recorded: main() refuses the run, and nothing was written."""
+
+
+def _read_ledger(path):
+    """(rows in file order, [(line number, why, text)] for the lines that are not
+    rows). OSError is the caller's to deal with: no file and a file nobody can
+    read are different answers. Read as bytes, so that one bad byte costs its own
+    line and not the whole history."""
     rows, bad = [], []
+    with open(path, "rb") as f:
+        for lineno, line in enumerate(f, 1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                bad.append((lineno, "unparseable JSON", line.decode("utf-8", "replace")))
+                continue
+            # A row with no date cannot be attributed to a day, so every read
+            # would drop it. Same failure, same warning.
+            if not isinstance(row, dict) or not row.get("date"):
+                bad.append((lineno, "no date field", line.decode("utf-8", "replace")))
+                continue
+            rows.append(row)
+    return rows, bad
+
+
+def load_ledger(path=LEDGER_PATH):
+    """Every row ever appended, in file order, FOR SHOWING. A missing file means "no
+    history yet"; a corrupt line is skipped rather than discarding the whole history
+    -- but never silently, see _warn_unreadable. A file that cannot be read shows no
+    record and says so, because a page or a report without its record is still worth
+    having. A run that is about to ADD to the ledger needs more: see history_of."""
     try:
-        with open(path) as f:
-            for lineno, line in enumerate(f, 1):
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    row = json.loads(line)
-                except ValueError:
-                    bad.append((lineno, "unparseable JSON", line))
-                    continue
-                # A row with no date cannot be attributed to a day, so every read
-                # would drop it. Same failure, same warning.
-                if not isinstance(row, dict) or not row.get("date"):
-                    bad.append((lineno, "no date field", line))
-                    continue
-                rows.append(row)
-    except OSError:
+        rows, bad = _read_ledger(path)
+    except FileNotFoundError:
+        return []
+    except OSError as e:
+        sys.stderr.write("signal_report: WARNING: cannot read {} ({}); showing no record\n".format(path, e))
         return []
     if bad:
         _warn_unreadable(path, bad)
     return rows
+
+
+def history_of(date, sport_key, path=LEDGER_PATH):
+    """Every row on file for a date and a league, or LedgerFault when that cannot be
+    known. What a run is held to before it may be recorded.
+
+    WHY NOT load_ledger (2026-12-27). It answers [] for a file it cannot open, and
+    compare_runs, handed no history, lets anything in: in a rehearsal two games
+    replaced six settled ones with exit 0.
+
+    A DAMAGED LINE stops only a day it could belong to. One that still names another
+    date is that day's trouble. One that names this date, or none, may be a result
+    of this day, and nothing here can tell. The cure is to put the line back from
+    git history, which restores a record and rewrites none."""
+    try:
+        rows, bad = _read_ledger(path)
+    except FileNotFoundError:
+        return []
+    except OSError as e:
+        raise LedgerFault("{} is there and cannot be read ({}), so what is on file for this day "
+                          "is not known".format(path, e))
+    if bad:
+        _warn_unreadable(path, bad)
+    doubtful = []
+    for lineno, _why, text in bad:
+        named = re.findall(r'"date":\s*"(\d{4}-\d\d-\d\d)"', text)
+        if not named or date in named:
+            doubtful.append(str(lineno))
+    if doubtful:
+        raise LedgerFault("line {} of {} cannot be read and may be a result of this day. Put it back from "
+                          "git history first".format(", ".join(doubtful), path))
+    return [r for r in rows if r.get("date") == date and _row_sport(r) == sport_key]
 
 
 def _has_pick(row):
@@ -512,10 +583,20 @@ def _row_phase(row):
     season -- the ledger's first date is 2026-07-23 and its last pre-v3 date
     2026-09-23, inside every graded league's regular season (EPL has no other
     phase) -- so a missing tag reads as "regular", read-time only, the same
-    convention _row_sport uses. A row that HAS the field but could not be
-    tagged (no slate game, unknown code) also reads as regular: such a row is
-    UNRESOLVED or a status row and carries no HIT/MISS/PUSH to misplace."""
+    convention _row_sport uses. A row that HAS the field with None in it had no
+    slate game, so it is UNRESOLVED and carries no HIT/MISS/PUSH to misplace. A
+    game that was there and could not be classified is PHASE_UNKNOWN since
+    2026-12-27 and reads as itself: before that it was None too, so one playoff
+    answer without `season.type` counted as regular season."""
     return row.get("season_phase") or "regular"
+
+
+def _known_phase(row):
+    """A row's phase, or None when it does not say. As _row_phase reads it, a row
+    from before the field is regular."""
+    phase = row.get("season_phase", "regular")
+    return None if phase == PHASE_UNKNOWN else phase
+
 
 def build_pick_rows(date, rows, source, run_id, sport_key=DEFAULT_SPORT_KEY, sport=None):
     """One ledger row per pick -- the grain that makes "how have moneyline picks
@@ -541,8 +622,9 @@ def build_pick_rows(date, rows, source, run_id, sport_key=DEFAULT_SPORT_KEY, spo
             "game_number": (game or {}).get("gameNumber"),
             # Which part of the season this game belongs to, from the grader's
             # own slate fetch -- see season_phase. Kept apart in the all-time
-            # record, never blended into the regular-season number.
-            "season_phase": sport["season_phase"](game),
+            # record, never blended into the regular-season number. None only
+            # when there is no game (see _row_phase).
+            "season_phase": sport["season_phase"](game) or (PHASE_UNKNOWN if game else None),
             "start": pick["start"],
             "bet_type": pick["bet_type"], "market": pick["market"], "side": pick["side"],
             "score": pick["score"], "flags": pick["flags"], "point": pick.get("point"),
@@ -586,15 +668,150 @@ def build_status_row(date, status, source, run_id, note=None, sport_key=DEFAULT_
 def append_ledger(new_rows, path=LEDGER_PATH):
     """Append-only: rows are added, never rewritten. Two machines reporting
     different dates produce files that merge cleanly, which a single mutated JSON
-    object would not."""
+    object would not.
+
+    ALL OF A RUN OR NONE OF IT (2026-12-27). Rows used to be written one at a time,
+    and a disk that filled on the third was a warning and exit 0: a two-row run was
+    left on file, newest, speaking for a day of six, for the workflow to commit. So
+    the old bytes and the new rows go to a file beside the ledger, which takes its
+    place only once all of it is on disk. Any failure before that leaves the ledger
+    as it was, and raises LedgerFault.
+
+    That file is opened to be CREATED, so a second run at the same moment is refused
+    too, instead of writing over what the first one added. One left behind by a
+    killed run has to be deleted by hand; a workflow's checkout never has one."""
     if not new_rows:
         return
+    added = "".join(json.dumps(row, sort_keys=True) + "\n" for row in new_rows).encode("utf-8")
+    beside, made, placed = path + ".writing", False, False
     try:
-        with open(path, "a") as f:
-            for row in new_rows:
-                f.write(json.dumps(row, sort_keys=True) + "\n")
+        with open(beside, "xb") as out:
+            made = True
+            try:
+                with open(path, "rb") as f:
+                    held = f.read()
+            except FileNotFoundError:
+                held = b""
+            # A last line with no end would run into the first new row, and lose both.
+            out.write(held + (b"\n" if held and not held.endswith(b"\n") else b"") + added)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(beside, path)
+        placed = True
+    except FileExistsError:
+        raise LedgerFault("{} exists: another run is writing, or one was killed while it did. If none is "
+                          "running, delete that file".format(beside))
     except OSError as e:
-        sys.stderr.write("signal_report: warning: could not write {} ({})\n".format(path, e))
+        raise LedgerFault("{} could not be written ({})".format(path, e))
+    finally:
+        # Also when somebody stops the run by hand. Never another run's file.
+        if made and not placed:
+            try:
+                os.unlink(beside)
+            except OSError:
+                pass
+
+
+def _differs(old, new):
+    """What makes `new` another pick than `old`, or a game of another kind: names,
+    empty when nothing does.
+
+    A KNOWN SEASON PHASE STAYS KNOWN (2026-12-27). It decides which record a result
+    counts in, and it comes from the feed: six playoff picks graded again from an
+    answer with no `season.type` all became regular-season results. One that was
+    not known may be learned. A row with no game says nothing about a phase."""
+    names = [k for k in PICK_TERMS if k in old and old[k] != new.get(k)]
+    was, now = _known_phase(old), new.get("season_phase")
+    if was and now and now != was:
+        names.append("season phase ({} to {})".format(was, now))
+    return names
+
+
+def _same_score(old, new):
+    was, now = old.get("observed") or {}, new.get("observed") or {}
+    return bool(was) == bool(now) and all(now.get(k) == v for k, v in was.items() if k not in NOT_SCORES)
+
+
+def _no_game(row):
+    """A sport with one date to a store keeps a pick whose game the feed did not
+    list, as UNRESOLVED with nothing observed."""
+    return row.get("verdict") == "UNRESOLVED" and not row.get("observed")
+
+
+def compare_runs(before, after, earlier=()):
+    """(undone, changes): what a new run would take back from the run that speaks
+    for its date now, and what it would add. Two lists of sentences. `earlier` is
+    every row on file for that date and league, whichever run it came from.
+
+    WHY A LATER RUN IS COMPARED AT ALL (backlog 78, 2026-12-27). latest_run_rows
+    lets the newest run with picks speak for a date, so whatever is appended last
+    wins, better or worse. On 2026-07-28 and 09-22 MLB's second run of the day read
+    the next day's store and replaced 17 settled picks with 24 UNRESOLVED ones.
+    The store check in main() stops that cause. This is for the effect, whatever
+    the cause: a builder that fails leaves its store frozen, the same day is graded
+    again (college, 2026-10-17), and one short or half-finished answer from the feed
+    would have replaced the whole day.
+
+    A run with anything in `undone` is refused WHOLE. Rows are never picked out of
+    two runs: a day made of the best of each is one nobody graded. The rule never
+    asks whether a pick won.
+
+      * A finished or PENDING pick must still be there. A PENDING one that is gone
+        may have been moved to another day, and may be a short answer: this cannot
+        tell, so a person does. An UNRESOLVED pick whose game reported a score (a
+        7-7 college tie, which is a bad feed) counts the same: it was played.
+      * EVERY pick must be the pick that was on file, whatever its verdict, and also
+        when it left the day and came back. A bad answer in between used to
+        wipe the slate: PENDING, then that 7-7, then a win for the other side.
+      * A finished pick must stay finished. Its verdict may change with its score,
+        which is a correction. A new verdict, or one measured against something else
+        (`basis`), on the SAME score means the grading rule changed, and that is a
+        person's decision too.
+      * POSTPONED, and UNRESOLVED with no game, hold no result, so they may become
+        anything or go. That is how a rainout leaves the day it was called off.
+      * New picks are welcome. NOT "nothing is PENDING, so stop": when a feed lists
+        2 of 6 finished games nothing is PENDING either, and the full answer an
+        hour later is the only thing that can bring back the other four."""
+    was, now = ({str(r.get("gamePk")): r for r in rows if _has_pick(r)} for rows in (before, after))
+    last = {str(r.get("gamePk")): r for r in sorted(earlier, key=lambda r: r.get("run_id") or "") if _has_pick(r)}
+    undone, changes = [], []
+
+    def name(row):
+        return "{} @ {} ({})".format(row.get("away"), row.get("home"), row.get("side"))
+
+    for pk, old in was.items():
+        new, had = now.get(pk), old.get("verdict")
+        held = had in FINISHED + RERUNNABLE or (had == "UNRESOLVED" and not _no_game(old))
+        if new is None or (held and _no_game(new)):
+            if held:
+                undone.append("{} is {} and this run has no such game that day".format(name(old), had))
+            continue
+        other, got, same = _differs(old, new), new.get("verdict"), _same_score(old, new)
+        if other:
+            undone.append("{} is {} and is another pick here: {} changed".format(name(old), had, ", ".join(other)))
+        elif had in FINISHED and got not in FINISHED:
+            undone.append("{} is {} and would go back to {}".format(name(old), had, got))
+        elif had in FINISHED and same and (got, new.get("basis")) != (had, old.get("basis")):
+            undone.append("{} is {}{} and would be {}{} on the same score".format(
+                name(old), had, BASIS_SUFFIX.get(old.get("basis"), ""), got, BASIS_SUFFIX.get(new.get("basis"), "")))
+        elif _no_game(new):
+            continue
+        elif got != had or not same:
+            changes.append("{}: {} to {}".format(name(old), had, got if got != had else got + " on a corrected score"))
+        elif _known_phase(new) != _known_phase(old):
+            changes.append("{}: {}, now known to be {}".format(name(old), had, _known_phase(new)))
+    for pk, new in now.items():
+        if pk in was:
+            continue
+        other = _differs(last[pk], new) if pk in last else []
+        if other:
+            undone.append("{} was on file at {} and is another pick here: {} changed".format(
+                name(last[pk]), last[pk].get("run_id"), ", ".join(other)))
+        else:
+            changes.append("{}: {}, new".format(name(new), new.get("verdict")))
+    if not was and not now and [r.get("status") for r in before] != [r.get("status") for r in after]:
+        changes.append("{} to {}".format(before[0].get("status") if before else "nothing", after[0].get("status")))
+    return undone, changes
 
 
 def ledger_totals(all_rows, phase=None):
@@ -671,6 +888,20 @@ def store_slate_dates(store):
     dates = {e.get("slate_date") or (e.get("generated_at") or "")[:10] or None
              for e in store.values()}
     return sorted(d for d in dates if d)
+
+
+def built_after(entry, date):
+    """Whether this stored game comes from a build made on a LATER day than `date`,
+    and so cannot be what the site showed before that day's games.
+
+    An EARLIER build is fine: a week's store built on Thursday holds Sunday's games,
+    and a failed builder leaves the last one standing.
+
+    ONLY `slate_date` CAN SAY. `generated_at` is carried forward per game, so in
+    the store that mis-graded 2026-09-22 the one game that let it through still
+    read 09-22 while the store was 09-23's. A row with no `slate_date` (written
+    before 2026-08-31) gets no answer rather than that one, and main() says so."""
+    return (entry.get("slate_date") or "") > date
 
 
 def fetch_slate(session, base_url, date):
@@ -1613,7 +1844,7 @@ def summary_lines(date, rows):
 # Report order for the non-regular phases, each on its own line under the
 # regular-season headline. Explicit rather than sorted so the playoffs always
 # read directly below the season they follow.
-_PHASE_ORDER = ("regular", "postseason", "preseason", "exhibition")
+_PHASE_ORDER = ("regular", "postseason", "preseason", "exhibition", PHASE_UNKNOWN)
 
 
 def _label(text):
@@ -1715,7 +1946,8 @@ def alltime_lines(all_rows, not_recorded=None):
             p_dates = _phase_dates(all_rows, phase)
             parts = _record_parts(p_records)
             parts.append("{} date{}".format(p_dates, "" if p_dates == 1 else "s"))
-            lines.append(_label(phase.capitalize() + ":") + "  ·  ".join(parts))
+            label = "Phase unknown:" if phase == PHASE_UNKNOWN else phase.capitalize() + ":"
+            lines.append(_label(label) + "  ·  ".join(parts))
             lines.extend("  " + line for line in priced_record_lines(p_rows))
             lines.extend("  " + line for line in clv_record_lines(p_rows))
     if not_recorded:
@@ -1730,6 +1962,47 @@ def alltime_lines(all_rows, not_recorded=None):
 def die(msg, code=EXIT_USAGE):
     sys.stderr.write("signal_report: {}\n".format(msg))
     sys.exit(code)
+
+
+def refuse(sport_key, date, why, advice=""):
+    """Say that a run was not recorded, where it will be seen. Returns the exit code.
+
+    THE EXIT CODE IS NOT ENOUGH: every grading step but MLB's is continue-on-error,
+    so a refusal alone leaves the job green. The annotation names what happened,
+    and the `refused` output lets the workflow's last step fail the job once every
+    other step has had its turn."""
+    said = "{} {} was not recorded: {}.".format(sport_key, date, why)
+    sys.stderr.write("signal_report: REFUSED. {}\n  Nothing was written, and what is on file stands.\n{}".format(
+        said, "  {}\n".format(advice) if advice else ""))
+    if os.environ.get("GITHUB_ACTIONS"):
+        print("::error title=Grading run refused::" + " ".join(said.split()))
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write("refused=true\n")
+    return EXIT_REFUSED
+
+
+def warn_unknown_phase(sport_key, date, new_rows):
+    """Name the picks recorded without a season phase. They are kept, on their own
+    line of the report and out of the regular-season record, because refusing them
+    would cost the day: the store rolls next. A later run that knows may say so."""
+    odd = ["{} @ {}".format(r["away"], r["home"]) for r in new_rows if r.get("season_phase") == PHASE_UNKNOWN]
+    if odd:
+        said = ("{} {}: the feed did not say whether {} was regular season or playoffs. Recorded as phase unknown, "
+                "in neither record".format(sport_key, date, ", ".join(odd)))
+        sys.stderr.write("signal_report: warning: {}\n".format(said))
+        if os.environ.get("GITHUB_ACTIONS"):
+            print("::warning title=Season phase unknown::" + said)
+
+
+def nothing_to_record(args):
+    """The exit code of a run that found nothing to add and has said why. Clean for a
+    scheduled run. Not for a person who asked for something on file to be replaced:
+    exit 0 there would read as done."""
+    if args.supersede is None:
+        return EXIT_OK
+    sys.stderr.write("signal_report: NOT SUPERSEDED. Nothing was recorded, for the reason above.\n")
+    return EXIT_REFUSED
 
 
 def yesterday_et():
@@ -1763,7 +2036,13 @@ def parse_args(argv=None):
                    help="grade totals/run lines against ASSUMED reference numbers (opt-in, labeled)")
     p.add_argument("--no-record", action="store_true",
                    help="report without adding this date to the all-time record ({})".format(LEDGER_PATH))
+    p.add_argument("--supersede", default=None, metavar="WHY",
+                   help="record a run that takes back or changes what is on file for its date "
+                        "(refused without this). By hand only, once Ryan has asked for it: the reason "
+                        "is written on every row")
     args = p.parse_args(argv)
+    if args.supersede is not None and not args.supersede.strip():
+        die("--supersede needs the reason in words")
     if args.date:
         try:
             datetime.date.fromisoformat(args.date)
@@ -1776,6 +2055,13 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
+    try:
+        return report(args)
+    except LedgerFault as e:
+        return refuse(args.sport, args.date, str(e))
+
+
+def report(args):
     config = load_config()
     sport_key = args.sport
     if sport_key not in config:
@@ -1794,6 +2080,8 @@ def main(argv=None):
     run_id, source = _now_iso(), (
         "{}@{}".format(args.store, args.rev) if args.rev else args.store)
     recordable, why_not = is_recordable(args, min_score, threshold)
+    if args.supersede is not None and not recordable:
+        die("--supersede records a run, and this one is not recorded: {}".format(why_not))
 
     # AN EMPTY PARTITION IS NOT FATAL ON ITS OWN. It used to die here, before
     # the two checks below that can tell what it means, and on 2026-09-28 it
@@ -1840,8 +2128,10 @@ def main(argv=None):
     # branch below. Re-grading it would append the same rows under a new
     # run_id, four times.
     #
-    # Only for a run that could record. A --no-record or --rev look at a
-    # stood-down sport asked a specific question and still gets its answer.
+    # Only for a run that could record. A --no-record look at a stood-down sport
+    # asked a specific question and still gets its answer. A --rev run without it is
+    # one that records, so it stops here too when the date is graded: looking again at
+    # an MLB date needs both flags.
     if recordable and not is_game_sport_active(config, sport_key):
         stamps = store_slate_dates(store)
         if args.date not in stamps:
@@ -1849,16 +2139,14 @@ def main(argv=None):
                   "frozen store covers {}, not {} -- nothing it shipped is due. No row "
                   "written: a stood-down sport's quiet day is not a gap.".format(
                       sport_key, "/".join(stamps) or "nothing", args.date))
-            return EXIT_OK
-        graded = [row for row in load_ledger()
-                  if row.get("date") == args.date and _row_sport(row) == sport_key
-                  and _has_pick(row)]
+            return nothing_to_record(args)
+        graded = [row for row in history_of(args.date, sport_key) if _has_pick(row)]
         if graded:
             print("signal_report: {} is stood down and {} is already graded ({} pick{} "
                   "at {}); its frozen store still covers that date, so nothing to do."
                   .format(sport_key, args.date, len(graded), "" if len(graded) == 1 else "s",
                           max(row.get("run_id") or "" for row in graded)))
-            return EXIT_OK
+            return nothing_to_record(args)
         print("signal_report: {} is stood down, but its frozen store holds {} game{} for "
               "{} -- grading what it shipped before the flip.".format(
                   sport_key, len(store), "" if len(store) == 1 else "s", args.date))
@@ -1891,12 +2179,16 @@ def main(argv=None):
     if not slate:
         print("signal_report: no {} games scheduled for {} -- nothing to grade. "
               "(Not a gap: the league did not play.)".format(sport_key, args.date))
-        return EXIT_OK
+        return nothing_to_record(args)
 
     # Verify the store actually covers the requested date before grading anything
-    # against it. A postponed game still appears on its original date, so a store
-    # pk that is absent from the slate means a genuine store/date mismatch.
-    overlap = [pk for pk in store if pk in slate]
+    # against it. Sharing a game with the slate is NOT ENOUGH by itself: MLB lists a
+    # postponed game on the day it was called off AND the day it is played, under one
+    # gamePk, so on 2026-07-28 and 09-22 one rainout let the next day's store
+    # through and its picks were recorded here as UNRESOLVED (backlog 78). A game
+    # from a later build is not this day's pick, whatever its id: see built_after.
+    usable = {pk: e for pk, e in store.items() if not built_after(e, args.date)}
+    overlap = [pk for pk in usable if pk in slate]
     if not overlap:
         stamps = store_slate_dates(store) or ["unknown"]
         # A run whose date is ALREADY graded has learned nothing, and neither the
@@ -1915,15 +2207,14 @@ def main(argv=None):
         # --no-record run asked to read one specific store, and "that store does
         # not cover this date" remains the answer it needs.
         if recordable:
-            dated = [row for row in load_ledger()
-                    if row.get("date") == args.date and _row_sport(row) == sport_key]
+            dated = history_of(args.date, sport_key)
             graded = [row for row in dated if _has_pick(row)]
             if graded:
                 print("signal_report: {} is already graded -- {} pick{} recorded at {}. "
                       "This store covers {}; nothing to do.".format(
                           args.date, len(graded), "" if len(graded) == 1 else "s",
                           max(row.get("run_id") or "" for row in graded), "/".join(stamps)))
-                return EXIT_OK
+                return nothing_to_record(args)
             # A gap that is ALREADY WRITTEN DOWN is equally not news. The two
             # reasons above -- the ledger and the exit code should not claim a
             # discovery a run did not make -- apply verbatim to a date whose
@@ -1952,7 +2243,7 @@ def main(argv=None):
                       "This store covers {}; nothing to do.".format(
                           args.date, newest.get("status"), newest.get("run_id") or "unknown",
                           "/".join(stamps)))
-                return EXIT_OK
+                return nothing_to_record(args)
         # Write the gap down before exiting. A date with no store is a fact about
         # the record -- left unwritten it is indistinguishable from a date nobody
         # ever asked about, and these accumulate every day the generator is not run.
@@ -1969,6 +2260,12 @@ def main(argv=None):
                 args.store, " @ " + args.rev if args.rev else "",
                 "/".join(stamps), len(store), args.date, stamps[0], args.date))
 
+    store = usable
+    undated = sum(1 for pk in overlap if not store[pk].get("slate_date"))
+    if undated:
+        print("signal_report: {} of the {} stored games on {}'s schedule do not say which day they were "
+              "built, so nothing here shows this store was made before those games. Matched on the "
+              "schedule alone.".format(undated, len(overlap), args.date))
     picks = collect_picks(store, config, min_score, args.all_markets,
                           sport_key=sport_key, sport=sport)
     # A store covering several dates carries picks that belong to other days'
@@ -2013,10 +2310,43 @@ def main(argv=None):
 
     # The standing record. Only a canonical run may add to it; every run still
     # displays it, so the all-time number is visible even from a fixture run.
+    refused = False
     if recordable:
-        append_ledger(build_pick_rows(args.date, rows, source, run_id,
-                                      sport_key=sport_key, sport=sport) if rows
-                      else [build_status_row(args.date, STATUS_NO_PICKS, source, run_id, sport_key=sport_key)])
+        new_rows = (build_pick_rows(args.date, rows, source, run_id, sport_key=sport_key, sport=sport) if rows
+                    else [build_status_row(args.date, STATUS_NO_PICKS, source, run_id, sport_key=sport_key)])
+        history = history_of(args.date, sport_key)
+        on_file = latest_run_rows(history).get((args.date, sport_key), [])
+        undone, changes = compare_runs(on_file, new_rows, history)
+        # The reader has the last word on which run speaks for a date. A run it would
+        # not pick, or would pick together with another, must not go on file with a
+        # sentence saying that it does.
+        speaks = latest_run_rows(history + new_rows).get((args.date, sport_key)) == new_rows
+        if undone and args.supersede is None:
+            refused, why_not = True, "it would undo results on file; see REFUSED"
+            refuse(sport_key, args.date, "it would undo run {}: {}".format(on_file[0].get("run_id"), "; ".join(undone)),
+                   "The likeliest cause is a short or unfinished answer from the feed. If this run is the right one, "
+                   "a person records it with --supersede \"why\".")
+        elif on_file and not undone and not changes:
+            why_not = "{} already says this, at {}".format(args.date, on_file[0].get("run_id"))
+        elif not speaks:
+            refused, why_not = True, "it could not take effect; see REFUSED"
+            refuse(sport_key, args.date, "it could not take effect: " + (
+                "it has no picks, and the run at {} has. A day with picks is spoken for by its newest run with "
+                "picks, so this would sit on file unread".format(on_file[0].get("run_id"))
+                if not rows and _has_pick(on_file[0]) else
+                "its time, {}, is not later than that of the run on file, {}. Run it again, and check the "
+                "clock".format(run_id, on_file[0].get("run_id"))))
+        else:
+            if undone:
+                for row in new_rows:
+                    row["note"] = "supersedes {}: {}".format(on_file[0].get("run_id"), args.supersede.strip())
+            elif args.supersede is not None:
+                print("signal_report: --supersede was not needed, since nothing on file is undone. Its reason is not kept.")
+            append_ledger(new_rows)
+            if on_file:
+                print("signal_report: this run now speaks for {} {}, in place of {}. {}.".format(
+                    sport_key, args.date, on_file[0].get("run_id"), "; ".join(undone + changes)))
+            warn_unknown_phase(sport_key, args.date, new_rows)
 
     # SCOPED TO THIS SPORT. The all-time record is rendered from these rows, and
     # handing an EPL run the whole ledger would print MLB's 180-pick history
@@ -2025,6 +2355,8 @@ def main(argv=None):
     # was, so MLB's own totals are unchanged.
     ledger_rows = [r for r in load_ledger() if _row_sport(r) == sport_key]
     render(args.date, picks, rows, len(store), args.assume_lines, ledger_rows, why_not)
+    if refused:
+        return EXIT_REFUSED
     return EXIT_PENDING if any(r[3] in RERUNNABLE for r in rows) else EXIT_OK
 
 

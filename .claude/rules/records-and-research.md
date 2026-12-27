@@ -59,7 +59,22 @@ paths:
   `signal_report.py --sport cfb --date D --rev <commit whose store holds that slate> --no-record`. Always
   name the sport: the default is MLB. **Without `--no-record` it adds rows to the ledger for good**, and
   the newest run with picks then speaks for that date, so do that only when Ryan has asked for the
-  regrade. College 2026-12-12 and 12-13 are not failures (four bowl picks filed under the wrong dates).
+  regrade. A stood-down league's graded date can only be looked at (`--no-record`). College 2026-12-12 and 12-13 are not failures (four bowl picks filed under the wrong dates).
+- **A later run may add to a date and not take back from it** (`compare_runs`). Losing a finished or PENDING pick,
+  changing what any pick was, or changing a known season phase refuses the **whole** run: exit 3, nothing
+  written, the daily job red. Added picks, a PENDING one settling and a corrected score go in. The same
+  answer again is not written. Never merge two runs' rows.
+- When the refused run is the right one (a waiting game moved to another day, a changed grading rule), record
+  it by hand with `--supersede "why"`, which is written on every row, and only when Ryan has asked. Never
+  put that flag in a workflow. It cannot make a run without picks speak for a day that has some, because
+  the reader (`latest_run_rows`) keeps the picks, so that is refused too.
+- **A run goes on file whole or not at all** (`append_ledger`), and only when the date's history can be read
+  (`history_of`). `load_ledger` is for showing: it answers `[]` for a file it cannot open. A damaged line stops
+  the day it names, or every day if it names none, until it is put back from git history.
+- **A game whose feed gives no season type is `unknown`**, on its own line and out of the regular-season
+  record. `None` means there was no game. Rows from before 2026-09-24 have no field and are regular season.
+- **A store dated after a day does not grade it** (`built_after`, on `slate_date`): one rainout is on two days'
+  schedules. `generated_at` is not a build day. Stores from before 2026-08-31 have none, and the run says so.
 
 ## The forward test
 

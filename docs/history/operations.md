@@ -244,7 +244,8 @@ Open on it:
   nowhere, the site shows no PENDING), and each game is graded under its own
   date when played. **They will show up in any check for stranded PENDING
   picks**: 12-12 and 12-13 CFB are these four games, not a grading failure.
-- **NFL is not filtered.** Its scoreboard honoured dates when measured
+- **NFL is not filtered.** (It is since 2026-12-27: "A later run may not undo a day", below.) Its
+  scoreboard honoured dates when measured
   (12-13: 13 events, all on 12-13; the month key spread across December), and
   `nfl_grading` joins to nflverse by game id. Re-measure when the playoffs
   start in January, the NFL's own postseason.
@@ -254,6 +255,49 @@ Open on it:
   and its callers filter by window or id. `fetch_replay_dates` (CFB's, and
   EPL's, NFL's and MLB's) still names a replay by its UTC date (`[:10]`),
   which only labels "→ played 12-16".
+
+## A later run may not undo a day (2026-12-27)
+
+**What went wrong.** `latest_run_rows` lets the newest run with picks speak for a date. On two MLB dates the
+morning's second run came after the store had rolled to the next day. It should have found none of
+yesterday's games and stopped. One game had been postponed, and StatsAPI lists such a game on the day it was
+called off and on the day it is played, so one shared id let the whole next day's store through.
+
+| Date | The game | On file first | What replaced it |
+| --- | --- | --- | --- |
+| 2026-07-28 | ATL @ NYM (823598) | 11 picks: 3 hits, 4 misses, 1 push, 2 unpriced, 1 postponed | 12 UNRESOLVED, 1 postponed |
+| 2026-09-22 | TOR @ BAL (824785) | 10 picks: 4 hits, 5 misses, 1 postponed | 12 UNRESOLVED, 1 postponed, three times |
+
+Of 288 dates and leagues on file, only these two lost a settled result. Nothing was deleted: the first runs' rows
+are still in the ledger. Whether to put them back is open (backlog 78).
+
+**What was changed.** `signal_report.built_after` ignores a stored game whose `slate_date` is later than the
+date being graded. `compare_runs` holds every later run to what is on file. `nfl_grading` checks each
+event's own Eastern day. A refusal ends the daily job red as its last step, after everything else has run.
+
+- **Why the store check is not enough.** It would have stopped 09-22 and not 07-28, whose store carried no
+  build day. And a store that is rightly there twice, because its builder failed (college, 2026-10-17), can meet a short
+  answer from the feed: six results became two, or went back to PENDING, in a rehearsal.
+- **Why not "nothing is PENDING, so stop".** A first answer with 2 of 6 games leaves nothing PENDING either, and
+  that rule would keep the other four out for good.
+- **The rule run over every repeat in the ledger:** the re-grades of 09-05, 09-12, 09-19 (college), 08-28
+  (MLB) and 12-10 (NBA) go in, the identical ones are not written again, and the bad MLB ones are refused. So
+  are the repeats of the four misfiled bowl picks, whose prices had moved.
+- **What the independent review of the first version found** (seven cases, all reproduced, all fixed before
+  merging). Playoff results graded again without a `season.type` became regular season. A ledger that could
+  not be read counted as empty, and a write that failed on the third row left a two-row run speaking for a
+  day of six, both with exit 0. `--supersede` with no picks said it had taken over and had not. An NFL
+  answer with none of the day's games and one from another day passed as short. A pick could be swapped
+  behind a bad answer (waiting, then a 7-7 tie, then the other side). "Final/OT" for "Final" counted as a
+  new score. Two runs in one second were both counted.
+- **Why the ledger is written beside itself and swapped in.** Appending and cutting the file back after a
+  failure needs a second write to work on a disk that has just failed one. This way the ledger is not touched
+  until the new file is complete, and the old bytes are in it as they were.
+- **What is not covered.** A store with no build day and nothing on file for its date. An *older* MLB store
+  graded for a later date through one postponed game, on a first run. A run made by hand on the day itself:
+  if prices move before the store is final, the next morning's run is refused as another pick.
+- **The NFL filter removes nothing on a real day.** 59 game days from the 2025 playoffs to 2026-12-26: 243
+  events, each on its own Eastern date, the same games nflverse has. Five days without games: none.
 
 ## Open items as last listed (2026-12-26)
 
