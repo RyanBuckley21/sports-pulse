@@ -1,124 +1,229 @@
-# Decision tracking: what exists, and the backlog
+# Backlog: open work and known limits
 
-Set 2026-12-22. Retrospective research is closed: nothing here is a reason for a
-new historical search, a new model or a changed weight. Fix defects as they
-appear. Everything else waits here.
+The one list of what is still open. Items that used to sit in `CLAUDE.md` moved here in December 2026.
+Each says what is wrong or missing, and what it would take. The long versions are in
+[`docs/history/`](history/README.md).
 
-## Gap assessment
+**Being on this list authorizes nothing.** Retrospective and market-informed research are allowed in
+principle, with the controls in [`CLAUDE.md`](../CLAUDE.md), once Ryan asks for them. Numbers are never
+reused: 1 to 14 are as first given, and new items go at the end of their group with the next free number.
+Each number is written out in bold and not as a Markdown list, which would count from 1 again.
 
-**Already there before 2026-12-22**
+## With a date on it
 
-| Need | Where |
+| When | What |
 | --- | --- |
-| Signal Score picks, graded at their price, append-only | `signal_report.py`, `data/signal_report_history.jsonl` |
-| Closing-line movement from the first sighting | `odds_first_seen`, `clv_first` |
-| Reference boost tickets and their legs | `boost_log.py` |
-| Price edges, and what eight other books would have offered | `line_shop.py` |
-| Shadow models and paper decisions, passes included | `roi_lab.py`, `tools/paper_tracking.py` |
-| Real wagers, offers and passes, private and off this repository | `tools/wager_log.py`, `docs/wagers.md` |
-| Frozen challengers and the reviewer (code) | `experiment/`, `collect/`, at the commit `forward-test.yml` pins (found on `claude/forward-test-seasons`; not on `main`) |
-| Their predictions, objections and collected facts (records) | `live/`, on `claude/forward-test-data`, which holds no code |
+| January 2027, NFL playoffs | **15.** Check that ESPN's NFL scoreboard still answers for the date it is asked. College's stopped doing so in bowl season, and the NFL grader does not filter |
+| Late March 2027, Opening Day | **16.** Decide whether MLB comes back. Steps: [`docs/leagues.md`](leagues.md). **Its score was upside down by confidence and nobody knows why**: 90 and over went 2-5 and 75 to 89 went 14-20, while under 60 won 52.1% (595 picks, 76 dates) |
+| Before mid-April 2027 | **4.** **NBA playoffs and play-in are not handled.** Their competition types were never captured. Until they are, no pick or board counts those games, and the boards freeze on the last 16 days of the regular season |
+| Late May 2027 | **17.** EPL club table: add three promoted clubs, fetch logos, prune three in August. [`docs/leagues.md`](leagues.md) |
+| Late August 2027 (college), early September (NFL), October (NBA) | **18.** **Forward test: the next season's approved file, and `CODE` moved to the commit that has it**, before each first game. Without it that sport's run fails and predicts nothing |
+| From 2027-05-01 | **19.** **The incremental-value plan's two early questions**, the hint and late NBA news, are each read once. [The plan](incremental-value-plan.md) is the authority on every date here |
+| About March 2028 | **73.** **The plan's main question**, read once, more than 10 days after its game 1,535. Closed as incomplete if that game has not been played by 2028-04-30 |
+| By about March 2028 | **74.** **The plan's early NFL prices question**, read once, more than 10 days after the last of its first 200 usable games, or of those played by 2028-02-29 if there are fewer |
 
-**Connected or built with the Picks tab**
+## Waiting for Ryan
 
-| Need | Where |
-| --- | --- |
-| What every card said, before the game, with versions, reasons and expiry | `decision_log.py`, `data/decisions/` |
-| One primary decision a game, so repeated looks cannot inflate a record | the first page built from 5 AM Eastern on game day |
-| Wins, losses, ties, games called off or moved, corrected scores | `decision_log.settle`, `profit` |
-| Passes graded apart, by the rule that passed, and judged by the closing price too | `decision_log.games`, `learning_report.passes` |
-| A bet only with proof a reader could take it, and for how long | `decision_log.offered`, `minutes` |
-| Good decisions told apart from good results | `learning_report.quality`, `comparable` |
-| Another rule beside the one in use, same games and prices, over its own days, read once | `learning/register.json`, `learning_report.trial`, `verdicts.jsonl` |
-| Missing, duplicate, contradictory and late records listed | `decision_log.audit` |
-| Weekly and monthly reports, written once and made up when missed | `learning_report.due`, `learning/` |
-| A betting rule cannot change without a new date | `test_learning_report` |
+- **20.** **The later price checks stay off until Ryan switches them on.** Before that, send the provider the
+  question in [`docs/odds-data-storage.md`](odds-data-storage.md): the raw log may be outside its terms.
+  After it, the first run buys nothing. On the next day read the noon run's summary, and check that
+  the recorder has a `look` row for it. Only the switched-off path has ever run in Actions.
+- **21.** **Should past-cap leans stay in the headline record?** They are graded, printed apart, and still
+  counted in the headline.
+- **22.** **Should saving a bet finish the offer's comparison?** Today only "Done entering prices" does, and
+  the page warns first.
+- **23.** **The parked prop builder** (`claude/prop-builder`) is worth merging only with a free source of prop
+  lines. ESPN's core feed may have one; nobody has looked.
 
-**Still missing**
+## Picks, Parlay and the offer calculator
 
-| Gap | Why, and what it would take |
-| --- | --- |
-| Sportsbook terms for postponed games | Not verified, so such a bet is void and counted apart. Needs DraftKings' written rules for each league |
-| The reader's own boost on the record | The terms live in the browser, and this site has nowhere private to send them. Reference promos stand in |
-| Payout of a ticket with a leg given back | The book re-prices it. Counted as "reduced" |
-| The reviewer's objections on each decision row | Kept apart on purpose while it is on trial. The report reads both by game |
-| Fitted answers to "which filter is too tight" | Needs 100 settled passes for a reason, over 20 days |
+- **1.** **A single-game BET can be seen for a few minutes, just after 5 AM Eastern.** One paid capture a
+  day, good for at most 15 minutes from the oldest price in it. When this was written 6 of them went on publishing and 5
+  to 9 were left; on December 24 to 26, 12.5 to 14.2 were left when the page went up. No later page can
+  say BET. Needs a second capture (about 3 credits a day) or a free second book. On 13 game days no
+  price would have qualified at any hour measured.
+- **2.** **Prices go stale by the afternoon.** The page is built four times on schedule, the last about 10:45
+  AM Eastern, and again on GitHub's late copies. A morning DraftKings NBA price still stood two hours
+  later in 54% of games, four hours later in 39% and at tip in 8% (98 games, 2026-12-07 to 12-21). A
+  browser could read ESPN's scoreboard directly, free, when the page opens. It would rarely turn an
+  answer into BET: 0 of 78 sides qualified on the day replayed.
+- **10.** **Say more clearly when suggested tickets lean on the same games** (owner, 2026-12-23). That morning
+  three of the five sample boosts were one ticket: five answers, and close to one bet.
+- **24.** **Not checked on a real iPhone**: the two Picks halves, the share sheet, the date field, and Safari
+  deleting saved data.
+- **25.** **The suggested parlay has no record**, and games are taken as independent. Logging it each morning
+  was deferred.
+- **26.** **An independent chance lasts about 12 to 14 minutes a morning** in the calculator. After that it is
+  DraftKings against itself. Typing a second book's two prices would fix it.
+- **27.** **How DraftKings rounds boosted odds and payouts has not been seen**, only totals before the boost
+  (rounded down). Two readings of the small print are assumed: lowest total odds is before the boost,
+  and a cap on total winnings leaves the stake out. The first real slips settle all of it.
+- **28.** **Smaller limits of the calculator**: a wrong sign on a near-even game is not caught; Done is tapped
+  after seeing the answer, so read a record with many unfinished offers as partial; one offer entered
+  on two phones is two offers; a mark cleared here comes back from a file that has it; correcting an
+  offer's terms starts its comparison over.
+- **29.** **Smaller limits of the page**: one game's label on Winners is not withdrawn by a typed price; when an
+  offer ends the reason is folded inside the closed calculator; a two-word school name ("Sacramento
+  State") gets no team color; the Games card's "Market" row is still the book's open, and says so; a
+  late-evening board has no NBA legs, because ESPN strips the line at tip.
+- **30.** **NBA team colors collide** once lifted for legibility: BKN and SA; DET, NY and PHI.
+- **31.** **Teams says "No College Football team data in this update"** whether the league failed or was off.
+- **32.** **Deferred by the owner**: overlapping-ticket optimization, the chance that every ticket loses,
+  reading offers automatically, bonus bets, same-game parlays, other books.
+- **33.** **Underdogs in boosts.** Two legs up to +200 were stated at +34.9% per $1 against +26.3% up to +100 (17
+  mornings), but the 2-point allowance has never been measured past +100, and the no-vig method
+  over-rates sides of +200 or longer. Measure that first.
+- **9.** **`MARKET_HISTORY` and `MODEL_HISTORY` are frozen counts.** Re-run `experiment/research/card_history.py`
+  after a season, and after a refit that moves the win model.
+- **34.** **The 2-point allowance was measured on closing prices**, and the books' average is the morning's.
 
-## Backlog
+## Records and reports
 
-Limits that are known and small. In rough order of use to a reader.
+- **3.** **No alarm if the recorder stops.** The report lists games with no decision, which shows it within a week.
+- **35.** **Nothing raises an alarm** for a missed boost log or line-shop step, a sport whose prices stop
+  joining, a day with no NBA prices, a PENDING pick nobody will grade again, or a failed Who's Hot
+  board (the page says so; nothing sends the news).
+- **11.** **`boost_log.settle` treats a game called off two ways** (found 2026-12-24). A void leg beside a losing
+  one makes the ticket "lost"; beside winners it makes it "reduced", in no comparison. So voids can
+  only take winners out. In the log up to that day 4 of 324 result rows are losses with a void leg, all
+  one ticket of 2026-12-20 named under four sample boosts, and none is "reduced". A fix is a new rule
+  for new rows, never a rewrite: the log is append-only.
+- **36.** **A reference ticket with a leg given back has no payout.** The book prices it again; it is counted as
+  "reduced". Reference tickets also ignore stake limits, which real boosts have.
+- **37.** **What a sportsbook does with a postponed game is not verified.** Such a bet is void and counted apart.
+  Needs DraftKings' written rules for each league.
+- **38.** **The reader's own boost is not on the record.** The terms live in the browser, and this site has
+  nowhere private to send them. Reference promos stand in.
+- **39.** **The Win Model's picks are not in the ledger.** Its weekly scorecard grades every game, but
+  `signal_report` grades only standouts.
+- **40.** **Some pages price a lean at the last price seen**: `signal_report`'s "At the price" lines, the score
+  bands and the model comparison. They are records of the leans, not returns anyone could have had.
+- **41.** **The market comparison uses the last pre-game price**, not the one at pick time: `clv_first` keeps only
+  the picked side's anchor.
+- **42.** **The reviewer's objections are not on each decision row**, on purpose while it is on trial. The report
+  reads both by game.
+- **43.** **Which filter is too tight?** Needs 100 settled passes for a reason, over 20 days. On December 22 all
+  five reference boosts said NO BET and were worth +11.7% to +15.3% on the 5:04 AM prices.
+- **44.** **A drafted test has never been registered on real data.** Read the first one before trusting it.
+- **45.** **The forward test's calibration condition is weak.** In simulation a model 2.7 points too sure passes
+  65% of the time at the NFL's number and 54% at the NBA's. The protocol is fixed, so the learning
+  report prints each forecaster's calibration beside it.
+- **46.** **Archived replays (`docs/replays/`) don't carry what their prices needed**, so those rows show wins alone.
+- **47.** **The price-edge record counts mornings only** (`line_shop.py --report`), and needs hundreds of settled
+  sides before it means anything.
+- **48.** **The paper rule will almost never pick.** It needs a 3% modelled return and a DraftKings price better
+  than Pinnacle's chance.
+- **69.** **Whether a boosted ticket is worth its stake is still arithmetic, not a result.** The record of tickets
+  built from every priced side began 2026-12-07. Read it at a few dozen distinct legs, not tickets.
 
-1. **A BET can be seen for a few minutes, just after 5 AM Eastern.** One paid
-   capture a day, good for at most 15 minutes from the oldest price in it. When this
-   was written 6 of them went on publishing and 5 to 9 were left; on December 24 to 26,
-   12.5 to 14.2 were left when the page went up. No later page
-   can say BET. Needs a second capture (about 3 credits a day) or a free second
-   book. On 13 game days no price would have qualified at any hour measured.
-2. **Prices go stale by the afternoon.** The page is built four times on schedule, the
-   last about 10:45 AM Eastern, and again on GitHub's late copies of the same runs (the
-   last began between 2:39 and 3:52 PM on December 23 to 26). Other books' prices are
-   bought once a day, at about 5 AM. A morning DraftKings NBA price still stood two hours
-   later in 54% of games, four hours later in 39% and at tip in 8% (98 games,
-   2026-12-07 to 12-21). ESPN lets a browser read its scoreboard directly, so the
-   page could check DraftKings' price when it is opened, at no cost. It would
-   rarely turn an answer into BET: 0 of 78 sides qualified on the day replayed.
-   An afternoon price capture costs about 3 credits a day.
-3. **No alarm if the recorder stops.** The report lists games with no decision,
-   which shows it within a week.
-4. **NBA playoffs and play-in are not handled.** Due before mid-April 2027.
-5. **NBA and college have no win chance of their own.** The forward test may give one.
-6. **No college injury or opt-out source is free.**
-7. **The 0.30 quarterback cut was never fitted** (`learning/register.json`).
-8. **37 of 5,862 past schedule rows name the wrong starter with nothing on record
-   to show it.** They matter only when a game's player statistics are missing.
-9. **`MARKET_HISTORY` and `MODEL_HISTORY` are frozen counts.** Re-run
-   `experiment/research/card_history.py` after a season.
-10. **Say more clearly when suggested tickets lean on the same games** (owner,
-   2026-12-23). That morning all five sample boosts had Oregon State and Louisiana
-   in them, and three were the same ticket: five answers, and close to one bet. The
-   Bets tab named a leg shared by its two tickets; since 2026-12-24 neither ticket is drawn. The five sample boosts, and what a
-   reader stands to lose when one leg does, are said nowhere.
-11. **`boost_log.settle` treats a game called off two ways** (found 2026-12-24 while fixing
-   the same thing in the offer journal; not changed, for a future review). A void leg
-   beside a losing one makes the ticket "lost"; beside winners it makes it "reduced", in no
-   comparison. So voids can only take winners out. In the log up to that day 4 of 324
-   result rows are losses with a void leg, all one ticket of 2026-12-20 named under four
-   sample boosts, and none is "reduced". A fix is a new rule for new rows, never a rewrite:
-   the log is append-only.
-12. ~~**A shortest-leg term refuses a leg at exactly that price**~~ **Fixed 2026-12-26**
-   (`parlay_boost.shorter_than`, `shorterThan` in bets.js; found by the owner's reviewer,
-   2026-12-24). `bet_board` stores a leg's decimal price to six places and both copies of the
-   boost search compared that: −155 is stored as 1.645161, the minimum is 1.64516129. It was so
-   for 145 of the 300 minimums from −101 to −400 (−115, −120, −145, −155, −170 and −300 among
-   them; not −150, −200 or −250), and on the morning of 12-24 it turned a BET on Tulane −102 and
-   UNLV −155 into **No bet**. The leg's American price now decides. The two reference promos with
-   a minimum use −200 and −250, which are exact: the five gave the same answers before and after
-   on 45 stored mornings, so nothing on record is affected. **Left as it was**: a leg with no
-   American price that was already rounded to six places (`tools/boost_replay.py` makes them, and
-   only asks about −200 and −250), and the same rounding in the smallest TOTAL an offer allows,
-   which is item 14.
-13. ~~**"Skip it if the slip pays less than +284" should say +285**~~ **Fixed 2026-12-24**
-   (`SP.offerMath.leastOdds`): the break-even price was rounded to the nearest whole number, and
-   +284 returns −0.12% at a chance of 0.260102766. It is now the shortest whole number worth more
-   than the stake, so an exact break-even is a skip too, and the smallest payout in cents that is
-   (`leastBack`) is printed first, because that is the one a slip can be held to. Page only:
-   Python records neither.
-14. ~~**A ticket at exactly the lowest total an offer allows is refused**~~ **Fixed 2026-12-26**
-   (`parlay_boost.own_price`, `ownPrice` in bets.js; found while fixing item 12). Both copies of
-   the boost search multiplied the board's six-place decimals: −300 and −200 make +100 exactly and
-   came to 1.9999995. Of the 1,267 tickets of one to three legs (−101 to −400, seven totals) near
-   enough a line for rounding to decide, it was wrong on 218: 216 refused, and 2 let in that were
-   short. The minimum is now held to the legs' own American prices, at the same 1e-9.
-   - **DraftKings gives no slack**, so no wider tolerance would be right. Its terms say "+300 or
-     longer" and its house rules (Massachusetts, 2026-10-07, E.iv) pay on American odds; neither
-     says how a total is rounded. Of 77 parlays its own articles print within 1.5 points of what
-     their legs make (2025-12 to 2026-12, all but one of three legs), 74 are rounded DOWN, 33 of the 34 that can tell down
-     from nearest. So a slip shows a whole-number minimum exactly when the total reaches it.
-   - **Reference tickets:** all 390 the five promos name on 45 stored mornings are the same, and so
-     is every row they would log. Only the count of combinations that qualify moved, on 3 mornings,
-     by 1 to 8 in up to 783,731. Nothing records or shows it.
-   - **Left as it was**: a leg with no American price, already rounded (`tools/boost_replay.py`);
-     what a ticket pays and is worth, which is up to a point of odds more than a total rounded
-     down; and the calculator's allowance of a point either way, and its advice to type the total
-     DraftKings shows when a ticket is less than a point short. DraftKings would show it short
-     too, so that advice could be dropped. It is not wrong: the slip still decides.
+## NFL
+
+- **7.** **The 0.30 quarterback cut was never fitted** (`learning/register.json`), and a starter who has missed
+  five games is treated like one who has missed none. Nothing knows how good the backup is.
+- **8.** **37 of 5,862 past schedule rows name the wrong starter with nothing on record to show it.** They matter
+  only when a game's player statistics are missing. 19 more, where both men threw, stay wrong.
+- **49.** **A quarterback who misses every practice does not move the score**, only an official status does.
+  Changing that is a model change: test it on nflverse's injury history first.
+- **50.** **nflverse now names starters a week ahead.** It may be the pre-game feed the starter rule lacks, but
+  past rows are filled in afterwards, so log it before trusting it.
+- **51.** **The refit's own gate checks neither calibration nor last week's model.** It asks for a log
+  loss clearly better than the training seasons' home-win rate gives, and no fewer games
+  (`nfl_winprob.refusal`). The watch notes calibration and stops nothing. `JUMP` can be proposed as a
+  gate after 20 watched refits with no flag nobody can explain, and then needs a way to say "that
+  change was meant".
+- **70.** **Past seasons could fill the NFL's price bands** on Track record now: `nfl_odds_backtest.py` has the
+  closing lines. They would be replays, and would have to say so.
+
+## NBA
+
+- **5.** **The NBA and college have no win chance of their own.** The forward test may give one. No model like the
+  NFL's has been built or audited on `main` for either.
+- **52.** **The lean does not know who is resting tonight.** No free feed for the injury report has been verified.
+  Every card with a pick says so.
+- **53.** **Read the live 70 to 79 band again at about 100 picks**, against the market. It hit 13 of 26 by
+  December 3, where the market expected 67.8%.
+- **54.** **The price capture's hourly cadence was never derived from its file.** Two weeks of rows at the clock's
+  full rate were in by December 20.
+- **55.** **Limits of the boards**: minutes are what he played, not what he will; "Next" knows only the slate in
+  the payload; no boards before a season's third game, and nothing says why; the 3-game floor and the
+  5-game window are conventions; no minutes floor.
+- **56.** **The builder walks the whole season on every run**, nine requests by June. Cache finished months if it
+  ever matters.
+- **57.** **ESPN's `dates=YYYYMMDD` day boundary is unmeasured for the NBA.** The capture asks for three days, so it
+  does not matter there.
+
+## College football and the EPL
+
+- **6.** **No college injury or opt-out source is free.**
+- **58.** **CFBD revises past statistics silently**, so college's calibration drifts under a fixed config. Refit
+  before trusting old numbers (`cfb-backtest.yml`, `mode=refit`).
+- **59.** **How long the schedule file's host stays down is not known.** Longer than about ten seconds and the page
+  goes up without college, and says so. The deploy downloads again what the daily job had seconds before.
+- **60.** **`epl_backtest.py` still asks ESPN for a date range**, which it rejects, so it cannot derive the EPL's
+  weights again until it walks months.
+- **61.** **The EPL has no captured prices.** Due only if it comes back.
+- **62.** **13 of 30 NBA club names had been seen in the odds feed** when the join was written. A mismatch shows as
+  `games_unjoined` in the run row.
+- **71.** **A replayed game is labelled with its UTC date** (`fetch_replay_dates`), so "→ played 12-16" can be a day
+  late. A label only: no grade depends on it.
+
+## Running it
+
+- **63.** **If the clock's chain breaks it waits for a restarter cron**, which is as late as every other cron.
+- **64.** **If the 09:20 UTC box-score slot fails, three NBA shadow models miss that day**, with a warning.
+- **65.** **The hour credits return on the 1st is not known.** If it is after 10:40 AM Eastern and every spare one
+  is gone, that morning goes without its check.
+- **66.** **A game postponed after 5 AM looks like one that did not load**, so that league's later check reads as
+  short. Only once the later checks are on.
+- **67.** **ESPN's feeds have no published terms**, the 2-minute price follower's among them.
+- **68.** **`tools/clv_first_seen_backfill.py` anchors on the standout side's price only.** A standout that changed
+  sides would compare two sides' prices. None had when checked on 2026-10-29.
+- **72.** **On a sport's off day the daily capture can spend its credit on the next day's games** before the books
+  have priced them (12-09 and 12-11). One credit; left as it is.
+
+## From the independent integrity audit (added 2026-12-27)
+
+**None is fixed, and being here authorizes no fix.** *Confirmed* means the behavior was reproduced with
+made-up data or read in the code; how often it has mattered is not known, except where an item says. No
+outcome or real journal was opened to write this. The historical examples are the independent reviewer's.
+
+**Confirmed**
+
+- **75.** **The forward test's coverage leaves out games it never predicted.** The 95% condition divides by finished
+  games that have a prediction row (`experiment/report.py`, `conditions`), so a game missed entirely is in
+  neither number. The report prints games that had started when a run looked, outside the condition, and a
+  day with no run at all shows nowhere. The protocol and code are frozen. Coverage counted against
+  the season's schedule can be printed beside a verdict as a supplement. It never enters the frozen
+  verdict or its denominator.
+- **76.** **The books' average can hold a price that has run out.** `prediction_cards.consensus` asks when the
+  snapshot was bought, and `stands` checks only DraftKings' and Pinnacle's own times. In a
+  synthetic reproduction, with every number made up, a surveyed book's three-hour-old quote was averaged in
+  and still counted as current. No real case has been looked for. `consensus` is in the dated rule's
+  digest, so a fix needs a new `RULE` date.
+- **77.** **The private journal loses offers past 2,000** (`MOST` in `offer-journal.js`). At the limit, adding or
+  restoring an offer reports success and stores it. The next read drops everything past 2,000, which
+  is whatever was added last, so it disappears from the page and from an export, and the next save deletes it. A file with more
+  than 2,000 is cut, and the rest is reported as unreadable.
+- **78.** **A later regrade can hide a settled result.** `signal_report.latest_run_rows` takes the newest run with
+  picks, whatever their outcome, so a run that came back UNRESOLVED or PENDING replaces one that was
+  graded. **It has happened**, as the independent review found in two MLB examples, July 28 and
+  September 22: earlier runs holding 7 hits, 9 misses and 1 push between them were displaced from the
+  latest-run view. The original rows are still in the ledger. **Unresolved:** whether those grades should
+  count. A correction would be new rows, never an edit.
+- **79.** **The NFL refit can miss a changed training set.** `nfl_winprob.unchanged` compares the number of games,
+  the seasons and the schema, not which games or their figures, so a swapped game or a corrected
+  statistic with the same count is skipped until the next new game. **To investigate:** whether nflverse's
+  corrections have ever been missed this way. `--fit --force` refits regardless.
+
+**Needs investigation**
+
+- **80.** **Some past college prices marked pregame were recorded after the scheduled kickoff.** The independent
+  review confirmed one: Toledo–Buffalo (game 401869536, archived at commit `b545a7b`) has a price stamped
+  17:06:13 UTC against a scheduled kickoff of 17:00 UTC. **Unresolved:** when the game really kicked off, and
+  so whether the price is usable. A delayed start would make it good. Settle that from an independent source
+  before calling any row wrong.
+
+## Closed
+
+12, 13 and 14 were fixed on December 24 and 26. What was wrong, and the gap assessment that opened this
+file, are in [`docs/history/records-and-experiments.md`](history/records-and-experiments.md).
