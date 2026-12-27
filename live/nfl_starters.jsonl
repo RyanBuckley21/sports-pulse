@@ -89,3 +89,5 @@
 {"event":"cleared","fact":{"game":"2026_16_NE_NYJ","player":"Geno Smith","player_id":"00-0030565","team":"NYJ","week":16},"key":"2026_16_NE_NYJ|NYJ","scope":"nfl","seen_at":"2026-12-27T21:15:31Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_TB_ATL","player":"Daniel Jones","player_id":"00-0035710","team":"ATL","week":16},"key":"2026_16_TB_ATL|ATL","scope":"nfl","seen_at":"2026-12-27T21:15:31Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_TB_ATL","player":"Baker Mayfield","player_id":"00-0034855","team":"TB","week":16},"key":"2026_16_TB_ATL|TB","scope":"nfl","seen_at":"2026-12-27T21:15:31Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_CAR_PIT","player":"Bryce Young","player_id":"00-0039150","team":"CAR","week":16},"key":"2026_16_CAR_PIT|CAR","scope":"nfl","seen_at":"2026-12-27T21:39:47Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_CAR_PIT","player":"Will Howard","player_id":"00-0040203","team":"PIT","week":16},"key":"2026_16_CAR_PIT|PIT","scope":"nfl","seen_at":"2026-12-27T21:39:47Z","source":"nflverse_schedule"}
