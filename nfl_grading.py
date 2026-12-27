@@ -4,7 +4,8 @@ Same arrangement epl_grading.py and cfb_grading.py have: signal_report was
 written around MLB's StatsAPI shape and no other sport answers to it, so this
 supplies NFL's implementations of the small surface the grading rules need and
 signal_report dispatches through SPORT_ADAPTERS. MLB's, EPL's and CFB's entries
-are their own functions, unchanged and uncalled from here.
+are their own functions. The one thing shared is college's reading of an event's
+Eastern date, and the error it raises when a scoreboard ignored the date.
 
 WHAT IS DIFFERENT ABOUT NFL, and why each of these is a rule rather than an
 accident:
@@ -16,6 +17,13 @@ accident:
   the join exists in data already -- fetch_slate re-keys the ESPN scoreboard
   through it and hands signal_report a slate in the store's own id space.
   Verified on a real season: all 272 rows of 2026 carry an espn id.
+
+  THE DAY IS CHECKED, NOT TRUSTED (2026-12-27, before the playoffs). College's
+  scoreboard ignored the date it was asked for in bowl season and put four picks
+  on the wrong day; the NBA's and college's graders keep only events whose own
+  Eastern date is the one asked for, and this one now does too. It also has what
+  they lack: nflverse's schedule, already in hand for the join, says which games
+  the day should have had. See slate_from_events.
 
   A TIE IS A REAL RESULT. Unlike college football, an NFL regular-season game
   can end level -- overtime does not have to produce a winner, and roughly one
@@ -36,8 +44,11 @@ UNPRICED is unreachable -- moneyline needs no line.
 """
 
 import datetime
+import os
+import sys
 
 import espn_dates
+from cfb_grading import OffDateSlate, event_slate_date  # the same check, once
 
 REQUEST_TIMEOUT = 30
 ESPN_NFL_SCOREBOARD = ("https://site.api.espn.com/apis/site/v2/sports/"
@@ -82,27 +93,34 @@ def _sides(event):
     return out if set(out) == {"home", "away"} else {}
 
 
-def _espn_to_nflverse(session, date):
-    """{espn event id: nflverse game_id} for the season `date` falls in.
+def _schedule(session, date):
+    """nflverse's rows for the season `date` falls in: the join the module docstring
+    describes (`espn` to `game_id`), and the Eastern day of every game (`gameday`).
 
-    This is the join the module docstring describes. One games.csv fetch, which
-    fetchers/nfl already caches nothing of -- it is a single plain CSV and the
-    grader runs once a day."""
+    One games.csv fetch, which fetchers/nfl already caches nothing of -- it is a
+    single plain CSV and the grader runs once a day."""
     from fetchers import nfl
-    season = nfl.season_for_date(date)
-    out = {}
-    for row in nfl.get_schedule(session, season):
-        espn_id, game_id = (row.get("espn") or "").strip(), row.get("game_id")
-        if espn_id and game_id:
-            out[espn_id] = game_id
-    return out
+    return nfl.get_schedule(session, nfl.season_for_date(date))
+
+
+def _by_espn_id(schedule):
+    """{espn event id: nflverse game_id}."""
+    pairs = (((row.get("espn") or "").strip(), row.get("game_id")) for row in schedule)
+    return {espn_id: game_id for espn_id, game_id in pairs if espn_id and game_id}
+
+
+def due_on(schedule, date):
+    """The game_ids nflverse has on that Eastern date, with an ESPN id or without."""
+    return {row["game_id"] for row in schedule if row.get("game_id") and row.get("gameday") == date}
 
 
 def _fetch_events(session, config, params):
     url = _scoreboard_url(config)
     r = session.get(url, params=params, timeout=REQUEST_TIMEOUT)
     r.raise_for_status()
-    return r.json().get("events") or []
+    # Raises on a full page, which may be a cut one (invariant 11).
+    return espn_dates.checked_events(r.json(), limit=params.get("limit", espn_dates.SCOREBOARD_LIMIT),
+                                     what="nfl scoreboard " + str(params.get("dates")))
 
 
 def fetch_slate(session, config, date):
@@ -114,15 +132,61 @@ def fetch_slate(session, config, date):
     carries preseason and Pro Bowl events that games.csv does not, and keeping
     one under an id the store can never match would put a permanently
     UNRESOLVED row in front of whoever reads the report.
-    """
-    id_map = _espn_to_nflverse(session, date)
-    out = {}
-    for e in _fetch_events(session, config, {"dates": date.replace("-", ""),
-                                                   "limit": espn_dates.SCOREBOARD_LIMIT}):
-        game_id = id_map.get(str(e.get("id")))
-        if game_id:
-            out[game_id] = e
-    return out
+
+    A SHORT ANSWER IS NAMED, NOT REFUSED. A game nflverse has that day and ESPN
+    does not may have moved, or ESPN may have left it out, and nothing here can
+    tell. Refusing the whole slate would cost the games that did come back, since
+    the run regenerates the store next and no later one can grade this day. But a
+    pick on a game left out is never graded by itself, so it is said out loud."""
+    schedule = _schedule(session, date)
+    slate = slate_from_events(_fetch_events(session, config, {
+        "dates": date.replace("-", ""), "limit": espn_dates.SCOREBOARD_LIMIT}), date, schedule)
+    absent = sorted(due_on(schedule, date) - set(slate))
+    if absent:
+        said = ("nfl {}: ESPN's answer has {} of the {} games nflverse has that day. Not in it: {}. Moved, or "
+                "left out: a pick on one is not graded by this run".format(
+                    date, len(slate), len(slate) + len(absent), ", ".join(absent)))
+        sys.stderr.write("nfl_grading: warning: {}\n".format(said))
+        if os.environ.get("GITHUB_ACTIONS"):
+            print("::warning title=NFL games missing from the day::" + said)
+    return slate
+
+
+def slate_from_events(events, date, schedule):
+    """{game_id: event} for the events whose own Eastern date is `date`, split out
+    of fetch_slate so that it is tested with no network.
+
+    An 8:20 PM ET kickoff is stamped the next UTC day (01:20Z) and belongs to `date`.
+    An event with no readable time is on no day. A POSTPONED game still listed on
+    `date` is kept, and graded POSTPONED; one ESPN has given a new day is not here.
+
+    AN ANSWER WITH NO GAME FOR THE DATE IS "NO GAMES" ONLY WHEN THAT CAN BE TRUE.
+    It raises OffDateSlate (a failed fetch: no row, the step fails) when
+      * nflverse has a game that day. Empty, all on other days, undated or not in
+        the join, the answer is not a day off, whatever its reason;
+      * ESPN sent only games from days that do not reach `date`, college's rule: it
+        was asked one question and answered another;
+      * or ESPN sent games and nflverse sent no season at all, so none of them can be
+        joined. An empty file is not a day without football.
+    The cost, accepted: when the only game of a day is moved, ESPN's true answer is
+    empty while nflverse still has the old day, and the step fails until it
+    catches up. Nothing is lost by that: the pick is graded on the new day."""
+    ids, due = _by_espn_id(schedule), due_on(schedule, date)
+    on, seen = {}, []
+    for e in events:
+        day, game_id = event_slate_date(e), ids.get(str(e.get("id")))
+        if day:
+            seen.append(day)
+        if game_id and day == date:
+            on[game_id] = e
+    reached = bool(seen) and min(seen) <= date <= max(seen)
+    if not on and (due or (events and not (schedule and reached))):
+        raise OffDateSlate("ESPN answered nfl dates={} with {} event{} ({}), no known game on {}, where nflverse "
+                           "has {}".format(
+                               date.replace("-", ""), len(events), "" if len(events) == 1 else "s",
+                                           "{} to {}".format(min(seen), max(seen)) if seen else "none with a readable date",
+                                           date, ", ".join(sorted(due)) or "none"))
+    return on
 
 
 def fetch_replay_dates(session, config, pks):
@@ -132,7 +196,7 @@ def fetch_replay_dates(session, config, pks):
         return {}
     today = datetime.date.today()
     end = today + datetime.timedelta(days=REPLAY_LOOKAHEAD_DAYS)
-    id_map = _espn_to_nflverse(session, today.isoformat())
+    id_map = _by_espn_id(_schedule(session, today.isoformat()))
     # BY MONTH -- ESPN stopped serving date ranges on 2026-09-15. See
     # espn_dates. Only runs when a game was postponed.
     events = espn_dates.fetch_window(

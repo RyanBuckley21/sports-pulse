@@ -24,10 +24,12 @@ timeouts and permissions are what they are. Evidence: `docs/history/operations.m
 - **What `GITHUB_TOKEN` can start:** a push made with it starts nothing. A `workflow_dispatch` or
   `repository_dispatch` made with it does start a workflow, which is how the clock works, but
   `workflow_run` listeners don't fire when that run ends (measured 2026-12-07). So the daily job
-  dispatches the deploy itself as its last step; the clock's own deploy rule is the fallback, so keep both.
+  dispatches the deploy itself once everything is committed; the clock's own deploy rule is the fallback, so keep both.
 - `deploy-pages.yml`'s grading alarm lists its sports by hand, because it runs before `pip install`. A new
   graded sport must be added there or nobody is watching it.
-- Only MLB's grading step is strict. The others are `continue-on-error`, for reasons in the header.
+- Only MLB's grading step is strict. The others are `continue-on-error`, for reasons in the header. A
+  **refused** grading run (it would undo results on file) is the exception: the daily job's last step reads
+  every grader's `refused` output and ends the job red. A new graded sport is added there too.
 - MLB's capture crons, training-capture alarm and grading alarm are switched off in place, to be restored
   together (`docs/leagues.md`).
 - **The browser job is pinned to `ubuntu-24.04`.** Move the image and the Playwright pin together or not

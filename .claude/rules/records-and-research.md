@@ -59,7 +59,16 @@ paths:
   `signal_report.py --sport cfb --date D --rev <commit whose store holds that slate> --no-record`. Always
   name the sport: the default is MLB. **Without `--no-record` it adds rows to the ledger for good**, and
   the newest run with picks then speaks for that date, so do that only when Ryan has asked for the
-  regrade. College 2026-12-12 and 12-13 are not failures (four bowl picks filed under the wrong dates).
+  regrade. A stood-down league's graded date can only be looked at (`--no-record`). College 2026-12-12 and 12-13 are not failures (four bowl picks filed under the wrong dates).
+- **A later run may add to a date and never undo it** (`compare_runs`). Taking back a finished or PENDING pick, or
+  changing what the pick was, refuses the **whole** run: exit 3, nothing written, the daily job red. Added
+  picks, a PENDING one settling and a corrected score go in. The same answer again is not written. Never
+  merge two runs' rows.
+- When the refused run is the right one (a waiting game moved to another day, a changed grading rule), record
+  it by hand with `--supersede "why"`, which is written on every row, and only when Ryan has asked. Never
+  put that flag in a workflow.
+- **A store built after a date never grades it** (`built_after`, on `slate_date`): one rainout is on two days'
+  schedules. `generated_at` is not a build day. Stores from before 2026-08-31 have none, and the run says so.
 
 ## The forward test
 

@@ -120,7 +120,8 @@ name: Regenerate stats and grade picks
 # time (a dispatch is not delayed; only cron is). These lines are still the
 # schedule and everything above still decides it; GitHub's own late firing of
 # an entry still happens and is a harmless second run (store freeze, graded
-# dates exit, write-once line_shop and boost_log) -- EXCEPT from midnight to
+# dates exit, a re-grade that would undo a result is refused, write-once
+# line_shop and boost_log) -- EXCEPT from midnight to
 # 04:00 ET, where it is the run "WHY NOT EARLIER STILL" forbids. Those copies
 # began landing there once the clock ran (12-10 15:40 copy at 00:04 ET on
 # 12-11, ~13h late, grading three NBA games still in play), so the job's first
@@ -480,6 +481,24 @@ jobs:
         run: |
           gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-pages.yml/dispatches" -f ref=main \
             || echo "::warning title=Site not published at once::The clock will start the deploy in about five minutes."
+
+      # A REFUSED GRADING RUN ENDS THE JOB RED (2026-12-27). Four of the five
+      # grading steps are continue-on-error, so signal_report's exit code alone
+      # would leave a run green that was about to undo settled results. This is
+      # the only failure of theirs that does this: a gap or an outage stays as
+      # lenient as each step's own comment says.
+      #
+      # LAST, so that everything else has had its turn: every other league is
+      # graded, today's slate is built and committed, and the deploy is asked for.
+      # Nothing waits on this job's colour (deploy-pages takes any conclusion, and
+      # the clock counts a failed run as a run). A new graded sport is added here
+      # too: test_regrade fails until it is.
+      - name: Fail if a grading run was refused
+        if: ${{ !cancelled() && (steps.grade_picks.outputs.refused || steps.grade_picks_epl.outputs.refused || steps.grade_picks_cfb.outputs.refused || steps.grade_picks_nba.outputs.refused || steps.grade_picks_nfl.outputs.refused) }}
+        run: |
+          echo "A grading run would have undone results already on file, so it was refused and nothing of it was written."
+          echo "The annotation 'Grading run refused' names the league, the date and the picks. What is on file stands."
+          exit 1
 
       # Backstop annotation so any failure in either half is always
       # diagnosable from the summary, not just the logs -- same standard as

@@ -26,7 +26,8 @@ UNRESOLVED for the same score line, because college football abolished ties in
 Grading a tie MISS is a quiet once-a-season wrong verdict in an append-only
 ledger. And THE STORE'S KEY IS NOT THE FEED'S KEY: the store is keyed by
 nflverse's game_id ("2026_01_DAL_PHI"), which ESPN has never heard of, so
-fetch_slate re-keys the scoreboard through games.csv's `espn` column.
+fetch_slate checks each event's own Eastern day against the one it asked for, and
+re-keys the scoreboard through games.csv's `espn` column.
 
 `nfl_games_fixture.json` is REAL ESPN data captured from live responses across
 five dates -- 11 games including overtime finals and the genuine 40-40
@@ -377,6 +378,111 @@ ok("the kickoff label carries the day",
    slate_clock.kickoff_label("1:00 PM ET", "2026-09-13"))
 ok("  and nfl emits it through that helper",
    "slate_clock.kickoff_label(" in src_nfl)
+
+# ================================================ the graded day (2026-12-27)
+# ESPN's scoreboard is asked for a day and may answer another: college's did in bowl
+# season, and four picks were graded on the wrong day. The games here are made up;
+# the real one is GB at DAL, kicked off at 00:20Z on the day after the one it was
+# played on.
+#
+# No import of the names the fix added: this block runs against the grader as it was,
+# so what it caught could be measured (the counts are in the pull request).
+import contextlib  # noqa: E402
+import io  # noqa: E402
+
+import espn_dates  # noqa: E402
+
+DAY = "2030-01-13"                                # a playoff Sunday, so season 2029
+_real_schedule = nfl_fetcher.get_schedule
+
+
+def on_sheet(n, day=DAY, espn=None):
+    return {"season": "2029", "game_id": "2029_19_A%d_H%d" % (n, n), "gameday": day, "espn": "9%d" % n if espn is None else espn}
+
+
+def event_at(n, stamp, status="STATUS_FINAL"):
+    return {"id": "9%d" % n, "date": stamp, "competitions": [{
+        "status": {"type": {"name": status, "completed": status == "STATUS_FINAL", "description": status}},
+        "competitors": [{"homeAway": "home", "score": "24", "team": {"abbreviation": "H%d" % n}},
+                        {"homeAway": "away", "score": "17", "team": {"abbreviation": "A%d" % n}}]}]}
+
+
+def ask(events, sheet, day=DAY):
+    """(the games it found, sorted, or the kind of error; what it printed)."""
+    class Session:
+        def get(self, url, params=None, timeout=None):
+            class Reply:
+                raise_for_status = staticmethod(lambda: None)
+                json = staticmethod(lambda: {"events": events})
+            return Reply()
+    said = io.StringIO()
+    nfl_fetcher.get_schedule = lambda session, season=None: list(sheet)
+    try:
+        with contextlib.redirect_stderr(said), contextlib.redirect_stdout(said):
+            return sorted(nfl_grading.fetch_slate(Session(), CONFIG, day)), said.getvalue()
+    except Exception as e:  # noqa: BLE001 -- which kind is the check
+        return type(e).__name__, str(e)
+    finally:
+        nfl_fetcher.get_schedule = _real_schedule
+
+
+def ids(*ns):
+    return ["2029_19_A%d_H%d" % (n, n) for n in ns]
+
+
+SAT, SUN, LATE = "2030-01-12T21:30Z", "2030-01-13T18:00Z", "2030-01-14T01:15Z"
+sheet = [on_sheet(1), on_sheet(2), on_sheet(3, "2030-01-12"), on_sheet(4, "2030-01-20")]
+got, said = ask([event_at(1, SUN), event_at(2, LATE)], sheet)
+ok("the day's games: both, the 8:15 PM ET one included", got == ids(1, 2), got)
+ok("  with nothing to warn about", said == "", said)
+got, said = ask([event_at(3, SAT), event_at(1, SUN), event_at(2, LATE), event_at(4, "2030-01-20T18:00Z")], sheet)
+ok("an answer that mixes days: only the day asked for", got == ids(1, 2), got)
+got, said = ask([event_at(4, "2030-01-20T18:00Z")], sheet)
+ok("an answer from another day is an error, not a day off", got == "OffDateSlate", got)
+ok("  that names the day, what came back and what was due", all(x in said for x in (DAY, "2030-01-20", ids(1)[0])), said)
+got, said = ask([event_at(4, "2030-01-20T18:00Z")], sheet, "2030-01-16")
+ok("  and so on a day nflverse has nothing either: it was asked one day and answered another", got == "OffDateSlate", got)
+import requests  # noqa: E402
+ok("  signal_report reads it as a failed fetch",
+   issubclass(getattr(nfl_grading, "OffDateSlate", type(None)), requests.RequestException))
+ok("a Wednesday with no games is no games", ask([], sheet, "2030-01-16")[0] == [])
+ok("  also when ESPN sends the whole week around it", ask([event_at(1, SUN), event_at(4, "2030-01-20T18:00Z")], sheet, "2030-01-16")[0] == [])
+ok("an empty answer on a day nflverse has games is an error", ask([], sheet)[0] == "OffDateSlate", ask([], sheet)[0])
+ok("games from ESPN and no season from nflverse is an error, not a day off", ask([event_at(1, SUN)], [])[0] == "OffDateSlate")
+ok("  and nothing from either, in the summer, is no games", ask([], [], "2030-06-12")[0] == [])
+
+got, said = ask([event_at(1, SUN)], sheet)
+ok("one of the day's games is missing: the other is graded", got == ids(1), got)
+ok("  and the missing one is named", ids(2)[0] in said and ids(1)[0] not in said, said)
+
+# Midnight in New York is 05:00Z in winter and 04:00Z in summer time.
+for stamp, day, want in (("2030-01-14T04:59Z", DAY, True), ("2030-01-14T05:00Z", DAY, False),
+                         ("2029-09-10T03:59Z", "2029-09-09", True), ("2029-09-10T04:00Z", "2029-09-09", False),
+                         ("2030-01-13T04:59Z", DAY, False), ("2030-01-13T05:00Z", DAY, True)):
+    got, said = ask([event_at(1, stamp), event_at(2, day + "T18:00Z")], [on_sheet(1, day), on_sheet(2, day)], day)
+    ok("a kickoff at {} is {} {}".format(stamp, "on" if want else "not on", day), got == (ids(1, 2) if want else ids(2)), got)
+real = {"season": "2025", "game_id": "2025_04_GB_DAL", "gameday": "2025-09-28", "espn": "401772921"}
+ok("  the real one: GB at DAL is on Sunday the 28th", ask([EV["401772921"]], [real], "2025-09-28")[0] == ["2025_04_GB_DAL"])
+ok("  and not on Monday the 29th, its UTC day", ask([EV["401772921"]], [real], "2025-09-29")[0] == "OffDateSlate")
+
+for text, stamp in (("no time", None), ("an empty time", ""), ("a time that is not one", "TBD"), ("a time with no zone", "2030-01-13T18:00")):
+    got, said = ask([event_at(1, stamp), event_at(2, SUN)], sheet)
+    ok("an event with {} is on no day, and is named as missing".format(text), got == ids(2) and ids(1)[0] in said, (got, said))
+    ok("  and alone it is an error", ask([event_at(1, stamp)], sheet)[0] == "OffDateSlate")
+
+off = event_at(1, SUN, "STATUS_POSTPONED")
+ok("a postponed game still listed on the day is kept", ask([off, event_at(2, SUN)], sheet)[0] == ids(1, 2))
+ok("  and one given a new day is not on this one",
+   ask([event_at(1, "2030-01-15T00:00Z", "STATUS_SCHEDULED"), event_at(2, SUN)], sheet)[0] == ids(2))
+
+got, said = ask([event_at(8, SUN), event_at(1, SUN), event_at(2, SUN)], sheet)
+ok("an event nflverse does not know (preseason, Pro Bowl) is dropped, as before", got == ids(1, 2) and said == "", (got, said))
+ok("  and alone on its day it is no games", ask([event_at(8, "2030-02-03T20:00Z")], sheet, "2030-02-03")[0] == [])
+ok("the join ignores spaces around nflverse's id", ask([event_at(1, SUN)], [on_sheet(1, espn=" 91 ")])[0] == ids(1))
+got, said = ask([event_at(1, SUN), event_at(2, SUN)], [on_sheet(1), on_sheet(2, espn="")])
+ok("a game with no ESPN id in nflverse cannot be joined, and is named", got == ids(1) and ids(2)[0] in said, (got, said))
+page = [event_at(1, SUN)] * espn_dates.SCOREBOARD_LIMIT
+ok("a full page may be a cut one: refused (invariant 11)", ask(page, sheet)[0] == "RuntimeError", ask(page, sheet)[0])
 
 
 print("nfl: {} checks pass".format(checks["pass"]) if not checks["fail"]

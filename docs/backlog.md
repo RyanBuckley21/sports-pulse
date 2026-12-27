@@ -13,7 +13,7 @@ Each number is written out in bold and not as a Markdown list, which would count
 
 | When | What |
 | --- | --- |
-| January 2027, NFL playoffs | **15.** Check that ESPN's NFL scoreboard still answers for the date it is asked. College's stopped doing so in bowl season, and the NFL grader does not filter |
+| January 2027, NFL playoffs | **15.** Check that ESPN's NFL scoreboard still answers for the date it is asked. College's stopped doing so in bowl season. The NFL grader now checks each game's own day, so a wrong answer fails the NFL grading step instead of filing picks on the wrong day |
 | Late March 2027, Opening Day | **16.** Decide whether MLB comes back. Steps: [`docs/leagues.md`](leagues.md). **Its score was upside down by confidence and nobody knows why**: 90 and over went 2-5 and 75 to 89 went 14-20, while under 60 won 52.1% (595 picks, 76 dates) |
 | Before mid-April 2027 | **4.** **NBA playoffs and play-in are not handled.** Their competition types were never captured. Until they are, no pick or board counts those games, and the boards freeze on the last 16 days of the regular season |
 | Late May 2027 | **17.** EPL club table: add three promoted clubs, fetch logos, prune three in August. [`docs/leagues.md`](leagues.md) |
@@ -119,6 +119,10 @@ Each number is written out in bold and not as a Markdown list, which would count
   than Pinnacle's chance.
 - **69.** **Whether a boosted ticket is worth its stake is still arithmetic, not a result.** The record of tickets
   built from every priced side began 2026-12-07. Read it at a few dozen distinct legs, not tickets.
+- **82.** **A short first answer from a scoreboard is still graded short.** On a normal day the store rolls right
+  after grading, so a full answer an hour later finds none of yesterday's games. Only a hand re-grade brings
+  the rest back (`--rev`, see [the rules](../.claude/rules/records-and-research.md)). The NFL names the
+  missing games in a warning. College and the NBA have no second schedule to compare with and say nothing.
 
 ## NFL
 
@@ -187,7 +191,7 @@ Each number is written out in bold and not as a Markdown list, which would count
 
 ## From the independent integrity audit (added 2026-12-27)
 
-**None of those below is fixed, and being here authorizes no fix.** *Confirmed* means the behavior was reproduced with
+**None of those below is fixed, except the prevention half of 78, and being here authorizes no fix.** *Confirmed* means the behavior was reproduced with
 made-up data or read in the code; how often it has mattered is not known, except where an item says. No
 outcome or real journal was opened to write this. The historical examples are the independent reviewer's.
 
@@ -204,12 +208,15 @@ outcome or real journal was opened to write this. The historical examples are th
   synthetic reproduction, with every number made up, a surveyed book's three-hour-old quote was averaged in
   and still counted as current. No real case has been looked for. `consensus` is in the dated rule's
   digest, so a fix needs a new `RULE` date.
-- **78.** **A later regrade can hide a settled result.** `signal_report.latest_run_rows` takes the newest run with
-  picks, whatever their outcome, so a run that came back UNRESOLVED or PENDING replaces one that was
-  graded. **It has happened**, as the independent review found in two MLB examples, July 28 and
-  September 22: earlier runs holding 7 hits, 9 misses and 1 push between them were displaced from the
-  latest-run view. The original rows are still in the ledger. **Unresolved:** whether those grades should
-  count. A correction would be new rows, never an edit.
+- **78.** **Two MLB dates still read UNRESOLVED where results were on file.** On July 28 and September 22 a later run
+  graded the next day's store, let in by one postponed game, and displaced 7 hits, 9 misses and 1 push from
+  the latest-run view. **It cannot happen again since December 27**
+  ([what changed](history/operations.md)). **Not done: putting the two dates back**, which waits for Ryan. It
+  would be new rows, never an edit, and has to settle:
+  - which store and which first run each date's picks came from, shown and not assumed;
+  - picks stored after first pitch, CLE @ CIN game 1 on July 28 among them. Others like it are already
+    counted, which does not make them pregame forecasts: one rule for all of them;
+  - `mlb_estimate_calibration.py` reads every row, so restored totals would count twice there.
 - **79.** **The NFL refit can miss a changed training set.** `nfl_winprob.unchanged` compares the number of games,
   the seasons and the schema, not which games or their figures, so a swapped game or a corrected
   statistic with the same count is skipped until the next new game. **To investigate:** whether nflverse's

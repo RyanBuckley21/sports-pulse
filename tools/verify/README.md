@@ -69,6 +69,7 @@ checked, not the suites.
 | `test_board_failures` | A league whose boards raise is named, the others publish |
 | `test_slate_dates` | The Eastern slate, falling forward over a gap, an empty store, the hold until 4 AM |
 | `test_stand_down` | A paused league still settles its last pick, with no row and no fetch after that |
+| `test_regrade` | A later run may add to a graded day and never undo it; a store built after the day never grades it; a refusal turns the job red |
 | `test_season_phase` | Preseason and postseason picks stay out of the regular-season record |
 | `test_backtest_season` | The season backtest fails when it skipped every date |
 | `test_workflow_clock` | Which cron slots the clock owes, on real runs, and no crash loop |
@@ -82,7 +83,7 @@ checked, not the suites.
 | `test_price_switch` | The real workflow files with the later checks off and on, start to finish (the slowest suite) |
 | `test_price_study` | The 30-day study: its fixed plan, what counts, a receipt behind each bet, no early verdict |
 | **Scores and grading** | |
-| `test_nfl` | The NFL's fallback tiers, a tie is a push, the store's key is not ESPN's |
+| `test_nfl` | The NFL's fallback tiers, a tie is a push, the store's key is not ESPN's, an answer for another day is an error |
 | `test_nfl_live_inputs` | What is served equals what was graded; a quarterback's absence; missing or stale sources mean no bet |
 | `test_nfl_winprob` | No leakage, price-blind, a refit refused if its log loss doesn't beat the training seasons' home-win rate, or it lost games |
 | `test_nfl_calibration` | The refit's watch decides nothing and never sees its own games |

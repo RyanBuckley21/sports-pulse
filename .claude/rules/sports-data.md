@@ -58,6 +58,9 @@ The invariants in `CLAUDE.md` come first (1, 3 to 8, 11 and 13 above all). Evide
 
 ## NFL
 
+- **The grader keeps only events whose own Eastern date is the day asked for** (`nfl_grading.slate_from_events`).
+  No known game on a day nflverse has games is an error, not a day off. A partly short answer is graded, and
+  the missing games are named in a warning.
 - **An absent or empty source is not good news.** `fetchers.nfl._believable` asks whether each file
   covers the weeks already played. One that does not is `None`, the same as an outage, never `[]`.
 - `qb_status` decides who is out. `correct_starters` repairs schedule rows naming a man who did not
