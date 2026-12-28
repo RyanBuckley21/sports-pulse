@@ -1,0 +1,47 @@
+{
+ "status": "PROPOSED, NOT REGISTERED",
+ "settings": [
+  4,
+  25,
+  50
+ ],
+ "fit": {
+  "rebounds": {
+   "constant": -0.09851980712738319,
+   "novig": 0.7892400021286372,
+   "projection": 0.3665788606781305,
+   "scale": 2.6368387873657837
+  },
+  "assists": {
+   "constant": -0.012385434626424649,
+   "novig": 0.8141098909704624,
+   "projection": 0.32508496276666227,
+   "scale": 2.196560568816982
+  },
+  "three_point_field_goals_made": {
+   "constant": -0.06519097603920494,
+   "novig": 0.8765562396315806,
+   "projection": 0.38578094446962796,
+   "scale": 1.4614821345626778
+  }
+ },
+ "latest_calibration": {
+  "rebounds": {
+   "constant": -0.09335366632859762,
+   "novig": 1.1909446594054585
+  },
+  "assists": {
+   "constant": -0.024802370629815843,
+   "novig": 0.9813524630759336
+  },
+  "three_point_field_goals_made": {
+   "constant": -0.03931961294992105,
+   "novig": 1.1075478579275844
+  }
+ },
+ "extra_spread": {
+  "rebounds": 0.09348985629932981,
+  "assists": 0.08567972940161783,
+  "three_point_field_goals_made": 0.12260844807392793
+ }
+}

@@ -1,0 +1,10 @@
+32ef23c319b9ea061a970e5a2eb4479dd16786a3d5cefdd45007df264c80a226  ./PROPOSED-REGISTRATION.md
+9bdb339a507eacd85b7c92c2c8f3159979fb0e1f2a590d1966ab26b5a6e330e8  ./REPORT.md
+4562fd63608d7ca23b70eb9359bcbc2c7e4a9533d2ea049f77436ef540bf3138  ./evidence/leak_test.txt
+96a3e1eb7e732155f67121b06d99ce98ce779857ca495b922c6c808f5488837b  ./evidence/power.txt
+9e7d0458d304fdbcf576b282bed6f2aff1dc3275208fa3b76f80609bb6ff668a  ./evidence/proposed_fit.json
+8520d9dcd3c7a4bfb6016d0e67d047d8a0bba61c1798ca8435212fa0c36c8e83  ./evidence/results.txt
+3147e494eaa4dad2a3cd0cbf3f8b4c7f79e344304a5b037bcb19baf51ea09320  ./scripts/core.py
+299a88765c21ce7bfa18bcc6a49f78be05059d2d2eedd6a76ed5a146d3faa1c1  ./scripts/leak_test.py
+a0759a800964d6bff432d187887f531f95e134be9fa81b361dc6b45ae4d51408  ./scripts/power.py
+4e6a94279a1607be62df3052b0d73b66a392ebe6e9b537ecafc6642c1a2eb29f  ./scripts/run.py

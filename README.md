@@ -19,4 +19,5 @@ Research reports, scripts, methods and test evidence for Sports Pulse, kept here
 | [`2026-12-28-nba-n1-d`](2026-12-28-nba-n1-d/) | Whether the NBA player model knows something the closing price does not: no leak found, probably small and real, not confirmed by replication: park |
 | [`2026-12-28-props-and-spreads`](2026-12-28-props-and-spreads/) | Whether to add player props or spreads: free DraftKings NBA props found, one unproven lead, spreads not worth building: feasibility only |
 | [`2026-12-28-props-corrections`](2026-12-28-props-corrections/) | Corrects the opening-price results of the folder above after review (+4.5% becomes +4.3%), and proposes a registration: nothing registered |
+| [`2026-12-28-props-corrections-2`](2026-12-28-props-corrections-2/) | Second correction after review (selection before participation, missing results, same-day rows), +4.3% becomes +4.5%, whole-rule power, and revision 2 of the proposed registration: nothing registered |
 | [`2026-12-28-evidence-loss-check`](2026-12-28-evidence-loss-check/) | Whether collection or grading can fail without anyone noticing, and the smallest check worth adding: assessment only |

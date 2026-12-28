@@ -1,0 +1,31 @@
+FAULT 1: who plays tonight must not touch anybody's selection
+PASS 5%, 30%, 70% and all of one night's players sit out: every selection that night unchanged, theirs too
+PASS that night's box scores removed, only the schedule left: unchanged
+PASS that night's statistics changed: that night unchanged, later nights change
+   eligible with everybody in / one unrelated player out: first correction 30 / 0, now 30 / 30
+PASS first correction: one absence removes everybody (fault reproduced)
+PASS now: 30 stay eligible either way, and the absent one is void
+FAULT 2: a missing statistic is not a zero
+PASS first correction: missing grades as a losing over and a winning under (fault reproduced)
+PASS now: grading stops
+PASS played with no statistic = unresolved; minutes missing but statistic there = played; not listed = void
+PASS no box score for the game: all unresolved, none void
+PASS fit stops on a missing result
+PASS a missing statistic in his history drops that game and never spreads
+FAULT 3: strictly earlier dates
+   an extra game the same day: first correction 4.82 -> 7.50, now 4.82 -> 4.82
+PASS first correction: a same-day row moves the projection (fault reproduced)
+PASS now: it does not, nor the counts nor the rest days
+EARLIER CHECKS, on the new code
+PASS later prices changed at random: unchanged
+PASS later block removed: unchanged
+PASS row order shuffled: unchanged
+PASS control: a changed OPENING price does change bets
+PASS everything from day D on changed: every selection up to and including day D unchanged (4 cut days)
+PASS refuses seasons that are not the examined two
+TEST B: does the range carry the baseline's own error?
+   true difference 0, 300 made-up samples: range holds it 92% of the time (baseline treated as exact: 93%)
+PASS between 91% and 98%
+PASS resampled ranges agree with the formula within 25%
+
+21 of 21 passed
