@@ -1,0 +1,45 @@
+stage 1 --check, one run, code and registration at 64c276a204b6d8e0c66854c9131e00c0c7519a78
+Mon Dec 28 21:03:47 UTC 2026
+exit 0
+CHECK PASSED
+{
+ "values": {
+  "coverage": 0.9736408566721582,
+  "broken": 0.002109704641350211,
+  "bets": 7182,
+  "unresolved": 0.0,
+  "void": 0.028961292119186854,
+  "bad_boxes": 0.0,
+  "market_games": 0.9670510708401977,
+  "market_bets": 1486,
+  "rested_bets": 5795
+ },
+ "counts": {
+  "covered_games": 1182,
+  "covered_out_of": 1214,
+  "market_nights_dropped": 1,
+  "market_nights": 474,
+  "eligible": 44497,
+  "bets": 7182,
+  "status": {
+   "played": 6974,
+   "void: not listed": 176,
+   "void: listed out": 32
+  },
+  "market_games": {
+   "rebounds": 0.9670510708401977,
+   "assists": 0.9736408566721582,
+   "three_point_field_goals_made": 0.9736408566721582
+  },
+  "market_bets_played": {
+   "rebounds": 3707,
+   "assists": 1781,
+   "three_point_field_goals_made": 1486
+  },
+  "dry_run": "completed",
+  "bets_with_a_last_price_not_a_stop": 6716,
+  "openings_off_schedule": 0,
+  "bad_boxes": {}
+ },
+ "selections_sha256": "f12145602a8c471b04e92a965e8eac5b3e3688d3b63729c22ef371f75af1bb24"
+}

@@ -1,0 +1,62 @@
+{
+ "synthetic": false,
+ "passed": true,
+ "failed": [],
+ "values": {
+  "coverage": 0.9736408566721582,
+  "broken": 0.002109704641350211,
+  "bets": 7182,
+  "unresolved": 0.0,
+  "void": 0.028961292119186854,
+  "bad_boxes": 0.0,
+  "market_games": 0.9670510708401977,
+  "market_bets": 1486,
+  "rested_bets": 5795
+ },
+ "limits": {
+  "coverage": 0.85,
+  "broken": 0.05,
+  "bets": 3000,
+  "unresolved": 0.01,
+  "void": 0.1,
+  "bad_boxes": 0.02,
+  "market_games": 0.5,
+  "market_bets": 50,
+  "rested_bets": 50
+ },
+ "counts": {
+  "covered_games": 1182,
+  "covered_out_of": 1214,
+  "market_nights_dropped": 1,
+  "market_nights": 474,
+  "eligible": 44497,
+  "bets": 7182,
+  "status": {
+   "played": 6974,
+   "void: not listed": 176,
+   "void: listed out": 32
+  },
+  "market_games": {
+   "rebounds": 0.9670510708401977,
+   "assists": 0.9736408566721582,
+   "three_point_field_goals_made": 0.9736408566721582
+  },
+  "market_bets_played": {
+   "rebounds": 3707,
+   "assists": 1781,
+   "three_point_field_goals_made": 1486
+  },
+  "dry_run": "completed",
+  "bets_with_a_last_price_not_a_stop": 6716,
+  "openings_off_schedule": 0,
+  "bad_boxes": {}
+ },
+ "inputs": {
+  "openings.json.gz": "0cb4823fb9c9a96ae3ab197690b67c674df841cc3e52b0532fbeeb60abd47f08",
+  "box_2022.parquet": "49a14fc3a3627c003a54eb2ff3a33508eeb108d5176cb0bfec66174a785d0ff3",
+  "schedule_2022.json": "23cbdb1312b68421bc3de9c6852f0ae95a764b8ec67f641868495b310e536cda",
+  "box_2023.parquet": "d5793b60632d6cce16e658db87351757c93a3a924921dad00b01859f81f69ee4",
+  "schedule_2023.json": "b76c7cf9dc002667f0e045afd73fad03a599b099076563c6b896fad93996986c"
+ },
+ "selections_sha256": "f12145602a8c471b04e92a965e8eac5b3e3688d3b63729c22ef371f75af1bb24"
+}
