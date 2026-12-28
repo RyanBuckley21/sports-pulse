@@ -72,6 +72,7 @@ checked, not the suites.
 | `test_regrade` | A later run may add to a graded day and not take back from it; a store dated after the day does not grade it; a ledger that cannot be read or written whole stops the run; a refusal turns the job red |
 | `test_season_phase` | Preseason and postseason picks stay out of the regular-season record |
 | `test_backtest_season` | The season backtest fails when it skipped every date |
+| `test_record_watch` | The missing-records check: a doubled, swapped, late or missing row, a price match for another day only, a schedule nobody can read, moved and uncounted games, and a workflow only the scheduler can start |
 | `test_workflow_clock` | Which cron slots the clock owes, on real runs, and no crash loop |
 | **Prices** | |
 | `test_odds` | Sticky price, pulled lines, the price cap, closing-line value |
