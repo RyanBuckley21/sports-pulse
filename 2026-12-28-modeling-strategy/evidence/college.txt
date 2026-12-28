@@ -1,0 +1,19 @@
+priced {2015: (np.int64(0), 724), 2016: (np.int64(0), 719), 2017: (np.int64(0), 736), 2018: (np.int64(0), 733), 2019: (np.int64(0), 734), 2020: (np.int64(0), 508), 2021: (np.int64(0), 732), 2022: (np.int64(0), 734), 2023: (np.int64(792), 792), 2024: (np.int64(760), 798), 2025: (np.int64(768), 808), 2026: (np.int64(771), 786)}
+settings (np.float64(234.9361820375079), 40, 0.85, 2)
+   market-scored gap +0.0235 [+0.0202, +0.0274]  all          n 3091 acc ours 0.703 close 0.724 | ll ours 0.5587 close 0.5338 gap +0.0249 [+0.0168, +0.0338]
+   market-scored gap +0.0421 [+0.0369, +0.0476]  weeks 1-4    n  748 acc ours 0.715 close 0.763 | ll ours 0.5317 close 0.4753 gap +0.0564 [+0.0351, +0.0776]
+   market-scored gap +0.0197 [+0.0170, +0.0227]  weeks 5-9    n 1079 acc ours 0.700 close 0.721 | ll ours 0.5714 close 0.5508 gap +0.0206 [+0.0126, +0.0287]
+   market-scored gap +0.0116 [+0.0105, +0.0126]  weeks 10+    n 1120 acc ours 0.714 close 0.713 | ll ours 0.5522 close 0.5451 gap +0.0071 [-0.0020, +0.0151]
+   market-scored gap +0.0479 [+0.0299, +0.0681]  bowls/CFP    n  144 acc ours 0.576 close 0.639 | ll ours 0.6540 close 0.6216 gap +0.0324 [-0.0013, +0.0712]
+   market-scored gap +0.0344 [+0.0282, +0.0416]  2023 wk1-4   n  216 acc ours 0.755 close 0.787 | ll ours 0.4799 close 0.4363 gap +0.0436 [+0.0257, +0.0573]
+   market-scored gap +0.0159 [+0.0136, +0.0190]  2023 later   n  534 acc ours 0.730 close 0.725 | ll ours 0.5453 close 0.5278 gap +0.0175 [+0.0048, +0.0297]
+   market-scored gap +0.0447 [+0.0280, +0.0572]  2024 wk1-4   n  160 acc ours 0.637 close 0.706 | ll ours 0.5982 close 0.5251 gap +0.0731 [+0.0330, +0.1147]
+   market-scored gap +0.0171 [+0.0127, +0.0219]  2024 later   n  554 acc ours 0.702 close 0.706 | ll ours 0.5619 close 0.5534 gap +0.0085 [-0.0034, +0.0195]
+   market-scored gap +0.0466 [+0.0347, +0.0561]  2025 wk1-4   n  170 acc ours 0.688 close 0.712 | ll ours 0.5562 close 0.5428 gap +0.0134 [-0.0256, +0.0727]
+   market-scored gap +0.0153 [+0.0112, +0.0209]  2025 later   n  553 acc ours 0.712 close 0.731 | ll ours 0.5445 close 0.5393 gap +0.0052 [-0.0055, +0.0155]
+   market-scored gap +0.0446 [+0.0392, +0.0525]  2026 wk1-4   n  202 acc ours 0.757 close 0.827 | ll ours 0.5139 close 0.4209 gap +0.0930 [+0.0847, +0.1042]
+   market-scored gap +0.0140 [+0.0110, +0.0176]  2026 later   n  558 acc ours 0.685 close 0.706 | ll ours 0.5939 close 0.5701 gap +0.0238 [+0.0130, +0.0352]
+richer ensemble as filed, 2026 only
+   market-scored gap +0.0196 [+0.0145, +0.0259]  all          n  769 acc ours 0.710 close 0.740 | ll ours 0.5610 close 0.5298 gap +0.0312 [+0.0168, +0.0478]
+   market-scored gap +0.0364 [+0.0284, +0.0474]  weeks 1-4    n  202 acc ours 0.782 close 0.827 | ll ours 0.4961 close 0.4209 gap +0.0752 [+0.0584, +0.0927]
+   market-scored gap +0.0137 [+0.0103, +0.0175]  later        n  558 acc ours 0.683 close 0.706 | ll ours 0.5863 close 0.5701 gap +0.0162 [+0.0069, +0.0253]

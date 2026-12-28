@@ -1,0 +1,54 @@
+                                                          n  open
+sport yr   prov                            basis                 
+cfb   2023 Caesars Sportsbook (Colorado)   close        448   401
+                                           last quoted  312     1
+           Caesars Sportsbook (New Jersey) close        441   395
+                                           last quoted  306     1
+           Caesars Sportsbook (Tennessee)  close        446   399
+                                           last quoted  300     1
+           DraftKings                      close        442   396
+                                           last quoted  306     1
+           ESPN BET                        close        749   432
+           MGM                             close        450   404
+                                           last quoted  318     1
+           PointsBet                       close        440   394
+                                           last quoted  305     1
+           SugarHouse                      close        429   369
+                                           last quoted  285     1
+           Titanbets                       close        454   405
+                                           last quoted  316     1
+           Unibet                          close        448   386
+                                           last quoted  300     1
+           accuscore                       close        437   390
+                                           last quoted  299     1
+           teamrankings                    last quoted   49     0
+      2024 ESPN BET                        close        753   753
+      2025 DraftKings                      close         56    56
+           ESPN BET                        close        723   720
+      2026 DraftKings                      close        848   848
+nfl   2026 DraftKings                      close        239   239
+CFB close-basis all        n 3070 acc 0.724 expected 0.715 | ll 0.5345 own-expected 0.5521
+    with open n 2710 open minus close ll +0.0054 [+0.0004, +0.0109] | mean abs move 0.036 sd 0.053
+2023 wk1-4                 n 204 acc 0.794 expected 0.762 | ll 0.4399 own-expected 0.4976
+2023 wk5+                  n 528 acc 0.722 expected 0.715 | ll 0.5296 own-expected 0.5533
+    with open n 375 open minus close ll +0.0028 [-0.0072, +0.0113] | mean abs move 0.031 sd 0.041
+2024 wk1-4                 n 159 acc 0.704 expected 0.742 | ll 0.5283 own-expected 0.5108
+    with open n 159 open minus close ll +0.0066 [-0.0169, +0.0327] | mean abs move 0.031 sd 0.043
+2024 wk5+                  n 554 acc 0.706 expected 0.701 | ll 0.5534 own-expected 0.5671
+    with open n 554 open minus close ll -0.0027 [-0.0101, +0.0044] | mean abs move 0.034 sd 0.045
+2025 wk1-4                 n 169 acc 0.716 expected 0.735 | ll 0.5415 own-expected 0.5288
+    with open n 169 open minus close ll +0.0027 [-0.0075, +0.0137] | mean abs move 0.026 sd 0.038
+2025 wk5+                  n 553 acc 0.731 expected 0.708 | ll 0.5393 own-expected 0.5635
+    with open n 550 open minus close ll -0.0003 [-0.0052, +0.0052] | mean abs move 0.026 sd 0.034
+2026 wk1-4                 n 202 acc 0.827 expected 0.760 | ll 0.4209 own-expected 0.4920
+    with open n 202 open minus close ll +0.0064 [-0.0102, +0.0224] | mean abs move 0.034 sd 0.050
+2026 wk5+                  n 558 acc 0.706 expected 0.704 | ll 0.5701 own-expected 0.5694
+    with open n 558 open minus close ll +0.0084 [-0.0042, +0.0204] | mean abs move 0.046 sd 0.068
+wk1-4 all                  n 734 acc 0.766 expected 0.751 | ll 0.4772 own-expected 0.5061
+    with open n 530 open minus close ll +0.0053 [-0.0047, +0.0161] | mean abs move 0.031 sd 0.044
+wk5-9 all                  n 1075 acc 0.720 expected 0.708 | ll 0.5517 own-expected 0.5639
+    with open n 922 open minus close ll +0.0042 [-0.0033, +0.0118] | mean abs move 0.034 sd 0.047
+wk10+ all                  n 1118 acc 0.712 expected 0.706 | ll 0.5452 own-expected 0.5630
+    with open n 1115 open minus close ll +0.0002 [-0.0057, +0.0056] | mean abs move 0.035 sd 0.052
+NFL 2026                   n 223 acc 0.668 expected 0.665 | ll 0.6092 own-expected 0.6154
+    with open n 223 open minus close ll +0.0334 [+0.0099, +0.0593] | mean abs move 0.095 sd 0.125

@@ -1,0 +1,25 @@
+close + D - B -0.03 [-0.22, +0.20] z -0.3
+close + N1 - D +0.33 [+0.16, +0.51] z 3.8
+close + N2 - D +0.27 [+0.12, +0.40] z 3.6
+close + N3 - D +0.38 [+0.14, +0.63] z 3.1
+close + N4 - D +0.27 [+0.06, +0.45] z 2.5
+close + N5 - D +0.31 [+0.15, +0.47] z 3.7
+close + N6 - D +0.18 [+0.02, +0.33] z 2.4
+close + N7 - D +0.27 [+0.12, +0.44] z 3.3
+close + N1 - B +0.25 [+0.08, +0.42] z 3.1
+close + N1 - N7 +0.08 [-0.27, +0.48] z 0.4
+close + NX - N1 +0.40 [+0.19, +0.66] z 3.4
+close + N1 + D: N1 +0.32 [+0.13, +0.52] z 3.2  D -0.35 [-0.54, -0.14] z -3.6
+2021 N1-D weight +0.41 se 0.25
+2022 N1-D weight +0.55 se 0.21
+2023 N1-D weight +0.32 se 0.20
+2024 N1-D weight +0.51 se 0.24
+2025 N1-D weight +0.03 se 0.20
+2026 N1-D weight +0.32 se 0.21
+2022 walk-fwd close+(N1-D) minus close -0.0029
+2023 walk-fwd close+(N1-D) minus close -0.0004
+2024 walk-fwd close+(N1-D) minus close -0.0019
+2025 walk-fwd close+(N1-D) minus close +0.0017
+2026 walk-fwd close+(N1-D) minus close -0.0009
+pooled -0.0009 [-0.0024, +0.0007]
+sd of N1-D in log odds 0.3197648705933519
