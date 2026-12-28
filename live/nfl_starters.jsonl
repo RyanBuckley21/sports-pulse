@@ -94,3 +94,5 @@
 {"event":"cleared","fact":{"game":"2026_16_CLE_BAL","player":"Jacoby Brissett","player_id":"00-0033119","team":"BAL","week":16},"key":"2026_16_CLE_BAL|BAL","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_CLE_BAL","player":"Shedeur Sanders","player_id":"00-0040668","team":"CLE","week":16},"key":"2026_16_CLE_BAL|CLE","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_schedule"}
 {"event":"changed","fact":{"qb":["Drew Allar","Will Howard","Cooper Rush","Mason Rudolph"]},"key":"PIT","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"espn_depth"}
+{"event":"cleared","fact":{"game":"2026_16_TEN_LV","player":"Fernando Mendoza","player_id":"00-0041562","team":"LV","week":16},"key":"2026_16_TEN_LV|LV","scope":"nfl","seen_at":"2026-12-28T00:12:26Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_16_TEN_LV","player":"Cam Ward","player_id":"00-0040676","team":"TEN","week":16},"key":"2026_16_TEN_LV|TEN","scope":"nfl","seen_at":"2026-12-28T00:12:26Z","source":"nflverse_schedule"}

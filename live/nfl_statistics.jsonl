@@ -490,3 +490,5 @@
 {"event":"changed","fact":{"game":"2026_16_NE_NYJ","statistics":"complete","team":"NYJ","week":16},"key":"2026_16_NE_NYJ|NYJ","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
 {"event":"changed","fact":{"game":"2026_16_TB_ATL","statistics":"complete","team":"ATL","week":16},"key":"2026_16_TB_ATL|ATL","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
 {"event":"changed","fact":{"game":"2026_16_TB_ATL","statistics":"complete","team":"TB","week":16},"key":"2026_16_TB_ATL|TB","scope":"nfl","seen_at":"2026-12-27T23:44:11Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_TEN_LV","statistics":"missing","team":"LV","week":16},"key":"2026_16_TEN_LV|LV","scope":"nfl","seen_at":"2026-12-28T00:12:26Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_TEN_LV","statistics":"missing","team":"TEN","week":16},"key":"2026_16_TEN_LV|TEN","scope":"nfl","seen_at":"2026-12-28T00:12:26Z","source":"nflverse_player_stats"}
