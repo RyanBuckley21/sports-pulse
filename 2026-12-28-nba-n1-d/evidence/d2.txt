@@ -1,0 +1,21 @@
+sd of the shift the lead puts on the price, chance points: 2.14; at half weight 1.07
+fitted on earlier seasons from 2020-21 | games 5755 | log loss minus recalibrated close -0.0009 [-0.0024, +0.0007] | minus close as it stands -0.0005 [-0.0021, +0.0011]
+   moneyline, median recorded price, expected return over 0%: 2596 bets, return +0.0113 [-0.0432, +0.0661]
+   moneyline, median recorded price, expected return over 2%: 1776 bets, return +0.0107 [-0.0566, +0.0811]
+   moneyline, best of the recorded books, expected return over 0%: 3845 bets, return +0.0304 [-0.0140, +0.0759]
+   moneyline, best of the recorded books, expected return over 2%: 2877 bets, return +0.0500 [-0.0046, +0.1039]
+fitted on every earlier season from 2016-17 (added after seeing C3) | games 6755 | log loss minus recalibrated close -0.0008 [-0.0017, +0.0000] | minus close as it stands -0.0005 [-0.0015, +0.0005]
+   moneyline, median recorded price, expected return over 0%: 2851 bets, return -0.0142 [-0.0732, +0.0493]
+   moneyline, median recorded price, expected return over 2%: 1871 bets, return -0.0180 [-0.0956, +0.0659]
+   moneyline, best of the recorded books, expected return over 0%: 4634 bets, return +0.0166 [-0.0282, +0.0592]
+   moneyline, best of the recorded books, expected return over 2%: 3434 bets, return +0.0393 [-0.0154, +0.0950]
+SPREAD: root mean squared miss 13.43, bias -0.12
+   predicted miss over 0: 5700 games, right side 51.7% of the time, range +0.5167 [+0.5036, +0.5294] (52.4% breaks even at -110) {2022: (np.float64(50.8), 1132), 2023: (np.float64(52.5), 1130), 2024: (np.float64(51.0), 1138), 2025: (np.float64(51.9), 1151), 2026: (np.float64(52.2), 1149)}
+   predicted miss over 0.5: 3508 games, right side 52.5% of the time, range +0.5248 [+0.5082, +0.5409] (52.4% breaks even at -110) {2022: (np.float64(51.9), 769), 2023: (np.float64(51.9), 804), 2024: (np.float64(53.0), 627), 2025: (np.float64(51.3), 700), 2026: (np.float64(54.9), 608)}
+   predicted miss over 1: 1916 games, right side 52.6% of the time, range +0.5261 [+0.5036, +0.5488] (52.4% breaks even at -110) {2022: (np.float64(55.3), 456), 2023: (np.float64(52.7), 507), 2024: (np.float64(53.0), 313), 2025: (np.float64(49.7), 380), 2026: (np.float64(51.5), 260)}
+   predicted miss over 1.5: 893 games, right side 53.0% of the time, range +0.5297 [+0.4973, +0.5625] (52.4% breaks even at -110) {2022: (np.float64(57.3), 239), 2023: (np.float64(53.1), 275), 2024: (np.float64(50.4), 123), 2025: (np.float64(48.1), 160), 2026: (np.float64(53.1), 96)}
+   REPLICATION seasons 2016-17 to 2019-20, weights from the lead seasons, over 0: 4319 games, right side 50.3%, range +0.5027 [+0.4868, +0.5183]
+   REPLICATION seasons 2016-17 to 2019-20, weights from the lead seasons, over 0.5: 2230 games, right side 50.9%, range +0.5085 [+0.4870, +0.5309]
+   REPLICATION seasons 2016-17 to 2019-20, weights from the lead seasons, over 1: 854 games, right side 52.1%, range +0.5211 [+0.4885, +0.5550]
+   REPLICATION seasons 2016-17 to 2019-20, weights from the lead seasons, over 1.5: 274 games, right side 55.8%, range +0.5584 [+0.5018, +0.6181]
+   replication margin beside the spread +1.90 [+0.50, +3.30] z +2.7 n 4388

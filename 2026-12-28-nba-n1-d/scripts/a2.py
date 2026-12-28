@@ -1,0 +1,4 @@
+from lib import *
+W=load(); L=pd.read_pickle('/tmp/k/L.pkl'); T=(W.season>=2021).values; c=lo(pd.read_pickle('/tmp/k/W1b.pkl').c.values); y=W.y.values[T]; day=W.date.values[T]
+V=pd.read_pickle('/tmp/w0/nba2/out/values.pkl'); f=attach(V[V.week<'2026-06-01'],pd.read_pickle('/tmp/w2/nba2/out/minutes.pkl'),('rep','emb')); w=W.drop(columns=['v_rep','v_emb','va_rep','rep']).merge(f,left_on='game_id',right_index=True,how='left'); w['va_rep']=w.v_rep-w.v_emb; w['rep']=w.game_id.map(pd.read_pickle('/tmp/w2/nba/out/D.pkl').set_index('game_id').rep)
+n,d=(lo(wf_margin(w,ARMS[k],list(SE))[0].values[T]) for k in('N1','D')); print('A2 names from earlier games only: biggest move in N1 %.4f, D %.4f (chance); games moved over 0.001: %d'%(abs(ex(n)-ex(L['N1'])).max(),abs(ex(d)-ex(L['D'])).max(),(abs(ex(n)-ex(L['N1']))>.001).sum()),'| weight',show(fit([c,n-d],y,day)))

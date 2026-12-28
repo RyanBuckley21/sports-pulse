@@ -16,3 +16,4 @@ Research reports, scripts, methods and test evidence for Sports Pulse, kept here
 | [`2026-12-28-college-preseason`](2026-12-28-college-preseason/) | Whether facts known before the season improve early college football predictions: three candidates, none survived |
 | [`2026-12-28-nfl-adjusted-rating`](2026-12-28-nfl-adjusted-rating/) | Whether a stronger team rating improves the NFL Win Model: it survives, but not because of opponent adjustment; backup quarterback quality adds nothing shown |
 | [`2026-12-28-nfl-upgrade-plan`](2026-12-28-nfl-upgrade-plan/) | How the NFL Win Model upgrade would reach the site for 2027, and what it would and would not change: plan only (revision 2) |
+| [`2026-12-28-nba-n1-d`](2026-12-28-nba-n1-d/) | Whether the NBA player model knows something the closing price does not: no leak found, probably small and real, not confirmed by replication: park |

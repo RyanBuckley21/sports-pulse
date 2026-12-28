@@ -1,0 +1,1 @@
+A2 names from earlier games only: biggest move in N1 0.0000, D 0.0000 (chance); games moved over 0.001: 0 | weight +0.33 [+0.16, +0.50] z +3.8 n 6755

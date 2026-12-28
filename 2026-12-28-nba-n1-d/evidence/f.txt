@@ -1,0 +1,13 @@
+2017 games 1106 price log loss 0.6165 spread rms miss 12.41 books apart, median 0.021, over 0.10: 16 games | margin +4.82 [+1.77, +7.87] z +3.1 n 1106
+2018 games 1149 price log loss 0.5890 spread rms miss 12.13 books apart, median 0.021, over 0.10: 30 games | margin +1.69 [-1.04, +4.41] z +1.2 n 1149
+2019 games 1151 price log loss 0.5940 spread rms miss 12.87 books apart, median 0.019, over 0.10: 40 games | margin +2.02 [-0.64, +4.68] z +1.5 n 1151
+2020 games 982 price log loss 0.6112 spread rms miss 12.82 books apart, median 0.021, over 0.10: 63 games | margin +0.13 [-2.60, +2.87] z +0.1 n 982
+  2016-17 5Dimes.eu              +0.61 [+0.09, +1.14] z +2.3 n 1106 log loss 0.6178 | margin +4.87 [+1.82, +7.93] z +3.1 n 1106
+  2016-17 BETNOW.eu              +0.61 [+0.09, +1.14] z +2.3 n 1106 log loss 0.6178 | margin +4.87 [+1.82, +7.93] z +3.1 n 1106
+  2016-17 BETONLINE.ag           +0.63 [+0.11, +1.15] z +2.4 n 1090 log loss 0.6223 | margin +4.96 [+1.78, +8.14] z +3.1 n 1090
+  2016-17 BOVADA.lv              +0.69 [+0.13, +1.25] z +2.4 n 1036 log loss 0.6155 | margin +4.78 [+1.59, +7.98] z +2.9 n 1036
+  2016-17 BetUS.COM              +0.52 [-0.01, +1.06] z +1.9 n 1033 log loss 0.6268 | margin +4.75 [+1.29, +8.21] z +2.7 n 1033
+  2016-17 SportsBetting.ag       +0.63 [+0.11, +1.15] z +2.4 n 1090 log loss 0.6223 | margin +4.96 [+1.78, +8.14] z +3.1 n 1090
+  2016-17 SportsInteraction.com  +0.61 [+0.09, +1.12] z +2.3 n 1098 log loss 0.6185 | margin +4.80 [+1.75, +7.84] z +3.1 n 1098
+  2016-17 Sportsbook.com         +0.59 [+0.06, +1.12] z +2.2 n 1090 log loss 0.6156 | margin +4.84 [+1.72, +7.96] z +3.0 n 1090
+  2016-17 Westgate               +0.63 [+0.11, +1.16] z +2.4 n 1095 log loss 0.6178 | margin +4.95 [+1.85, +8.04] z +3.1 n 1095

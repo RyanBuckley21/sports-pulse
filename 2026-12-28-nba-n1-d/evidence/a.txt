@@ -1,0 +1,13 @@
+games 6755 priced 6755
+LEAD close + (N1-D), day bootstrap +0.33 [+0.16, +0.51] z +3.8 n 6755
+A3 no report: N6-C +0.35 [+0.15, +0.55] z +3.4 n 6755 | N7(8:30AM)-D +0.27 [+0.12, +0.43] z +3.4 n 6755 | N6-D +0.18 [+0.03, +0.32] z +2.4 n 6755
+   both: N6-C, and the rest (N1-D)-(N6-C): +0.33 [+0.12, +0.53] z +3.2 n 6755 | +0.34 [-0.02, +0.71] z +1.8 n 6755
+corr of N1-D with NX-N1 (leaked line-ups) -0.08
+N1-D with NX-N1 also in: +0.37 [+0.20, +0.54] z +4.2 n 6755
+A4 values      0 weeks old: N1 log loss 0.6016 | weight +0.33 [+0.16, +0.50] z +3.8 n 6755 | only the change against fresh values, beside close + (N1-D): 
+A4 values     -1 weeks old: N1 log loss 0.5697 | weight +0.80 [+0.71, +0.89] z +17.0 n 6755 | only the change against fresh values, beside close + (N1-D): +3.31 [+3.06, +3.57] z +25.4 n 6755
+A4 values      1 weeks old: N1 log loss 0.6018 | weight +0.32 [+0.15, +0.50] z +3.7 n 6755 | only the change against fresh values, beside close + (N1-D): +0.05 [-0.57, +0.67] z +0.2 n 6755
+A4 values      2 weeks old: N1 log loss 0.6014 | weight +0.35 [+0.18, +0.52] z +4.1 n 6755 | only the change against fresh values, beside close + (N1-D): +0.33 [-0.15, +0.81] z +1.3 n 6755
+A4 values      4 weeks old: N1 log loss 0.6009 | weight +0.38 [+0.21, +0.55] z +4.5 n 6755 | only the change against fresh values, beside close + (N1-D): +0.43 [+0.05, +0.81] z +2.2 n 6755
+A4 values      8 weeks old: N1 log loss 0.6023 | weight +0.31 [+0.14, +0.49] z +3.6 n 6755 | only the change against fresh values, beside close + (N1-D): +0.12 [-0.20, +0.44] z +0.7 n 6755
+A4 values season weeks old: N1 log loss 0.6039 | weight +0.26 [+0.09, +0.43] z +3.0 n 6755 | only the change against fresh values, beside close + (N1-D): -0.01 [-0.29, +0.26] z -0.1 n 6755

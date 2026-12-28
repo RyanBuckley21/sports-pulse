@@ -1,0 +1,27 @@
+B1 alternative closes, 2020-21 to 2025-26
+filed close (median, proportional)           +0.33 [+0.16, +0.50] z +3.8 n 6755 | same games, filed close +0.33 | log loss of this price 0.5920
+margin removed by the power method           +0.33 [+0.16, +0.50] z +3.8 n 6755 | same games, filed close +0.33 | log loss of this price 0.5918
+margin removed equally from both sides       +0.33 [+0.16, +0.50] z +3.8 n 6755 | same games, filed close +0.33 | log loss of this price 0.5919
+mean of books in log odds                    +0.33 [+0.16, +0.51] z +3.8 n 6755 | same games, filed close +0.33 | log loss of this price 0.5921
+spread only                                  +0.34 [+0.17, +0.51] z +3.9 n 6754 | same games, filed close +0.33 | log loss of this price 0.5924
+   games where price and spread name different favorites (both off zero): 0
+price + spread together                      +0.33 [+0.16, +0.51] z +3.8 n 6754 | same games, filed close +0.33 | log loss of this price 0.5919
+price, squared and cubed                     +0.33 [+0.16, +0.51] z +3.8 n 6755 | same games, filed close +0.33 | log loss of this price 0.5920
+own level and slope each season              +0.34 [+0.17, +0.51] z +3.9 n 6755 | same games, filed close +0.33 | log loss of this price 0.5920
+only DraftKings                              +0.44 [+0.24, +0.64] z +4.3 n 5307 | same games, filed close +0.44 | log loss of this price 0.5959
+only Caesars Sportsbook (New Jersey)         +0.42 [+0.20, +0.64] z +3.7 n 4431 | same games, filed close +0.42 | log loss of this price 0.6029
+only Unibet                                  +0.44 [+0.21, +0.66] z +3.8 n 4425 | same games, filed close +0.43 | log loss of this price 0.6032
+only SugarHouse                              +0.41 [+0.19, +0.64] z +3.5 n 4078 | same games, filed close +0.41 | log loss of this price 0.6011
+only ESPN BET                                +0.17 [-0.06, +0.41] z +1.4 n 3609 | same games, filed close +0.18 | log loss of this price 0.5879
+only MGM                                     +0.48 [+0.23, +0.73] z +3.7 n 3632 | same games, filed close +0.48 | log loss of this price 0.5870
+only Westgate                                +0.50 [+0.17, +0.83] z +3.0 n 2110 | same games, filed close +0.50 | log loss of this price 0.6044
+only Titanbets                               +0.43 [+0.18, +0.68] z +3.4 n 3437 | same games, filed close +0.43 | log loss of this price 0.6003
+all books + spread, fitted IN sample per season +0.35 [+0.17, +0.52] z +4.0 n 6755 | same games, filed close +0.33 | log loss of this price 0.5908
+B2 staleness
+  books apart (2020-21 to 2023-24)   least half +0.54 [+0.23, +0.84] z +3.5 n 2226
+  books apart (2020-21 to 2023-24)   most half  +0.33 [+0.02, +0.64] z +2.1 n 2226
+  price unlike spread                least half +0.23 [-0.01, +0.47] z +1.9 n 3434
+  price unlike spread                most half  +0.44 [+0.19, +0.70] z +3.4 n 3320
+  2020-21 to 2023-24, about ten books           +0.43 [+0.21, +0.66] z +3.8 n 4452
+  2024-25 and 2025-26, one book                 +0.17 [-0.10, +0.44] z +1.2 n 2303
+OPENING, 2023-24 on: beside the opening +0.32 [+0.09, +0.56] z +2.7 n 3451 | beside the close, same games +0.26 [+0.02, +0.50] z +2.1 n 3451 | move toward N1-D (least squares on close-open, with opening) +0.061 [+0.032, +0.091] z +4.1 n 3451

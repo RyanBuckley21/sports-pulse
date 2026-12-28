@@ -1,0 +1,22 @@
+C1 the 12 looks: score z of N1-D 3.83, largest in family 3.83; 20,000 fair-price worlds reach N1-D's in 0.0013 | 95% bar 2.72
+C1 all 55 non-leaking contrasts and single forecasts: score z of N1-D 3.83, largest in family 3.96; 20,000 fair-price worlds reach N1-D's in 0.0038 | 95% bar 3.04
+   N1-D alone 0.0001
+   identity: (N1-D on results) - (N1-D market-scored) = -0.00684 ; -mean((y-close)(N1-D)) = -0.00684
+C2 margin given the winner, points per unit of N1-D: +1.25 [+0.57, +1.93] z +3.6 n 6755 one-sided p 0.000
+   whole margin +2.72 [+1.72, +3.72] z +5.3 n 6755 | with the spread as the price +2.79 [+1.78, +3.80] z +5.4 n 6755
+   expected z if the lead is true: full size (within winner, whole margin) 3.36 5.01 | half size 1.68 2.48
+replication games 4432 without a price 44 {2017: 44}
+   log loss: price 0.6022 N 0.6104 D 0.6157 | sd of the contrast 0.284 (lead seasons 0.320)
+C3 PRIMARY pooled weight +0.16 [-0.10, +0.41] z +1.2 n 4388 one-sided p 0.113
+    with reports, N1-D +0.07 [-0.32, +0.45] z +0.3 n 1746
+    before reports, N6-C +0.29 [-0.06, +0.63] z +1.6 n 2642
+    2016-17 +0.60 [+0.08, +1.13] z +2.3 n 1106
+    2017-18 +0.03 [-0.52, +0.59] z +0.1 n 1149
+    2018-19 +0.13 [-0.36, +0.62] z +0.5 n 1151
+    2019-20 -0.02 [-0.51, +0.47] z -0.1 n 982
+    without the bubble +0.16 [-0.10, +0.41] z +1.2 n 4300
+    N6-C on all replication games +0.13 [-0.14, +0.41] z +0.9 n 4388
+   margin version +1.77 [+0.37, +3.17] z +2.5 n 4388 one-sided p 0.007 | margin given the winner +1.09 [+0.24, +1.94] z +2.5 n 4388
+   expected z at full size (within winner, margin) 2.36 3.48, half 1.19 1.75
+   difference from the lead: z 1.11
+   all ten seasons pooled (includes the seasons that suggested it) +0.27 [+0.13, +0.41] z +3.7 n 11143
