@@ -1,0 +1,10 @@
+A REQUIRED MARKET MISSING must stop before results
+PASS threes removed. Revision 3: check passed True, 9786 bets, then exit 1, marked as read True, result written False
+PASS now: VOID (['market_games', 'market_bets']), results stay closed and unread
+PASS threes in one game of five: VOID, 20% of games
+THE CHECK AND THE READING
+PASS the whole check completes with the results step disabled, so it never calls it
+PASS its dry run on coin flips completed
+PASS a reading that would crash on this data is found by the dry run: VOID, nothing opened
+
+6 of 6 passed

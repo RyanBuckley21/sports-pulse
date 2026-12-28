@@ -1,0 +1,20 @@
+LOCKS
+PASS no registration: real data refused
+PASS status PROPOSED: refused
+PASS another stage: refused
+PASS PROPOSED-REGISTRATION.md changed: refused
+PASS evidence/frozen_fit.json changed: refused
+PASS scripts/guard.py changed: refused
+PASS scripts/schedule.py changed: refused
+PASS scripts/lib.py changed: refused
+PASS scripts/stage1.py changed: refused
+PASS openings file changed: refused
+PASS results before a check: refused
+PASS real-looking game ids in a made-up folder: refused
+PASS second check: refused
+PASS a box score file changed after the check: refused, and not counted as read
+PASS selections differ from the checked ones: refused
+PASS a crash after results are opened counts as the one reading
+PASS second read: refused
+
+17 of 17 passed

@@ -1,0 +1,63 @@
+SYNTHETIC DATA. CHECK PASSED
+{
+ "values": {
+  "coverage": 1.0,
+  "broken": 0.00411522633744856,
+  "bets": 11999,
+  "unresolved": 0.0,
+  "void": 0.02950245853821152,
+  "bad_boxes": 0.0,
+  "market_games": 0.9876543209876543,
+  "market_bets": 2146,
+  "rested_bets": 6593
+ },
+ "counts": {
+  "covered_games": 1215,
+  "covered_out_of": 1215,
+  "market_nights_dropped": 1,
+  "market_nights": 243,
+  "eligible": 40981,
+  "bets": 11999,
+  "status": {
+   "played": 11645,
+   "void: listed out": 354
+  },
+  "market_games": {
+   "rebounds": 0.9876543209876543,
+   "assists": 1.0,
+   "three_point_field_goals_made": 1.0
+  },
+  "market_bets_played": {
+   "rebounds": 5874,
+   "assists": 3625,
+   "three_point_field_goals_made": 2146
+  },
+  "dry_run": "completed",
+  "bets_with_a_last_price_not_a_stop": 10720,
+  "openings_off_schedule": 0,
+  "bad_boxes": {}
+ },
+ "selections_sha256": "410ba6b8375d5ee0f75ebc03b15874c0558f6a3704f325ce9ed414de07965aae"
+}
+SYNTHETIC DATA. MEANS NOTHING ABOUT ANY BET.
+Stage 1 GOES ON to Ryan for a decision on stage 2; the last price agrees. Stage 1 can never pass the study.
+
+  A holds  weight of the projection beside the opening price: +0.867 [+0.764, +0.969]
+  B holds  chosen minus the same side of the same market: +28.4% [+25.6, +31.2] n 11645
+  C holds  return, needs +2.0%: +23.1% [+20.2, +25.9] n 11645
+  D holds  winnings 4% smaller, needs above zero: +20.8% [+18.0, +23.6] n 11645
+  E holds  without players who took part the night before, needs above zero: +22.3% [+18.9, +25.9] n 6593
+
+Last price: as listed +22.0% [+20.2, +23.9] n 10405; corrected +22.5% [+20.6, +24.3] n 10405; return minus the corrected value +0.7% [-1.2, +2.7] n 10405; 1240 of 11645 bets have no eligible last price
+Bets 11999: {'played': 11645, 'void: listed out': 354}; night before {'no': 6593, 'yes': 5052}
+
+Shown beside it, decides nothing
+  every over: -4.6% [-5.7, -3.4] n 39755
+  every under: -6.3% [-7.2, -5.4] n 39755
+  price-only recipe above 2%: no bets
+  the 6649 unders the price-only recipe likes best: -4.9% [-7.1, -2.7] n 6649
+  half a point worse: +7.4% [+4.5, +10.2] n 11645
+  above 0%: +20.5% [+18.3, +22.7] n 16856
+  above 4%: +26.8% [+23.4, +30.2] n 8004
+  markets: rebounds +23.8% [+20.6, +27.0] n 5874, p 0.000 after Holm; assists +25.7% [+20.8, +30.7] n 3625, p 0.000 after Holm; three_point_field_goals_made +16.6% [+12.9, +20.3] n 2146, p 0.000 after Holm
+  months: 2022-10 +5.8% n 927; 2022-11 +14.3% n 2746; 2022-12 +20.7% n 2591; 2023-01 +27.8% n 1750; 2023-02 +32.0% n 1482; 2023-03 +35.3% n 2036; 2023-04 +21.3% n 113

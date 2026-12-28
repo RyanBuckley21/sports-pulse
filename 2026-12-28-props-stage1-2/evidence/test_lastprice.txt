@@ -1,0 +1,9 @@
+LAST PRICES MISSING OR BROKEN must not cost the primary result
+PASS all last prices removed. Revision 3: check passed True, 11999 bets, then exit 1, marked as read True, result written False
+PASS now: same 11999 bets, same selections, and the five tests are identical, character for character
+PASS the first sentence says so: Stage 1 GOES ON to Ryan for a decision on stage 2; the last price is NOT AVAILABLE. Stage 1 can never pass the study.
+PASS everything else shown beside it is identical too
+PASS the check had already reported it, without stopping
+PASS last prices are nonsense AND every second extra crashes: the five tests still identical, the failures named
+
+6 of 6 passed
