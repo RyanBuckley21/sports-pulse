@@ -24,3 +24,6 @@ base=None
 for k in(0,-1,1,2,4,8,'season'):
     f=attach(shifted(k),M,('rep','emb')); w=W0.drop(columns=['v_rep','v_emb','va_rep']).merge(f,left_on='game_id',right_index=True,how='left'); w['va_rep']=w.v_rep-w.v_emb; p=wf_margin(w,ARMS['N1'],list(SE))[0].values[T]; l=lo(p); base=l if k==0 else base
     r=fit([c,l-L['D']],y,day); print(f'A4 values {k!s:>6} weeks old: N1 log loss {ll(p,y).mean():.4f} | weight',show(r),'| only the change against fresh values, beside close + (N1-D):',show(fit([c,d,l-base],y,day,j=3)) if k!=0 else '')
+
+# added after writing the report's first draft: both at once, no injury report AND last season's player values
+f=attach(shifted('season'),M,('non','emb')); w=W0.drop(columns=['v_non','v_emb','va_non']).merge(f,left_on='game_id',right_index=True,how='left'); w['va_non']=w.v_non-w.v_emb; print('A3+A4 no report and last season\'s values, minus C:',show(fit([c,lo(wf_margin(w,ARMS['N6'],list(SE))[0].values[T])-L['C']],y,day)))

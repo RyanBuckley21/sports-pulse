@@ -11,3 +11,4 @@ A4 values      2 weeks old: N1 log loss 0.6014 | weight +0.35 [+0.18, +0.52] z +
 A4 values      4 weeks old: N1 log loss 0.6009 | weight +0.38 [+0.21, +0.55] z +4.5 n 6755 | only the change against fresh values, beside close + (N1-D): +0.43 [+0.05, +0.81] z +2.2 n 6755
 A4 values      8 weeks old: N1 log loss 0.6023 | weight +0.31 [+0.14, +0.49] z +3.6 n 6755 | only the change against fresh values, beside close + (N1-D): +0.12 [-0.20, +0.44] z +0.7 n 6755
 A4 values season weeks old: N1 log loss 0.6039 | weight +0.26 [+0.09, +0.43] z +3.0 n 6755 | only the change against fresh values, beside close + (N1-D): -0.01 [-0.29, +0.26] z -0.1 n 6755
+A3+A4 no report and last season's values, minus C: +0.30 [+0.08, +0.51] z +2.7 n 6755

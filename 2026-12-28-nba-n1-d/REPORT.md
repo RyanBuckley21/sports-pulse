@@ -29,9 +29,10 @@ Beside the no-vig close, the gap between two of our models, N1 (club results plu
 | No injury report in either model (N6 minus C) | +0.35 [+0.15, +0.55]. **The report is not the source** |
 | Player values 1, 2, 4, 8 weeks old | +0.32, +0.35, +0.38, +0.31. No fading |
 | Player values frozen at the end of last season | +0.26 [+0.09, +0.43] |
+| Both at once: no injury report and last season's player values (added later) | +0.30 [+0.08, +0.51] |
 | **Planted leak**: values from one week ahead | +0.80, z 17. The test does catch a leak |
 
-A result that survives with last season's player values and no injury report cannot come from late news or from the game itself.
+A result that survives with last season's player values and no injury report cannot come from late news or from the game itself. A leak nobody thought to test can never be ruled out completely.
 
 ## 3. The closing price
 
