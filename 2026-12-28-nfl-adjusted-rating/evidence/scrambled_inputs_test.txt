@@ -1,0 +1,62 @@
+production code against this copy: games 3107 largest difference 2.2e-16 | log loss 0.6430119 accuracy 0.6308336 | training rows without a price 1
+  production                                 n 3107 log loss 0.6430 accuracy 0.6308 Brier 0.2258 calibration intercept -0.073 slope 0.94
+  close                                      n 3106 log loss 0.6125 accuracy 0.6639 Brier 0.2123 calibration intercept -0.056 slope 1.05
+rating settings chosen on 2010-2014: half-life 6 weeks, carry 0.7 ridge 3
+weight of the rating (last column) and of the other inputs ['off', 'deff', 'to', 'margin', 'prior', 'rest'] {np.int64(2015): [np.float64(0.194), np.float64(-0.017), np.float64(-0.057), np.float64(0.442), np.float64(0.324), np.float64(0.043), np.float64(0.014)], np.int64(2020): [np.float64(0.121), np.float64(0.064), np.float64(0.013), np.float64(0.431), np.float64(0.354), np.float64(0.045), np.float64(0.001)], np.int64(2026): [np.float64(0.185), np.float64(0.044), np.float64(-0.011), np.float64(0.359), np.float64(0.337), np.float64(0.055), np.float64(-0.011)]}
+
+STAGE 1: R against production
+  production                                 n 3107 log loss 0.6430 accuracy 0.6308 Brier 0.2258 calibration intercept -0.073 slope 0.94
+  R rating added                             n 3107 log loss 0.6432 accuracy 0.6308 Brier 0.2258 calibration intercept -0.073 slope 0.94
+  close                                      n 3106 log loss 0.6125 accuracy 0.6639 Brier 0.2123 calibration intercept -0.056 slope 1.05
+  PRIMARY all games 2015-2026                          n 3107  +0.0002 [-0.0002, +0.0005]
+  by season {2015: 0.0003, 2016: 0.0, 2017: -0.0001, 2018: -0.0001, 2019: 0.0005, 2020: 0.0001, 2021: 0.0012, 2022: -0.0, 2023: -0.0001, 2024: 0.0003, 2025: -0.0001, 2026: -0.0004} better in 5 of 12
+  share of the gap to the closing price recovered -0.5% (gap +0.0307, 3106 games)
+  2026 only (not in my first look)                     n  222  -0.0004 [-0.0015, +0.0006]
+  2015-2025                                            n 2885  +0.0002 [-0.0002, +0.0006]
+  DIAGNOSTIC scored against the close -0.0000 [-0.0001, +0.0001]
+  winners right +0.00 points [-0.49, +0.44], picks changed 16
+  SENSITIVITY both refitted before every week          n 3107  +0.0001 [-0.0002, +0.0004]
+  what the scaling fault was worth (faulty minus corrected) n 3107  +0.0000 [-0.0000, +0.0000]
+
+quarterback rating settings chosen on 2010-2014: shrink 200 dropbacks, half-life 2000 dropbacks, unknown man -0.08 EPA per dropback against the league
+clubs with the starter out, and whether the expected backup was the man who played (hindsight check)
+                       n     right  starter_played
+how                                               
+from the roster      201   0.78607             0.0
+named by production  310  0.832258             0.0
+nobody                16       NaN             0.0
+weights: rating, starter lost, backup {np.int64(2015): [np.float64(0.013), np.float64(0.023), np.float64(-0.095)], np.int64(2020): [np.float64(0.0), np.float64(-0.004), np.float64(-0.102)], np.int64(2026): [np.float64(-0.012), np.float64(0.03), np.float64(-0.002)]}
+
+STAGE 2C: games with a starting quarterback out
+  production                                 n 502 log loss 0.6301 accuracy 0.6434 Brier 0.2197 calibration intercept -0.073 slope 0.85
+  R rating added                             n 502 log loss 0.6302 accuracy 0.6454 Brier 0.2198 calibration intercept -0.073 slope 0.85
+  Q1 = R + quality of the starter lost       n 502 log loss 0.6318 accuracy 0.6474 Brier 0.2205 calibration intercept -0.070 slope 0.83
+  Q2 = Q1 + quality of the backup            n 502 log loss 0.6377 accuracy 0.6295 Brier 0.2230 calibration intercept -0.070 slope 0.79
+  D = R + backup only                        n 502 log loss 0.6360 accuracy 0.6335 Brier 0.2223 calibration intercept -0.074 slope 0.81
+  HINDSIGHT Q1 + the man who really played   n 502 log loss 0.6351 accuracy 0.6355 Brier 0.2220 calibration intercept -0.066 slope 0.80
+  close                                      n 502 log loss 0.5697 accuracy 0.7211 Brier 0.1931 calibration intercept -0.051 slope 1.19
+  Q1 = R + quality of the starter lost MINUS R rating added
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0016 [-0.0061, +0.0095]
+    2015-2020                                          n  198  +0.0033 [-0.0030, +0.0115]
+    2021-2026                                          n  304  +0.0005 [-0.0090, +0.0108]
+    all games                                          n 3107  +0.0003 [-0.0008, +0.0014]
+  Q2 = Q1 + quality of the backup MINUS Q1 = R + quality of the starter lost
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0059 [-0.0100, +0.0216]
+    2015-2020                                          n  198  +0.0018 [-0.0293, +0.0358]
+    2021-2026                                          n  304  +0.0085 [+0.0012, +0.0180]
+    all games                                          n 3107  +0.0010 [-0.0011, +0.0033]
+  Q2 = Q1 + quality of the backup MINUS R rating added
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0075 [-0.0100, +0.0249]
+    2015-2020                                          n  198  +0.0051 [-0.0273, +0.0391]
+    2021-2026                                          n  304  +0.0091 [-0.0034, +0.0218]
+    all games                                          n 3107  +0.0012 [-0.0011, +0.0038]
+  D = R + backup only MINUS R rating added
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0058 [-0.0102, +0.0214]
+    2015-2020                                          n  198  +0.0015 [-0.0294, +0.0353]
+    2021-2026                                          n  304  +0.0086 [+0.0013, +0.0180]
+    all games                                          n 3107  +0.0010 [-0.0012, +0.0033]
+  HINDSIGHT Q1 + the man who really played MINUS Q1 = R + quality of the starter lost
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0033 [-0.0083, +0.0167]
+    2015-2020                                          n  198  +0.0082 [-0.0173, +0.0350]
+    2021-2026                                          n  304  +0.0001 [-0.0035, +0.0034]
+    all games                                          n 3107  +0.0005 [-0.0011, +0.0023]
