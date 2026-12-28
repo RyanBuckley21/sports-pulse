@@ -1,0 +1,13 @@
+1. displayed average vs DraftKings, same capture: n 129 clusters 12 | log loss 0.6308 vs 0.6310 | diff -0.0002 [-0.0015,+0.0010] | right 83 vs 84 | per-game sd 0.0145 | games for 80% power at .001: 1,639, at .005: 66 | mean gap 0.51 pts
+   if the displayed average were exactly right, its log-loss gain over DraftKings would be 0.00010 a game | games to see that: 164,236
+3a. DraftKings morning vs its last price, all three leagues: n 158 clusters 17 | log loss 0.6253 vs 0.6204 | diff +0.0049 [-0.0048,+0.0164] | right 104 vs 101 | per-game sd 0.0634 | games for 80% power at .001: 31,536, at .005: 1,261 | mean gap 1.91 pts
+   if the last price were exactly right, its log-loss gain over the morning one would be 0.0021 a game
+250 builds; finished REG games in Nov1-Dec21: 116
+weeks [10, 11, 12, 13, 14, 15] median h before 6.744722222222222
+2a. NFL Win Model as served vs DraftKings, first build of game day: n 72 clusters 21 | log loss 0.6555 vs 0.6240 | diff +0.0315 [-0.0436,+0.0920] | right 47 vs 44 | per-game sd 0.2640 | games for 80% power at .001: 546,301, at .005: 21,852 | mean gap 11.74 pts
+weeks [10, 11, 12, 13, 14, 15] median h before 2.2825
+2b. same, last build before kickoff: n 87 clusters 21 | log loss 0.6428 vs 0.5988 | diff +0.0440 [-0.0181,+0.0992] | right 59 vs 57 | per-game sd 0.2575 | games for 80% power at .001: 519,706, at .005: 20,788 | mean gap 11.69 pts
+games with any quote 274
+last quote median h before tip 0.6116666666666667
+3b. NBA opening price vs last (within 2 h of tip): n 145 clusters 31 | log loss 0.6319 vs 0.6259 | diff +0.0060 [-0.0184,+0.0290] | right 95 vs 91 | per-game sd 0.1239 | games for 80% power at .001: 120,309, at .005: 4,812 | mean gap 3.71 pts
+3c. NBA 5-11 AM price vs last (within 2 h of tip): n 98 clusters 15 | log loss 0.6351 vs 0.6312 | diff +0.0039 [-0.0137,+0.0231] | right 65 vs 63 | per-game sd 0.0742 | games for 80% power at .001: 43,194, at .005: 1,728 | mean gap 2.40 pts
