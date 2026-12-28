@@ -13,6 +13,9 @@ timeouts and permissions are what they are. Evidence: `docs/history/operations.m
 - **The cron lines are the schedule.** `clock.yml` reads them and dispatches any slot with no run, so a
   new scheduled workflow with a `workflow_dispatch` trigger is driven automatically. GitHub's own late
   copy still arrives, up to about 13 hours later, so **every driven workflow must be safe to run twice**.
+- **`record-watch.yml` has no `workflow_dispatch` on purpose.** The clock would then start it as
+  `github-actions[bot]`, whose failures are mailed to nobody, and it has to work when the clock doesn't.
+  A new record that can't be made again is added to `tools/record_watch.py`.
 - To stop the clock, **disable the workflow**. Cancelling a run past 30 minutes dispatches its successor.
   It holds a runner all day, which costs nothing on a public repository: if this one ever goes private,
   stop the clock first. It is one chained job: never dispatch a second.

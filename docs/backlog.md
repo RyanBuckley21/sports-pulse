@@ -84,10 +84,12 @@ Each number is written out in bold and not as a Markdown list, which would count
 
 ## Records and reports
 
-- **3.** **No alarm if the recorder stops.** The report lists games with no decision, which shows it within a week.
-- **35.** **Nothing raises an alarm** for a missed boost log or line-shop step, a sport whose prices stop
-  joining, a day with no NBA prices, a PENDING pick nobody will grade again, or a failed Who's Hot
-  board (the page says so; nothing sends the news).
+- **3.** **An alarm if the recorder stops: `record-watch.yml`** (`tools/record_watch.py`) turns red the next day when a
+  game has no primary decision, or the first page on record is not the morning's. A page replaced by another
+  one with prices still good, before anybody read it, is still told by nothing.
+- **35.** **Nothing raises an alarm** for a missed boost log, a day with no NBA prices, a PENDING pick nobody will grade again, or a failed Who's Hot
+  board (the page says so; nothing sends the news). The morning's price purchase, and prices that join no
+  game of the day, are covered by `record-watch.yml`.
 - **11.** **`boost_log.settle` treats a game called off two ways** (found 2026-12-24). A void leg beside a losing
   one makes the ticket "lost"; beside winners it makes it "reduced", in no comparison. So voids can
   only take winners out. In the log up to that day 4 of 324 result rows are losses with a void leg, all
@@ -203,7 +205,7 @@ reviewer's. 83 to 86 came out of the work on 80, which read the stores and the l
 - **75.** **The forward test's coverage leaves out games it never predicted.** The 95% condition divides by finished
   games that have a prediction row (`experiment/report.py`, `conditions`), so a game missed entirely is in
   neither number. The report prints games that had started when a run looked, outside the condition, and a
-  day with no run at all shows nowhere. The protocol and code are frozen. Coverage counted against
+  day with no run at all shows nowhere in it (`record-watch.yml` names each such game the next day). The protocol and code are frozen. Coverage counted against
   the season's schedule can be printed beside a verdict as a supplement. It never enters the frozen
   verdict or its denominator.
 - **76.** **The books' average can hold a price that has run out.** `prediction_cards.consensus` asks when the

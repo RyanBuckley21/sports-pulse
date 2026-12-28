@@ -1,0 +1,55 @@
+name: Check for missing records
+
+# DID YESTERDAY'S EVIDENCE GET WRITTEN DOWN? tools/record_watch.py asks, game by game, whether
+# the forward test's morning predictions, the first Picks page of the day and the morning's
+# paid prices are on file. Red when one is not, and when nobody can tell. It brings nothing
+# back: it ends an unnoticed fault after a day or two.
+#
+# ONLY A SCHEDULE, ON PURPOSE. DON'T ADD `workflow_dispatch`. clock.yml drives every
+# workflow that has both, as github-actions[bot], and a failure of the bot's is mailed to
+# nobody. A run started by GitHub's own scheduler that fails is mailed to the person behind
+# the schedule: seen for "Capture NBA prices" on 2026-12-24 at 7:22 PM Eastern. And a clock
+# that has stopped must not stop the thing that would notice. To ask by hand, run the
+# command below in a checkout, or re-run an old run from the Actions tab.
+#
+# LATE IS FINE. GitHub starts these hours late (up to about 13). It looks at the last two
+# finished Eastern days, so a late run and one dropped day both lose nothing. A gap turns
+# at most two runs red.
+#
+# READ ONLY: no write permission, no secret, no credit, no CFBD call, no AI call. It prints ids,
+# clubs and times. The forward test's branch is checked out to see which rows exist.
+#
+# WHAT IT CANNOT SEE: docs/history/operations.md, "The missing-records check".
+
+on:
+  schedule:
+    - cron: "20 11 * * *"     # after GitHub's 2 to 13 hours, still the same Eastern day as a rule
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    # Seconds of work. With every feed down each question is asked four times, about 20 minutes.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: claude/forward-test-data
+          path: forward-data
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Look for missing records
+        run: python3 -m tools.record_watch --forward forward-data

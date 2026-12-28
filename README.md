@@ -201,6 +201,7 @@ Times are UTC. Each file's header gives the measured reason for its schedule.
 | `refit-nfl-winprob.yml` | Tuesday and Wednesday, 11:37 | Refits the NFL Win Model. Refuses a fit whose log loss doesn't clearly beat giving every home team the home-win rate of the training seasons, or that has fewer games than before. It doesn't compare it with last week's |
 | `forward-test.yml` | 13:05, 17:00, 20:10, 21:35, 00:10 | Writes the frozen models' predictions to their own branch. Nothing on the site reads it |
 | `check-prices.yml`, `check-prices-now.yml`, `follow-bets.yml` | Noon and 6 PM Eastern, or by hand | **Switched off.** Later price checks for a 30-day study (`price-check.yml` does the work) |
+| `record-watch.yml` | 11:20, GitHub's scheduler only (hours late is fine) | Checks, game by game, that the last two days' forward-test predictions, first Picks page and morning prices were written down. Red when one is missing or it can't tell. Reads only |
 | `tests.yml` | Pull requests, push to `main` | Every test suite |
 | `cfb-backtest.yml`, `check-nba-builder.yml`, `fetch-logos.yml`, `capture-training-data.yml` | By hand | College refit, a read-only NBA check, team logos, MLB training data (paused with MLB) |
 
