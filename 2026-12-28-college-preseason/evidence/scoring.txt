@@ -1,0 +1,117 @@
+K control: last season only, same machinery | prior weight {2017: 4, 2018: 2, 2019: 4, 2020: 2, 2021: 2, 2022: 4, 2023: 4, 2024: 4, 2025: 4, 2026: 4} | coefficients 2023 {'r1': np.float64(0.722)} 2026 {'r1': np.float64(0.722)}
+C1 history, recruiting, draft losses | prior weight {2017: 4, 2018: 2, 2019: 4, 2020: 4, 2021: 4, 2022: 4, 2023: 4, 2024: 4, 2025: 4, 2026: 4} | coefficients 2023 {'r1': np.float64(0.582), 'r2': np.float64(-0.058), 'r3': np.float64(0.079), 'talent': np.float64(1.153), 'drafted': np.float64(-0.719)} 2026 {'r1': np.float64(0.6), 'r2': np.float64(-0.068), 'r3': np.float64(0.081), 'talent': np.float64(1.166), 'drafted': np.float64(-0.757)}
+C2 = C1 plus August polls | prior weight {2017: 4, 2018: 2, 2019: 4, 2020: 4, 2021: 4, 2022: 4, 2023: 4, 2024: 4, 2025: 4, 2026: 4} | coefficients 2023 {'r1': np.float64(0.557), 'r2': np.float64(-0.055), 'r3': np.float64(0.074), 'talent': np.float64(1.091), 'drafted': np.float64(-1.014), 'poll': np.float64(3.717)} 2026 {'r1': np.float64(0.568), 'r2': np.float64(-0.06), 'r3': np.float64(0.076), 'talent': np.float64(1.085), 'drafted': np.float64(-1.148), 'poll': np.float64(4.538)}
+D diagnostic: C2 without recruiting | prior weight {2017: 4, 2018: 2, 2019: 4, 2020: 4, 2021: 4, 2022: 4, 2023: 4, 2024: 4, 2025: 4, 2026: 4} | coefficients 2023 {'r1': np.float64(0.587), 'r2': np.float64(-0.023), 'r3': np.float64(0.151), 'drafted': np.float64(-0.213), 'poll': np.float64(6.244)} 2026 {'r1': np.float64(0.595), 'r2': np.float64(-0.03), 'r3': np.float64(0.143), 'drafted': np.float64(-0.474), 'poll': np.float64(7.113)}
+D diagnostic: last season plus polls | prior weight {2017: 4, 2018: 2, 2019: 4, 2020: 4, 2021: 4, 2022: 4, 2023: 4, 2024: 4, 2025: 4, 2026: 4} | coefficients 2023 {'r1': np.float64(0.627), 'poll': np.float64(6.826)} 2026 {'r1': np.float64(0.621), 'poll': np.float64(7.028)}
+D diagnostic: last season plus recruiting | prior weight {2017: 4, 2018: 2, 2019: 4, 2020: 4, 2021: 4, 2022: 4, 2023: 4, 2024: 4, 2025: 4, 2026: 4} | coefficients 2023 {'r1': np.float64(0.547), 'talent': np.float64(1.108)} 2026 {'r1': np.float64(0.557), 'talent': np.float64(1.108)}
+C3 weights 2023 [ 0.294  0.677  0.073 -0.03 ]
+C3 weights 2024 [0.297 0.689 0.107 0.002]
+C3 weights 2025 [ 0.394  0.604 -0.217  0.265]
+C3 weights 2026 [ 0.449  0.576 -0.165  0.229]
+
+games {'weeks 1-4': 748, 'weeks 5-9': 1079, 'weeks 10+': 1120, 'bowls': 144, 'all after week 4': 2343, 'all': 3091} | weeks 1-4 by season {2023: 216, 2024: 160, 2025: 170, 2026: 202}
+
+LOG LOSS ON RESULTS
+                                             weeks 1-4  weeks 5-9  weeks 10+   bowls  all after week 4     all
+B1 results-only                                 0.5317     0.5714     0.5522  0.6540            0.5673  0.5587
+B2 ensemble                                     0.5211     0.5694     0.5458  0.6560            0.5634  0.5532
+K control: last season only, same machinery     0.5304     0.5715     0.5516  0.6548            0.5671  0.5582
+C1 history, recruiting, draft losses            0.5157     0.5683     0.5519  0.6621            0.5662  0.5540
+C2 = C1 plus August polls                       0.5159     0.5678     0.5512  0.6599            0.5655  0.5535
+D diagnostic: C2 without recruiting             0.5241     0.5692     0.5511  0.6565            0.5659  0.5558
+D diagnostic: last season plus polls            0.5277     0.5705     0.5495  0.6541            0.5656  0.5564
+D diagnostic: last season plus recruiting       0.5161     0.5694     0.5511  0.6616            0.5663  0.5542
+C3 = ensemble blended with C2                   0.5153     0.5666     0.5484  0.6555            0.5633  0.5517
+close                                           0.4753     0.5508     0.5451  0.6216            0.5524  0.5338
+
+WINNER ACCURACY
+                                             weeks 1-4  weeks 5-9  weeks 10+   bowls  all after week 4     all
+B1 results-only                                 0.7152     0.6997     0.7143  0.5764            0.6991  0.7030
+B2 ensemble                                     0.7326     0.7071     0.7134  0.6181            0.7047  0.7114
+K control: last season only, same machinery     0.7219     0.7071     0.7071  0.5694            0.6987  0.7043
+C1 history, recruiting, draft losses            0.7380     0.7164     0.7143  0.5833            0.7072  0.7147
+C2 = C1 plus August polls                       0.7433     0.7146     0.7134  0.5903            0.7064  0.7153
+D diagnostic: C2 without recruiting             0.7313     0.7118     0.7080  0.5903            0.7025  0.7095
+D diagnostic: last season plus polls            0.7273     0.7071     0.7098  0.5764            0.7004  0.7069
+D diagnostic: last season plus recruiting       0.7353     0.7155     0.7143  0.5764            0.7064  0.7134
+C3 = ensemble blended with C2                   0.7460     0.7146     0.7089  0.5903            0.7042  0.7143
+close                                           0.7634     0.7210     0.7125  0.6389            0.7119  0.7244
+
+CALIBRATION SLOPE and BRIER, weeks 1-4
+{'B1 results-only': (np.float64(1.06), np.float64(0.1775)), 'B2 ensemble': (np.float64(1.16), np.float64(0.1732)), 'K control: last season only, same machinery': (np.float64(1.15), np.float64(0.1766)), 'C1 history, recruiting, draft losses': (np.float64(1.13), np.float64(0.1714)), 'C2 = C1 plus August polls': (np.float64(1.14), np.float64(0.1714)), 'D diagnostic: C2 without recruiting': (np.float64(1.14), np.float64(0.1744)), 'D diagnostic: last season plus polls': (np.float64(1.14), np.float64(0.1755)), 'D diagnostic: last season plus recruiting': (np.float64(1.13), np.float64(0.1714)), 'C3 = ensemble blended with C2': (np.float64(1.12), np.float64(0.171)), 'close': (np.float64(1.13), np.float64(0.1573))}
+
+AGAINST B1 results-only
+K control: last season only, same machinery
+   weeks 1-4 change -0.0014 95% [-0.0100, +0.0072] 98.3% [-0.0119, +0.0090] | share of gap recovered 2.4% | by season {2023: 0.0028, 2024: -0.011, 2025: 0.0029, 2026: -0.0019} better in 2 of 4
+   without 2026: change -0.0012 [-0.0115, +0.0084] recovered 2.8% | later weeks -0.0002 [-0.0040, +0.0038] | 5-9 +0.0001 10+ -0.0006 bowls +0.0008 | all games -0.0005 [-0.0041, +0.0030]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0025 [-0.0054, +0.0003] recovered 6.0% later +0.0008
+C1 history, recruiting, draft losses
+   weeks 1-4 change -0.0161 95% [-0.0344, +0.0023] 98.3% [-0.0388, +0.0069] | share of gap recovered 28.5% | by season {2023: -0.0083, 2024: -0.0316, 2025: 0.0032, 2026: -0.0283} better in 3 of 4
+   without 2026: change -0.0115 [-0.0331, +0.0098] recovered 26.9% | later weeks -0.0011 [-0.0064, +0.0041] | 5-9 -0.0031 10+ -0.0003 bowls +0.0080 | all games -0.0047 [-0.0105, +0.0011]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0132 [-0.0187, -0.0081] recovered 31.3% later -0.0011
+C2 = C1 plus August polls
+   weeks 1-4 change -0.0158 95% [-0.0340, +0.0030] 98.3% [-0.0388, +0.0080] | share of gap recovered 28.1% | by season {2023: -0.0118, 2024: -0.0336, 2025: 0.01, 2026: -0.0278} better in 3 of 4
+   without 2026: change -0.0114 [-0.0336, +0.0114] recovered 26.6% | later weeks -0.0018 [-0.0073, +0.0036] | 5-9 -0.0036 10+ -0.0011 bowls +0.0058 | all games -0.0052 [-0.0111, +0.0008]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0135 [-0.0189, -0.0085] recovered 31.9% later -0.0014
+D diagnostic: C2 without recruiting
+   weeks 1-4 change -0.0076 95% [-0.0198, +0.0049] 98.3% [-0.0222, +0.0079] | share of gap recovered 13.5% | by season {2023: -0.0103, 2024: -0.0248, 2025: 0.0131, 2026: -0.0087} better in 3 of 4
+   without 2026: change -0.0072 [-0.0222, +0.0086] recovered 16.9% | later weeks -0.0014 [-0.0063, +0.0036] | 5-9 -0.0022 10+ -0.0011 bowls +0.0025 | all games -0.0029 [-0.0074, +0.0017]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0064 [-0.0101, -0.0029] recovered 15.2% later -0.0004
+D diagnostic: last season plus polls
+   weeks 1-4 change -0.0040 95% [-0.0144, +0.0068] 98.3% [-0.0166, +0.0089] | share of gap recovered 7.2% | by season {2023: -0.0059, 2024: -0.016, 2025: 0.0121, 2026: -0.0061} better in 3 of 4
+   without 2026: change -0.0033 [-0.0163, +0.0097] recovered 7.6% | later weeks -0.0017 [-0.0059, +0.0028] | 5-9 -0.0009 10+ -0.0027 bowls +0.0001 | all games -0.0023 [-0.0064, +0.0019]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0045 [-0.0079, -0.0014] recovered 10.7% later -0.0001
+D diagnostic: last season plus recruiting
+   weeks 1-4 change -0.0156 95% [-0.0321, +0.0018] 98.3% [-0.0368, +0.0055] | share of gap recovered 27.6% | by season {2023: -0.0047, 2024: -0.0299, 2025: 0.0004, 2026: -0.0294} better in 3 of 4
+   without 2026: change -0.0105 [-0.0302, +0.0091] recovered 24.5% | later weeks -0.0010 [-0.0062, +0.0040] | 5-9 -0.0020 10+ -0.0011 bowls +0.0076 | all games -0.0045 [-0.0100, +0.0011]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0133 [-0.0185, -0.0085] recovered 31.6% later -0.0013
+C3 = ensemble blended with C2
+   weeks 1-4 change -0.0164 95% [-0.0315, -0.0006] 98.3% [-0.0349, +0.0028] | share of gap recovered 29.1% | by season {2023: -0.0104, 2024: -0.0268, 2025: 0.0041, 2026: -0.0318} better in 3 of 4
+   without 2026: change -0.0107 [-0.0287, +0.0075] recovered 25.0% | later weeks -0.0040 [-0.0088, +0.0010] | 5-9 -0.0048 10+ -0.0038 bowls +0.0015 | all games -0.0070 [-0.0121, -0.0017]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0150 [-0.0199, -0.0106] recovered 35.6% later -0.0025
+
+AGAINST B2 ensemble
+K control: last season only, same machinery
+   weeks 1-4 change +0.0093 95% [-0.0021, +0.0203] 98.3% [-0.0043, +0.0232] | share of gap recovered -20.3% | by season {2023: 0.0046, 2024: 0.0047, 2025: 0.0062, 2026: 0.0207} better in 0 of 4
+   without 2026: change +0.0051 [-0.0086, +0.0192] recovered -13.9% | later weeks +0.0037 [-0.0024, +0.0098] | 5-9 +0.0021 10+ +0.0058 bowls -0.0012 | all games +0.0050 [-0.0004, +0.0106]
+   DIAGNOSTIC scored against the close: weeks 1-4 +0.0068 [+0.0034, +0.0103] recovered -20.6% later +0.0010
+C1 history, recruiting, draft losses
+   weeks 1-4 change -0.0054 95% [-0.0237, +0.0141] 98.3% [-0.0279, +0.0182] | share of gap recovered 11.8% | by season {2023: -0.0065, 2024: -0.0159, 2025: 0.0064, 2026: -0.0057} better in 3 of 4
+   without 2026: change -0.0053 [-0.0269, +0.0173] recovered 14.4% | later weeks +0.0028 [-0.0050, +0.0106] | 5-9 -0.0011 10+ +0.0061 bowls +0.0061 | all games +0.0008 [-0.0066, +0.0083]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0039 [-0.0090, +0.0008] recovered 11.8% later -0.0009
+C2 = C1 plus August polls
+   weeks 1-4 change -0.0052 95% [-0.0240, +0.0147] 98.3% [-0.0287, +0.0201] | share of gap recovered 11.3% | by season {2023: -0.0101, 2024: -0.0179, 2025: 0.0132, 2026: -0.0053} better in 3 of 4
+   without 2026: change -0.0051 [-0.0278, +0.0191] recovered 14.0% | later weeks +0.0021 [-0.0061, +0.0103] | 5-9 -0.0016 10+ +0.0053 bowls +0.0039 | all games +0.0003 [-0.0072, +0.0081]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0041 [-0.0091, +0.0005] recovered 12.6% later -0.0012
+D diagnostic: C2 without recruiting
+   weeks 1-4 change +0.0030 95% [-0.0116, +0.0182] 98.3% [-0.0149, +0.0221] | share of gap recovered -6.7% | by season {2023: -0.0085, 2024: -0.0091, 2025: 0.0163, 2026: 0.0139} better in 2 of 4
+   without 2026: change -0.0010 [-0.0190, +0.0176] recovered 2.7% | later weeks +0.0024 [-0.0046, +0.0098] | 5-9 -0.0002 10+ +0.0052 bowls +0.0005 | all games +0.0026 [-0.0038, +0.0090]
+   DIAGNOSTIC scored against the close: weeks 1-4 +0.0029 [-0.0012, +0.0068] recovered -8.9% later -0.0002
+D diagnostic: last season plus polls
+   weeks 1-4 change +0.0066 95% [-0.0066, +0.0213] 98.3% [-0.0096, +0.0243] | share of gap recovered -14.5% | by season {2023: -0.0042, 2024: -0.0003, 2025: 0.0153, 2026: 0.0164} better in 2 of 4
+   without 2026: change +0.0030 [-0.0130, +0.0202] recovered -8.2% | later weeks +0.0021 [-0.0045, +0.0090] | 5-9 +0.0011 10+ +0.0036 bowls -0.0019 | all games +0.0032 [-0.0028, +0.0094]
+   DIAGNOSTIC scored against the close: weeks 1-4 +0.0048 [+0.0010, +0.0086] recovered -14.6% later +0.0001
+D diagnostic: last season plus recruiting
+   weeks 1-4 change -0.0049 95% [-0.0219, +0.0132] 98.3% [-0.0260, +0.0166] | share of gap recovered 10.8% | by season {2023: -0.0029, 2024: -0.0142, 2025: 0.0036, 2026: -0.0069} better in 3 of 4
+   without 2026: change -0.0042 [-0.0245, +0.0165] recovered 11.5% | later weeks +0.0028 [-0.0048, +0.0106] | 5-9 +0.0000 10+ +0.0052 bowls +0.0057 | all games +0.0010 [-0.0062, +0.0085]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0040 [-0.0088, +0.0005] recovered 12.2% later -0.0011
+C3 = ensemble blended with C2
+   weeks 1-4 change -0.0058 95% [-0.0195, +0.0096] 98.3% [-0.0227, +0.0134] | share of gap recovered 12.6% | by season {2023: -0.0087, 2024: -0.0112, 2025: 0.0073, 2026: -0.0093} better in 3 of 4
+   without 2026: change -0.0044 [-0.0203, +0.0132] recovered 12.2% | later weeks -0.0001 [-0.0056, +0.0053] | 5-9 -0.0028 10+ +0.0025 bowls -0.0004 | all games -0.0015 [-0.0066, +0.0038]
+   DIAGNOSTIC scored against the close: weeks 1-4 -0.0057 [-0.0095, -0.0023] recovered 17.3% later -0.0023
+
+SUPPORT ONLY, not in the verdict: weeks 1-4 of 2019-2022, all FBS games, no prices used
+  K control: last season only, same machinery   vs B1 results-only  n 664 -0.0011 (se 0.0025) {2019: -0.0084, 2020: -0.0002, 2021: 0.0032, 2022: 0.001}
+  K control: last season only, same machinery   vs B2 ensemble      n 664 +0.0018 (se 0.0047) {2019: 0.0014, 2020: 0.0211, 2021: -0.0024, 2022: 0.0005}
+  C1 history, recruiting, draft losses          vs B1 results-only  n 664 -0.0079 (se 0.0070) {2019: 0.0064, 2020: 0.017, 2021: -0.0192, 2022: -0.0168}
+  C1 history, recruiting, draft losses          vs B2 ensemble      n 664 -0.0050 (se 0.0079) {2019: 0.0162, 2020: 0.0383, 2021: -0.0248, 2022: -0.0173}
+  C2 = C1 plus August polls                     vs B1 results-only  n 664 -0.0076 (se 0.0068) {2019: 0.0033, 2020: 0.0131, 2021: -0.0143, 2022: -0.0168}
+  C2 = C1 plus August polls                     vs B2 ensemble      n 664 -0.0047 (se 0.0078) {2019: 0.0132, 2020: 0.0344, 2021: -0.0199, 2022: -0.0172}
+  D diagnostic: C2 without recruiting           vs B1 results-only  n 664 -0.0091 (se 0.0042) {2019: -0.0173, 2020: 0.005, 2021: -0.009, 2022: -0.0059}
+  D diagnostic: C2 without recruiting           vs B2 ensemble      n 664 -0.0062 (se 0.0047) {2019: -0.0075, 2020: 0.0263, 2021: -0.0146, 2022: -0.0063}
+  D diagnostic: last season plus polls          vs B1 results-only  n 664 -0.0063 (se 0.0039) {2019: -0.0133, 2020: 0.0104, 2021: -0.0076, 2022: -0.0037}
+  D diagnostic: last season plus polls          vs B2 ensemble      n 664 -0.0035 (se 0.0046) {2019: -0.0035, 2020: 0.0317, 2021: -0.0133, 2022: -0.0042}
+  D diagnostic: last season plus recruiting     vs B1 results-only  n 664 -0.0104 (se 0.0063) {2019: -0.0001, 2020: 0.0223, 2021: -0.0209, 2022: -0.019}
+  D diagnostic: last season plus recruiting     vs B2 ensemble      n 664 -0.0076 (se 0.0072) {2019: 0.0097, 2020: 0.0437, 2021: -0.0265, 2022: -0.0195}
+  C3 = ensemble blended with C2                 vs B1 results-only  n 415 -0.0044 (se 0.0058) {2021: 0.0026, 2022: -0.0111}
+  C3 = ensemble blended with C2                 vs B2 ensemble      n 415 -0.0074 (se 0.0041) {2021: -0.0031, 2022: -0.0116}

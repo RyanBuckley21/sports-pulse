@@ -13,3 +13,4 @@ Research reports, scripts, methods and test evidence for Sports Pulse, kept here
 | [`2026-12-28-winners-vs-market`](2026-12-28-winners-vs-market/) | Whether the Winners probabilities beat the market at the same moment |
 | [`2026-12-28-winners-refresh-design`](2026-12-28-winners-refresh-design/) | Whether Winners should show later prices, and how: design only |
 | [`2026-12-28-modeling-strategy`](2026-12-28-modeling-strategy/) | Where NFL, NBA and college predictions can still improve, ranked: strategy only |
+| [`2026-12-28-college-preseason`](2026-12-28-college-preseason/) | Whether facts known before the season improve early college football predictions: three candidates, none survived |

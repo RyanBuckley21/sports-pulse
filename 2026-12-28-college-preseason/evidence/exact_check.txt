@@ -1,0 +1,4 @@
+(3091, 16) price columns: []
+C1 history, recruiting, draft losses {'B1': (np.float64(0.0161), 'better in', np.int64(3), 'share 28.4%'), 'B2': (np.float64(0.0054), 'better in', np.int64(3), 'share 11.8%')} top pick right 0.738
+C2 = C1 plus August polls {'B1': (np.float64(0.0158), 'better in', np.int64(3), 'share 28.1%'), 'B2': (np.float64(0.0052), 'better in', np.int64(3), 'share 11.3%')} top pick right 0.7433
+C3 = ensemble blended with C2 {'B1': (np.float64(0.0164), 'better in', np.int64(3), 'share 29.1%'), 'B2': (np.float64(0.0058), 'better in', np.int64(3), 'share 12.6%')} top pick right 0.746
