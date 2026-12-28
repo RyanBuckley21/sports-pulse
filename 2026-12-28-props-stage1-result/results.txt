@@ -1,0 +1,21 @@
+Stage 1 GOES ON to Ryan for a decision on stage 2; the last price does not settle it, a meaningful disagreement. Stage 1 can never pass the study.
+
+  A holds  weight of the projection beside the opening price: +0.156 [+0.092, +0.219]
+  B holds  chosen minus the same side of the same market: +5.6% [+3.2, +8.0] n 6974
+  C holds  return, needs +2.0%: +2.6% [-0.0, +5.2] n 6974
+  D holds  winnings 4% smaller, needs above zero: +0.6% [-2.0, +3.2] n 6974
+  E holds  without players who took part the night before, needs above zero: +2.3% [-0.5, +5.2] n 5795
+
+Last price: as listed -2.9% [-3.8, -2.1] n 6512; corrected -0.5% [-1.4, +0.4] n 6512; return minus the corrected value +3.6% [+1.2, +6.1] n 6512; 462 of 6974 bets have no eligible last price
+Bets 7182: {'played': 6974, 'void: not listed': 176, 'void: listed out': 32}; night before {'no': 5795, 'yes': 1179}
+
+Shown beside it, decides nothing
+  every over: -10.4% [-11.4, -9.5] n 42712
+  every under: -2.2% [-3.1, -1.2] n 42712
+  price-only recipe above 2%: +nan% [+nan, +nan] n 12
+  the 5825 unders the price-only recipe likes best: -0.5% [-3.1, +2.2] n 5825
+  half a point worse: -16.5% [-19.0, -13.9] n 6974
+  above 0%: +0.5% [-1.5, +2.5] n 10785
+  above 4%: +2.8% [-0.6, +6.2] n 4561
+  markets: rebounds +4.5% [+0.8, +8.2] n 3707, p 0.055 after Holm; assists -0.5% [-5.2, +4.1] n 1781, p 1.000 after Holm; three_point_field_goals_made +1.5% [-3.3, +6.3] n 1486, p 1.000 after Holm
+  months: 2022-10 +5.0% n 468; 2022-11 +9.2% n 1144; 2022-12 +0.4% n 1259; 2023-01 +0.1% n 1402; 2023-02 +2.2% n 888; 2023-03 +2.0% n 1074; 2023-04 +0.3% n 739
