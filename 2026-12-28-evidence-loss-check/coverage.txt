@@ -1,0 +1,42 @@
+
+## Forward test (morning = the primary record), from 2026-12-22
+nfl scheduled 16 | morning row 16 | scheduled, no morning row [] | row, not on schedule [] | late row 5 | finished 15 finished without a settled row []
+nba scheduled 47 | morning row 47 | scheduled, no morning row [] | row, not on schedule [] | late row 38 | finished 43 finished without a settled row []
+cfb scheduled 16 | morning row 16 | scheduled, no morning row [] | row, not on schedule [] | late row 8 | finished 14 finished without a settled row []
+
+## Decision record, from its first day
+first capture day 2026-12-22 first slate 2026-12-22
+nfl, another id system, so by day: scheduled {'2026-12-24': 1, '2026-12-25': 3, '2026-12-26': 2, '2026-12-27': 9, '2026-12-28': 1} | primary {'2026-12-24': 1, '2026-12-25': 3, '2026-12-26': 2, '2026-12-27': 9, '2026-12-28': 1}
+nba scheduled 47 | any row 47 | primary 47 | no primary: []
+cfb scheduled 16 | any row 16 | primary 16 | no primary: []
+decided for a day before today, no result: []
+
+## Morning line-shop, one run row per league per game day
+first 2026-12-03
+nfl game days 15 | no run row [] | failed run [] | ran, joined none [] | unjoined games 0
+nba game days 24 | no run row [] | failed run [] | ran, joined none ['2026-12-11'] | unjoined games 8
+cfb game days 13 | no run row [] | failed run [] | ran, joined none ['2026-12-12'] | unjoined games 8
+
+## Boost tickets, any ticket per day with an NFL, NBA or college game
+first 2026-11-12 | game days with no ticket ['2026-12-08', '2026-12-11']
+
+## NBA price capture
+first 2026-11-11
+games 308 | never priced []
+2026-11-11 2026-12-06 last price before start, minutes: median 190, 90th 766, worst 1095, n 166, over 120 min: 114
+2026-12-07 2026-12-28 last price before start, minutes: median 35, 90th 38, worst 67, n 142, over 120 min: 0
+days with fewest runs [(1, '2026-12-01'), (2, '2026-11-11'), (2, '2026-11-16'), (2, '2026-11-23')] | days since 12-07 with <16: [(9, '2026-12-28')]
+runs with a failed day 0
+
+## Ledger: a row of any status per league per game day; picks still PENDING in the run that speaks
+nfl game days 25 | no row [] | no_store [] | pending {}
+nba game days 43 | no row ['2026-12-11'] | no_store [] | pending {}
+cfb game days 27 | no row [] | no_store [] | pending {'2026-12-12': 4}
+pending anywhere since 2026-09-01, by day: {('2026-12-12', 'cfb'): 4, ('2026-12-13', 'cfb'): 4}
+rows whose verdict is present: 1502 of 1578
+ungraded college/NFL/NBA picks, any PENDING pick whose game id is graded on no date: []
+
+## Picks on the committed board that never reached the ledger (backlog 82's shape)
+nfl games whose last committed board had a pick 41 | in no ledger row []
+nba games whose last committed board had a pick 154 | in no ledger row []
+cfb games whose last committed board had a pick 106 | in no ledger row []

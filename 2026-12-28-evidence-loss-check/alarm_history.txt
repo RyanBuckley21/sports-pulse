@@ -1,0 +1,3 @@
+288 deploys; 0 could not be read; 10 carried a grading warning
+5 Signal grading MISSED cfb 2026-12-11 entirely
+10 Signal grading MISSED nba 2026-12-11 entirely

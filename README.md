@@ -17,3 +17,4 @@ Research reports, scripts, methods and test evidence for Sports Pulse, kept here
 | [`2026-12-28-nfl-adjusted-rating`](2026-12-28-nfl-adjusted-rating/) | Whether a stronger team rating improves the NFL Win Model: it survives, but not because of opponent adjustment; backup quarterback quality adds nothing shown |
 | [`2026-12-28-nfl-upgrade-plan`](2026-12-28-nfl-upgrade-plan/) | How the NFL Win Model upgrade would reach the site for 2027, and what it would and would not change: plan only (revision 2) |
 | [`2026-12-28-nba-n1-d`](2026-12-28-nba-n1-d/) | Whether the NBA player model knows something the closing price does not: no leak found, probably small and real, not confirmed by replication: park |
+| [`2026-12-28-evidence-loss-check`](2026-12-28-evidence-loss-check/) | Whether collection or grading can fail without anyone noticing, and the smallest check worth adding: assessment only |

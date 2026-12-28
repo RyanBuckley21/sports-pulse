@@ -1,0 +1,3 @@
+forward test, morning rows: 13 league days, 72 games, fired on none; with a day removed, silent on 0; with one game removed, fired on 13 of 13
+decision record, primary rows: 13 league days, 72 games, fired on none; with a day removed, silent on 0; with one game removed, fired on 13 of 13
+price capture, a run row: 48 league days, 251 games, fired on none; with a day removed, silent on 0; a day is the unit
