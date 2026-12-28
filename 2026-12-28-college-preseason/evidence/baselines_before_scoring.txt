@@ -1,0 +1,21 @@
+
+games {'weeks 1-4': 748, 'weeks 5-9': 1079, 'weeks 10+': 1120, 'bowls': 144, 'all after week 4': 2343, 'all': 3091} | weeks 1-4 by season {2023: 216, 2024: 160, 2025: 170, 2026: 202}
+
+LOG LOSS ON RESULTS
+                 weeks 1-4  weeks 5-9  weeks 10+   bowls  all after week 4     all
+B1 results-only     0.5317     0.5714     0.5522  0.6540            0.5673  0.5587
+B2 ensemble         0.5211     0.5694     0.5458  0.6560            0.5634  0.5532
+close               0.4753     0.5508     0.5451  0.6216            0.5524  0.5338
+
+WINNER ACCURACY
+                 weeks 1-4  weeks 5-9  weeks 10+   bowls  all after week 4     all
+B1 results-only     0.7152     0.6997     0.7143  0.5764            0.6991  0.7030
+B2 ensemble         0.7326     0.7071     0.7134  0.6181            0.7047  0.7114
+close               0.7634     0.7210     0.7125  0.6389            0.7119  0.7244
+
+CALIBRATION SLOPE and BRIER, weeks 1-4
+{'B1 results-only': (np.float64(1.06), np.float64(0.1775)), 'B2 ensemble': (np.float64(1.16), np.float64(0.1732)), 'close': (np.float64(1.13), np.float64(0.1573))}
+
+AGAINST B1 results-only
+
+AGAINST B2 ensemble

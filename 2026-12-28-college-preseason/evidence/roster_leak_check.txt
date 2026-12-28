@@ -1,0 +1,8 @@
+2016 heavy S-1 users 705 on S file 0.675 | on file but no S play 0.078 | S play but not on file 0.000 | early users missing: vanished later 0.006 (180) vs stayed 0.002 (611)
+2018 heavy S-1 users 715 on S file 0.632 | on file but no S play 0.060 | S play but not on file 0.002 | early users missing: vanished later 0.043 (185) vs stayed 0.002 (657)
+2019 heavy S-1 users 740 on S file 0.646 | on file but no S play 0.033 | S play but not on file 0.004 | early users missing: vanished later 0.000 (187) vs stayed 0.007 (599)
+2021 heavy S-1 users 453 on S file 0.759 | on file but no S play 0.058 | S play but not on file 0.006 | early users missing: vanished later 0.018 (166) vs stayed 0.006 (524)
+2023 heavy S-1 users 1029 on S file 0.663 | on file but no S play 0.053 | S play but not on file 0.061 | early users missing: vanished later 0.043 (140) vs stayed 0.067 (1041)
+2024 heavy S-1 users 1067 on S file 0.673 | on file but no S play 0.067 | S play but not on file 0.066 | early users missing: vanished later 0.288 (153) vs stayed 0.059 (981)
+2025 heavy S-1 users 1103 on S file 0.583 | on file but no S play 0.068 | S play but not on file 0.087 | early users missing: vanished later 0.286 (189) vs stayed 0.070 (1264)
+2026 heavy S-1 users 1361 on S file 0.602 | on file but no S play 0.059 | S play but not on file 0.062 | early users missing: vanished later 0.175 (171) vs stayed 0.067 (1434)

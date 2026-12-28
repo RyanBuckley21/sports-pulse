@@ -1,0 +1,17 @@
+          n  talent  zero_talent  drafted  polled
+season                                           
+2015    128    7.72            0    88.00      25
+2016    128    8.24            0    85.82      25
+2017    130    8.35            0    86.96      26
+2018    130    8.47            0    86.09      26
+2019    130    8.59            0    88.19      26
+2020    127    8.59            0    89.65      26
+2021    130    8.42            0    89.65      27
+2022    131    8.26            0    86.81      26
+2023    133    8.03            0    90.23      26
+2024    134    8.42            0    89.99      25
+2025    136    8.77            0    90.53      26
+2026    138    9.31            0    92.17      26
+drafted value matched to an FBS team 0.956
+top talent 2024 ['Georgia', 'Alabama', 'Ohio State', 'Clemson', 'Michigan', 'Texas A&M', 'Penn State', 'Notre Dame']
+Joe Burrow, overall rank in the 2015 file: 305
