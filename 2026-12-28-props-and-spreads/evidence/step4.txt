@@ -1,0 +1,32 @@
+fitted on 2022-23 box scores: scale, extra spread {'points': (np.float64(1.016), np.float64(0.153)), 'rebounds': (np.float64(1.006), np.float64(0.093)), 'assists': (np.float64(1.019), np.float64(0.072)), 'three_point_field_goals_made': (np.float64(1.006), np.float64(0.143))}
+
+log loss of the over at the listed line (lower is better); no price used by the first five
+points 26932 {'coin': np.float64(0.6931), 'Poisson': np.float64(0.7981), 'normal': np.float64(0.7268), 'negative binomial': np.float64(0.735), 'past ratios': np.float64(0.7264), 'price': np.float64(0.692)} 
+   negative binomial said/got: 0.21/0.48 0.36/0.48 0.45/0.48 0.54/0.49 0.64/0.51 0.75/0.50
+rebounds 27882 {'coin': np.float64(0.6931), 'Poisson': np.float64(0.7166), 'normal': np.float64(0.7098), 'negative binomial': np.float64(0.7075), 'past ratios': np.float64(0.7078), 'price': np.float64(0.686)} 
+   negative binomial said/got: 0.21/0.43 0.36/0.43 0.45/0.46 0.54/0.50 0.64/0.56 0.74/0.57
+assists 21684 {'coin': np.float64(0.6931), 'Poisson': np.float64(0.7181), 'normal': np.float64(0.7143), 'negative binomial': np.float64(0.7116), 'past ratios': np.float64(0.7082), 'price': np.float64(0.6844)} 
+   negative binomial said/got: 0.22/0.43 0.36/0.44 0.45/0.48 0.55/0.50 0.64/0.56 0.75/0.62
+three_point_field_goals_made 25944 {'coin': np.float64(0.6931), 'Poisson': np.float64(0.6857), 'normal': np.float64(0.6893), 'negative binomial': np.float64(0.6843), 'past ratios': np.float64(0.6977), 'price': np.float64(0.672)} 
+   negative binomial said/got: 0.24/0.36 0.36/0.39 0.45/0.47 0.55/0.55 0.64/0.61 0.73/0.64
+
+minutes: average miss with minutes foreseen (B2), known afterwards (HINDSIGHT), and the line
+points B2 5.183 hindsight minutes 4.360 line 4.954
+rebounds B2 2.051 hindsight minutes 1.802 line 2.020
+assists B2 1.658 hindsight minutes 1.537 line 1.631
+three_point_field_goals_made B2 1.085 hindsight minutes 1.014 line 1.116
+minutes miss of the simple rule 4.75
+
+opening price instead of the last one (time of opening unknown; only pairs that look like a main line)
+points 2024: n 14714 weight +0.174 z +3.5
+points 2025: n 10236 weight +0.205 z +3.7 | blind return above 2%: +2.7% [-9.8, +15.3] n 246
+rebounds 2024: n 15685 weight +0.359 z +6.4
+rebounds 2025: n 8868 weight +0.348 z +5.2 | blind return above 2%: +5.6% [+0.5, +10.6] n 1619
+assists 2024: n 9487 weight +0.328 z +5.2
+assists 2025: n 8197 weight +0.296 z +5.0 | blind return above 2%: +3.5% [-3.0, +10.1] n 679
+three_point_field_goals_made 2024: n 13497 weight +0.474 z +6.0
+three_point_field_goals_made 2025: n 7081 weight +0.235 z +2.1 | blind return above 2%: +3.3% [-3.0, +9.5] n 685
+all four +4.5% [+0.8, +7.8] n 3229
+
+bets needed, 80% power, 5% two-sided, at about -115: {'1% true return': 72911, '2% true return': 18227, '3% true return': 8101, '5% true return': 2916}
+priced props a game, four markets, 2024-25: 49.6

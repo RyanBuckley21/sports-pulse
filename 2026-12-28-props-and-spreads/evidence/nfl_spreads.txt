@@ -1,0 +1,26 @@
+NFL 2024 matched players 0.997 stamp minus kickoff, minutes: [73.0, 201.0, 50152.0]
+receiving_yards: n 1951, games 257, miss season avg 24.81 B2 23.71 line 22.91; line-move slope 1.09; over hit 0.524 said 0.501; weight of B2 -0.050 z -0.4
+    every over -1.6% [-5.4, +2.1] n 1951 | every under -10.5% [-14.3, -6.7] n 1951
+receptions: n 2138, games 242, miss season avg 1.65 B2 1.60 line 1.57; line-move slope 0.84; over hit 0.506 said 0.497; weight of B2 +0.046 z +0.4
+    every over -4.6% [-8.2, -1.2] n 2138 | every under -8.1% [-11.7, -4.3] n 2138
+rushing_yards: n 855, games 255, miss season avg 25.77 B2 24.87 line 23.72; line-move slope 0.90; over hit 0.478 said 0.501; weight of B2 +0.219 z +1.0
+    every over -10.6% [-15.9, -5.1] n 855 | every under -2.0% [-7.8, +3.5] n 855
+passing_yards: n 485, games 254, miss season avg 68.71 B2 62.77 line 58.77; line-move slope 0.63; over hit 0.507 said 0.500; weight of B2 +0.043 z +0.2
+    every over -5.2% [-15.4, +4.7] n 485 | every under -7.9% [-17.9, +2.6] n 485
+
+SPREADS: accepted NFL rating R, filed walk-forward chances, against margin beside the closing spread
+games 3107 2015 2026
+production: margin on spread +1.04 and model log odds +0.11 (se 0.56, z +0.2)
+   side of the spread, model margin differs by >0: 49.3% of 2282 (+-2.1); 52.4% breaks even at -110
+   side of the spread, model margin differs by >2: 49.7% of 1250 (+-2.8); 52.4% breaks even at -110
+   side of the spread, model margin differs by >4: 49.5% of 551 (+-4.2); 52.4% breaks even at -110
+R rating added: margin on spread +1.03 and model log odds +0.21 (se 0.60, z +0.4)
+   side of the spread, model margin differs by >0: 49.7% of 2282 (+-2.1); 52.4% breaks even at -110
+   side of the spread, model margin differs by >2: 49.6% of 1054 (+-3.0); 52.4% breaks even at -110
+   side of the spread, model margin differs by >4: 49.2% of 370 (+-5.1); 52.4% breaks even at -110
+
+TEASERS: 6 points through 3 and 7, closing spreads, regular season
+2006 2014 73.9% of 261 (+-5.3) underdogs 74.3% favorites 73.3%
+2015 2020 77.2% of 338 (+-4.6) underdogs 77.9% favorites 76.2%
+2021 2026 74.7% of 427 (+-4.1) underdogs 77.3% favorites 68.8%
+a leg must win 73.9% at -120, 75.2% at -130, 72.4% at -110 for a two-team ticket

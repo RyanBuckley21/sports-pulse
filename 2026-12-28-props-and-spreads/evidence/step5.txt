@@ -1,0 +1,41 @@
+share of rows whose over and under opened at the same line {2024: 1.0, 2025: 1.0} ; same line and a sane pair {2024: 0.974, 2025: 0.729}
+
+step 4 as it was (opening lines not required to match)
+   weights 2024-25: points +0.21 z +3.7; rebounds +0.35 z +5.2; assists +0.35 z +5.0; three_po +0.23 z +2.1
+   above 0: +0.9% [-1.7, +3.4] n 5556 unders 87%
+   above 0.02: +4.2% [+0.8, +7.6] n 3026 unders 90%
+   above 0.04: +4.4% [+0.0, +9.0] n 1699 unders 92%
+
+A. same opening line, sane pair, no filter on later moves
+   weights 2024-25: points +0.22 z +3.9; rebounds +0.36 z +5.3; assists +0.35 z +5.0; three_po +0.23 z +2.1
+   above 0: +1.0% [-1.5, +3.7] n 5585 unders 87%
+   above 0.02: +4.5% [+1.2, +7.8] n 3045 unders 90%
+   above 0.04: +4.7% [+0.2, +9.4] n 1710 unders 92%
+
+B. A, and no big later move
+   weights 2024-25: points +0.21 z +3.7; rebounds +0.35 z +5.2; assists +0.35 z +5.0; three_po +0.23 z +2.1
+   above 0: +0.9% [-1.7, +3.4] n 5556 unders 87%
+   above 0.02: +4.2% [+0.8, +7.6] n 3026 unders 90%
+   above 0.04: +4.4% [+0.0, +9.0] n 1699 unders 92%
+
+C. A, fitted on MGM instead
+   weights 2024-25: points +0.21 z +3.9; rebounds +0.35 z +5.3; assists +0.38 z +5.0; three_po +0.23 z +2.1
+   above 0: +1.7% [-0.4, +4.0] n 7608 unders 78%
+   above 0.02: +1.7% [-1.2, +4.7] n 4502 unders 79%
+   above 0.04: +2.2% [-1.6, +5.7] n 2676 unders 81%
+
+C. A, fitted on ESPN BET instead
+   weights 2024-25: points +0.21 z +3.9; rebounds +0.35 z +5.3; assists +0.30 z +5.0; three_po +0.23 z +2.1
+   above 0: +1.0% [-1.5, +3.4] n 6299 unders 86%
+   above 0.02: +2.6% [-0.5, +5.8] n 3498 unders 89%
+   above 0.04: +3.5% [-1.1, +7.9] n 2010 unders 91%
+
+A in detail, above 2%
+  by market {'assists': '+3.9% [-3.4, +11.5] n 485', 'points': '+4.3% [-8.5, +18.1] n 236', 'rebounds': '+5.4% [+0.6, +10.2] n 1611', 'three_point_field_goals_made': '+2.9% [-3.3, +8.8] n 713'}
+  by month {'2024-10': '+2% (213)', '2024-11': '+8% (749)', '2024-12': '-0% (232)', '2025-01': '-2% (55)', '2025-02': '+4% (424)', '2025-03': '+11% (923)', '2025-04': '-9% (449)'}
+  line later moved toward the bet 22%, away 12%, unchanged 66%
+  unchanged line: value of the bet by the last no-vig price -2.6% 2003 actual +4.9% [+0.7, +9.3] n 2003
+  changed line: actual +3.6% [-2.6, +9.6] n 1042
+
+every under at the opening price, 2024-25: -5.3% [-6.4, -4.3] n 43811 ; every over -7.7% [-8.7, -6.7] n 43811
+the same bets with every winning payout 2% and 4% smaller: ['+2.4%', '+0.3%']

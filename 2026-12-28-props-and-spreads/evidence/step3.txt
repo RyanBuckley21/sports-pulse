@@ -1,0 +1,37 @@
+A. weight of B2 beside the price, with extra controls
+2023-24 DraftKings rebounds: plain +0.253 z +4.4 | line level, curves +0.251 z +4.3 | a constant a line +0.246 z +4.2 | first half +0.195 z +2.3 | second half +0.303 z +3.9 | hindsight, dropping short nights +0.329 z +5.6
+2023-24 DraftKings assists: plain +0.195 z +3.4 | line level, curves +0.209 z +3.5 | a constant a line +0.206 z +3.5 | first half +0.263 z +3.1 | second half +0.132 z +1.8 | hindsight, dropping short nights +0.245 z +4.2
+2023-24 DraftKings three_point_field_goals_made: plain +0.324 z +4.1 | line level, curves +0.228 z +2.5 | a constant a line +0.220 z +2.4 | first half +0.318 z +2.8 | second half +0.321 z +2.9 | hindsight, dropping short nights +0.443 z +5.6
+2023-24 DraftKings points: plain +0.097 z +2.0 | line level, curves +0.053 z +1.1 | a constant a line - | first half +0.140 z +2.1 | second half +0.053 z +0.8 | hindsight, dropping short nights +0.176 z +3.4
+2024-25 ESPN BET rebounds: plain +0.126 z +2.1 | line level, curves +0.144 z +2.2 | a constant a line +0.146 z +2.3 | first half +0.196 z +2.3 | second half +0.054 z +0.6 | hindsight, dropping short nights +0.185 z +2.7
+2024-25 ESPN BET assists: plain +0.110 z +1.9 | line level, curves +0.085 z +1.5 | a constant a line +0.086 z +1.5 | first half +0.170 z +1.9 | second half +0.054 z +0.8 | hindsight, dropping short nights +0.173 z +3.0
+2024-25 ESPN BET three_point_field_goals_made: plain +0.126 z +1.7 | line level, curves +0.086 z +1.0 | a constant a line +0.074 z +0.8 | first half +0.092 z +0.8 | second half +0.148 z +1.4 | hindsight, dropping short nights +0.269 z +3.7
+2024-25 ESPN BET points: plain +0.018 z +0.4 | line level, curves -0.001 z -0.0 | a constant a line - | first half +0.019 z +0.3 | second half +0.022 z +0.3 | hindsight, dropping short nights +0.124 z +2.3
+
+B. every book of 2023-24: B2 beside that book, and beside the average of all books at the same line
+rebounds Caesars Sportsbook (New Jersey) +0.297 z +5.0; DraftKings +0.253 z +4.4; ESPN BET +0.277 z +4.6; MGM +0.304 z +5.3; PointsBet +0.628 z +4.2; SugarHouse +0.357 z +4.1
+    average of 4+ books: +0.273 z +4.0 n 11634
+assists Caesars Sportsbook (New Jersey) +0.241 z +3.9; DraftKings +0.195 z +3.4; ESPN BET +0.263 z +4.4; MGM +0.463 z +4.0; SugarHouse +0.248 z +2.9
+    average of 4+ books: +0.137 z +1.9 n 7212
+three_point_field_goals_made Caesars Sportsbook (New Jersey) +0.355 z +4.3; DraftKings +0.324 z +4.1; ESPN BET +0.360 z +4.0; MGM +0.326 z +4.0; SugarHouse +0.613 z +4.7
+    average of 4+ books: +0.327 z +3.3 n 10516
+points Caesars Sportsbook (New Jersey) +0.097 z +2.8; DraftKings +0.097 z +2.0; ESPN BET +0.118 z +2.2; MGM +0.129 z +2.9; PointsBet +0.149 z +1.4; SugarHouse +0.107 z +1.5
+    average of 4+ books: -0.020 z -0.3 n 10253
+
+C. fitted on 2023-24 DraftKings, bet blind on 2024-25 ESPN BET when expected return at the stored price is above 0 / 2% / 4%
+rebounds price only log loss against the raw no-vig price -0.00071 | >0: -4.6% [-9.1, -0.4] n 1389 unders 100% | >0.02: n 0 | >0.04: n 0
+rebounds price + B2 log loss against the raw no-vig price -0.00077 | >0: -0.9% [-4.2, +2.4] n 3219 unders 99% | >0.02: -1.7% [-6.3, +2.7] n 1565 unders 99% | >0.04: +0.3% [-6.0, +6.3] n 746 unders 99%
+assists price only log loss against the raw no-vig price +0.00010 | >0: n 0 | >0.02: n 0 | >0.04: n 0
+assists price + B2 log loss against the raw no-vig price -0.00003 | >0: -2.3% [-11.4, +7.1] n 342 unders 93% | >0.02: -1.6% [-14.8, +11.8] n 143 unders 95% | >0.04: +7.3% [-15.3, +31.4] n 64 unders 95%
+three_point_field_goals_made price only log loss against the raw no-vig price -0.00006 | >0: n 0 | >0.02: n 0 | >0.04: n 0
+three_point_field_goals_made price + B2 log loss against the raw no-vig price +0.00011 | >0: -1.5% [-6.0, +2.7] n 1134 unders 97% | >0.02: +1.4% [-7.0, +9.3] n 485 unders 97% | >0.04: +3.3% [-8.4, +14.4] n 227 unders 97%
+points price only log loss against the raw no-vig price +0.00008 | >0: n 0 | >0.02: n 0 | >0.04: n 0
+points price + B2 log loss against the raw no-vig price +0.00015 | >0: -2.8% [-12.7, +7.4] n 288 unders 98% | >0.02: n 49 | >0.04: n 15
+all four, price + B2, above 0 -1.2% [-3.6, +1.1] n 4983
+all four, price + B2, above 0.02 -1.0% [-4.5, +2.8] n 2242
+all four, price + B2, above 0.04 +1.2% [-3.8, +6.8] n 1052
+
+D. 2023-24, no model: back DraftKings when the other books (3+, same line, vig removed) make it better than fair
+expected above 0: 1869 of 39615 -0.3% [-5.2, +4.8] n 1869 expected by the others 2.0%
+expected above 0.02: 651 of 39615 +4.0% [-4.7, +12.1] n 651 expected by the others 4.0%
+expected above 0.04: 213 of 39615 +6.3% [-8.4, +22.0] n 213 expected by the others 6.6%

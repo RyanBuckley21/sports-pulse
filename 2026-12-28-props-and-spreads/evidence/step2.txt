@@ -1,0 +1,99 @@
+settings (4, 25, 50) 
+mean absolute miss, same player-games
+                                           n   games     B0     B1     B2   line  sd B2-line  corr act B2  corr act line
+season mk                                                                                                               
+2024   assists                        9498.0  1105.0  1.897  1.903  1.853  1.826       0.811        0.579          0.608
+       points                        14734.0  1105.0  5.354  5.370  5.235  5.026       2.140        0.651          0.683
+       rebounds                      15690.0  1105.0  2.116  2.116  2.065  2.044       0.841        0.644          0.663
+       three_point_field_goals_made  14905.0  1105.0  1.087  1.103  1.068  1.103       0.407        0.483          0.470
+2025   assists                       12186.0  1056.0  1.530  1.540  1.506  1.479       0.682        0.691          0.713
+       points                        12198.0  1056.0  5.243  5.255  5.120  4.867       2.125        0.653          0.694
+       pra                           12490.0   836.0  6.757  6.707  6.566  6.134       2.968        0.703          0.745
+       rebounds                      12192.0  1056.0  2.083  2.080  2.032  1.990       0.849        0.646          0.673
+       three_point_field_goals_made  11039.0  1055.0  1.125  1.136  1.108  1.133       0.426        0.455          0.457
+
+##### 2024
+
+points: n 14734, over hit 0.484, price said 0.500; weight of B2 +0.097 z +2.0; in-sample log-loss gain 0.00012
+   every over  -9.1% [-10.4, -7.9] n 14734 | every under -3.3% [-4.5, -2.0] n 14734
+   B2 side, gap>0.5: -5.5% [-7.0, -3.8] n 11619 | overs -8.3% [-10.5, -6.3] n 6274 | unders -2.1% [-4.4, +0.0] n 5345
+   B2 side, gap>1: -4.6% [-6.6, -2.7] n 8813 | overs -7.4% [-9.8, -5.2] n 4682 | unders -1.4% [-4.2, +1.3] n 4131
+   B2 side, gap>2: -3.9% [-6.3, -1.5] n 4394 | overs -7.0% [-10.1, -4.0] n 2057 | unders -1.2% [-4.9, +2.4] n 2337
+
+rebounds: n 15690, over hit 0.467, price said 0.495; weight of B2 +0.254 z +4.4; in-sample log-loss gain 0.00071
+   every over  -11.4% [-12.9, -10.0] n 15690 | every under -0.8% [-2.3, +0.7] n 15690
+   B2 side, gap>0.5: -0.9% [-3.0, +1.2] n 7187 | overs -6.0% [-9.1, -3.1] n 3489 | unders +4.0% [+1.3, +6.8] n 3698
+   B2 side, gap>1: +1.9% [-1.5, +5.3] n 2649 | overs -3.7% [-9.1, +1.7] n 914 | unders +4.8% [+0.6, +9.2] n 1735
+   B2 side, gap>2: +4.9% [-3.8, +13.3] n 472 | overs +6.5% [-11.6, +24.4] n 71 | unders +4.6% [-4.6, +13.7] n 401
+
+assists: n 9498, over hit 0.482, price said 0.490; weight of B2 +0.205 z +3.4; in-sample log-loss gain 0.00055
+   every over  -7.5% [-9.3, -5.7] n 9498 | every under -4.4% [-6.1, -2.6] n 9498
+   B2 side, gap>0.5: -1.3% [-4.1, +1.2] n 4300 | overs -2.9% [-7.0, +1.0] n 1871 | unders -0.1% [-3.3, +3.3] n 2429
+   B2 side, gap>1: -3.6% [-7.6, +0.2] n 1633 | overs -8.9% [-15.2, -2.6] n 611 | unders -0.5% [-5.4, +4.7] n 1022
+   B2 side, gap>2: +2.6% [-7.4, +12.9] n 276 | overs -10.2% [-28.0, +9.6] n 77 | unders +7.6% [-3.8, +19.9] n 199
+
+three_point_field_goals_made: n 14905, over hit 0.474, price said 0.488; weight of B2 +0.317 z +4.1; in-sample log-loss gain 0.00058
+   every over  -9.1% [-10.6, -7.4] n 14905 | every under -3.5% [-5.1, -1.9] n 14905
+   B2 side, gap>0.5: -1.7% [-4.6, +1.1] n 3475 | overs -2.1% [-5.6, +1.3] n 2382 | unders -0.6% [-5.6, +4.3] n 1093
+   B2 side, gap>1: -7.6% [-19.1, +2.7] n 227 | overs -10.4% [-24.7, +3.9] n 112 | unders -4.8% [-21.5, +11.0] n 115
+
+##### 2025
+
+points: n 12198, over hit 0.492, price said 0.499; weight of B2 +0.017 z +0.4; in-sample log-loss gain 0.00000
+   every over  -7.6% [-9.1, -6.1] n 12198 | every under -5.2% [-6.6, -3.7] n 12198
+   B2 side, gap>0.5: -5.6% [-7.2, -4.2] n 9540 | overs -6.0% [-8.3, -3.9] n 5290 | unders -5.1% [-7.8, -2.5] n 4250
+   B2 side, gap>1: -5.4% [-7.3, -3.6] n 7099 | overs -6.0% [-8.6, -3.6] n 3889 | unders -4.7% [-7.9, -1.5] n 3210
+   B2 side, gap>2: -5.3% [-8.2, -2.4] n 3469 | overs -6.8% [-10.9, -2.9] n 1654 | unders -3.9% [-8.6, +0.5] n 1815
+
+rebounds: n 12192, over hit 0.477, price said 0.496; weight of B2 +0.123 z +2.1; in-sample log-loss gain 0.00018
+   every over  -10.1% [-11.7, -8.5] n 12192 | every under -3.1% [-4.6, -1.5] n 12192
+   B2 side, gap>0.5: -3.7% [-5.8, -1.7] n 5762 | overs -4.7% [-6.9, -2.4] n 3189 | unders -2.5% [-6.2, +1.0] n 2573
+   B2 side, gap>1: -1.6% [-5.3, +2.3] n 2077 | overs -2.5% [-7.8, +2.9] n 908 | unders -0.9% [-5.5, +3.7] n 1169
+   B2 side, gap>2: -0.8% [-10.1, +8.2] n 373 | overs -8.0% [-26.8, +9.8] n 84 | unders +1.3% [-10.0, +12.1] n 289
+
+assists: n 12186, over hit 0.492, price said 0.495; weight of B2 +0.096 z +1.9; in-sample log-loss gain 0.00012
+   every over  -7.2% [-8.7, -5.8] n 12186 | every under -6.5% [-8.0, -4.9] n 12186
+   B2 side, gap>0.5: -5.7% [-7.9, -3.6] n 4945 | overs -6.5% [-9.2, -3.9] n 3150 | unders -4.5% [-8.6, -0.3] n 1795
+   B2 side, gap>1: -4.5% [-8.6, -0.5] n 1482 | overs -5.9% [-11.3, -1.1] n 777 | unders -2.9% [-8.7, +3.2] n 705
+
+three_point_field_goals_made: n 11039, over hit 0.480, price said 0.488; weight of B2 +0.127 z +1.7; in-sample log-loss gain 0.00010
+   every over  -9.0% [-10.9, -7.0] n 11039 | every under -6.1% [-7.9, -4.2] n 11039
+   B2 side, gap>0.5: -5.1% [-7.8, -2.3] n 2574 | overs -6.4% [-9.5, -3.1] n 1699 | unders -2.6% [-7.8, +2.6] n 875
+   B2 side, gap>1: -2.6% [-12.3, +6.8] n 252 | overs -11.0% [-24.8, +3.6] n 122 | unders +5.4% [-8.2, +18.6] n 130
+
+pra: n 12490, over hit 0.494, price said 0.499; weight of B2 -0.063 z -1.4; in-sample log-loss gain 0.00007
+   every over  -7.5% [-8.9, -6.2] n 12490 | every under -5.3% [-6.6, -4.0] n 12490
+   B2 side, gap>0.5: -7.0% [-8.8, -5.3] n 10453 | overs -8.0% [-10.5, -5.4] n 5142 | unders -6.1% [-8.3, -4.0] n 5311
+   B2 side, gap>1: -7.1% [-9.0, -5.2] n 8502 | overs -8.2% [-11.0, -5.2] n 4085 | unders -6.0% [-8.5, -3.6] n 4417
+   B2 side, gap>2: -7.8% [-10.2, -5.6] n 5300 | overs -8.0% [-11.7, -4.3] n 2309 | unders -7.6% [-10.6, -4.5] n 2991
+
+##### both
+
+points: n 26932, over hit 0.488, price said 0.499; weight of B2 +0.061 z +1.8; in-sample log-loss gain 0.00005
+   every over  -8.4% [-9.4, -7.4] n 26932 | every under -4.2% [-5.1, -3.2] n 26932
+   B2 side, gap>0.5: -5.5% [-6.7, -4.5] n 21159 | overs -7.3% [-8.8, -5.8] n 11564 | unders -3.4% [-5.1, -1.8] n 9595
+   B2 side, gap>1: -5.0% [-6.4, -3.6] n 15912 | overs -6.8% [-8.6, -5.1] n 8571 | unders -2.8% [-4.9, -0.8] n 7341
+   B2 side, gap>2: -4.5% [-6.4, -2.7] n 7863 | overs -6.9% [-9.4, -4.5] n 3711 | unders -2.4% [-5.3, +0.4] n 4152
+
+rebounds: n 27882, over hit 0.472, price said 0.496; weight of B2 +0.198 z +4.7; in-sample log-loss gain 0.00044
+   every over  -10.9% [-12.0, -9.8] n 27882 | every under -1.8% [-2.8, -0.8] n 27882
+   B2 side, gap>0.5: -2.1% [-3.6, -0.6] n 12949 | overs -5.4% [-7.3, -3.6] n 6678 | unders +1.4% [-1.0, +3.6] n 6271
+   B2 side, gap>1: +0.4% [-2.2, +2.8] n 4726 | overs -3.1% [-6.7, +0.8] n 1822 | unders +2.5% [-0.8, +5.7] n 2904
+   B2 side, gap>2: +2.4% [-4.1, +8.7] n 845 | overs -1.3% [-14.7, +12.2] n 155 | unders +3.2% [-3.6, +10.4] n 690
+
+assists: n 21684, over hit 0.488, price said 0.492; weight of B2 +0.153 z +4.0; in-sample log-loss gain 0.00030
+   every over  -7.3% [-8.5, -6.2] n 21684 | every under -5.6% [-6.7, -4.4] n 21684
+   B2 side, gap>0.5: -3.7% [-5.3, -2.1] n 9245 | overs -5.1% [-7.4, -3.0] n 5021 | unders -2.0% [-4.6, +0.6] n 4224
+   B2 side, gap>1: -4.0% [-6.9, -1.3] n 3115 | overs -7.2% [-11.2, -3.2] n 1388 | unders -1.5% [-5.3, +2.4] n 1727
+   B2 side, gap>2: -1.5% [-9.7, +6.7] n 410 | overs -16.1% [-31.1, -0.1] n 107 | unders +3.7% [-5.7, +13.6] n 303
+
+three_point_field_goals_made: n 25944, over hit 0.477, price said 0.488; weight of B2 +0.229 z +4.2; in-sample log-loss gain 0.00032
+   every over  -9.0% [-10.2, -7.9] n 25944 | every under -4.6% [-5.8, -3.4] n 25944
+   B2 side, gap>0.5: -3.1% [-5.2, -1.0] n 6049 | overs -3.9% [-6.2, -1.6] n 4081 | unders -1.5% [-5.0, +2.1] n 1968
+   B2 side, gap>1: -4.9% [-12.2, +2.2] n 479 | overs -10.7% [-20.6, -0.4] n 234 | unders +0.6% [-10.0, +10.6] n 245
+
+pra: n 12490, over hit 0.494, price said 0.499; weight of B2 -0.063 z -1.4; in-sample log-loss gain 0.00007
+   every over  -7.5% [-8.9, -6.2] n 12490 | every under -5.3% [-6.6, -4.0] n 12490
+   B2 side, gap>0.5: -7.0% [-8.8, -5.3] n 10453 | overs -8.0% [-10.5, -5.4] n 5142 | unders -6.1% [-8.3, -4.0] n 5311
+   B2 side, gap>1: -7.1% [-9.0, -5.2] n 8502 | overs -8.2% [-11.0, -5.2] n 4085 | unders -6.0% [-8.5, -3.6] n 4417
+   B2 side, gap>2: -7.8% [-10.2, -5.6] n 5300 | overs -8.0% [-11.7, -4.3] n 2309 | unders -7.6% [-10.6, -4.5] n 2991

@@ -1,0 +1,7 @@
+2022-23, squared miss, best settings (minutes half-life, rate half-life, pull in minutes)
+points (np.int64(4), np.int64(10), np.int64(50)) 37.863 B1 39.432 B0 39.152
+rebounds (np.int64(4), np.int64(25), np.int64(50)) 6.472 B1 6.775 B0 6.669
+assists (np.int64(4), np.int64(10), np.int64(50)) 3.209 B1 3.313 B0 3.3
+three_point_field_goals_made (np.int64(4), np.int64(25), np.int64(50)) 1.527 B1 1.597 B0 1.549
+pra (np.int64(4), np.int64(10), np.int64(50)) 63.162 B1 65.828 B0 66.394
+one setting for all: (np.int64(4), np.int64(25), np.int64(50))
