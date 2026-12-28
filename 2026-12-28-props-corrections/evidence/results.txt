@@ -1,0 +1,61 @@
+player-markets with both sides, before and after eligibility
+  opening {(2024, 'DraftKings'): '42394 -> 40907', (2024, 'ESPN BET'): '38687 -> 36835', (2024, 'MGM'): '49347 -> 47580', (2025, 'ESPN BET'): '36551 -> 24920'}
+  latest {(2024, 'DraftKings'): '42394 -> 40977', (2024, 'ESPN BET'): '38687 -> 37357', (2024, 'MGM'): '49347 -> 47620', (2025, 'ESPN BET'): '36528 -> 35170'}
+  whole-number lines, opening: 0.00% | players whose latest pair had to be chosen among several: 13.4% in 2024-25
+  nights dropped as another market's lines: {'MGM 2024-02-27 assists': 158, 'MGM 2024-02-28 assists': 91}
+
+1. SETTINGS picked again on 2022-23 with earlier games only (from day 31)
+  best for all three: (np.int64(4), np.int64(25), np.int64(50)) ; each: {'rebounds': (np.int64(4), np.int64(25), np.int64(50)), 'assists': (np.int64(4), np.int64(10), np.int64(50)), 'three_point_field_goals_made': (np.int64(4), np.int64(25), np.int64(50))} ; settings in use 4/25/50 are 0.00% above the best
+
+2. WEIGHT of the projection beside the no-vig price; range by night and by player
+  opening 2023-24 DraftKings: rebounds +0.36 z +6.2; assists +0.33 z +5.0; three_po +0.47 z +5.9
+  opening 2024-25 ESPN BET: rebounds +0.35 z +4.8; assists +0.35 z +5.1; three_po +0.23 z +2.2
+  opening both seasons, one weight: +0.356 [+0.295, +0.417] z +11.5
+  latest  2023-24 DraftKings: rebounds +0.25 z +4.6; assists +0.21 z +3.3; three_po +0.36 z +4.6
+  latest  2024-25 ESPN BET: rebounds +0.13 z +2.1; assists +0.11 z +1.7; three_po +0.20 z +2.6
+  latest  both seasons, one weight: +0.206 [+0.151, +0.261] z +7.4
+
+3. BLIND BETS: fitted on 2023-24, bet on 2024-25 ESPN BET. Three markets, same thresholds, same eligibility rule. Range by night and by player
+  opening, fitted on DraftKings: >0: +1.2% [-1.5, +3.9] n 4919 | >0.02: +4.3% [+0.8, +7.9] n 2806 | >0.04: +4.6% [-0.2, +9.5] n 1628
+  opening, fitted on MGM: >0: +1.3% [-1.3, +3.9] n 5530 | >0.02: +2.5% [-0.9, +5.8] n 3222 | >0.04: +5.2% [+0.9, +9.6] n 1894
+  opening, fitted on ESPN BET: >0: +1.5% [-1.1, +4.0] n 5236 | >0.02: +3.9% [+0.5, +7.2] n 3038 | >0.04: +4.7% [+0.3, +9.2] n 1811
+  latest, fitted on DraftKings: >0: -1.3% [-3.8, +1.2] n 4843 | >0.02: -1.1% [-4.8, +2.6] n 2307 | >0.04: +0.7% [-4.7, +6.1] n 1112
+  latest, fitted on MGM: >0: -1.2% [-3.5, +1.1] n 6091 | >0.02: -0.2% [-3.5, +3.0] n 3146 | >0.04: -3.2% [-7.7, +1.3] n 1675
+  latest, fitted on ESPN BET: >0: -0.7% [-3.1, +1.6] n 5675 | >0.02: -0.4% [-3.8, +3.0] n 2807 | >0.04: -0.2% [-5.0, +4.6] n 1415
+  opening, player-markets eligible at both, fitted on DraftKings: >0: +1.6% [-1.1, +4.2] n 4912 | >0.02: +4.7% [+1.1, +8.2] n 2810 | >0.04: +4.6% [-0.1, +9.4] n 1637
+  latest, player-markets eligible at both, fitted on DraftKings: >0: -0.8% [-3.8, +2.3] n 3453 | >0.02: -2.3% [-6.7, +2.2] n 1662 | >0.04: +0.5% [-6.3, +7.3] n 816
+
+4. WHAT THE OPENING BETS LOOK LIKE, above 2%
+  market {'rebounds': '+5.4% [+0.7, +10.2] n 1607', 'assists': '+2.8% [-6.0, +11.6] n 486', 'three_point_field_goals_made': '+2.9% [-3.7, +9.5] n 713'}
+  unders 89% | unders +4.1% [+0.3, +7.9] n 2505 | overs +6.5% [-4.5, +17.5] n 301
+  by month {'2024-10': '+1% (198)', '2024-11': '+8% (712)', '2024-12': '-1% (218)', '2025-01': '-0% (52)', '2025-02': '+3% (375)', '2025-03': '+9% (854)', '2025-04': '-7% (397)'}
+  players 385 nights 145 | bets a player: median 6, most 36; ten most-bet players 9% of bets
+  standard error, points: as if independent 1.80, by night 1.70, by player 1.81, both 1.80
+
+5. BASELINES at the opening price, 2024-25
+  every under -4.7% [-5.9, -3.5] n 24167 | every over -8.5% [-9.7, -7.3] n 24167
+  price only, same recipe: >0: -7.3% [-20.5, +5.8] n 292 | >0.02: n 3 | >0.04: n 0
+  chosen bets against every bet on the same side of the same market +8.4% [+4.8, +11.9] n 2806
+  the same NUMBER of unders a market, picked by price alone -5.7% [-9.7, -1.7] n 2505 | the chosen unders +4.1% [+0.3, +7.9] n 2505
+  leaving out players who also played the night before +3.2% [-0.8, +7.1] n 2257
+
+6. THE LATEST PRICE ON THOSE BETS (2024-25)
+  extra spread from 2022-23 box scores {'rebounds': np.float64(0.095), 'assists': np.float64(0.081), 'three_point_field_goals_made': np.float64(0.148)}
+  bets with no eligible latest pair: 7 of 2806
+  as listed: value at the latest price -1.9% [-2.5, -1.3] n 2799 | line unchanged -2.6% [-3.1, -2.1] n 1923 | moved toward +6.0% [+5.0, +6.9] n 598 | moved away -13.7% [-15.1, -12.2] n 278
+  corrected for the 2023-24 lean against overs: value at the latest price +1.5% [+0.9, +2.2] n 2799 | line unchanged +0.9% [+0.3, +1.5] n 1923 | moved toward +8.2% [+7.1, +9.3] n 598 | moved away -8.4% [-10.0, -6.8] n 278
+  line moved toward the bet 21%, away 10%, same 69%
+  the same for player-markets not bet: toward 12%, away 7%
+  same bets at a worse price (winnings cut): {0.04: '+2.4% [-1.1, +5.8] n 2806', 0.08: '+0.4% [-3.0, +3.8] n 2806'} | half a point worse -12.2% [-15.3, -9.0] n 2806
+
+7. HOW MUCH CHANGED against the published version (163d23f)
+  2023-24 DraftKings: rows new 38682, published 38682; added 0, dropped 0; different opening line 0, different opening price 0; projection moved by 0.0023 on average, 0.037 at most
+  2024-25 ESPN BET: rows new 24167, published 24159; added 8, dropped 0; different opening line 0, different opening price 0; projection moved by 0.0014 on average, 0.020 at most
+  published method, three markets: >0: +1.3% [-1.4, +4.0] n 4927 | >0.02: +4.5% [+1.0, +8.0] n 2809 | >0.04: +4.7% [-0.1, +9.5] n 1630
+  + opening-only selection and eligibility: >0: +1.3% [-1.4, +4.0] n 4928 | >0.02: +4.5% [+1.0, +8.0] n 2809 | >0.04: +4.7% [-0.1, +9.5] n 1630
+  + earlier games only in the projection: >0: +1.2% [-1.5, +3.9] n 4919 | >0.02: +4.3% [+0.8, +7.9] n 2806 | >0.04: +4.6% [-0.2, +9.5] n 1628
+  + broken nights dropped (the corrected result): >0: +1.2% [-1.5, +3.9] n 4919 | >0.02: +4.3% [+0.8, +7.9] n 2806 | >0.04: +4.6% [-0.2, +9.5] n 1628
+     the same, season openers let in: >0: +1.0% [-1.7, +3.7] n 5043 | >0.02: +3.8% [+0.4, +7.3] n 2886 | >0.04: +4.6% [-0.1, +9.4] n 1682
+     season openers let in AND broken nights kept: >0: +2.0% [-0.4, +4.4] n 6521 | >0.02: +2.6% [-0.4, +5.6] n 4052 | >0.04: +3.5% [-0.5, +7.5] n 2593
+  bets above 2%: published 2809, corrected 2806, in both 2802
+  latest price, published wider eligibility (0-15% margin, 20-80%): >0: -0.9% [-3.5, +1.7] n 4655 | >0.02: -0.7% [-4.5, +3.1] n 2174 | >0.04: +1.1% [-4.5, +6.8] n 1031

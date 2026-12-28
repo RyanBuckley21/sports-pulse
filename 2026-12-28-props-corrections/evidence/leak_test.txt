@@ -1,0 +1,20 @@
+PASS later lines, prices, stamps changed at random: openings, projections, chances and sides unchanged
+PASS later block removed
+PASS later block removed from half the rows
+PASS row order shuffled
+PASS two different openings: the player-market is dropped, not chosen
+PASS control: a changed OPENING price does change the bets
+PASS a night with another market's lines is dropped whole, and only that market
+PASS every result from day D on changed: every projection up to and including day D unchanged (5 cut days)
+PASS control: projections after day D do change
+PASS first day of all has no projection
+PASS fit and error scale use the training season only
+PASS moving a chance between lines returns the known answer
+PASS refuses season 2023
+PASS refuses season 2026
+PASS refuses season 2027
+PASS OLD projection code: changing day 8 changes earlier projections (fault 2 reproduced)
+   old code, only latest prices changed: opening line 5.5 then 6.5
+PASS OLD pair choice: latest prices move the opening line (fault 1 reproduced)
+
+all passed

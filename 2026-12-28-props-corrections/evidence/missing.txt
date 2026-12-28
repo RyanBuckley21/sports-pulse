@@ -1,0 +1,23 @@
+2023-24: over rate minus the no-vig chance at OTHER books, by whether this book has the player-market (only games this book covers)
+  DraftKings rebounds: present -2.6% [-3.4, -1.8] n 15636 | missing -3.0% [-5.9, -0.1] n 1138
+  DraftKings assists: present -0.3% [-1.3, +0.7] n 9453 | missing +1.4% [+0.3, +2.6] n 6815
+  DraftKings three_po: present -1.0% [-1.9, -0.2] n 13479 | missing -1.2% [-4.7, +2.2] n 868
+  MGM rebounds: present -2.7% [-3.5, -1.9] n 15991 | missing -5.0% [-8.9, -1.2] n 795
+  MGM assists: present +0.4% [-0.4, +1.2] n 14271 | missing -1.5% [-4.3, +1.3] n 1192
+  MGM three_po: present -1.5% [-2.4, -0.7] n 13462 | missing +0.9% [-2.2, +4.1] n 1078
+  ESPN BET rebounds: present -2.8% [-3.7, -1.8] n 12824 | missing -9.8% [-15.2, -4.3] n 386
+  ESPN BET assists: present +0.0% [-0.8, +0.9] n 11934 | missing +0.1% [-4.3, +4.5] n 536
+  ESPN BET three_po: present -0.9% [-1.9, +0.0] n 10626 | missing -3.1% [-7.1, +1.0] n 685
+
+same player-markets, each book: over rate minus its own no-vig chance (all five books present)
+   rebounds {'DraftKings': '-2.6% [-4.0, -1.3] n 5354', 'MGM': '-2.6% [-3.9, -1.2] n 5354', 'ESPN BET': '-2.6% [-4.0, -1.3] n 5354', 'Caesars Sp': '-2.6% [-3.9, -1.2] n 5354', 'SugarHouse': '-2.2% [-3.6, -0.9] n 5354'}
+   assists {'DraftKings': '+0.6% [-1.1, +2.2] n 3528', 'MGM': '+0.7% [-1.0, +2.3] n 3528', 'ESPN BET': '+0.5% [-1.1, +2.2] n 3528', 'Caesars Sp': '+0.6% [-1.0, +2.2] n 3528', 'SugarHouse': '+0.3% [-1.4, +1.9] n 3528'}
+   three_po {'DraftKings': '-1.7% [-3.4, -0.1] n 3885', 'MGM': '-1.8% [-3.4, -0.2] n 3885', 'ESPN BET': '-1.8% [-3.5, -0.2] n 3885', 'Caesars Sp': '-1.7% [-3.4, -0.1] n 3885', 'SugarHouse': '-1.5% [-3.2, +0.2] n 3885'}
+
+share of player-games with any prop pair that lack this market, by result against the projection
+  2023-24 DraftKings rebounds: missing by result: 4% 10% 8% 6% 3% | by projection quarter: 22% 0% 0% 0%
+  2023-24 DraftKings assists: missing by result: 25% 57% 55% 47% 27% | by projection quarter: 96% 70% 5% 0%
+  2023-24 DraftKings three_po: missing by result: 0% 0% 27% 2% 1% | by projection quarter: 41% 0% 0% 0%
+  2024-25 ESPN BET rebounds: missing by result: 0% 0% 0% 0% 0% | by projection quarter: 0% 0% 0% 0%
+  2024-25 ESPN BET assists: missing by result: 0% 0% 0% 0% 0% | by projection quarter: 0% 0% 0% 0%
+  2024-25 ESPN BET three_po: missing by result: 0% 0% 25% 2% 0% | by projection quarter: 37% 0% 0% 0%

@@ -1,0 +1,4 @@
+typical miss: training season {'rebounds': np.float64(2.649), 'assists': np.float64(2.353), 'three_point_field_goals_made': np.float64(1.453)} ; evaluation season {'rebounds': np.float64(2.613), 'assists': np.float64(1.998), 'three_point_field_goals_made': np.float64(1.478)}
+  training scale (step 5, correct) >0: +1.2% [-1.5, +3.9] n 4919 | >0.02: +4.3% [+0.8, +7.9] n 2806 | >0.04: +4.6% [-0.2, +9.5] n 1628
+  evaluation scale (step 4, a leak) >0: +1.5% [-1.1, +4.1] n 5224 | >0.02: +4.2% [+0.8, +7.6] n 3009 | >0.04: +5.3% [+0.7, +9.8] n 1797
+extra spread, examined seasons {'rebounds': 0.095, 'assists': 0.088, 'three_point_field_goals_made': 0.125}

@@ -1,0 +1,20 @@
+1. settings picked on 2023-24 box scores instead of 2022-23
+  best: (4, 25, 50) ; 4/25/50 is 0.00% above it
+
+2. proposed frozen fit, both examined seasons together: {'rebounds': [-0.0971, 0.7948, 0.3558, 2.636], 'assists': [-0.0109, 0.8183, 0.3178, 2.1959], 'three_point_field_goals_made': [-0.0643, 0.8796, 0.38, 1.4614]}
+
+3. how often it bets on DraftKings (2023-24)
+  REVERSE check, fitted on 2024-25 ESPN BET, bet on 2023-24 DraftKings: +7.1% [+3.9, +10.3] n 4080, unders 90%, games 1105, bets a game 3.69; >0: +5.7% [+3.3, +8.1] n 7170; >4%: +7.7% [+3.8, +11.6] n 2367
+   by market {'rebounds': '+8.0% [+4.2, +11.8] n 2758', 'assists': '+4.0% [-1.7, +9.8] n 1109', 'three_point_field_goals_made': '+12.0% [-2.1, +26.1] n 213'}
+  with the frozen fit (these games are in the fit, so only the COUNT means anything): 4830 bets, 4.37 a game
+  reverse check, value at the latest price: as listed -3.9% [-4.2, -3.5] n 4078 | corrected with 2024-25 -1.6% [-2.0, -1.3] n 4078
+  line moved toward 9%, away 8%
+
+4. what the proposed two stages can show (normal approximation, spread per bet 0.97)
+  planning counts: stage 1 about 4808 bets (1100 games), stage 2 about 1836 (420 games)
+  true return 0%: goes to stage 2 8%, final pass 1.9%, stage 1 alone clear of zero 2%
+  true return 1%: goes to stage 2 24%, final pass 10.3%, stage 1 alone clear of zero 11%
+  true return 2%: goes to stage 2 50%, final pass 32.4%, stage 1 alone clear of zero 30%
+  true return 3%: goes to stage 2 76%, final pass 63.2%, stage 1 alone clear of zero 57%
+  true return 4%: goes to stage 2 92%, final pass 86.6%, stage 1 alone clear of zero 82%
+  true return 5%: goes to stage 2 98%, final pass 96.7%, stage 1 alone clear of zero 95%
