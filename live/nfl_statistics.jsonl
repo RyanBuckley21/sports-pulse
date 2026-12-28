@@ -496,3 +496,5 @@
 {"event":"new","fact":{"game":"2026_16_SF_KC","statistics":"complete","team":"SF","week":16},"key":"2026_16_SF_KC|SF","scope":"nfl","seen_at":"2026-12-28T01:38:41Z","source":"nflverse_player_stats"}
 {"event":"changed","fact":{"game":"2026_16_TEN_LV","statistics":"complete","team":"LV","week":16},"key":"2026_16_TEN_LV|LV","scope":"nfl","seen_at":"2026-12-28T01:38:41Z","source":"nflverse_player_stats"}
 {"event":"changed","fact":{"game":"2026_16_TEN_LV","statistics":"complete","team":"TEN","week":16},"key":"2026_16_TEN_LV|TEN","scope":"nfl","seen_at":"2026-12-28T01:38:41Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_JAX_DAL","statistics":"complete","team":"DAL","week":16},"key":"2026_16_JAX_DAL|DAL","scope":"nfl","seen_at":"2026-12-28T06:07:10Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_16_JAX_DAL","statistics":"complete","team":"JAX","week":16},"key":"2026_16_JAX_DAL|JAX","scope":"nfl","seen_at":"2026-12-28T06:07:10Z","source":"nflverse_player_stats"}
