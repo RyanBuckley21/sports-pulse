@@ -100,3 +100,4 @@
 {"event":"cleared","fact":{"game":"2026_16_SF_KC","player":"Brock Purdy","player_id":"00-0037834","team":"SF","week":16},"key":"2026_16_SF_KC|SF","scope":"nfl","seen_at":"2026-12-28T01:38:41Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_JAX_DAL","player":"Dak Prescott","player_id":"00-0033077","team":"DAL","week":16},"key":"2026_16_JAX_DAL|DAL","scope":"nfl","seen_at":"2026-12-28T06:07:10Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_JAX_DAL","player":"Trevor Lawrence","player_id":"00-0036971","team":"JAX","week":16},"key":"2026_16_JAX_DAL|JAX","scope":"nfl","seen_at":"2026-12-28T06:07:10Z","source":"nflverse_schedule"}
+{"event":"changed","fact":{"qb":["Drake Maye","Tommy DeVito","Behren Morton"]},"key":"NE","scope":"nfl","seen_at":"2026-12-28T20:13:00Z","source":"espn_depth"}
