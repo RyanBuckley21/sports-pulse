@@ -1,0 +1,80 @@
+SYNTHETIC. collected: {'synthetic': True, 'games_2025_26': 1230, 'games_2026_27': 510, 'window_games': 450, 'window_games_without_lines': 0, 'games_without_a_box_score': {'2026': 0, '2027': 0}}
+SYNTHETIC DATA. CHECK PASSED
+{
+ "values": {
+  "coverage": 1.0,
+  "broken": 0.0,
+  "bets": 3704,
+  "unresolved": 0.0,
+  "void": 0.03185745140388769,
+  "bad_boxes": 0.0,
+  "market_games": 1.0,
+  "market_bets": 676,
+  "rested_bets": 2057
+ },
+ "counts": {
+  "covered_games": 450,
+  "covered_out_of": 450,
+  "window_games": 450,
+  "market_nights_dropped": 0,
+  "market_nights": 90,
+  "eligible": 15600,
+  "bets": 3704,
+  "status": {
+   "played": 3586,
+   "void: listed out": 118
+  },
+  "market_games": {
+   "rebounds": 1.0,
+   "assists": 1.0,
+   "three_point_field_goals_made": 1.0
+  },
+  "market_bets_played": {
+   "rebounds": 1769,
+   "assists": 1141,
+   "three_point_field_goals_made": 676
+  },
+  "dry_run": "completed",
+  "bets_with_a_last_price_not_a_stop": 3704,
+  "bad_boxes": {}
+ },
+ "selections_sha256": "886f7e93960be03387510d3ed6afcf27e515b63f112d19145f53ff56ef6f49d4"
+}
+SYNTHETIC DATA. MEANS NOTHING ABOUT ANY BET.
+Stage 2 alone: return -5.3% [-8.8, -2.0] n 3586 bets; the last price disagrees, a meaningful disagreement.
+By itself stage 2 has a range of about 4.6 points either way. It can agree with the pooled result. It can rarely prove it.
+  C MISSES (above zero)  return: -5.3% [-8.8, -2.0] n 3586
+  D MISSES (above zero)  winnings 4% smaller: -7.1% [-10.6, -3.8] n 3586
+  A shown  weight of the projection beside the opening price: -0.064 [-0.154, +0.026]
+  B shown  chosen minus the same side of the same market: -0.5% [-3.9, +2.7] n 3586
+  E shown  without players who took part the night before: -5.5% [-10.1, -1.0] n 2057
+
+FINAL: a required test misses. Prop modeling closes; both stages pooled, the last price disagrees, a meaningful disagreement.
+  A MISSES (range above zero)  weight of the projection beside the opening price: -0.061 [-0.118, -0.004]
+  B MISSES (range above zero)  chosen minus the same side of the same market: -0.8% [-3.1, +1.4] n 8650
+  C MISSES (range above zero)  return: -5.7% [-8.0, -3.4] n 8650
+  D MISSES (above zero)  winnings 4% smaller: -7.5% [-9.8, -5.2] n 8650
+  E MISSES (above zero)  without players who took part the night before: -5.3% [-8.1, -2.5] n 5020
+
+Last price
+  stage 2: as listed -5.7% [-5.7, -5.7] n 3586; corrected -5.5% [-6.3, -4.8] n 3586; return minus the corrected value +0.2% [-3.5, +3.8] n 3586; 0 of 3586 bets have no eligible last price
+  pooled: as listed -5.7% [-5.7, -5.7] n 8650; corrected -5.4% [-6.0, -4.8] n 8650; return minus the corrected value -0.3% [-2.8, +2.2] n 8650; 0 of 8650 bets have no eligible last price
+
+Stage 2 bets 3704: {'played': 3586, 'void: listed out': 118}; night before {'no': 2057, 'yes': 1529}
+Stage 1, already published and unchanged:
+  A MISSES  weight of the projection beside the opening price: -0.063 [-0.127, +0.002]
+  B MISSES  chosen minus the same side of the same market: -1.0% [-3.7, +1.6] n 5064
+  C MISSES  return, needs +2.0%: -5.9% [-8.7, -3.2] n 5064
+  D MISSES  winnings 4% smaller, needs above zero: -7.7% [-10.5, -5.0] n 5064
+  E MISSES  without players who took part the night before, needs above zero: -5.2% [-8.8, -1.3] n 2963
+
+Shown beside stage 2, decides nothing
+  every over: -1.1% [-3.0, +0.8] n 15174
+  every under: -9.2% [-10.6, -7.8] n 15174
+  price-only recipe above 2%: no bets
+  the 1785 unders the price-only recipe likes best: -6.2% [-11.4, -1.0] n 1785
+  half a point worse: -22.7% [-25.8, -19.8] n 3586
+  above 0%: -6.1% [-8.8, -3.5] n 5656
+  above 4%: -3.3% [-7.8, +1.1] n 2151
+  markets: rebounds -8.1% [-13.0, -3.1] n 1769, p 0.004 after Holm; assists -1.3% [-7.6, +5.0] n 1141, p 0.689 after Holm; three_point_field_goals_made -4.9% [-11.8, +2.1] n 676, p 0.337 after Holm
+  months: 2026-10 -11.1% n 201; 2026-11 -4.0% n 2123; 2026-12 -6.5% n 1262

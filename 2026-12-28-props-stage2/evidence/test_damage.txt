@@ -1,0 +1,16 @@
+DATES ARE ENFORCED AGAIN BEFORE ANYTHING IS WORKED OUT, even on refrozen files
+PASS lines for a game before October 27: refused
+PASS box_2027: one row with {'game_date': datetime.date(2026, 12, 27)}: refused
+PASS box_2026: one row with {'season_type': 3}: refused
+AND LATER GAMES NEVER REACH AN EARLIER SELECTION
+PASS every statistic after 2026-11-30 changed: selections to 2026-12-01 identical (7800 rows), later ones differ
+STOP CHECKS
+PASS the whole check, pooled dry run included, completes with the results step disabled: completed
+PASS assists missing: VOID ['market_games', 'market_bets'], results closed
+PASS one game in five without lines: coverage 80%, VOID
+PASS a reading that would crash is found by the dry run
+LAST PRICES MISSING
+PASS every test line identical, and both first sentences say NOT AVAILABLE
+PASS stage 2 comes first, then its required sentence, then its own test after the 4% cut, before anything pooled
+
+10 of 10 passed

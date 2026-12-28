@@ -1,0 +1,14 @@
+COLLECTION {'synthetic': True, 'games_2025_26': 1230, 'games_2026_27': 510, 'window_games': 450, 'window_games_without_lines': 0, 'games_without_a_box_score': {2026: 0, 2027: 0}}
+PASS days asked for: 20261001 to 20261226, and 20251001 to 20260412, one at a time
+PASS lines asked for: 450 games, 2026-10-27 to 2026-12-24, DraftKings only
+PASS no 2025-26 line is ever asked for
+PASS box scores kept to 2026-03-31 and 2026-12-24, regular season, 11 columns, for text dates and real dates
+PASS 17304 rows after December 26 changed and 24 postseason rows removed at the source: all five frozen files identical, byte for byte
+PASS second collection: refused
+PASS the feed fails for one game: nothing frozen
+PASS the box-score file is not up to date: nothing frozen
+PASS the scoreboard answers with another day: nothing frozen
+PASS a day without an answer: nothing frozen
+PASS no registration: refused before a single request
+
+11 of 11 passed

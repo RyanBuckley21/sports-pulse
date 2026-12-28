@@ -1,0 +1,23 @@
+THE FINAL RULE, one requirement at a time
+PASS stage 2 alone needs only C and D above zero; its A, B, E and ranges are shown
+PASS stage 2 alone: C not above zero (-0.001) = miss
+PASS stage 2 alone: D not above zero (-0.001) = miss
+PASS stage 2 alone: D not above zero (0.0) = miss
+PASS pooled: A range touching zero = miss
+PASS pooled: B range touching zero = miss
+PASS pooled: C range touching zero = miss
+PASS pooled: D not above zero = miss
+PASS pooled: E not above zero = miss
+PASS a missing number = miss
+POOLING
+PASS 40799 + 15174 = 55973 rows; 209 and 210 players make 210 clusters, not 419; no night is shared
+PASS the pooled return is the bet-weighted mean of the two stages
+PASS with a real player effect in both seasons, one cluster a player gives a wider error (0.0689) than treating him as two (0.0504)
+PASS stage 2 rows do not change when stage 1 is pooled in
+STAGE 1 IS REBUILT, NEVER REOPENED
+PASS a stage 1 input changed: Stop: FINGERPRINT: a stage 1 input is not the checked one
+PASS its record changed: refused
+PASS   even if registered again, its selections must match
+PASS one digit of its published result changed: stops, and stage 2 stays unread
+
+18 of 18 passed
