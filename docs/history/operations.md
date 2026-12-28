@@ -513,8 +513,14 @@ two finished Eastern days. It can't bring a day back. It ends a fault after a da
 
 **Two questions about the Picks record.** Whether every game has a primary decision, and whether that decision is the
 morning's. The recorder calls the first page IT read primary, so if the 5 AM page is never read the 7 AM one is marked and
-nothing is missing. Two things on file tell them apart: when the page went up against when its prices were
-bought (more than 15 minutes later, their life, is a later page), and the recorder's `look` at that purchase.
+nothing is missing. A page that went up more than 15 minutes after the purchase, the life of its prices, is a later page.
+One from before the purchase is no proof either. That the purchase's own page was read is shown by the recorder's `look` at it, or by a
+decision from a page that went up in time with a card resting on that purchase.
+
+**Three ways the first version passed with evidence gone**, found by the owner's reviewer before release and reproduced: a
+game whose kind the feed left out (NBA season or competition type, college division) counted as excluded; a first page
+from a minute before the purchase counted as the purchase's page; and a file with rows but none of the kind asked for
+read as a record switched off. Unknown is now "could not tell", and only the site's own setting switches a record off.
 
 **The same code over the past.** All 75 league days from December 3 to 27, of which 48 had a game that counts:
 
@@ -525,7 +531,8 @@ bought (more than 15 minutes later, their life, is a later page), and the record
 | NBA and college Picks record, December 22: the first page is from 8:18 AM, prices from 5:04 AM | Yes. The record began that day, after the morning |
 
 No false one, and no "could not tell". Looking at two days a run, that is six red runs in 25. The schedule half was
-also run on 301 league days of this season and last, playoffs and bowls included, with no "could not tell".
+also run on 476 league days, mostly of this season and last, playoffs and bowls included. Two were "could not tell": two days of 2024
+on which cfbfastR listed a small-college game (Adrian, Defiance) with no division for either club. Its 2026 file has none.
 Four postponed NBA games and one called-off college game in them were read right. No game moved or was called off while the
 records were being kept, so **that part of the matching rests on made-up cases**. Settled schedules are kinder than a live
 morning, so the replay does not show what a feed that lags would do.
@@ -542,14 +549,15 @@ final, and a college day with no games), as notes on green runs.
 - A game missing from both schedules. The NBA's second one is ESPN's month: the same host, so one mistake can be in both.
 - A game called off with no row. It can't tell whether the row was due before the news, so it says so and passes.
 - NBA playoffs and play-in, which the records don't count either (backlog 4). The same rule decides both, so a
-  mistake in `is_counted_game` or `_is_fbs_matchup` would hide itself.
+  mistake in `is_counted_game` or `_is_fbs_matchup` that says "no" to a real game would hide it from both.
 - That a morning's prices cover every game. One game of the day is enough; the rest are named in the log.
 - Its own silence. If GitHub drops it for more than two days running, those days are never asked about, and nobody is told.
 
 **What can make it red with nothing lost:** nflverse, cfbfastR or ESPN down through four tries, nflverse slow to list a
-playoff game, or ESPN and the second schedule disagreeing. These say "COULD NOT TELL".
+playoff game, a kind of NBA game not seen before, a college game with no division, or ESPN and the second schedule disagreeing. These say "COULD NOT TELL".
 
 **The news travels by GitHub's own e-mail**, so it needs Actions notifications by e-mail switched on for the owner. GitHub
 sends a scheduled run's to whoever last changed its cron line. Seen: the owner got one for a scheduled "Capture NBA prices" run that
-failed on December 24, and, as we read the answer, none for two runs the clock's bot started on December 25. Until the check first fails,
+failed on December 24, and that is confirmed. Whether anybody is mailed when a run the clock's bot started
+fails is unverified. Until the check first fails,
 that its own mail arrives is expected and not shown.

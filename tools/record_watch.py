@@ -7,9 +7,10 @@ WHY (2026-12-28, backlog 3, 35 and 75). Three records are gone for good if a day
 missed: the forward test's morning predictions, the first Picks page of the day, and
 the morning's paid prices. The jobs that write them do notice a failure, but they say
 so on a green run, or on a red one the clock started as github-actions[bot], and
-GitHub mails that to nobody. A failure of a run GitHub's own schedule started does
-reach the owner (seen 2026-12-24), so this has a workflow of its own with no
-`workflow_dispatch`, which also keeps clock.yml from driving it.
+whether anybody is mailed about one of those has never been verified. A failure of a
+run GitHub's own schedule started does reach the owner (seen 2026-12-24), so this has
+a workflow of its own with no `workflow_dispatch`, which also keeps clock.yml from
+driving it.
 
 WHAT IT READS. Which games there were, and which rows exist. `KEEP` names every field
 taken from a record, and the rest of a row is dropped as it is read: no chance, pick,
@@ -51,6 +52,7 @@ import decision_log
 import espn_dates
 import line_shop
 import nfl_grading
+import signal_report
 import slate_clock
 import team_meta
 from fetchers import cfb, nba, nfl
@@ -103,12 +105,18 @@ def project(row):
         out["game"] = {k: row["game"].get(k) for k in ("id", "home", "away", "start_utc", "game_date")}
         out["event"] = (row.get("event") or {}).get("id")
         out["prices"] = sorted(row["prices"])
+    elif kind == "decision":     # which purchase its card rested on: the time, and not the price
+        out["rests_on"] = sorted({((side or {}).get("shop") or {}).get("captured_at") or "" for side in (row.get("sides") or {}).values()} - {""})
+    elif kind == "look":         # the games on the page it read, and not what it said of them
+        out["cards"] = sorted(row.get("answers") or {})
     return out
 
 
-def read(paths):
+def read(paths, must):
     """Every row that is read of these files, in order. A file that is missing, empty or
-    has a line nobody can read is an answer to nothing."""
+    has a line nobody can read is an answer to nothing. So is one without a single `must`
+    row: a file of results alone came back as an empty list, the same as a record that is
+    switched off, and nothing was asked of it (the owner's reviewer, 2026-12-28)."""
     if not paths:
         raise Unclear("the record is not there")
     out = []
@@ -129,6 +137,8 @@ def read(paths):
                 raise Unclear("{} line {}: {}".format(os.path.basename(path), n, exc))
             if row:
                 out.append(row)
+    if not any(r["type"] == must for r in out):
+        raise Unclear("no {} row in {}".format(must, ", ".join(map(os.path.basename, paths))))
     return out
 
 
@@ -149,7 +159,10 @@ def event(raw):
     the answer it came in unusable: leaving it out would make it a game nobody missed."""
     try:
         comp = raw["competitions"][0]
-        clubs = {c["homeAway"]: {c["team"]["abbreviation"]} for c in comp["competitors"]}
+        # ESPN gives a foreign club in the NBA's preseason no abbreviation (Melbourne, October
+        # 2025). Refusing that game would refuse the whole month, every day of it.
+        preseason = (raw.get("season") or {}).get("type") == 1
+        clubs = {c["homeAway"]: {c["team"].get("abbreviation", "?") if preseason else c["team"]["abbreviation"]} for c in comp["competitors"]}
         start, state = instant(raw["date"]), (raw.get("status") or comp["status"])["type"]["name"]
         if set(clubs) != {"home", "away"} or not raw["id"] or not state:
             raise KeyError("a club, id or status")
@@ -170,6 +183,30 @@ def events(payload, what):
         raise Unclear(str(exc))
 
 
+# UNKNOWN IS NOT EXCLUDED. fetchers.nba.is_counted_game and cfb._is_fbs_matchup answer False to
+# a game whose kind the feed left out, which is right for a builder: it takes no game it is
+# not sure of. Here it hid a game and every record of it (the owner's reviewer, 2026-12-28).
+# These are the kinds ESPN gave 1,974 NBA games of October 2025 to December 2026.
+NBA_NOT_COUNTED = {1, 3, 5}             # season.type: preseason, playoffs, play-in
+NBA_SPECIAL = {"4", "39"}               # competition type in the regular season: All-Star, Cup final
+OUTSIDE_FBS = {"fcs", "ii", "iii"}      # cfbfastR also writes NA
+
+
+def counts_nba(raw):
+    """True, False, or None when ESPN does not say what kind of game it is."""
+    if nba.is_counted_game(raw):
+        return True
+    season, kind = (raw.get("season") or {}).get("type"), str((raw["competitions"][0].get("type") or {}).get("id"))
+    return False if season in NBA_NOT_COUNTED or (season == nba.REGULAR_SEASON_TYPE and kind in NBA_SPECIAL) else None
+
+
+def counts_cfb(row):
+    """The same for a cfbfastR row. One club known to be outside the FBS settles it."""
+    if cfb._is_fbs_matchup(row):
+        return True
+    return False if {row.get("home_division"), row.get("away_division")} & OUTSIDE_FBS else None
+
+
 def second(sport, rows):
     """{ESPN id: {day, key, names, counted}} from nflverse's or cfbfastR's season. `key` is
     the id the site's own records use: nflverse's for the NFL (nfl_grading's mapping)."""
@@ -183,7 +220,7 @@ def second(sport, rows):
         return out
     for r in rows:
         names = {k: {r.get(k + "_team"), (team_meta.get_team_meta("cfb", r.get(k + "_team")) or {}).get("abbr")} - {None} for k in ("home", "away")}
-        out[str(r.get("game_id"))] = {"day": cfb.et_date(r.get("start_date")), "key": str(r.get("game_id")), "names": names, "counted": cfb._is_fbs_matchup(r)}
+        out[str(r.get("game_id"))] = {"day": cfb.et_date(r.get("start_date")), "key": str(r.get("game_id")), "names": names, "counted": counts_cfb(r)}
     return out
 
 
@@ -207,9 +244,13 @@ def slate(sport, day, listed, other, locate):
     for gid, e in today.items():
         g = other.get(gid)
         if sport == "nba":
-            counted = nba.is_counted_game(e["raw"])
+            counted = counts_nba(e["raw"])
             if g is None:
                 raise Unclear("{} is in ESPN's day and not in its month".format(gid))
+            if counted is None:
+                raise Unclear("ESPN does not say what kind of game {} is, so nor whether it counts".format(gid))
+            if g["counted"] is not None and g["counted"] != counted:
+                raise Unclear("ESPN's day and month differ on what kind of game {} is".format(gid))
         elif g is None and outside(sport, e):
             counted = False
         elif g is None or g["counted"] is None:
@@ -307,8 +348,9 @@ def check_decisions(sport, day, games, rows, prices, locate, names):
       1. Is there a primary decision for every game?
       2. Does it come from the page that went up with the morning's prices? The recorder marks
          the first page IT read as primary. If the 5 AM page was never read, the 7 AM one is
-         marked instead and nothing is missing by the first question. Two things on file say
-         which page it was: when it went up, against when the prices on it ran out, and the
+         marked instead and nothing is missing by the first question. And a page put up just
+         before the purchase is no evidence of the one after it. What is on file: when
+         each page was built and went up, which purchase its cards rest on, and the
          recorder's own `look` at that purchase (decision_log.looks)."""
     mine = [r for r in rows if r["type"] == "decision" and r["sport"] == sport and r["primary"] and r["slate"] == day]
     faults, notes = ["{} has more than one primary decision".format(i) for i in written_twice(mine)], []
@@ -327,35 +369,52 @@ def check_decisions(sport, day, games, rows, prices, locate, names):
     bought, _ = bought_at(sport, day, prices)
     if not bought:
         return faults, notes + ["whether the morning's page was read cannot be told: no purchase to set it beside"]
-    paid, late = instant(bought[0]["captured_at"]), []
-    timely = {}
-    for gid, r in have.items():
-        up = r["published_at"] and instant(r["published_at"])
-        timely[gid] = bool(up) and up <= paid + line_shop.QUOTE_TTL
-        if gid in games and not timely[gid]:
-            late.append(r)
+    stamp = bought[0]["captured_at"]
+    paid = instant(stamp)
+
+    def in_time(up):
+        return bool(up) and paid <= instant(up) <= paid + line_shop.QUOTE_TTL
+    late = [r for i, r in have.items() if i in games and not (r["published_at"] and instant(r["published_at"]) <= paid + line_shop.QUOTE_TTL)]
     if late:
         when = sorted({r["published_at"] or "an unknown time" for r in late})
         faults.append("the first page on record is not the morning's for {} of {} games: it went up at {}, and the prices were bought at {} and good for 15 minutes".format(
-            len(late), len(due), ", ".join(when), bought[0]["captured_at"]))
-    looks = [r for r in rows if r["type"] == "look" and r["check"] == "{}|{}".format(sport, bought[0]["captured_at"])]
+            len(late), len(due), ", ".join(when), stamp))
+    early = [i for i, r in have.items() if i in games and r["published_at"] and instant(r["published_at"]) < paid]
+    if early:
+        notes.append("the first page on record went up before the purchase for {} of {} games".format(len(early), len(due)))
+    looks = [r for r in rows if r["type"] == "look" and r["check"] == "{}|{}".format(sport, stamp)]
     if not looks:
         faults.append("no page with the morning's prices was ever read (no `look` row)")
     elif looks[-1]["missed"]:
         faults.append("the page with the morning's prices was replaced before anybody read it")
-    elif not looks[-1]["complete"]:
-        keys = {g["key"]: g["id"] for g in due}
-        absent = [k for k in looks[-1]["absent"] or {} if k in keys]
-        # The look can be at a LATER page than the primary's (2026-12-23, the day looks began).
-        # A primary that went up in time is itself the proof that the morning's page was read.
-        other = [k for k in absent if timely.get(keys[k]) and have[keys[k]]["published_at"] != looks[-1]["published_at"]]
-        left = sorted(set(absent) - set(other))
+    else:
+        # WHAT PROVES THAT THE PURCHASE'S PAGE WAS READ, for each game. The look, when it was
+        # at that page and does not list the game as absent. Or a decision row from that
+        # page: up in time and carrying the purchase, which one card resting
+        # on it shows for all of them (a card DraftKings has moved past
+        # rests on none). NOT that a primary exists: one from a page put up a minute
+        # before the purchase passed for proof (the owner's reviewer, 2026-12-28).
+        look, absent = looks[-1], looks[-1]["absent"] or {}
+        its_page = in_time(look["published_at"]) and bool(look["complete"] or absent)
+        fresh = [r for r in rows if r["type"] == "decision" and r["sport"] == sport and in_time(r["published_at"])
+                 and set(r["rests_on"]) <= {stamp}]
+        pages = {r["published_at"] for r in fresh if r["rests_on"]}
+        by_row = {r["id"]: r["published_at"] for r in fresh if r["slate"] == day and r["published_at"] in pages}
+        left, elsewhere = [], 0
+        for g in sorted((g for g in due if g["id"] in have), key=lambda g: g["key"]):
+            if its_page and g["key"] in look["cards"] and g["key"] not in absent:
+                continue
+            if g["id"] in by_row and by_row[g["id"]] != look["published_at"]:
+                elsewhere += 1
+            else:
+                left.append("{} ({})".format(g["key"], absent.get(g["key"], "not on the page the look was at" if its_page else "the look was at another page")))
         if left:
-            faults.append("the morning's page is not on record whole: {}".format("; ".join("{}, {}".format(k, looks[-1]["absent"][k]) for k in left)))
-        if other:
-            notes.append("the recorder's look was at a later page than the first one on record ({} games)".format(len(other)))
-        if not absent:
-            notes.append("the morning's page is short only of games on other days, or of its publish time")
+            faults.append("nothing on record shows the page with the morning's prices for {} of {} games: {}".format(len(left), len(due), ", ".join(left)))
+        if elsewhere:
+            # The look can be at a LATER page than the primary's (2026-12-23, the day looks began).
+            notes.append("the recorder's look was at a later page than the one with the morning's prices, which is on record ({} games)".format(elsewhere))
+        elif not left and not look["complete"]:
+            notes.append("the morning's page is short only of games on other days")
     return faults, notes
 
 
@@ -444,7 +503,7 @@ class Feeds:
         # it cannot say which college games count, so those are left as unknown.
         first = datetime.date.fromisoformat(day)
         months = espn_dates.month_keys(first, first + datetime.timedelta(days=1))
-        return {i: {"day": e["day"], "key": i, "names": e["names"], "counted": True if sport == "nba" else None}
+        return {i: {"day": e["day"], "key": i, "names": e["names"], "counted": counts_nba(e["raw"]) if sport == "nba" else None}
                 for m in months for i, e in self.scoreboard(sport, m).items()}
 
     def locate(self, sport, gid):
@@ -467,7 +526,8 @@ class Feeds:
 
 def look(sport, day, feeds, forward, decisions, prices):
     """[(record, faults, notes)] for one league and day. Any part can be an Unclear, given in
-    place of the rows or raised here, and costs only the questions that need it."""
+    place of the rows or raised here, and costs only the questions that need it. ONLY None
+    means switched off, and it is said."""
     try:
         other = feeds.second(sport, day)
         games, said = slate(sport, day, feeds.scoreboard(sport, day.replace("-", "")), other, lambda g: feeds.locate(sport, g))
@@ -493,22 +553,24 @@ def look(sport, day, feeds, forward, decisions, prices):
         return out
     where, out = (lambda g: feeds.locate(sport, g)), [("schedule", [], ["{} games, {} that count".format(len(games), sum(g["counted"] for g in games.values()))] + said)]
     for record, ask in (("forward test", lambda: check_forward(sport, day, games, own(forward), where, names)),
-                        ("Picks record", lambda: decisions and check_decisions(sport, day, games, own(decisions), own(prices), where, names)),
-                        ("morning prices", lambda: prices and check_prices(sport, day, games, own(prices), where, names))):
+                        ("Picks record", lambda: check_decisions(sport, day, games, own(decisions), own(prices), where, names)),
+                        ("morning prices", lambda: check_prices(sport, day, games, own(prices), where, names))):
         if day < SINCE[record]:
+            continue
+        if (record == "Picks record" and decisions is None) or (record == "morning prices" and prices is None):
+            out.append((record, [], ["not asked: the site has this league switched off for it"]))
             continue
         try:
             got = ask()
         except Unclear as exc:
             got = ["COULD NOT TELL: {}".format(exc)], []
-        if got:
-            out.append((record,) + tuple(got))
+        out.append((record,) + tuple(got))
     return out
 
 
-def load(paths):
+def load(paths, must):
     try:
-        return read(paths)
+        return read(paths, must)
     except Unclear as exc:
         return exc
 
@@ -516,10 +578,11 @@ def load(paths):
 def watch(days, feeds, forward, decisions, prices, config, out=print):
     """Prints every answer. How many faults there were."""
     faults = 0
-    active, buying = config.get("active_game_sports") or [], (config.get("line_shop") or {}).get("sports") or []
+    # Asked the way the site asks: a setting that is absent means every league, and not none.
+    active, buying = signal_report.configured_game_sports(config), line_shop.settings(config)["sports"]
     for day in days:
         for sport in LEAGUES:
-            for record, wrong, notes in look(sport, day, feeds, forward, decisions if sport in active else None, prices if sport in buying else None):
+            for record, wrong, notes in look(sport, day, feeds, forward, decisions if active is None or sport in active else None, prices if sport in buying else None):
                 out("{} {} {}: {}{}".format(day, sport.upper(), record, "FAULT" if wrong else "ok", " ({})".format("; ".join(notes)) if notes else ""))
                 for w in wrong:
                     out("::error title={} {} {}::{}".format(day, sport.upper(), record, w))
@@ -542,9 +605,9 @@ def main(argv=None):
     with open(os.path.join(args.root, "config.yaml"), encoding="utf-8") as fh:
         config = yaml.safe_load(fh)
     days = args.days or finished(datetime.datetime.now(datetime.timezone.utc))
-    faults = watch(days, Feeds(), load([os.path.join(args.forward, "live", "predictions.jsonl")]),
-                   load(sorted(glob.glob(os.path.join(args.root, "data", "decisions", "*.jsonl")))),
-                   load([os.path.join(args.root, "data", "line_prices.jsonl")]), config)
+    faults = watch(days, Feeds(), load([os.path.join(args.forward, "live", "predictions.jsonl")], "prediction"),
+                   load(sorted(glob.glob(os.path.join(args.root, "data", "decisions", "*.jsonl"))), "decision"),
+                   load([os.path.join(args.root, "data", "line_prices.jsonl")], "run"), config)
     print("record watch: {} for {}".format("{} fault{}".format(faults, "" if faults == 1 else "s") if faults else "nothing missing", ", ".join(days)))
     return 1 if faults else 0
 

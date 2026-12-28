@@ -45,6 +45,13 @@ def game(sport, gid, away, home, hour=18, day=DAY, status="STATUS_FINAL", kind="
             "status": status, "kind": kind, "phase": phase, "abbr": abbr}
 
 
+def nameless():
+    """New Orleans against Melbourne, October 2025: ESPN gives the visitor no abbreviation."""
+    e = raw(game("nba", "7300", "MEL", "NO", phase=1))
+    e["competitions"][0]["competitors"][1]["team"].pop("abbreviation")
+    return e
+
+
 def raw(g):
     club = lambda k: {"homeAway": k, "team": {"abbreviation": ESPN_NAME.get(g[k], g[k]) if g["sport"] == "nfl" else g[k]}, "score": "27182"}  # noqa: E731
     return {"id": g["id"], "date": g["start"], "season": {"type": g["phase"], "year": 2027}, "status": {"type": {"name": g["status"]}},
@@ -102,7 +109,7 @@ class World:
     def decision(g, **more):
         return dict({"type": "decision", "key": "{}|{}".format(g["sport"], key(g)), "sport": g["sport"], "id": key(g), "slate": g["day"], "start": g["start"], "primary": True,
                      "home": g["home"], "away": g["away"], "built_at": UP, "published_at": UP, "seen_at": g["day"] + "T10:28:00Z",
-                     "sides": {"home": {"american": -31415, "status": "SECRETPICK"}}}, **more)
+                     "sides": {k: {"american": -31415, "status": "SECRETPICK", "shop": {"captured_at": PAID, "best": 27182}} for k in ("home", "away")}}, **more)
 
     @staticmethod
     def snapshot(g, **more):
@@ -115,10 +122,9 @@ class World:
     def run(sport, **more):
         return dict({"type": "run", "sport": sport, "capture_date": DAY, "captured_at": PAID, "joined": 3, "credits_used": 1}, **more)
 
-    @staticmethod
-    def look(sport, **more):
+    def look(self, sport, **more):
         return dict({"type": "look", "sport": sport, "check": "{}|{}".format(sport, PAID), "seen_at": DAY + "T10:28:00Z", "published_at": UP, "missed": False,
-                     "complete": True, "absent": {}, "answers": {"x": "SECRETPICK"}}, **more)
+                     "complete": True, "absent": {}, "answers": {key(g): {"home": ["SECRETPICK", "x", PAID, -31415]} for g in self.games if g["sport"] == sport}}, **more)
 
     def one(self, gid):
         return next(g for g in self.games if g["id"] == gid)
@@ -160,7 +166,7 @@ class World:
                             fh.write("".join((r if isinstance(r, str) else json.dumps(r)) + "\n" for r in rows))
                 said = io.StringIO()
                 with redirect_stdout(said):
-                    n = rw.watch(days, rw.Feeds(self, sleep=lambda s: None), rw.load([paths["predictions"]]), rw.load([paths["decisions"]]), rw.load([paths["prices"]]),
+                    n = rw.watch(days, rw.Feeds(self, sleep=lambda s: None), rw.load([paths["predictions"]], "prediction"), rw.load([paths["decisions"]], "decision"), rw.load([paths["prices"]], "run"),
                                  config or {"active_game_sports": ["nfl", "nba", "cfb"], "line_shop": {"sports": ["nfl", "nba", "cfb"]}})
                 return said.getvalue(), n
         finally:
@@ -266,7 +272,7 @@ def seven_am(w):
 case("A PRIMARY DECISION FROM A LATER PAGE: nothing is missing, and the morning's page is", seven_am, "the first page on record is not the morning's for 2 of 2 games")
 case("a page with no publish time proves nothing", lambda w: edit(w.decisions, "7001", published_at=None), "for 1 of 2 games: it went up at an unknown time")
 case("  exactly 15 minutes is in time", lambda w: [r.update(published_at=DAY + "T10:18:00Z") for r in w.decisions if r["sport"] == "nba"])
-case("  a second more is not", lambda w: [r.update(published_at=DAY + "T10:18:01Z") for r in w.decisions if r["sport"] == "nba"], "is not the morning's for 2 of 2")
+case("  a second more is not", lambda w: [r.update(published_at=DAY + "T10:18:01Z") for r in w.decisions if r["sport"] == "nba" and r["type"] == "decision"], "is not the morning's for 2 of 2")
 
 
 def looks(change):
@@ -279,12 +285,12 @@ def looks(change):
 
 case("no look at the purchase at all", looks(None), "no page with the morning's prices was ever read")
 case("a look that says the page was missed", looks({"missed": True, "complete": False}), "replaced before anybody read it")
-case("a look short of one of the day's games", looks({"complete": False, "absent": {"7002": "no card, or one side of it missing"}}), "not on record whole: 7002, no card")
+case("a look short of one of the day's games", looks({"complete": False, "absent": {"7002": "no card, or one side of it missing"}}), "for 1 of 2 games: 7002 (no card")
 said = case("  short only of another day's game is no fault of this day", looks({"complete": False, "absent": {"7555": "no card, or one side of it missing"}}))
 ok("    and it is mentioned", "short only of games on other days" in said, said)
 said = case("  a look at a later page, beside a first page that is on record (December 23)",
             looks({"complete": False, "published_at": DAY + "T16:04:00Z", "absent": {"7001": "its page was read when its prices had run out", "7002": "its page was read when its prices had run out"}}))
-ok("    and it is mentioned", "a later page than the first one on record" in said, said)
+ok("    and it is mentioned", "look was at a later page" in said, said)
 case("the last look is the one that counts", lambda w: (looks({"missed": True, "complete": False, "absent": {"7001": "x"}})(w), w.decisions.append(w.look("nba"))))
 said = case("with no purchase the second question has no answer, and says so", lambda w: w.prices.__setitem__(slice(None), [r for r in w.prices if r["sport"] != "nba"]), "no purchase was tried")
 ok("    (it says so)", "cannot be told: no purchase" in said, said)
@@ -358,7 +364,7 @@ def new_day(w):
     w.config = {}
 
 
-NFL = {"active_game_sports": ["nfl"], "line_shop": {"sports": []}}
+NFL = {"active_game_sports": ["nfl"], "line_shop": {"sports": ["epl"]}}
 said = case("ON ITS NEW DAY THE TWO RECORDS DIFFER: the forward test wrote it once, the Picks record owes a new decision", new_day, "no primary decision: 2026_18_NE_NYJ", days=(NEXT,), config=NFL)
 ok("  and the forward test's part is said", "9001 was predicted for 2027-01-10 and has moved: a game is written once" in said, said)
 case("  a game with no earlier row is missed on its new day", lambda w: (new_day(w), w.drop(w.predictions, "9001")), "no morning prediction: 9001", "no primary decision", days=(NEXT,), config=NFL)
@@ -381,7 +387,82 @@ case("not counted: the NFL's preseason and Pro Bowl", lambda w: w.games.extend([
 postseason = game("nfl", "9200", "BUF", "KC", phase=3, abbr="QTR")
 case("an NFL playoff game is counted", lambda w: (w.games.append(postseason), w.second["nfl"].append(w.nfl(postseason))), "no morning prediction: 9200", "no primary decision: 2026_18_BUF_KC")
 
+# ------------------------------------------- a game whose kind nobody gave (review of 2026-12-28)
+def untold(gid, change, days_only=True):
+    """ESPN's day lacks a field that says what kind of game it is; its month has it. EVERY record
+    of the game is gone too: the first version called the game uncounted and found nothing."""
+    def do(w):
+        listed = [raw(g) for g in w.games if g["sport"] == "nba"]
+        change(next(e for e in listed if e["id"] == gid))
+        w.answers["nba", "day"] = Answer({"leagues": [{}], "events": listed})
+        if not days_only:
+            w.answers["nba", "month"] = w.answers["nba", "day"]
+        erase(w, gid)
+    return do
+
+
+def erase(w, gid):
+    for rows in (w.predictions, w.decisions, w.prices):
+        w.drop(rows, gid)
+
+
+for name, change in (("no season type", lambda e: e["season"].pop("type")), ("no season", lambda e: e.pop("season")), ("no competition type", lambda e: e["competitions"][0].pop("type")),
+                     ("a competition type without its id", lambda e: e["competitions"][0]["type"].pop("id")), ("a season type nobody knows", lambda e: e["season"].update(type=9)),
+                     ("a competition type nobody knows", lambda e: e["competitions"][0]["type"].update(id="77"))):
+    case("NOT EXCLUDED, UNKNOWN: an NBA game with " + name, untold("7002", change), "COULD NOT TELL: ESPN does not say what kind of game 7002 is", faults=1)
+    case("  in both of ESPN's answers", untold("7002", change, days_only=False), "COULD NOT TELL", faults=1)
+case("the day calls it a Cup final and the month does not", untold("7002", lambda e: e["competitions"][0]["type"].update(id="39")), "ESPN's day and month differ on what kind of game 7002 is", faults=1)
+for side in ("home_division", "away_division"):
+    for name, change in (("no " + side, lambda r: r.pop(side)), (side + " empty", lambda r: r.update({side: ""})), (side + " NA", lambda r: r.update({side: "NA"}))):
+        case("NOT EXCLUDED, UNKNOWN: a college game with " + name, lambda w: (change(w.second["cfb"][1]), erase(w, "8002")), "8002 is in ESPN's answer and the second schedule cannot say whether it counts", faults=1)
+case("  one club known to be outside the FBS settles it, whatever the other is", lambda w: (w.games.append(game("cfb", "8100", "ELON", "X")), w.second["cfb"].append(w.cfb(w.games[-1], home="NA", away="fcs"))))
+case("still not counted: the NBA's preseason, a club without an abbreviation and all", lambda w: w.answers.update({("nba", what): Answer({"leagues": [{}], "events": [raw(g) for g in w.games if g["sport"] == "nba"] + [nameless()]}) for what in ("day", "month")}))
+case("  and its play-in", lambda w: w.games.append(game("nba", "7100", "BOS", "LAL", phase=5)))
+
+# --------------------------------------------- a page from before the purchase (the same review)
+BEFORE, SEVEN, PM = DAY + "T10:02:00Z", DAY + "T12:02:00Z", "its page was read when its prices had run out"
+
+
+def before(w, sport="nba", **more):
+    """The first page on record went up a minute before the purchase, and the only look is at 7 AM."""
+    for r in w.decisions:
+        if r["type"] == "decision" and r["sport"] == sport:
+            r.update(built_at=BEFORE, published_at=BEFORE, sides={})
+    gone = {key(g): PM for g in w.games if g["sport"] == sport}
+    w.decisions[:] = [r for r in w.decisions if not (r["type"] == "look" and r["sport"] == sport)] + [w.look(sport, **dict({"published_at": SEVEN, "complete": False, "absent": gone}, **more))]
+
+
+UNPROVED = "nothing on record shows the page with the morning's prices for "
+case("A PAGE FROM BEFORE THE PURCHASE PROVES NOTHING OF IT", before, UNPROVED + "2 of 2 games")
+case("  the NFL's too, under nflverse's ids", lambda w: before(w, "nfl"), UNPROVED + "3 of 3 games")
+case("  nor does a page built before it and put up after", lambda w: (before(w), [r.update(published_at=UP) for r in w.decisions if r["type"] == "decision" and r["sport"] == "nba"]), UNPROVED + "2 of 2")
+case("  nor one put up in time that rests on another purchase", lambda w: (before(w), [r.update(built_at=UP, published_at=UP, sides={"home": {"shop": {"captured_at": BEFORE}}}) for r in w.decisions if r["type"] == "decision" and r["sport"] == "nba"]), UNPROVED + "2 of 2")
+case("  nor one put up in time that names no purchase", lambda w: (before(w), [r.update(built_at=UP, published_at=UP) for r in w.decisions if r["type"] == "decision" and r["sport"] == "nba"]), UNPROVED + "2 of 2")
+said = case("  a whole look at the purchase's own page does", lambda w: before(w, published_at=UP, complete=True, absent={}))
+ok("    and the earlier page is mentioned", "the first page on record went up before the purchase" in said, said)
+case("  a look whole but for one game leaves that one open", lambda w: before(w, published_at=UP, absent={"7002": "no card, or one side of it missing"}), UNPROVED + "1 of 2 games: 7002")
+case("  a look that says whole, at a page from before the purchase, does not", lambda w: before(w, published_at=BEFORE, complete=True, absent={}), UNPROVED + "2 of 2")
+case("  nor a look with no publish time", lambda w: before(w, published_at=None, absent={}), UNPROVED + "2 of 2")
+case("  nor a look that never names the game", lambda w: before(w, published_at=UP, complete=True, absent={}, answers={"7001": {}}), UNPROVED + "1 of 2 games: 7002")
+said = case("  a later row of the same morning, from the purchase's page, does", lambda w: (before(w), w.decisions.extend(w.decision(g, primary=False) for g in w.games if g["sport"] == "nba")))
+ok("    and the later look is mentioned", "the recorder's look was at a later page" in said, said)
+case("  for its own game only", lambda w: (before(w), w.decisions.append(w.decision(w.one("7001"), primary=False))), UNPROVED + "1 of 2 games: 7002")
+case("  a card that names no purchase, on a page where another card does (December 23)", lambda w: (looks({"published_at": SEVEN, "complete": False, "absent": {"7001": PM, "7002": PM}})(w), edit(w.decisions, "7002", sides={"home": {"shop": None}, "away": {}})))
+
 # -------------------------------------------------------------------- the record itself
+only = lambda name, kind: lambda w: setattr(w, name, [r for r in getattr(w, name) if r["type"] == kind])  # noqa: E731
+case("A DECISION FILE WITH NOTHING BUT RESULTS IS NOT A RECORD SWITCHED OFF", lambda w: w.decisions.__setitem__(slice(None), [{"type": "result", "sport": "nba", "id": "7001"}]), *["COULD NOT TELL: no decision row in decisions.jsonl"] * 3)
+case("  or with nothing but looks", only("decisions", "look"), *["COULD NOT TELL: no decision row"] * 3)
+case("a price file of rows nobody knows", lambda w: w.prices.__setitem__(slice(None), [{"type": "snapshot2", "sport": "nba"}]), "COULD NOT TELL: no run row in prices.jsonl", faults=6)
+case("  or of prices and no purchase", only("prices", "snapshot"), "COULD NOT TELL: no run row", faults=6)
+case("a prediction file of results", lambda w: w.predictions.__setitem__(slice(None), [{"type": "result", "id": "7001"}]), *["COULD NOT TELL: no prediction row in predictions.jsonl"] * 3)
+case("one league with no row at all, in a file that has the others", lambda w: w.decisions.__setitem__(slice(None), [r for r in w.decisions if r["sport"] != "nba"]), "2 of 2 games have no primary decision", "no `look` row")
+w = World()
+got = dict((r, f) for r, f, _ in rw.look("nba", DAY, rw.Feeds(w, sleep=lambda s: None), [], [], []))
+ok("an empty list is asked about and finds everything missing: only None is an off switch", got["Picks record"] and got["morning prices"] and got["forward test"], got)
+said = case("a record that is switched off says so", lambda w: None, config={"active_game_sports": [], "line_shop": {"sports": ["nba"]}})
+ok("  for each league it is off for", said.count("Picks record: ok (not asked") == 3 and said.count("morning prices: ok (not asked") == 2, said)
+case("no setting is not an off switch: it means every league, as it does to the site", lambda w: [w.drop(w.decisions, i) for i in ("7001", "8001", "9001")], *["no primary decision"] * 3, config={"other": 1})
 case("a prediction file that is not there", lambda w: setattr(w, "predictions", None), *["COULD NOT TELL: predictions.jsonl cannot be read"] * 3)
 case("  or is empty", lambda w: setattr(w, "predictions", []), *["COULD NOT TELL: predictions.jsonl is empty"] * 3)
 case("  or has a line nobody can read", lambda w: w.predictions.append('{"type": "prediction", "id"'), *["line 8 cannot be read"] * 3)
@@ -395,6 +476,10 @@ row = rw.project(World.prediction(game("nba", "1", "BOS", "NY")))
 ok("a row is cut to the named fields as it is read", set(row) == set(rw.KEEP["prediction"]) and not any(x in json.dumps(row) for x in LEAKS), row)
 row = rw.project(World.snapshot(game("nba", "1", "BOS", "NY")))
 ok("  of a price, the books' names and none of their numbers", row["prices"] == ["draftkings", "pinnacle"] and not any(x in json.dumps(row) for x in LEAKS), row)
+row = rw.project(World.decision(game("nba", "1", "BOS", "NY")))
+ok("  of a decision, when its prices were bought and none of them", row["rests_on"] == [PAID] and not any(x in json.dumps(row) for x in LEAKS), row)
+row = rw.project(World().look("nba"))
+ok("  of a look, which games were on the page and nothing said of them", row["cards"] == ["7001", "7002"] and not any(x in json.dumps(row) for x in LEAKS), row)
 ok("  results, boosts and grades are not read at all", all(rw.project({"type": t}) is None for t in ("result", "correction", "boost", None)))
 
 at = lambda s: datetime.datetime.fromisoformat(s)  # noqa: E731

@@ -6,10 +6,10 @@ name: Check for missing records
 # back: it ends an unnoticed fault after a day or two.
 #
 # ONLY A SCHEDULE, ON PURPOSE. DON'T ADD `workflow_dispatch`. clock.yml drives every
-# workflow that has both, as github-actions[bot], and a failure of the bot's is mailed to
-# nobody. A run started by GitHub's own scheduler that fails is mailed to the person behind
-# the schedule: seen for "Capture NBA prices" on 2026-12-24 at 7:22 PM Eastern. And a clock
-# that has stopped must not stop the thing that would notice. To ask by hand, run the
+# workflow that has both, as github-actions[bot], and whether anybody is mailed when one of
+# the bot's fails is UNVERIFIED. A run started by GitHub's own scheduler that fails is mailed
+# to the owner: seen for "Capture NBA prices" on 2026-12-24 at 7:22 PM Eastern. And a clock that
+# has stopped must not stop the thing that would notice. To ask by hand, run the
 # command below in a checkout, or re-run an old run from the Actions tab.
 #
 # LATE IS FINE. GitHub starts these hours late (up to about 13). It looks at the last two
