@@ -1,0 +1,22 @@
+period 2026-11-01 to 2026-12-21 (REHEARSAL); games with a starting price 128
+used the newest allowed report 112; an older one 16; none 0
+  15 minutes older: 16
+reference forecasts: pass; earlier seasons changed: none
+
+REFERENCE REPORTS: 83 named, for 356 games
+  to look into: none
+  said of a club, and nothing to do: the league has no entry for it (13)
+
+GAMES to look into: none
+
+Reports a new run would ask for again: none
+Said, and nothing to do: was up too late: rightly passed over (16); the league has no entry for it (5)
+exit 0
+prices and forecasts in the two real files, 429 numbers; found in what the inspector shows: 0
+
+one forecast moved to January: exit 3  refused: the forecasts file has games after 2026-12-21, which are not looked at before 2027-05-01
+one decision moved to January: exit 3  refused: the decisions file has games after 2026-12-21, which are not looked at before 2027-05-01
+the forecasts file given the study's period: exit 3  refused: the forecasts file has games after 2026-12-21, which are not looked at before 2027-05-01
+the decisions no longer say rehearsal: exit 3  refused: the decisions file says rehearsal and has the study's period, or the other way round
+one forecast line taken out: exit 3  refused: the forecasts were made from other decisions: 1 priced games have no line, 0 lines have no priced game, 0 are for another price time
+exit 0

@@ -1,0 +1,14 @@
+case                                                    exit  slopes worked what reading.txt holds
+the reading goes through                                   0  2             a finding and slopes
+one game listed on two days                                3  0             'not read, and no slope was worked out'
+81 games absent from the schedule, 719 of 800 usable       3  0             the words 'FINDING: Record incomplete', and 'No slope was worked out'
+error before any slope: a forecast for another price       1  0             nothing
+    the place, by the checklist's command: study.py main > assemble, then ValueError
+error after both slopes, before the report returns         1  2             only the forecasts file's fingerprint
+    the place, by the checklist's command: study.py main > report, then ValueError
+killed after both slopes                                 137  2             nothing
+disk full, or the output cannot be written               120  2             nothing
+a mistyped option                                          2  0             nothing
+
+exit 3 never followed a slope; exit 1 came both with and without one; an empty file came after two: yes
+exit 0

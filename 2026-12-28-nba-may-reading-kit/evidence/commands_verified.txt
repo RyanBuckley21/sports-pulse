@@ -1,0 +1,17 @@
+[Note, final revision: from the first version. The four 2026-27 season files in the work folder were saved copies that end at
+December 21. The last command listed ran with the changes named in rehearsal_check.txt, not as an operator would run it.]
+
+$ study --decisions d.json --rehearsal
+274 decisions written; unreadable lines in the price file: 0   (128 with a starting price)
+$ model --decisions d.json --out f.json --work FOLDER   (the folder began with only the four 2026-27 season files)
+earlier seasons whose public files now read differently: none
+reference forecasts: mean difference 0.000000, largest 0.000000: pass
+forecasts file sha256 43d83d6e970cfe275be3960146c153656f9ce42e4c00c869b7f68b34b72f7a5d
+128 forecasts for 128 priced games; names not matched 81; club reports missing 5
+$ model ... --rehearsal
+model.py: error: unrecognized arguments: --rehearsal
+$ study --read --forecasts f.json --rehearsal     see rehearsal_check.txt
+$ in a new full clone: git diff --exit-code 8a00224... HEAD -- tools/nba_movement docs/nba-movement-plan.md espn_dates.py     exit 0
+  the registered merged_commit there: 8a00224cf5e0, START 2026-12-28, frozen files changed since the merge: none
+$ study --decisions d.json (no --rehearsal) today: "not yet: not before 2027-05-01", exit 3, no file written
+The decisions made from the uncut price file with --rehearsal are byte for byte those from the file cut at December 21.

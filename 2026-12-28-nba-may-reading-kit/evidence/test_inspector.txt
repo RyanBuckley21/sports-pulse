@@ -1,0 +1,102 @@
+reports: each failure, one at a time
+  ok    a good report: used, two rows, nothing to say
+  ok    newest missing: an older one used, and named
+  ok    newest cut short: damaged
+  ok    a time file that cannot be read: damaged
+  ok    newest without a printed time: passed over, and somebody must look
+  ok    good printed time and no player rows: it IS used, and said loudly
+  ok    a later page without headings is read with the first page's
+  ok    a status with no name beside it: partly read
+  ok    a row the parser misses because its column moved: partly read, and the club is named
+  ok    NOT YET SUBMITTED is said and is no fault
+  ok    a club the league left out is said and is no fault
+  ok    the same two clubs on another day are not this game
+  ok    newest uploaded too late: rightly passed over, nothing to look into
+  ok    nothing saved and no forecasts file yet: not a fault, and counted
+  ok    the program found nothing: every allowed report is named as missing
+  ok    a game the program gave up on before any report: its reason, and no fault
+  ok    the program used another report than the folder gives
+  ok    same choice as the registered program, missing
+  ok    same choice as the registered program, late
+  ok    same choice as the registered program, empty
+  ok    same choice as the registered program, good
+reports named only by the reference games: each club of each game
+  ok    a good one: nothing to say
+  ok    a club in the PDF and not read is named
+  ok    a club the league left out is only said
+  ok    a reference game that is not in its report: both clubs named
+  ok    a missing one is said once, as missing
+blindness
+  ok    no number from either file is ever held
+  ok    fields that are not needed are dropped
+  ok    and a number in a field that is kept is still not read
+  ok    only that a forecast exists
+  ok    and an empty one is not a forecast
+  ok    the whole command: exit 0, 83 reference reports, none to look into
+  ok    nothing planted in the files is in its text or its CSV
+  ok    the work folder is left as it was
+  ok    a missing reference report: exit 1, named, and it works without a forecasts file
+  ok    a broken file: exit 2, and the error repeats none of it
+  ok    the code never asks for closing prices, the price file or model.py
+refusals
+  ok    study games before May 1
+  ok    an --out inside the work folder
+  ok    an --out that exists
+  ok    a parser that is not the registered one
+the two input files, each by itself and then together
+  ok    the periods here are the registered ones
+  ok    a rehearsal pair is let through today and in May
+  ok    a study pair is let through in May
+  ok    and refused before May
+  ok    rehearsal decisions with study forecasts, before May: the FORECASTS file is refused for its dates
+  ok    and in May they are refused as a mixed pair
+  ok    study decisions with rehearsal forecasts: refused before May and in May
+  ok    one January row among a rehearsal's forecasts, before May
+  ok    a price time in January on a rehearsal forecast, before May
+  ok    a January day in the forecasts file's box-score list, before May
+  ok    only the forecasts file's last day, before May
+  ok    one January row among a rehearsal's decisions, before May
+  ok    and one that was never priced, before May
+  ok    a price time in January on a rehearsal decision, before May
+  ok    study decisions that call themselves a rehearsal
+  ok    rehearsal decisions that do not say so
+  ok    a period that is neither
+  ok    a December 10 row in the study's forecasts
+  ok    a December 10 row in the study's decisions
+  ok    a price time on another day than the game's
+  ok    a forecast for a game nobody priced
+  ok    a priced game with no line
+  ok    a forecast for another price time
+  ok    the same game and day twice
+  ok    a day that is a number
+  ok    a price time without a zone
+  ok    a forecasts file given as the decisions
+coverage, against the registered functions
+  ok    300 of 334, 34 absent from the schedule: SCHEDULE NOT VERIFIED, as the registered functions have it
+  ok    300 of 334, 0 absent from the schedule: NOT ENOUGH, as the registered functions have it
+  ok    301 of 334, 33 absent from the schedule: ENOUGH SO FAR, as the registered functions have it
+  ok    301 of 334, 0 absent from the schedule: ENOUGH SO FAR, as the registered functions have it
+  ok    299 of 330, 0 absent from the schedule: NOT ENOUGH, as the registered functions have it
+  ok    300 of 330, 0 absent from the schedule: ENOUGH SO FAR, as the registered functions have it
+  ok    720 of 800, 0 absent from the schedule: ENOUGH SO FAR, as the registered functions have it
+  ok    720 of 800, 20 absent from the schedule: ENOUGH SO FAR, as the registered functions have it
+  ok    719 of 800, 0 absent from the schedule: NOT ENOUGH, as the registered functions have it
+  ok    719 of 800, 20 absent from the schedule: SCHEDULE NOT VERIFIED, as the registered functions have it
+  ok    not verified: it says wait, and never NOT ENOUGH or that a slope would be shown
+  ok    not enough on a verified schedule: it warns that a slope would be shown
+  ok    exactly 720 of 800: no closing price could be missing
+  ok    320 of 334: 19 closing prices could be missing
+  ok    too few games and some absent: verified, not enough, and try again before anything is filed
+  ok    one game on two days: not verified, although 330 of 334 would be enough
+  ok    an event nobody can read: not verified
+  ok    a full page for one month: not verified
+  ok    a month with no list of games: not verified
+  ok    ESPN does not answer: not verified, and try again
+  ok    a forecast for another day than the schedule's does not count
+  ok    a game the box-score files put inside the period adds one to the games played
+  ok    and putting one before the period takes none away
+  ok    scores and winners are dropped as the schedule is read
+  ok    no planted number is in any coverage text
+
+93 checks, 0 failed
+exit 0

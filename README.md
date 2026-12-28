@@ -1,0 +1,11 @@
+# Research and independent review
+
+Research reports, scripts, methods and test evidence for Sports Pulse, kept here so that they can be checked independently. One dated folder for each assignment.
+
+- **Never merge this branch and never open a pull request from it.** It shares no history with `main` and holds no part of the site, the pipeline or the workflows.
+- Nothing here runs by itself, changes production or changes a registered study. The registered files on `main` are the authority.
+- Not published here: private information, credentials, betting records, raw sportsbook prices, source datasets and league PDFs. Where a check needs one of them, the folder says so.
+
+| Folder | Assignment |
+| --- | --- |
+| [`2026-12-28-nba-may-reading-kit`](2026-12-28-nba-may-reading-kit/) | Checklist and read-only inspection tool for the May 2027 reading of the NBA movement study |

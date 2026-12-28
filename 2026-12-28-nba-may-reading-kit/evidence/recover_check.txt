@@ -1,0 +1,23 @@
+[Note, final revision: printed with the first version of the inspector, and not run again, because it asks the league's site.
+What it says of a damaged or missing report has not changed since. The first version did not yet look at reference clubs.]
+
+report chosen for damage: 2026-12-10_06_00PM
+forecast program: exit 1; subprocess.CalledProcessError: Command '['pdftotext', '-bbox', '/tmp/rh/work2/reports/2026
+inspector: exit 1
+GAMES to look into: 13 (each one is in the --out file)
+  2026-12-10_06_00PM damaged: pdftotext cannot open it: the program stops here: 13 games, first 2026-12-10 NY@CHA
+  (no forecasts file yet, so missing can also mean that the program has not asked for it)
+Reports a new run would ask for again: none
+-- both files deleted
+inspector: exit 1
+GAMES to look into: 13 (each one is in the --out file)
+  2026-12-10_05_45PM missing: 13 games, first 2026-12-10 NY@CHA
+  2026-12-10_06_00PM missing: 13 games, first 2026-12-10 NY@CHA
+Reports a new run would ask for again: 2
+forecast program: exit 0; forecasts file sha256 43d83d6e970cfe275be3960146c153656f9ce42e4c00c869b7f68b34b72f7a5d
+inspector: exit 0
+GAMES to look into: none
+
+Reports a new run would ask for again: none
+Reports a new run would ask for again: none
+forecasts file identical to the first one

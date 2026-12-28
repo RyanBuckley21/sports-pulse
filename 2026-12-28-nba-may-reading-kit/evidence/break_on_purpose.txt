@@ -1,0 +1,16 @@
+the tool as it is: exit 0, 93 checks, 0 failed
+numbers are read as numbers                      caught by 1  and a number in a field that is kept is still not read   got:
+every field is kept                              caught by 1  fields that are not needed are dropped   got:
+an error repeats its words                       caught by 1  a broken file: exit 2, and the error repeats none of it   got: could not run: Expect
+no player rows is not a fault                    caught by 1  good printed time and no player rows: it IS used, and said loudly   got: {'event_id'
+unread parts are ignored                         caught by 1  a status with no name beside it: partly read   got: {'event_id': '9001', 'day': '202
+the second way of counting is ignored            caught by 1  a row the parser misses because its column moved: partly read, and the club is named
+a late report counts as readable                 caught by 2  newest uploaded too late: rightly passed over, nothing to look into   got: {'event_i; same choice as the registered program, late   got:
+clubs of reference games are not looked at       caught by 2  a club in the PDF and not read is named   got: {'2027-01-20_06_15PM': ['partly read:; a reference game that is not in its report: both clubs named   g
+90% must be passed, not reached                  caught by 3  720 of 800, 0 absent from the schedule: ENOUGH SO FAR, as the registered functions h; 720 of 800, 20 absent from the schedule: ENOUGH SO FAR, as the r
+an unverified count is only its listed problems  caught by 3  300 of 334, 34 absent from the schedule: SCHEDULE NOT VERIFIED, as the registered fu; 719 of 800, 20 absent from the schedule: SCHEDULE NOT VERIFIED, 
+the date is not checked                          caught by 11  study games before May 1   got:; and refused before May   got:; rehearsal decisions with study forecasts, before May: the FORECASTS file is refused ; 
+the forecasts file's dates are not checked       caught by 9  rehearsal decisions with study forecasts, before May: the FORECASTS file is refused ; one January row among a rehearsal's forecasts, before May   got:
+only the period's dates are checked              caught by 6  one January row among a rehearsal's forecasts, before May   got: the forecasts file ; a price time in January on a rehearsal forecast, before May   go
+files from other decisions are let through       caught by 3  a forecast for a game nobody priced   got: let through; a priced game with no line   got: let through; a forecast for another price time   got: let th
+exit 0

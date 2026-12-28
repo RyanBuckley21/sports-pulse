@@ -1,0 +1,7 @@
+63702 bytes; 128 games with a price
+made again from the same price file                                          same file: yes  registered reading goes on with 128 games, 0 without a forecast
+rows added after the period                                                  same file: yes  registered reading goes on with 128 games, 0 without a forecast
+one price in force altered, its time unchanged                               same file: NO   registered reading goes on with 128 games, 0 without a forecast
+the run that saw one game's price removed                                    same file: NO   registered reading goes on with 123 games, 0 without a forecast
+a whole day removed                                                          same file: NO   registered reading goes on with 123 games, 0 without a forecast
+exit 0
