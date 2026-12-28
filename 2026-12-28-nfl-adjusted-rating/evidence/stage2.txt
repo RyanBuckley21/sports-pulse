@@ -1,0 +1,68 @@
+production code against this copy: games 3107 largest difference 2.2e-16 | log loss 0.6430119 accuracy 0.6308336 | training rows without a price 1
+  production                                 n 3107 log loss 0.6430 accuracy 0.6308 Brier 0.2258 calibration intercept -0.073 slope 0.94
+  close                                      n 3106 log loss 0.6125 accuracy 0.6639 Brier 0.2123 calibration intercept -0.056 slope 1.05
+rating settings chosen on 2010-2014: half-life 6 weeks, carry 0.7 ridge 3
+weight of the rating (last column) and of the other inputs ['off', 'deff', 'to', 'margin', 'prior', 'rest'] {np.int64(2015): [np.float64(0.16), np.float64(-0.04), np.float64(-0.051), np.float64(-0.226), np.float64(-0.019), np.float64(0.039), np.float64(0.918)], np.int64(2020): [np.float64(0.092), np.float64(0.031), np.float64(0.004), np.float64(-0.178), np.float64(0.052), np.float64(0.039), np.float64(0.818)], np.int64(2026): [np.float64(0.149), np.float64(0.025), np.float64(-0.021), np.float64(-0.202), np.float64(0.055), np.float64(0.053), np.float64(0.773)]}
+
+STAGE 2A: where R helps (R minus production, 99.5% ranges)
+  weeks 1-4                                            n  756  -0.0276 [-0.0649, +0.0107]
+  weeks 5-9                                            n  851  +0.0017 [-0.0162, +0.0189]
+  weeks 10+                                            n 1500  -0.0056 [-0.0214, +0.0113]
+  a starting quarterback is out                        n  502  -0.0141 [-0.0539, +0.0197]
+  nobody out at quarterback                            n 2605  -0.0080 [-0.0209, +0.0064]
+  production says under 60%                            n 1325  -0.0067 [-0.0252, +0.0110]
+  production says 60-70%                               n  983  -0.0110 [-0.0292, +0.0092]
+  production says 70%+                                 n  799  -0.0102 [-0.0437, +0.0194]
+  most unequal schedules (top third, week 5+)          n  784  -0.0064 [-0.0275, +0.0153]
+  other games, week 5+                                 n 1567  -0.0012 [-0.0154, +0.0133]
+
+STAGE 2B: what in the rating does the work (diagnostic)
+  no opponent adjustment vs production                 n 3107  -0.0098 [-0.0187, -0.0013]
+     R vs no opponent adjustment                       n 3107  +0.0009 [-0.0034, +0.0052]
+  no carry from last season vs production              n 3107  -0.0061 [-0.0144, +0.0017]
+     R vs no carry from last season                    n 3107  -0.0029 [-0.0072, +0.0016]
+  R replaces margin and last season vs production      n 3107  -0.0082 [-0.0167, +0.0002]
+     R vs R replaces margin and last season            n 3107  -0.0008 [-0.0029, +0.0013]
+
+quarterback rating settings chosen on 2010-2014: shrink 200 dropbacks, half-life 2000 dropbacks, unknown man -0.08 EPA per dropback against the league
+clubs with the starter out, and whether the expected backup was the man who played (hindsight check)
+                       n     right  starter_played
+how                                               
+from the roster      201   0.78607             0.0
+named by production  310  0.832258             0.0
+nobody                16       NaN             0.0
+weights: rating, starter lost, backup {np.int64(2015): [np.float64(0.938), np.float64(0.024), np.float64(0.196)], np.int64(2020): [np.float64(0.821), np.float64(-0.047), np.float64(0.166)], np.int64(2026): [np.float64(0.775), np.float64(0.055), np.float64(0.026)]}
+
+STAGE 2C: games with a starting quarterback out
+  production                                 n 502 log loss 0.6301 accuracy 0.6434 Brier 0.2197 calibration intercept -0.073 slope 0.85
+  R rating added                             n 502 log loss 0.6160 accuracy 0.6713 Brier 0.2130 calibration intercept -0.076 slope 0.89
+  Q1 = R + quality of the starter lost       n 502 log loss 0.6173 accuracy 0.6753 Brier 0.2135 calibration intercept -0.072 slope 0.88
+  Q2 = Q1 + quality of the backup            n 502 log loss 0.6307 accuracy 0.6793 Brier 0.2177 calibration intercept -0.028 slope 0.72
+  D = R + backup only                        n 502 log loss 0.6292 accuracy 0.6753 Brier 0.2172 calibration intercept -0.032 slope 0.74
+  HINDSIGHT Q1 + the man who really played   n 502 log loss 0.6212 accuracy 0.6753 Brier 0.2143 calibration intercept -0.052 slope 0.81
+  close                                      n 502 log loss 0.5697 accuracy 0.7211 Brier 0.1931 calibration intercept -0.051 slope 1.19
+  Q1 = R + quality of the starter lost MINUS R rating added
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0013 [-0.0036, +0.0066]
+    2015-2020                                          n  198  +0.0039 [-0.0029, +0.0120]
+    2021-2026                                          n  304  -0.0004 [-0.0056, +0.0045]
+    all games                                          n 3107  +0.0002 [-0.0004, +0.0009]
+  Q2 = Q1 + quality of the backup MINUS Q1 = R + quality of the starter lost
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0134 [-0.0250, +0.0618]
+    2015-2020                                          n  198  +0.0216 [-0.0602, +0.1158]
+    2021-2026                                          n  304  +0.0081 [-0.0117, +0.0287]
+    all games                                          n 3107  +0.0023 [-0.0032, +0.0092]
+  Q2 = Q1 + quality of the backup MINUS R rating added
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0147 [-0.0232, +0.0627]
+    2015-2020                                          n  198  +0.0254 [-0.0548, +0.1208]
+    2021-2026                                          n  304  +0.0077 [-0.0129, +0.0296]
+    all games                                          n 3107  +0.0025 [-0.0030, +0.0094]
+  D = R + backup only MINUS R rating added
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0132 [-0.0241, +0.0607]
+    2015-2020                                          n  198  +0.0216 [-0.0577, +0.1135]
+    2021-2026                                          n  304  +0.0078 [-0.0121, +0.0280]
+    all games                                          n 3107  +0.0022 [-0.0031, +0.0090]
+  HINDSIGHT Q1 + the man who really played MINUS Q1 = R + quality of the starter lost
+  PRIMARY quarterback-out games, 97.5% range           n  502  +0.0039 [-0.0194, +0.0347]
+    2015-2020                                          n  198  +0.0027 [-0.0433, +0.0604]
+    2021-2026                                          n  304  +0.0047 [-0.0118, +0.0221]
+    all games                                          n 3107  +0.0007 [-0.0028, +0.0049]

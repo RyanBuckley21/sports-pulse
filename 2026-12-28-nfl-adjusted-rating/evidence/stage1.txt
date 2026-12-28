@@ -1,0 +1,19 @@
+production code against this copy: games 3107 largest difference 2.2e-16 | log loss 0.6430119 accuracy 0.6308336 | training rows without a price 1
+  production                                 n 3107 log loss 0.6430 accuracy 0.6308 Brier 0.2258 calibration intercept -0.073 slope 0.94
+  close                                      n 3106 log loss 0.6125 accuracy 0.6639 Brier 0.2123 calibration intercept -0.056 slope 1.05
+rating settings chosen on 2010-2014: half-life 6 weeks, carry 0.7 ridge 3
+weight of the rating (last column) and of the other inputs ['off', 'deff', 'to', 'margin', 'prior', 'rest'] {np.int64(2015): [np.float64(0.16), np.float64(-0.04), np.float64(-0.051), np.float64(-0.226), np.float64(-0.019), np.float64(0.039), np.float64(0.918)], np.int64(2020): [np.float64(0.092), np.float64(0.031), np.float64(0.004), np.float64(-0.178), np.float64(0.052), np.float64(0.039), np.float64(0.818)], np.int64(2026): [np.float64(0.149), np.float64(0.025), np.float64(-0.021), np.float64(-0.202), np.float64(0.055), np.float64(0.053), np.float64(0.773)]}
+
+STAGE 1: R against production
+  production                                 n 3107 log loss 0.6430 accuracy 0.6308 Brier 0.2258 calibration intercept -0.073 slope 0.94
+  R rating added                             n 3107 log loss 0.6341 accuracy 0.6421 Brier 0.2218 calibration intercept -0.069 slope 0.95
+  close                                      n 3106 log loss 0.6125 accuracy 0.6639 Brier 0.2123 calibration intercept -0.056 slope 1.05
+  PRIMARY all games 2015-2026                          n 3107  -0.0090 [-0.0176, -0.0002]
+  by season {2015: -0.0159, 2016: -0.0018, 2017: -0.017, 2018: 0.002, 2019: -0.0126, 2020: 0.0064, 2021: 0.0017, 2022: -0.0179, 2023: -0.0061, 2024: -0.0162, 2025: -0.0131, 2026: -0.0174} better in 9 of 12
+  share of the gap to the closing price recovered 29.2% (gap +0.0307, 3106 games)
+  2026 only (not in my first look)                     n  222  -0.0174 [-0.0563, +0.0168]
+  2015-2025                                            n 2885  -0.0083 [-0.0173, +0.0004]
+  DIAGNOSTIC scored against the close -0.0072 [-0.0095, -0.0051]
+  winners right +1.13 points [-0.95, +3.09], picks changed 349
+  SENSITIVITY both refitted before every week          n 3107  -0.0089 [-0.0175, -0.0002]
+  what the scaling fault was worth (faulty minus corrected) n 3107  +0.0000 [-0.0000, +0.0000]

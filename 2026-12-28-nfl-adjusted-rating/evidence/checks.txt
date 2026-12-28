@@ -1,0 +1,15 @@
+columns with prices: []
+recalculated: games 3107 production 0.6430 R 0.6341 difference -0.0090 better in 9 of 12
+quarterback-out games 502 {'production': 0.6301, 'R rating added': 0.616, 'Q1 = R + quality of the starter lost': 0.6173, 'Q2 = Q1 + quality of the backup': 0.6307, 'HINDSIGHT Q1 + the man who really played': 0.6212}
+seed 1 by season-week [-0.0146, -0.0035] by club-season [-0.0177, -0.0002]
+seed 2 by season-week [-0.0146, -0.0035] by club-season [-0.0176, -0.0001]
+seed 3 by season-week [-0.0144, -0.0036] by club-season [-0.0176, -0.0004]
+seed 4 by season-week [-0.0143, -0.0036] by club-season [-0.0180, -0.0001]
+seed 5 by season-week [-0.0147, -0.0036] by club-season [-0.0179, -0.0004]
+seasons as 12 single numbers: mean -0.0090, standard error 0.0026
+not in the plan, log loss by part of season (production, R, close, share of gap recovered):
+  weeks 1-4  n 755 0.6851 0.6575 0.6397 61% | part of the total gain 75% | part of the gap still left 20%
+  week 5 on  n 2351 0.6296 0.6267 0.6037 11% | part of the total gain 25% | part of the gap still left 80%
+  QB out     n 502 0.6301 0.6160 0.5697 23% | part of the total gain 25% | part of the gap still left 34%
+  QB in      n 2604 0.6456 0.6377 0.6207 32% | part of the total gain 75% | part of the gap still left 66%
+leak test: largest change before and in that week 0.000000 (1950 games), after it 0.5219
