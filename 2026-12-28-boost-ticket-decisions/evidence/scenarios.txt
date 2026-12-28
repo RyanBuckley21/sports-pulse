@@ -1,0 +1,14 @@
+== reference offers
+Dec 23               games 12 offers  5 | ticket changed  5 | after-allowance sign, new ticket vs old 0 | old ticket re-judged by PIN flips 0 | distinct DK tickets 1 | PIN's own estimate of the gain +1.9%
+Dec 23, all          games 14 offers  5 | ticket changed  5 | after-allowance sign, new ticket vs old 0 | old ticket re-judged by PIN flips 0 | distinct DK tickets 2 | PIN's own estimate of the gain +3.7%
+Dec 24, all          games  9 offers  5 | ticket changed  5 | after-allowance sign, new ticket vs old 0 | old ticket re-judged by PIN flips 0 | distinct DK tickets 2 | PIN's own estimate of the gain +5.0%
+Dec 24               games  3 offers  2 | ticket changed  1 | after-allowance sign, new ticket vs old 0 | old ticket re-judged by PIN flips 0 | distinct DK tickets 2 | PIN's own estimate of the gain +0.4%
+Dec 25 (on Dec 24)   games  6 offers  4 | ticket changed  3 | after-allowance sign, new ticket vs old 0 | old ticket re-judged by PIN flips 0 | distinct DK tickets 2 | PIN's own estimate of the gain +2.3%
+== reference offers and the same with a $25 limit
+Dec 23               games 12 offers 10 | ticket changed  9 | after-allowance sign, new ticket vs old 2 | old ticket re-judged by PIN flips 0 | distinct DK tickets 4 | PIN's own estimate of the gain +1.2%
+Dec 23, all          games 14 offers 10 | ticket changed  9 | after-allowance sign, new ticket vs old 2 | old ticket re-judged by PIN flips 0 | distinct DK tickets 5 | PIN's own estimate of the gain +2.3%
+Dec 24, all          games  9 offers 10 | ticket changed 10 | after-allowance sign, new ticket vs old 4 | old ticket re-judged by PIN flips 3 | distinct DK tickets 5 | PIN's own estimate of the gain +5.2%
+Dec 24               games  3 offers  4 | ticket changed  3 | after-allowance sign, new ticket vs old 1 | old ticket re-judged by PIN flips 1 | distinct DK tickets 4 | PIN's own estimate of the gain +2.0%
+Dec 25 (on Dec 24)   games  6 offers  8 | ticket changed  6 | after-allowance sign, new ticket vs old 0 | old ticket re-judged by PIN flips 0 | distinct DK tickets 5 | PIN's own estimate of the gain +4.2%
+== the reviewer's 14, as they appear to have been built: each morning's own games, five offers with and without the limit
+offers 14, ticket changed 12, after-allowance sign changed 3, DK's own ticket changed sign 1; of those sign changes, under the $25 limit 3 and 1

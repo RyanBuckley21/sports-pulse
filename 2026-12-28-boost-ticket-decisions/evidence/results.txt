@@ -1,0 +1,152 @@
+SAME-DAY boards 17 games 162 Counter({'nba': 107, 'nfl': 38, 'cfb': 17})
+  with the eight books: 12 boards 130 games
+  with a later DraftKings price: 159 games, median 0.6 h before the start, 90% within 5.0 h
+  |Pinnacle - DraftKings| no-vig: mean 0.69 pts, 90th percentile 1.33
+
+1. HOW OFTEN THE TICKET CHANGES (reference offers)
+  PIN vs DK, all boards                  46 of 68
+  PIN vs DK                              38 of 50
+  FD vs DK                               43 of 50
+  half of the books vs the other half    41 of 50
+  DK-power vs DK                         39 of 50
+  distinct tickets behind 50 offers on 12 boards: DK 18, PIN 20
+
+2. VALUE UNDER A JUDGE THAT IS NEITHER (points per $1; a pass is 0)
+MAIN reference offers, judge = eight books | boards 11 offers 50
+  PIN minus DK                       -1.12 pts [-2.08, -0.30]  p 0.025  clusters 11
+  SHORT minus DK                     -0.11 pts [-0.96, +0.59]  p 0.814  clusters 11
+  VETO minus DK                      +0.00 pts [+0.00, +0.00]  p 1.000  clusters 11
+  MIX minus DK                       -0.61 pts [-1.66, +0.32]  p 0.316  clusters 11
+  FD minus DK                        +1.34 pts [+0.36, +2.45]  p 0.037  clusters 11
+  DK-power minus DK                  -1.56 pts [-3.37, +0.04]  p 0.152  clusters 11
+  DK's own average +24.36 pts
+  FD minus DK, FanDuel out of judge  +0.96 pts [-0.13, +2.14]  p 0.145  clusters 11
+reference offers, judge = DraftKings' later price, all boards | boards 15 offers 67
+  PIN minus DK                       -8.35 pts [-17.76, -0.99]  p 0.046  clusters 15
+  SHORT minus DK                     -8.11 pts [-17.25, -0.87]  p 0.046  clusters 15
+  VETO minus DK                      +0.00 pts [+0.00, +0.00]  p 1.000  clusters 15
+  MIX minus DK                       -7.25 pts [-16.04, -0.19]  p 0.104  clusters 15
+  DK-power minus DK                  -4.89 pts [-9.41, -0.91]  p 0.056  clusters 15
+  DK's own average +27.01 pts
+  the same on the boards of the main comparison | boards 11 offers 50
+  PIN minus DK                       -11.26 pts [-23.75, -1.30]  p 0.051  clusters 11
+  SHORT minus DK                     -10.93 pts [-23.09, -1.35]  p 0.057  clusters 11
+  VETO minus DK                      +0.00 pts [+0.00, +0.00]  p 1.000  clusters 11
+  MIX minus DK                       -9.82 pts [-21.32, -0.45]  p 0.105  clusters 11
+  FD minus DK                        -5.35 pts [-9.18, -1.98]  p 0.006  clusters 11
+  DK-power minus DK                  -6.02 pts [-11.96, -0.75]  p 0.105  clusters 11
+  DK's own average +27.69 pts
+CIRCULAR, for contrast: judge = Pinnacle itself | boards 11 offers 50
+  PIN minus DK                       +3.02 pts [+1.45, +4.76]  p 0.002  clusters 11
+  SHORT minus DK                     +2.29 pts [+0.82, +3.99]  p 0.002  clusters 11
+  VETO minus DK                      +0.00 pts [+0.00, +0.00]  p 1.000  clusters 11
+  MIX minus DK                       +2.82 pts [+1.26, +4.53]  p 0.002  clusters 11
+  FD minus DK                        -1.47 pts [-4.01, +1.02]  p 0.293  clusters 11
+  DK-power minus DK                  -1.38 pts [-3.07, +0.04]  p 0.121  clusters 11
+  DK's own average +24.67 pts
+  games to look up: DK's ticket 3.1, SHORT 4.9, the whole board 12.2
+  the full board shows no gain, so there is no share of it for SHORT or VETO to keep
+  where PIN's gain comes from (same boards):
+  b50-3leg-300                       -1.29 pts [-2.20, -0.52]  p 0.008  clusters 11
+  b50-3leg-400                       -1.52 pts [-2.87, -0.26]  p 0.078  clusters 10
+  b50-3leg-300-floor200              -1.23 pts [-2.38, -0.25]  p 0.062  clusters 9
+  b50-3leg-300-floor250              -1.35 pts [-2.45, -0.39]  p 0.031  clusters 9
+  b50-2leg-100                       -0.93 pts [-2.01, +0.13]  p 0.125  clusters 11
+  leaving out one day at a time: -1.30 to -0.76
+
+2b. ADDED AFTER SEEING PIN COME OUT WORSE (not in the protocol): is it a fault, or the judge?
+  average distance, points: DK to eight books 0.55, PIN to eight books 0.79, DK to PIN 0.72, one half of the books to the other 0.67
+  of each point Pinnacle stands away from DraftKings, the eight books back 0.25 (correlation 0.33, 130 games)
+  DraftKings' own move to the start: spread 2.97 pts a game, correlation with Pinnacle's gap -0.02 (159 games)
+  share of Pinnacle's gap that DraftKings' price later moves: -0.07 [-0.87, +0.49] over 17 days
+  PIN minus DK at the later price, by day: median -0.86, two worst days -50.32 and -49.75, average without them -1.94, days above zero 4 below 10 level 1
+  reference: PIN minus DK if the true chance lies this far from the eight books toward Pinnacle: 0% -1.12, 25% -0.10, 50% +0.93, 75% +1.97, 100% +3.02
+    breaks even near 30%; at 100% (Pinnacle exactly right) [+1.45, +4.76], and SHORT is worth +2.29, VETO +0.00
+  grid: PIN minus DK if the true chance lies this far from the eight books toward Pinnacle: 0% -0.41, 25% +0.12, 50% +0.65, 75% +1.18, 100% +1.72
+    breaks even near 20%; at 100% (Pinnacle exactly right) [+1.04, +2.46], and SHORT is worth +1.45, VETO +0.02
+
+3. WHAT A PICKER CLAIMS FOR ITS OWN TICKET, LESS WHAT THE JUDGE SAYS
+  DK claim minus eight books         -0.40 pts [-1.34, +0.38]  p 0.442  clusters 11
+  PIN claim minus eight books        +4.45 pts [+2.33, +6.50]  p 0.003  clusters 11
+  FD claim minus eight books         +3.05 pts [+1.69, +4.26]  p 0.005  clusters 11
+  MIX claim minus eight books        +1.78 pts [+0.49, +3.13]  p 0.034  clusters 11
+  DK claim minus DK later price      -3.21 pts [-8.41, +1.30]  p 0.246  clusters 15
+  PIN claim minus DK later price     +8.17 pts [+2.62, +14.35]  p 0.010  clusters 15
+
+4. REALISTIC OFFERS, $25 stake (value in points per $1, judge = eight books)
+whole grid (45 offers a day) | boards 12 offers 486
+  PIN minus DK                       -0.41 pts [-0.86, +0.07]  p 0.131  clusters 12
+  SHORT minus DK                     -0.27 pts [-0.61, +0.06]  p 0.146  clusters 12
+  VETO minus DK                      +0.00 pts [-0.00, +0.01]  p 0.375  clusters 12
+  MIX minus DK                       -0.27 pts [-0.61, +0.05]  p 0.166  clusters 12
+  FD minus DK                        +0.61 pts [+0.17, +1.10]  p 0.031  clusters 12
+  DK-power minus DK                  -0.64 pts [-1.02, -0.27]  p 0.013  clusters 12
+  DK's own average +7.72 pts
+whole grid, judge = DraftKings' later price | boards 17 offers 666
+  PIN minus DK                       -2.44 pts [-5.33, +0.17]  p 0.124  clusters 17
+  SHORT minus DK                     -2.75 pts [-5.41, -0.45]  p 0.048  clusters 17
+  VETO minus DK                      -0.01 pts [-0.04, +0.03]  p 0.809  clusters 17
+  MIX minus DK                       -2.01 pts [-4.65, +0.22]  p 0.146  clusters 17
+  DK-power minus DK                  -1.30 pts [-2.27, -0.38]  p 0.016  clusters 17
+  DK's own average +7.72 pts
+  group                            n       DK   PIN-DK SHORT-DK  VETO-DK    FD-DK changed    DK bad  DK bad-2
+  20% boost                      162    +2.58    -0.34    -0.24    +0.01    +0.72     68%     4/110    82/110
+  30% boost                      162    +7.00    -0.36    -0.30    +0.00    +0.55     68%     1/131    56/131
+  50% boost                      162   +13.58    -0.53    -0.28    +0.00    +0.55     67%     1/131    26/131
+  1 leg                          108   +10.30    -0.28    -0.28    +0.00    +0.48     37%     0/108     9/108
+  2+ legs, +100                   99   +11.75    -0.78    -0.60    +0.00    +0.53     83%      0/99     34/99
+  3+ legs, +300                   99    +6.38    -0.43    -0.33    +0.00    +0.71     69%      0/62     42/62
+  3+ legs, +300, floor -200       81    +6.27    -0.54    -0.31    +0.00    +0.66     75%      0/52     39/52
+  4+ legs, +300                   99    +4.37    -0.27    -0.02    +0.02    +1.04     78%      6/51     40/51
+  no limit                       162   +11.32    -0.58    -0.24    +0.01    +1.07     64%     4/155    67/155
+  adds at most $25               162    +7.88    -0.28    -0.33    +0.00    +0.75     65%     2/148    82/148
+  adds at most $10               162    +3.96    -0.36    -0.25    +0.00    +0.01     74%      0/69     15/69
+  reference offers                50   +24.36    -1.12    -0.11    +0.00    +1.34     76%      0/50      0/50
+  take-or-pass, every offer in the grid:
+   DK's ticket: takes and judge agrees 366, takes and judge says no 6, passes and judge would take 10, both pass 104
+   PIN's ticket: takes and judge agrees 371, takes and judge says no 40, passes and judge would take 4, both pass 71
+   reference offers: the calculator's reading of DK's own ticket (positive / gone with the allowance / negative) is the same from DK as from Pinnacle on 50 of 50, from Pinnacle as from the eight books on 50, from DK as from the eight books on 50
+   grid: the calculator's reading of DK's own ticket (positive / gone with the allowance / negative) is the same from DK as from Pinnacle on 426 of 486, from Pinnacle as from the eight books on 423, from DK as from the eight books on 447
+   VETO stops 4 of DK's 372 tickets; the judge agrees on 3
+
+5. NFL WEEK BOARDS (prices only; the same games return each morning)
+NFL week boards, clusters are weeks | boards 12 offers 60
+  PIN minus DK                       -1.75 pts [-2.14, -1.36]  p 0.500  clusters 2
+  SHORT minus DK                     -0.62 pts [-0.64, -0.60]  p 0.500  clusters 2
+  VETO minus DK                      +0.00 pts [+0.00, +0.00]  p 1.000  clusters 2
+  MIX minus DK                       +0.13 pts [-0.07, +0.33]  p 1.000  clusters 2
+  FD minus DK                        +0.85 pts [+0.67, +1.02]  p 0.500  clusters 2
+  DK-power minus DK                  -1.20 pts [-2.06, -0.34]  p 0.500  clusters 2
+  DK's own average +26.33 pts
+  yesterday's gap against today's, 178 game-days, 44 games: correlation 0.66
+  average distance from today's Pinnacle: DK 0.79 pts, carried 0.67 pts
+boards with a price the morning before | boards 10 offers 50
+  PIN minus DK                       -1.96 pts [-2.29, -1.62]  p 0.500  clusters 2
+  CARRY minus DK                     -3.21 pts [-4.53, -1.90]  p 0.500  clusters 2
+  SHORT minus DK                     -1.01 pts [-1.26, -0.77]  p 0.500  clusters 2
+  VETO minus DK                      +0.00 pts [+0.00, +0.00]  p 1.000  clusters 2
+  FD minus DK                        +0.03 pts [-0.71, +0.76]  p 1.000  clusters 2
+  DK's own average +26.76 pts
+  mornings where the average is above zero: PIN 1, CARRY 0 of 10
+
+6. CALIBRATION, one row a game (home side), same games
+all same-day boards 161 games
+  DK        log loss 0.6209  Brier 0.2166  favorites won 107/161  home expected 55.9% won 54.7%
+  PIN       log loss 0.6209  Brier 0.2166  favorites won 104/161  home expected 56.0% won 54.7%
+  DK-power  log loss 0.6214  Brier 0.2170  favorites won 107/161  home expected 56.3% won 54.7%
+  PIN minus DK log loss +0.0001 [-0.0023, +0.0024] over 17 days
+  DK-power minus DK log loss +0.0005 [-0.0035, +0.0043] over 17 days
+boards with the eight books 129 games
+  DK        log loss 0.6310  Brier 0.2213  favorites won 84/129  home expected 54.4% won 51.2%
+  PIN       log loss 0.6303  Brier 0.2209  favorites won 82/129  home expected 54.4% won 51.2%
+  C         log loss 0.6308  Brier 0.2214  favorites won 83/129  home expected 54.3% won 51.2%
+  FD        log loss 0.6265  Brier 0.2196  favorites won 82/129  home expected 54.3% won 51.2%
+  PIN minus DK log loss -0.0007 [-0.0035, +0.0018] over 12 days
+  C minus DK log loss -0.0001 [-0.0017, +0.0014] over 12 days
+  FD minus DK log loss -0.0044 [-0.0076, -0.0021] over 12 days
+
+7. HYPOTHETICAL RETURNS, reference offers, all same-day boards (results could not have been known; nobody was offered these)
+  DK   63 offers, 11 cashed, 24 distinct tickets of which 5 cashed; average return +26.90 pts
+  PIN  63 offers, 13 cashed, 26 distinct tickets of which 6 cashed; average return +43.37 pts
+  PIN minus DK                       +13.84 pts [-158.81, +180.83]  p 1.000  clusters 15
+  spread of one paired difference 3.38 per $1; separate offers needed for 80% power: at 2 pts 223,536, at the main estimate 718,338

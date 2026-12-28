@@ -9,3 +9,4 @@ Research reports, scripts, methods and test evidence for Sports Pulse, kept here
 | Folder | Assignment |
 | --- | --- |
 | [`2026-12-28-nba-may-reading-kit`](2026-12-28-nba-may-reading-kit/) | Checklist and read-only inspection tool for the May 2027 reading of the NBA movement study |
+| [`2026-12-28-boost-ticket-decisions`](2026-12-28-boost-ticket-decisions/) | Whether a second sportsbook's chances improve boosted-ticket selection |
