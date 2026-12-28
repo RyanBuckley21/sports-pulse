@@ -1,0 +1,23 @@
+{
+ "status": "REGISTERED",
+ "stage": 1,
+ "approved_by_ryan": "2026-12-28T21:03:10Z: \"Approve registration and one execution of NBA props Stage 1 at reviewed commit b50144e547983a4d8e3720e759cf7996bf7584b1\"",
+ "reviewed_commit": "b50144e547983a4d8e3720e759cf7996bf7584b1",
+ "text": "PROPOSED-REGISTRATION.md, revision 4, unchanged",
+ "files": {
+  "PROPOSED-REGISTRATION.md": "2870513919460ac68e9169fcce4faeff86e3008affc393b8de2f2bf08487471e",
+  "evidence/frozen_fit.json": "0b940ad454cd2a2d958cfe35f56eb45125a8c95dba7d4efee88762ba126e2767",
+  "scripts/guard.py": "4cad73b167f4399f50f098427cbbccb6af7df8ca980ca82ff8c13fe50de1d72d",
+  "scripts/schedule.py": "48314a6843b844e9fea52b41d3729c9b971f526c5edd10c5597f01bff0d2be96",
+  "scripts/lib.py": "12b7d60df9007c65d7a569103170e039ace7e79f2742346f3a1626e647623d7f",
+  "scripts/stage1.py": "ac5df178be9d4a9650ba31de09d5495872dc6e84972d27bcd57a146c831a8b4e"
+ },
+ "openings_sha256": "0cb4823fb9c9a96ae3ab197690b67c674df841cc3e52b0532fbeeb60abd47f08",
+ "inputs": {
+  "openings": "ESPN core feed propBets, 2022-23, saved before registration, fixed by the hash above",
+  "box_2022_and_box_2023": "sportsdataverse-data release espn_nba_player_boxscores, player_box_2022.parquet and player_box_2023.parquet",
+  "schedule_2022_and_schedule_2023": "scripts/schedule.py, run after this file is pushed",
+  "hashes": "recorded by --check in CHECK.json"
+ },
+ "execution": "one --check; if it passes, one --read. A void or an error stops the work and goes to Ryan before any repair or retry. Stage 2 is not opened by this file."
+}
