@@ -1,0 +1,22 @@
+A. DraftKings, morning check to last price before the start
+  all: 159 games, favorite changed 8 (morning chances [50, 51, 51, 51, 51, 52, 55, 57]), 5+ points 17, either 22, median move 1.2 points
+     if the later price is exactly right, following every changed favorite adds 0.24 right picks per 100 games
+  nba: 105 games, favorite changed 8 (morning chances [50, 51, 51, 51, 51, 52, 55, 57]), 5+ points 17, either 22, median move 1.6 points
+     if the later price is exactly right, following every changed favorite adds 0.36 right picks per 100 games
+  nfl: 37 games, favorite changed 0 (morning chances []), 5+ points 0, either 0, median move 0.5 points
+     if the later price is exactly right, following every changed favorite adds 0.00 right picks per 100 games
+  cfb: 17 games, favorite changed 0 (morning chances []), 5+ points 0, either 0, median move 0.0 points
+     if the later price is exactly right, following every changed favorite adds 0.00 right picks per 100 games
+  17 days: 22 marks, on 11 days. A changed favorite on 6 days
+B. NBA, morning check against the DraftKings price standing at each time, games not yet started
+  11:00 ET: 107 games, favorite changed 4, 5+ points 3, right picks gained per 100 if that price is exactly right 0.21
+  13:00 ET: 107 games, favorite changed 5, 5+ points 5, right picks gained per 100 if that price is exactly right 0.30
+  15:00 ET: 105 games, favorite changed 7, 5+ points 9, right picks gained per 100 if that price is exactly right 0.49
+  17:00 ET: 98 games, favorite changed 6, 5+ points 8, right picks gained per 100 if that price is exactly right 0.40
+  19:00 ET: 62 games, favorite changed 3, 5+ points 5, right picks gained per 100 if that price is exactly right 0.06
+C. The repository's hourly NBA file, Dec 7 to 21: 274 runs, 0 with a failed request
+  12:00 ET: oldest reading 38 min, typical 36. Games still to start that it listed: 99 of 99
+  15:00 ET: oldest reading 97 min, typical 36. Games still to start that it listed: 97 of 97
+  17:00 ET: oldest reading 38 min, typical 36. Games still to start that it listed: 92 of 92
+  18:30 ET: oldest reading 8 min, typical 6. Games still to start that it listed: 88 of 88
+D. The page today, Dec 22 to 26: 51 graded games, 49 with a later page on file before the start, and on 44 of them its whole percentage was not the graded one

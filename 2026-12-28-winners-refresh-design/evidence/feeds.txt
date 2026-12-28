@@ -1,0 +1,4 @@
+  browser says: CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+ESPN scoreboard Failed to fetch
+repository price file 200, 1370836 bytes unpacked, 164 ms
+ESPN opened directly, plain Chromium: 403 AkamaiGHost
