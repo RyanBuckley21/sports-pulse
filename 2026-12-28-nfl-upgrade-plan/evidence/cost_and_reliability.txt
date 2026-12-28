@@ -1,0 +1,8 @@
+R, adjusted: every week since 2006 0.3s; what a page build needs (final ratings of each season, then this season) 0.0s
+unadjusted: every week since 2006 0.0s; what a page build needs (final ratings of each season, then this season) 0.0s
+R, adjusted: production fit code with one more input, 3107 games, largest difference from the study 0.000005; log loss 0.6341; walk-forward refit 1s
+unadjusted: production fit code with one more input, 3107 games, largest difference from the study 0.000005; log loss 0.6332; walk-forward refit 1s
+one game missing | R, adjusted {4: 'two clubs up to 2.5 points, the other 30 up to 0.4', 12: 'two clubs up to 0.5 points, the other 30 up to 0.1'}
+one game missing | unadjusted {4: 'two clubs up to 3.8 points, the other 30 up to 0.0', 12: 'two clubs up to 0.9 points, the other 30 up to 0.0'}
+one score sign flipped, a 30-point win read as a loss | R, adjusted {4: 'two clubs up to 8.8 points, the other 30 up to 1.3', 12: 'two clubs up to 2.5 points, the other 30 up to 0.3'}
+one score sign flipped, a 30-point win read as a loss | unadjusted {4: 'two clubs up to 9.9 points, the other 30 up to 0.0', 12: 'two clubs up to 2.6 points, the other 30 up to 0.0'}
