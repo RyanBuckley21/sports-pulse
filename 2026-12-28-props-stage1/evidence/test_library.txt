@@ -1,0 +1,35 @@
+FINDING 1: a damaged box score must not change what was selected, nor turn into voids or extra bets
+PASS whole box score: 30 selected and 30 played on both codes
+PASS box score removed. Revision 2: 0 selected (30 disappear). Now: 30 selected, {'unresolved': 30}
+PASS one participant left. Revision 2: {'void': 29, 'played': 1}. Now: {'unresolved': 30}
+PASS one player listed twice. Revision 2: 31 graded from 30. Now: {'unresolved': 30}
+ every other way a box score can be damaged is caught, and says why
+PASS   one club missing: clubs differ, minutes do not add up, points do not add up to the score
+PASS   one scorer missing: minutes do not add up, points do not add up to the score
+PASS   wrong club: clubs differ, minutes do not add up, points do not add up to the score
+PASS   wrong day: another day
+PASS   points missing: points do not add up to the score
+PASS   player without points missing: minutes do not add up
+PASS   played or not unknown: minutes do not add up, played or not is unknown, points do not add up to the score
+PASS   a player in two games on one day: both games caught
+PASS an honest absence in a whole box score is still a void: {'played': 29, 'void: listed out': 1}
+PASS took part, own statistic missing: {'played': 29, 'unresolved': 1}
+PASS   and grading refuses it
+PASS a damaged earlier game is left out of history whole: 7 games, then 6
+FINDING 2: who took part the night before, whatever his record holds
+PASS minutes recorded as zero. Revision 2 keeps 30 of 30 in Test E. Now keeps 0
+PASS an unrelated statistic missing. Revision 2 keeps 30 of 30 in Test E. Now keeps 0
+PASS normal record: all 30 left out
+PASS that night's box score missing: unknown, left out, never "rested"
+PASS sat out the night before: kept, the other 29 left out
+PASS a day of rest: all 30 kept
+THE SCHEDULE: whole or nothing
+PASS 1,230 games, 82 a club: accepted
+PASS one game missing: stops
+PASS one game listed twice: stops
+PASS one game unfinished: stops
+PASS one score missing: stops
+PASS playoff, preseason, cup final and All-Star games: left out
+PASS a 10:30 PM Eastern tip belongs to that Eastern day
+
+29 of 29 passed

@@ -1,0 +1,12 @@
+THE ACTUAL SCRIPT on a whole made-up season, clean and then damaged
+    {'clubs differ, minutes do not add up, points do not add up to the score': 1, 'a player listed twice, minutes do not add up, points do not add up to the score': 1, 'no box score': 1} {'played': 11624, 'void: listed out': 354, 'unresolved': 28}
+PASS one box removed, one cut to a single participant, one with a player twice: every selection up to and including that night identical (30305 rows, 9544 bets)
+PASS their 28 bets are unresolved; nothing else is
+PASS later nights do change, because history lost three games
+PASS the one night whose opening rebounds lines belong to another market is dropped, and only that
+PASS bets = played + void + unresolved
+PASS the damaged season is still read, and shows the return with every unresolved bet lost
+PASS every result is headed as synthetic, and the last price is in the first sentence
+PASS 37 box scores missing: void (['unresolved']), and results stay closed
+
+8 of 8 passed

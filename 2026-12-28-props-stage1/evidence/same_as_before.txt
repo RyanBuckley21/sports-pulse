@@ -1,0 +1,13 @@
+As the script will run (cup finals left out)
+games in 2023-24 and 2024-25: 2460 | box scores not valid: 0 {}
+player-markets: before 64415 now 64411 | only before, by game: {'401734908': 4} | only now, by game: {}
+  shared: 64411 | projection differs on 54019 (largest 0.53, players 495) | status differs on 0 | statistic differs on 0
+bet on 2024-25: all +4.5% [+0.8, +8.1] n 2742 | E before +3.6% [-0.4, +7.6] n 2201 | E now +3.6% [-0.4, +7.6] n 2201 | wrongly kept 0, unknown 0
+bet on 2023-24: all +6.1% [+2.8, +9.4] n 4430 | E before +6.6% [+3.0, +10.1] n 3609 | E now +6.5% [+3.0, +10.1] n 3608 | wrongly kept 1, unknown 0
+
+With the two cup finals put back (python same_as_before.py cup)
+games in 2023-24 and 2024-25: 2462 | box scores not valid: 0 {}
+player-markets: before 64415 now 64415 | only before, by game: {} | only now, by game: {}
+  shared: 64415 | projection differs on 0 (largest 0.00, players 0) | status differs on 0 | statistic differs on 0
+bet on 2024-25: all +4.5% [+0.8, +8.2] n 2727 | E before +3.5% [-0.5, +7.6] n 2189 | E now +3.5% [-0.5, +7.6] n 2189 | wrongly kept 0, unknown 0
+bet on 2023-24: all +6.0% [+2.8, +9.3] n 4440 | E before +6.5% [+3.0, +10.0] n 3617 | E now +6.5% [+3.0, +10.0] n 3616 | wrongly kept 1, unknown 0
