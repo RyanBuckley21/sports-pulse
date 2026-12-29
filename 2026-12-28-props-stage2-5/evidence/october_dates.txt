@@ -1,0 +1,46 @@
+2025-10-01 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-02 {'events': 2, 'leagues': ['nba'], 'day': None} other day: 1
+2025-10-03 {'events': 1, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-04 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-05 {'events': 2, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-06 {'events': 6, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-07 {'events': 2, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-08 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-09 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-10 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-11 {'events': 3, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-12 {'events': 7, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-13 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-14 {'events': 6, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-15 {'events': 4, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-16 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-17 {'events': 8, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-18 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-19 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2025-10-20 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-01 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-02 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-03 {'events': 1, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-04 {'events': 2, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-05 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-06 {'events': 4, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-07 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-08 {'events': 6, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-09 {'events': 2, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-10 {'events': 7, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-11 {'events': 4, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-12 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-13 {'events': 5, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-14 {'events': 7, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-15 {'events': 2, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-16 {'events': 12, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-17 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-18 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+2026-10-19 {'events': 0, 'leagues': ['nba'], 'day': None} other day: 0
+
+events whose Eastern date is not the day asked for
+{'asked': '2025-10-02', 'id': '401812481', 'stamp': '2025-10-03T09:30Z', 'utc': '2025-10-03', 'et': '2025-10-03', 'year': '2026', 'kind': '1', 'slug': 'preseason', 'type': 'STD', 'clubs': 'one not NBA'}
+
+events given on more than one day: {}
+events whose own Eastern day was asked for but did not hold them: [('401812481', '2025-10-03')]
+season year, kind, slug, type: {"(2027, 1, 'preseason', 'STD')": 67, "(2026, 1, 'preseason', 'STD')": 71}

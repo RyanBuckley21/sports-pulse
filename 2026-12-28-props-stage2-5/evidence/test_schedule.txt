@@ -1,0 +1,34 @@
+THE PART SEASON: 510 games to December 26, 450 in the window
+PASS whole: accepted; preseason, the cup final and a postponed game left out
+PASS the very first game removed, day count adjusted to hide it: stops on the club records
+PASS a game in the middle removed, day count adjusted to hide it: stops on the club records
+PASS a game removed without adjusting its day
+PASS a whole day never asked for
+PASS December 27 asked for
+PASS a December 27 game slipped in
+PASS a game listed twice
+PASS a game not finished
+PASS a score missing
+PASS a wrong winner
+PASS records that show today instead of that day
+PASS 2025-26: one game missing
+PASS one wrong record, right again at the club's next game (seen in 2024-25): excused and counted, 3 with the one already planted for two clubs
+PASS two in a row: stops
+PASS wrong at a club's last listed game: stops
+PASS isolated ones at over 1% of games: stops
+PASS a game missing right after a wrong record: still stops
+ game types
+PASS type removed from the last 15 games: stops
+PASS a type never seen before
+PASS a play-in or playoff game in the dates
+PASS 2025-26: a type removed
+PASS a box score of the cup final: allowed, it is a named exclusion
+PASS a box score of a postponed game: stops, though the scoreboard lists it
+PASS a box score of a preseason game: stops, though the scoreboard lists it
+PASS a missing LAST game cannot show in records; the box-score file, a second source, stops it
+PASS a 10:30 PM Eastern game on December 26 is December 26
+COVERAGE DENOMINATOR, worked out by hand
+PASS games whose clubs both played earlier this season, an October 26 game counting as earlier: ['c', 'e']; with 10 player-markets: 1
+PASS a game with no lines at all stays in the denominator
+
+29 of 29 passed

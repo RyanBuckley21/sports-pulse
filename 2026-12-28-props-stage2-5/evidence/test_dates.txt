@@ -1,0 +1,31 @@
+ONE EVENT DATED ANOTHER DAY
+PASS 2026: a preseason event dated the next day is left out and listed; every day count and game as in the clean feed
+PASS 2027: a preseason event dated the next day is left out and listed; every day count and game as in the clean feed
+ and these still stop
+PASS a regular-season game on the wrong day
+PASS   in November, among that day's own games
+PASS   in 2025-26
+PASS   only its slug says preseason
+PASS   only its type number says preseason
+PASS an unknown season type, 0
+PASS an unknown season type, 4
+PASS an unknown season type, 5
+PASS an unknown season type, 6
+PASS no slug
+PASS no season year
+PASS another season
+PASS no season type at all: stops, with an error
+PASS no competition type
+PASS a cup final marked preseason
+PASS a preseason event dated two days later
+PASS   or the day before
+PASS   or a year away
+PASS nothing of the asked day in the answer: may be another day's scoreboard
+PASS the whole next day's preseason scoreboard sent instead
+PASS the same event under its own day too
+ and what is left out cannot hide a real game
+PASS a regular-season game wrongly marked preseason and filed a day early: left out, then the club records stop it
+PASS   a box score of the event left out: stops too
+PASS   an unknown type on its own day: stops as before
+
+26 of 26 passed

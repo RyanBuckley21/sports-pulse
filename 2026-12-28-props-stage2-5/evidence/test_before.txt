@@ -1,0 +1,7 @@
+   registered script, clean feed: check passed True, 3704 bets, coverage 100%, selections 886f7e93960b, repeats 0, left out None
+PASS registered script, one preseason event dated the next day: guard.Stop: 2025-10-08: the answer holds another day
+PASS corrected script, same feed: check passed True, 3704 bets, coverage 100%, selections 886f7e93960b, repeats 0, left out {'2026': [{'asked': '2025-10-08', 'game': '998800001', 'date': '2025-10-09'}], '2027': []}
+PASS corrected script, clean feed: check passed True, 3704 bets, coverage 100%, selections 886f7e93960b, repeats 0, left out {'2026': [], '2027': []}
+PASS box scores and lines frozen by all three: identical, byte for byte
+
+4 of 4 passed

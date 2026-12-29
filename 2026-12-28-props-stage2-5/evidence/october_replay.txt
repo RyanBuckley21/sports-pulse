@@ -1,0 +1,2 @@
+2026 days 20 | events kept 70 | kept apart [{'asked': '2025-10-02', 'game': '401812481', 'date': '2025-10-03'}]
+2027 days 19 | events kept 67 | kept apart []
