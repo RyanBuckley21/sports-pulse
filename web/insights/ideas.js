@@ -252,7 +252,7 @@
       ["Who is listed", "players with a game still to come, 15 or more games for their club, and 20 or more minutes in at least 7 of their last 10."],
       ["Which number", "the highest one in our steps that he cleared in the share of games you chose. His last 10 and last 20 must reach the lower end of it too. With All, each statistic’s smallest number is left out. Each player has one row."],
       ["The order", "is his share of this season’s games, highest first. Places close together mean very little."],
-      ["What past seasons showed", "we replayed this once on the 2023-24 and 2024-25 seasons. Each night’s first 10 at Half or more had cleared their number in 68% of their games so far. They then cleared it 66% of the time. So expect a little less than the count shows."],
+      ["What past seasons showed", "we replayed this once on the 2023-24 and 2024-25 seasons. Each night’s first 10 at Half or more had cleared their number in 68% of their games so far. They then cleared it 66% of the time. So they came in a little less often than the counts had shown."],
       ["What that leaves out", "it is two old seasons and that one level. It counts only players who played, though about 1 in 12 listed did not, and it had no injury lists. It used no odds, so it says nothing about value. It is not a chance for tonight or a reason to bet."],
       ["Injuries", "come from ESPN’s public list, read by your phone. News can be later than the list, and a player with no mark is not confirmed."],
       ["DraftKings", "may not offer our number. You confirm it on your slip, or type the one you see."]
