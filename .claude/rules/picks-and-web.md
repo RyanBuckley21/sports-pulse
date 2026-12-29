@@ -93,14 +93,44 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   game by name and never uses it by itself.
 - **The slip's payout** goes when anything it was read beside changes (`basis`), odds confirmed again included. While
   it stands, every figure is made of it. One that matches nothing, or a boost the terms refuse, stops the comparison.
-- Over 19.5, over 20 and 20+ are three selections. The player page's starting threshold is ours, not
-  DraftKings': one added without being chosen (`check`) blocks every figure until it is confirmed.
+- Over 19.5, over 20 and 20+ are three selections. A number the page chose (Ideas, or a player page's starting
+  threshold) is ours, not DraftKings': `check` blocks every figure until it is confirmed. **One button confirms
+  them all, and it carries the list printed above it** (`confirm(keyOf)`): one line changed, added, taken off or
+  tipped off since it was drawn, and it confirms nothing. Each is listed with its game, because a club can have two.
+- **A line is what is typed or nothing** (`readLine`, one for both views). 21.5 under N+ was once rounded to 22 and
+  counted as his own. One that is not a line stays in its field, said, and nothing is confirmed or worked out until it
+  is put right. A tap can come with no `change` event, so the click saves the open field first. From the first key in
+  a line until it is saved, no figure is on the screen.
+- **Odds are for the ticket they were drawn beside** (`misfit`). A line saves before the fields are drawn again, so
+  a tap can land on the old ticket's odds: a sign turned there once gave 25+ the total of 20+. Any new control that
+  stores a total, a comparison, a payout or one's own odds goes through it.
+- **Coming back to the ticket is a full redraw when the stored one has moved** (`fresh`). `draw("own")` is only for a
+  change this page has just made: used for a view switch it left +410 in the field over a payout at +210.
 - Selections, same-game groups and outer picks are three counts. Where the offer does not say which is a
   "leg" and they disagree, the answer is Check DraftKings. **Hold all the terms to one reading at a time**, then
   put the readings together: one term at a time let 4 selections in 2 picks pass "exactly 3".
 - A comparison is the ticket against itself less exactly one selection, at one stake, both totals current.
   What the added one "has to do" is conditional on the rest winning. None is given if anything can push.
 - Its classes start with `tk-`.
+
+## Ideas (`ideas.js`, the builder's other view)
+
+- **It counts past games and says nothing about tonight**: no odds, projection, minutes estimate, chance, value,
+  blended score or ticket made for him, and no idea is saved or graded. It opens first while the ticket is empty.
+- **Never on screen with the ticket**: a count of past games beside a break-even rate reads as a comparison.
+- **The rule was fixed, then replayed once** (research/review 53b6ed8). The bars, ladders, levels and season-share
+  order go with the 68% shown and 66% seen in "How Ideas works". Change one and those figures are about another
+  list: that is Ryan's decision, and those two seasons are used up for choosing between variants.
+- Every count is `SP.playerLogs.math`'s. Do not count here a second way.
+- **A number is what is typed or nothing**: no rounding, and a bad one never leaves the last good one on the button.
+  The button names the selection, and `put` makes it again at the tap and refuses if it differs. A second number for
+  a player and statistic already on the ticket is a named change (`swap`), never a silent second selection.
+- **ESPN's injury list is read by the phone, and no news is not good news.** Late, failed, empty, over 30 minutes old
+  by ESPN's own time, or with entries that match nobody: each is said, and nobody unmarked is called healthy.
+  An entry has no id field: it comes from his NBA page links, app links and picture, and all there are must agree.
+  Never match a name. A list with no full time, or one from over 5 minutes ahead, is refused, never called new.
+- A row, a search result and an open player are each for one game, by its id. Never look a club's game up again.
+- Its classes start with `tk-i-`. Tests never ask the real ESPN.
 
 ## Boosts (`parlay_boost.py`, `bets.js`, `boost_log.py`)
 

@@ -127,6 +127,72 @@
 .tk-need div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); }
 .tk-need dd { flex: none; margin: 0; font: 800 21px/1 var(--font-head); color: var(--text); }
 
+/* Ideas, the builder's other view (ideas.js). Bright is "cleared it", never green. */
+.tk-views { display: flex; gap: 22px; margin: 0 0 10px; border-bottom: 1px solid var(--hairline); }
+.tk-views button { min-height: 44px; padding: 0 3px; border: 0; border-radius: 0; background: none; color: var(--text-tertiary); font: 700 17px var(--font-head); }
+.tk-views [aria-pressed="true"] { color: var(--text); box-shadow: inset 0 -2px var(--accent); }
+.tk-i-find { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--border-chip); border-radius: var(--r-lg); background: var(--surface); color: var(--text); font: 500 16px var(--font-body); -webkit-appearance: none; appearance: none; }
+.tk-i-find::placeholder { color: var(--text-tertiary); }
+.tk-i-chips { display: flex; gap: 6px; margin: 8px 0; padding: 1px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tk-i-chips::-webkit-scrollbar { display: none; }
+.tk-i-chips button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: #ffffff14; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+.tk-i-chips [aria-pressed="true"], .tk-i-levels [aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.tk .tk-i-lab { margin: 10px 0 6px; font-size: 14px; font-weight: 600; color: var(--text); }
+.tk-i-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tk-i-levels button { min-height: 54px; padding: 6px 4px; border: 0; border-radius: 13px; background: #ffffff14; color: var(--text-secondary); font-size: 14px; font-weight: 600; line-height: 1.2; }
+.tk-i-levels small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; }
+.tk .tk-i-inj .tk-link { min-height: 32px; margin: -8px 0; padding: 0 4px; font-size: 13px; }
+.tk .tk-check .tk-link { padding: 0; }
+.tk-i-list, .tk-i-found { margin: 0; padding: 0; list-style: none; }
+.tk-i-list li, .tk-i-found li { display: flex; align-items: center; border-top: 1px solid var(--hairline); }
+.tk .tk-i-open { flex: 1; display: flex; align-items: flex-start; gap: 9px; min-width: 0; min-height: 52px; padding: 10px 0; border: 0; background: none; color: var(--text-secondary); font: 400 14px/1.35 var(--font-body); text-align: left; }
+.tk .tk-i-open:disabled { opacity: .55; cursor: default; }
+.tk-i-no { flex: none; width: 15px; margin-top: 2px; font-size: 13px; color: var(--text-tertiary); }
+.tk-i-open .club-mark, .tk-i-id .club-mark { flex: none; width: 28px; height: 28px; object-fit: contain; }
+.tk-i-club { flex: none; width: 34px; font-size: 12px; font-weight: 700; color: var(--text-tertiary); }
+.tk-i-main { min-width: 0; }
+.tk-i-main > span { display: block; }
+.tk-i-who b { overflow-wrap: anywhere; }
+.tk-i-who small { margin-left: 3px; font-size: 12.5px; color: var(--text-tertiary); white-space: nowrap; }
+.tk .tk-i-num { margin: 1px 0; font: 700 18px/1.3 var(--font-head); color: var(--text); }
+.tk-i-strip { display: inline-flex; gap: 3px; margin-left: 9px; vertical-align: 1px; }
+.tk-i-strip i { width: 6px; height: 12px; border-radius: 2px; background: #3a404c; }
+.tk-i-strip .is-hit { background: #dfe4ec; }
+.tk-i-strip .is-none { background: none; box-shadow: inset 0 0 0 1px #59606e; }
+.tk-i-counts { font-size: 13px; font-variant-numeric: tabular-nums; }
+.tk-i-counts > span { margin-right: 4px; white-space: nowrap; }
+.tk-i-why { margin-top: 2px; font-size: 13.5px; color: var(--warning); }
+.tk-i-held { margin-top: 2px; font-size: 13.5px; color: #ffb37f; }
+.tk .tk-i-add { flex: none; width: 46px; height: 46px; margin-left: 8px; padding: 0; border: 0; border-radius: 50%; background: #ffffff1c; color: var(--text); font-size: 24px; line-height: 1; }
+.tk .tk-i-add[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); font-size: 18px; }
+.tk .tk-i-add.is-edit { font-size: 13px; font-weight: 600; }
+.tk-i-more { width: 100%; margin: 8px 0; }
+.tk .tk-i-back { padding: 0 8px 0 0; text-decoration: none; }
+.tk-i-id { display: flex; align-items: center; gap: 11px; }
+.tk-i-id h2 { font-size: 23px; overflow-wrap: anywhere; }
+.tk-i-id p { margin: 2px 0 0; font-size: 14px; }
+.tk-i-table small { margin-left: 3px; font-size: 12.5px; color: var(--text-tertiary); }
+.tk-i-table em { display: block; font-size: 11px; font-style: normal; color: var(--warning); }
+.tk .tk-i-table .is-on :is(th, td) { font-weight: 700; color: var(--text); }
+.tk .tk-i-table .is-push :is(th, td) { font-size: 14px; color: var(--text-secondary); }
+.tk [data-ti-part="act"] { margin: 12px 0; }
+.tk [data-ti-part="act"] .tk-btn { width: 100%; min-height: 50px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.tk .tk-btn:disabled { background: #ffffff14; color: var(--text-tertiary); cursor: default; }
+.tk-step [aria-invalid="true"] { border-bottom-color: var(--warning); color: var(--warning); }
+.tk-i-on { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 14px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tk-i-bars { display: flex; align-items: flex-end; gap: 3px; margin-top: 14px; }
+.tk-i-bars span { flex: 1; min-width: 0; text-align: center; }
+.tk-i-bars b { display: block; font-size: 10.5px; font-weight: 500; color: var(--text-secondary); }
+.tk-i-bars i { display: block; min-height: 2px; border-radius: 3px 3px 0 0; background: #3a404c; }
+.tk-i-bars .is-hit i { background: #dfe4ec; }
+.tk-i-facts { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
+.tk-ours { margin-left: 6px; font-size: 13px; font-style: normal; color: var(--warning); }
+.tk-confirm b { color: var(--warning); }
+.tk-confirm ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 15px; }
+.tk-confirm li b { color: var(--text); }
+.tk-btn.is-sure { background: var(--text); color: var(--bg); }
+.tk-confirm .tk-note { margin: 8px 0 0; color: var(--text-tertiary); }
+
 /* On a player's page. */
 .tk-box { margin: 14px 0; }
 .tk-box-acts { display: flex; gap: 8px; }
@@ -147,4 +213,6 @@ body.has-ticket .shell-main { padding-bottom: calc(148px + env(safe-area-inset-b
   .tk-counts span { font-size: 12px; }
   .tk-odds input[type="datetime-local"] { width: 168px; font-size: 16px; }
   .tk-switch a { font-size: 14px; }
+  .tk-i-levels button { font-size: 13px; }
+  .tk-i-levels small { font-size: 11.5px; }
 }
