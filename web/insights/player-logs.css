@@ -1,0 +1,103 @@
+/* NBA player search and player pages (player-logs.js). Every class begins with nl-
+   ("NBA log"), because pl- is already Parlay's and the two would restyle each other.
+
+   ONE COLOR MEANS "on the side you picked": --nl-hit. Not the club's, because Brooklyn's
+   and San Antonio's are gray once lifted for legibility and gray is the other half of the
+   chart. Not green, which is a verified BET and nothing else on this site. */
+.nl-search, .nl-page { --nl-hit: #5e9fff; --nl-miss: #59606e; }
+
+.nl-ask { display: flex; gap: 8px; margin-top: 14px; }
+.nl-ask input, .nl-ask select {
+  min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--border-chip); border-radius: var(--r-lg);
+  background: var(--surface); color: var(--text); font: 500 16px var(--font-body);   /* under 16px iOS zooms the page in */
+}
+.nl-ask input { flex: 1; -webkit-appearance: none; appearance: none; }
+.nl-ask input::placeholder { color: var(--text-tertiary); }
+.nl-ask select { width: 116px; padding: 0 8px; }
+.nl-ask :focus-visible, .nl-page :focus-visible, .nl-row:focus-visible, .nl-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.nl-through { margin: 8px 0 0; font: 500 12px/1.4 var(--font-body); color: var(--text-tertiary); }
+.nl-through.is-late, .nl-note.is-late { color: var(--warning); }
+.nl-count { margin: 16px 0 2px; font: 500 12px var(--font-body); color: var(--text-tertiary); }
+.nl-list { list-style: none; margin: 0; padding: 0; }
+.nl-list li + li { border-top: 1px solid var(--hairline); }
+.nl-row { display: block; width: 100%; min-height: 58px; padding: 10px 1px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.nl-row:active { background: var(--hairline); }
+.nl-who { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.nl-name { font: 600 15px/1.25 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.nl-who .club-mark, .nl-id .club-mark { width: 20px; height: 20px; object-fit: contain; flex: none; }
+.nl-club { font: 700 12px var(--font-body); flex: none; }
+.nl-pos { font: 500 12px var(--font-body); color: var(--text-tertiary); }
+.nl-line { display: block; margin-top: 4px; font: 500 12px/1.35 var(--font-body); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.nl-more { min-height: 44px; margin: 6px 0; padding: 0 16px; border: 1px solid var(--border-chip); border-radius: var(--r-pill); background: transparent; color: var(--text); font: 600 14px var(--font-body); cursor: pointer; }
+
+.nl-h { margin: 28px 0 8px; font: 600 12px var(--font-body); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .7px; }
+.nl-note { margin: 8px 0 0; font: 400 13px/1.45 var(--font-body); color: var(--text-tertiary); }
+.nl-back { min-height: 44px; margin: 4px 0 0 -2px; padding: 0 12px 0 2px; border: 0; background: none; color: var(--text-secondary); font: 500 15px var(--font-body); cursor: pointer; }
+.nl-back span { font-size: 22px; line-height: 0; vertical-align: -2px; }
+.nl-id h2 { margin: 2px 0 0; font: 700 26px/1.1 var(--font-body); letter-spacing: -.6px; color: var(--text); overflow-wrap: anywhere; }
+.nl-id p { display: flex; align-items: center; gap: 7px; margin: 8px 0 0; font: 500 13px var(--font-body); color: var(--text-secondary); }
+
+.nl-chips { display: flex; gap: 7px; margin: 14px 0 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.nl-chips::-webkit-scrollbar { display: none; }
+.nl-chips .chip { min-height: 44px; }
+.nl-set { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0; }
+.nl-side { display: flex; padding: 3px; border: 1px solid var(--border-chip); border-radius: var(--r-pill); }
+.nl-side button { min-width: 60px; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-secondary); font: 600 14px var(--font-body); cursor: pointer; }
+.nl-side button[aria-pressed="true"] { background: var(--glass-active); color: var(--text); }
+.nl-step { display: flex; align-items: center; gap: 4px; }
+.nl-step button { width: 46px; height: 46px; padding: 0; border: 1px solid var(--border-chip); border-radius: 50%; background: var(--surface); color: var(--text); font: 500 22px/1 var(--font-body); cursor: pointer; touch-action: manipulation; }
+.nl-step button:disabled { opacity: .35; }
+.nl-step input { width: 78px; height: 46px; padding: 0; border: 0; border-bottom: 1px dashed var(--text-tertiary); border-radius: 0; background: transparent; color: var(--text); font: 700 27px var(--font-body); text-align: center; font-variant-numeric: tabular-nums; }
+
+.nl-windows { display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 0; border-block: 1px solid var(--border); text-align: center; }
+.nl-windows span, .nl-windows small { display: block; font: 500 12px var(--font-body); color: var(--text-tertiary); }
+.nl-windows b { display: block; margin: 4px 0 2px; font: 700 21px var(--font-body); color: var(--text); font-variant-numeric: tabular-nums; }
+
+.nl-chart { margin-top: 30px; }
+.nl-plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 128px; border-bottom: 1px solid var(--border-chip); }
+.nl-bar { position: relative; flex: 1 1 0; min-width: 0; max-width: 34px; min-height: 2px; margin: 0 auto; border-radius: 4px 4px 0 0; background: var(--nl-miss); }
+.nl-bar.is-hit { background: var(--nl-hit); }
+.nl-bar b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); z-index: 1; margin-bottom: 1px; padding: 1px; background: var(--bg); font: 600 11px/1 var(--font-body); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.nl-at { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text); pointer-events: none; }
+.nl-ends { display: flex; justify-content: space-between; margin-top: 6px; font: 500 12px var(--font-body); color: var(--text-tertiary); }
+.nl-key { display: flex; align-items: center; margin: 8px 0 0; font: 500 12px var(--font-body); color: var(--text-secondary); }
+.nl-key i { width: 10px; height: 10px; margin: 0 6px 0 16px; border-radius: 3px; background: var(--nl-miss); }
+.nl-key i.is-hit { margin-left: 0; background: var(--nl-hit); }
+
+.nl-table { width: 100%; border-collapse: collapse; font: 500 14px var(--font-body); font-variant-numeric: tabular-nums; }
+.nl-table th, .nl-table td { height: 38px; padding: 0 2px; text-align: right; color: var(--text); font-weight: 500; }
+.nl-table thead th { height: 26px; font-size: 12px; color: var(--text-tertiary); }
+.nl-table tr > :first-child { text-align: left; }
+.nl-table tbody th { color: var(--text-secondary); }
+.nl-table tbody tr { border-top: 1px solid var(--hairline); }
+.nl-near button { min-width: 58px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.nl-near .is-on { background: var(--glass-active-soft); }
+.nl-near .is-on th, .nl-near .is-on td { color: var(--text); font-weight: 700; }
+.nl-near tr > :first-child { padding-left: 8px; }
+.nl-near tr > :last-child { padding-right: 8px; }
+.nl-h-row { display: flex; align-items: center; gap: 2px; margin-top: 16px; }
+.nl-h-row .nl-h { margin: 0; }
+.nl-info { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: 600 12px var(--font-body); cursor: pointer; }
+.nl-info::before { content: ""; position: absolute; width: 18px; height: 18px; margin: -2px 0 0 -8px; border: 1px solid var(--text-tertiary); border-radius: 50%; }
+.nl-streak-note { margin: 0 0 8px; }
+.nl-facts { margin: 0; }
+.nl-facts div { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--hairline); font: 500 14px/1.35 var(--font-body); }
+.nl-facts dt { color: var(--text-secondary); }
+.nl-facts dd { margin: 0; text-align: right; color: var(--text); }
+
+.nl-log { margin-top: 6px; font-size: 13px; }
+.nl-log th, .nl-log td { height: 36px; white-space: nowrap; }
+.nl-log td:nth-child(2), .nl-log th:nth-child(2) { text-align: left; }
+.nl-log td { color: var(--text-secondary); }
+.nl-log .is-on { color: var(--text); font-weight: 700; }
+.nl-log .is-hit { color: var(--nl-hit); }
+.nl-log .nl-out { text-align: left; padding-left: 14px; color: var(--text-tertiary); }
+.nl-log .is-off .nl-out { padding-left: 2px; }
+.nl-moved td { color: var(--text-tertiary); font-size: 12px; }
+@media (max-width: 345px) {
+  .nl-side button { min-width: 50px; padding: 0 6px; }
+  .nl-step { gap: 0; }
+  .nl-step input { width: 66px; font-size: 23px; }
+  .nl-ask select { width: 96px; }
+  .nl-log { font-size: 12px; }
+}

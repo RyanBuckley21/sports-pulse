@@ -93,6 +93,7 @@ checked, not the suites.
 | `test_cfbd_budget` | The monthly count survives every return, and no call goes past it |
 | `test_epl_grading`, `test_epl_coldstart`, `test_epl_fetch` | What a draw does; August; month windows, and no date ranges or oversized pages anywhere |
 | `test_nba`, `test_nba_live` | Which events are games; the site scores what the backtest measured |
+| `test_nba_player_logs` | The player pages' game logs: every row equals ESPN's, a night off is not a zero, an unread game is named and asked for again, no price gets in |
 | `test_nba_leaderboards` | A night off is not a zero, stats by key, all or nothing |
 | `test_market_bands` | NBA hit rate against the no-vig market, latest run only |
 | `test_caution_notes` | The quarterback and early-read notes are display only |
@@ -118,6 +119,7 @@ workflow files in a throwaway repository.
 | --- | --- |
 | `picks`, `parlay`, `parlay offer` | What Winners and Parlay draw, held to the record's own rows; when an answer lapses |
 | `offers`, `offer slip`, `offer journal`, `offer kept`, `offer record`, `offer limits`, `offer count` | The offer calculator and its private journal, that nothing in it goes missing, and that the page sends nothing anywhere |
+| `player logs` | The NBA player pages: every count against a second one made from the raw box scores, trades, nights off, missing numbers, and no price or prediction |
 | `track record`, `track record by day`, `evidence` | Past picks and prices; every result on every tab has its label |
 | `nfl starters`, `boards failed`, `games failed`, `freshness`, `hot context` | What the page says when something is missing, unverified or old |
 | `router`, `re-entry`, `detail-history`, `player-detail`, `game-only-league`, `ai-note` | Navigation in one document, and leagues with no boards |

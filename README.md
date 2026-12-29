@@ -26,7 +26,8 @@ days, because the boost itself adds the value. The site keeps the record that wo
 | **Track record** (`#/record`) | Verified bets, past picks beside what their prices needed, price edges, sample boost tickets and a comparison of models |
 | **Games** (`#/games`) | Each game's Signal Score, key facts, price and warnings, such as an injured or unconfirmed quarterback |
 | **Who's Hot** (`#/`) | Player leaderboards over recent games. Descriptive, not graded |
-| **Players**, **Teams** (`#/players`, `#/teams`) | Player and team profiles from the same day's games |
+| **Players** (`#/players`) | Player profiles from the same day's games. For the NBA, also a search of every player and team, and a page per player: how often he went over or under any threshold you set, with the full regular-season game log. Counts of past games, never a prediction |
+| **Teams** (`#/teams`) | Team profiles from the same day's games |
 
 Every page shows when its data was built and turns amber once that is not today, in Eastern time. A league
 whose games or leaderboards failed to load is named rather than left out.
@@ -214,6 +215,7 @@ Times are UTC. Each file's header gives the measured reason for its schedule.
 | `signal_core.py`, `*_signals.py`, `betting_signals.py`, `nfl_winprob.py` | Signal Scores (`betting_signals.py` is MLB's) and the NFL Win Model |
 | `signal_report.py`, `*_grading.py`, `*_backtest.py` | Grading, the ledger and the measurements behind the weights |
 | `prediction_cards.py`, `bet_board.py`, `parlay_boost.py`, `boost_log.py`, `evidence.py` | Picks, Track record, boosts and the labels |
+| `nba_player_logs.py` | NBA game logs for the player pages, from public box scores. Nothing else reads them |
 | `line_shop.py`, `price_checks.py`, `price_study.py`, `closing_prices.py`, `nba_price_capture.py` | Buying, checking and storing prices |
 | `decision_log.py`, `learning_report.py`, `learning/`, `reports/` | What was recommended, how it did, and rules on trial |
 | `roi_lab.py`, `*_challenger.py`, `tools/` | Offline replays, challengers and one-off studies |
