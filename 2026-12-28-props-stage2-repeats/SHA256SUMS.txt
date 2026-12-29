@@ -1,0 +1,7 @@
+40e59c8b1d825e40f20f818a33617a3a1b7cccde21e72a6e196a7f4ebc42f2f0  ./REPORT.md
+b00cd58d58d08e0ae60acacda259e9a43a1e55cea96868eb868f73b4fe9e5aa1  ./evidence/fields.txt
+6cdb283b444b917349bd788672d1a49c2f948f83cd8b3cefd345cb8386a11ccf  ./evidence/reader.txt
+deec4c00fa156327147ff2d669b3b502aa4d540ae0a85ae0bc26b004466564b2  ./evidence/repeats.txt
+f48c514e330cc2f59ccf12a9db2776e9579639fc126990016f261322763216e4  ./scripts/fields.py
+265e849a4b947aa7680b90875bcfd35f5dfc5d86d6281ee96fbdc669dd21de86  ./scripts/reader.py
+b8fbbbf92ec8892995766849a5a628d247af0d0a9a748034f0d729d0cf435eba  ./scripts/repeats.py

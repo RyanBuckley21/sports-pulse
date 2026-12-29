@@ -1,0 +1,53 @@
+three target markets, 70 rows: field, kind of value, rows
+   athlete.$ref | link | 70
+   competition.$ref | link | 70
+   current.target.displayValue | decimal number | 70
+   current.target.value | decimal number | 70
+   lastUpdated | time | 70
+   odds.american.open | whole number | 70
+   odds.american.value | whole number | 70
+   odds.decimal.open | decimal number | 70
+   odds.decimal.value | decimal number | 70
+   odds.fraction.open | fraction | 70
+   odds.fraction.value | fraction | 70
+   odds.total.open | decimal number | 70
+   odds.total.value | decimal number | 70
+   open.target.displayValue | decimal number | 70
+   open.target.value | decimal number | 70
+   provider.$ref | link | 70
+   type.id | whole number | 70
+   type.name | word | 70
+all other markets, 427 rows: field, kind of value, rows
+   athlete.$ref | link | 365
+   competition.$ref | link | 427
+   current | word | 81
+   current.target.displayValue | decimal number | 202
+   current.target.displayValue | word | 144
+   current.target.value | decimal number | 346
+   lastUpdated | time | 427
+   odds.american.open | whole number | 427
+   odds.american.value | whole number | 427
+   odds.decimal.open | decimal number | 427
+   odds.decimal.value | decimal number | 427
+   odds.fraction.open | fraction | 427
+   odds.fraction.value | fraction | 427
+   odds.total | word | 81
+   odds.total.open | decimal number | 202
+   odds.total.open | word | 144
+   odds.total.value | decimal number | 202
+   odds.total.value | word | 144
+   open | word | 81
+   open.target.displayValue | decimal number | 202
+   open.target.displayValue | word | 144
+   open.target.value | decimal number | 346
+   provider.$ref | link | 427
+   team.$ref | link | 48
+   type.id | whole number | 427
+   type.name | word | 427
+rows with the word over or under (or yes, no) in any field name or value: 0 of 497
+link options or paths naming a side: 0
+
+what differs between the two rows of a target player-market
+   ('odds.american.open', 'odds.american.value', 'odds.decimal.open', 'odds.decimal.value', 'odds.fraction.open', 'odds.fraction.value') | player-markets 35
+rows with a price anywhere (field name with decimal, american, price or value outside target): {'target': 70, 'other': 427}
+the repeated rows: their fields [('1st Team FG Scorer Exact', [('competition.$ref', 'link'), ('athlete.$ref', 'link'), ('provider.$ref', 'link'), ('type.id', 'whole number'), ('type.name', 'word'), ('odds.american.value', 'whole number'), ('odds.american.open', 'whole number'), ('odds.decimal.value', 'decimal number'), ('odds.decimal.open', 'decimal number'), ('odds.fraction.value', 'fraction'), ('odds.fraction.open', 'fraction'), ('odds.total', 'word'), ('current', 'word'), ('open', 'word')]), ('Team Total Points', [('competition.$ref', 'link'), ('team.$ref', 'link'), ('provider.$ref', 'link'), ('type.id', 'whole number'), ('type.name', 'word'), ('odds.american.value', 'whole number'), ('odds.american.open', 'whole number'), ('odds.decimal.value', 'decimal number'), ('odds.decimal.open', 'decimal number'), ('odds.fraction.value', 'fraction'), ('odds.fraction.open', 'fraction'), ('odds.total.value', 'decimal number'), ('odds.total.open', 'decimal number'), ('current.target.value', 'decimal number'), ('current.target.displayValue', 'decimal number'), ('open.target.value', 'decimal number'), ('open.target.displayValue', 'decimal number')]), ('2nd Half Total', [('competition.$ref', 'link'), ('provider.$ref', 'link'), ('type.id', 'whole number'), ('type.name', 'word'), ('odds.american.value', 'whole number'), ('odds.american.open', 'whole number'), ('odds.decimal.value', 'decimal number'), ('odds.decimal.open', 'decimal number'), ('odds.fraction.value', 'fraction'), ('odds.fraction.open', 'fraction'), ('odds.total.value', 'decimal number'), ('odds.total.open', 'decimal number'), ('current.target.value', 'decimal number'), ('current.target.displayValue', 'decimal number'), ('open.target.value', 'decimal number'), ('open.target.displayValue', 'decimal number')])]

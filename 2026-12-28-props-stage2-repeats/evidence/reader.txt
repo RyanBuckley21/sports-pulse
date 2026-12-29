@@ -1,0 +1,5 @@
+rows for each market and player or team: {'other': {1: 211, 2: 93}, 'target': {2: 35}, 'market with a repeat': {2: 15}}
+groups holding a repeat: 3 | rows in each [2, 2, 2] | the two rows next to each other [True, True, True]
+target pairs: 35 | two rows, next to each other 35 | same line in both rows, opening and latest 35 | both sides alike at the opening 0 , at the latest 0 , at both 0
+the frozen reader (lib.rows) on this game, open: 0 usable prices from 70 target rows
+the frozen reader (lib.rows) on this game, current: 0 usable prices from 70 target rows

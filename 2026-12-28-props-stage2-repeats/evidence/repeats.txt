@@ -1,0 +1,87 @@
+ONE PAGE OF 1,000 (count, page, page size, pages, rows): [(497, 1, 1000, 1, 497)]
+row fields {('athlete', 'competition', 'current', 'lastUpdated', 'odds', 'open', 'provider', 'type'): 435, ('competition', 'current', 'lastUpdated', 'odds', 'open', 'provider', 'type'): 14, ('competition', 'current', 'lastUpdated', 'odds', 'open', 'provider', 'team', 'type'): 48}
+open/current fields [(('open', '{"target": {"displayValue": "str", "value": "float"}}'), 416), (('current', '{"target": {"displayValue": "str", "value": "float"}}'), 416), (('open', '{}'), 81), (('current', '{}'), 81)]
+sides priced in a row (open, current) {('-', '-'): 497}
+
+1-2. REPEATS BY MARKET. exact = whole row; no stamp = update stamps removed; substance = stamps and link options removed
+  other  1st Half Moneyline: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  1st Half Spread: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  1st Half Total: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  1st Quarter Moneyline: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  1st Quarter Spread: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  1st Quarter Total: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  1st Team FG Scorer: rows 12, player-markets 12, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 12}
+  other  1st Team FG Scorer Exact: rows 24, player-markets 12, extra rows: exact 1, no stamp 1, substance 1 in 1 player-markets; times each appears {1: 22, 2: 1}
+  other  2nd Half Moneyline: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  2nd Half Spread: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  2nd Half Total: rows 2, player-markets 1, extra rows: exact 1, no stamp 1, substance 1 in 1 player-markets; times each appears {2: 1}
+  other  2nd Quarter Moneyline: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  2nd Quarter Spread: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  2nd Quarter Total: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  3-Point Field Goals Milestones: rows 12, player-markets 12, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 12}
+  other  3rd Quarter Moneyline: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  3rd Quarter Spread: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  3rd Quarter Total: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  4th Quarter Moneyline: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  4th Quarter Spread: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  4th Quarter Total: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  Assists Milestones: rows 14, player-markets 14, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 14}
+  other  Assists Milestones - 1st Quarter: rows 4, player-markets 4, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 4}
+  other  Blocks Milestones: rows 6, player-markets 6, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 6}
+  other  First Basket: rows 12, player-markets 12, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 12}
+  other  First Team to Score: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  Points + Assists + Rebounds Milestones: rows 12, player-markets 12, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 12}
+  other  Points + Assists Milestones: rows 11, player-markets 11, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 11}
+  other  Points + Rebounds Milestones: rows 13, player-markets 13, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 13}
+  other  Points Milestones: rows 16, player-markets 16, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 16}
+  other  Points Milestones - 1st Quarter: rows 12, player-markets 12, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 12}
+  other  Rebounds + Assists Milestones: rows 9, player-markets 9, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 9}
+  other  Rebounds Milestones: rows 15, player-markets 15, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 15}
+  other  Steals + Blocks Milestones: rows 7, player-markets 7, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 7}
+  other  Steals Milestones: rows 11, player-markets 11, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 11}
+  other  Team 1st Half Total Points: rows 4, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 4}
+  other  Team Total 3-Pointers Made: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  other  Team Total Points: rows 4, player-markets 1, extra rows: exact 1, no stamp 1, substance 1 in 1 player-markets; times each appears {1: 2, 2: 1}
+  other  Team Total Points - 1st Quarter: rows 4, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 4}
+  other  Team Total Points - 2nd Half: rows 4, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 4}
+  other  Team Total Points - 2nd Quarter: rows 4, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 4}
+  other  To Record a Double Double: rows 13, player-markets 13, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 13}
+  other  To Record a Triple Double: rows 4, player-markets 4, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 4}
+  other  Total Assists and Rebounds: rows 22, player-markets 11, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 22}
+  other  Total Blocks: rows 10, player-markets 5, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 10}
+  other  Total Points: rows 30, player-markets 15, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 30}
+  other  Total Points and Assists: rows 22, player-markets 11, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 22}
+  other  Total Points and Rebounds: rows 26, player-markets 13, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 26}
+  other  Total Points, Rebounds, and Assists: rows 22, player-markets 11, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 22}
+  other  Total Steals: rows 18, player-markets 9, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 18}
+  other  Total Steals and Blocks: rows 8, player-markets 4, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 8}
+  other  Will There Be Overtime?: rows 2, player-markets 1, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 2}
+  target Total 3-Point Field Goals: rows 20, player-markets 10, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 20}
+  target Total Assists: rows 24, player-markets 12, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 24}
+  target Total Rebounds: rows 26, player-markets 13, extra rows: exact 0, no stamp 0, substance 0 in 0 player-markets; times each appears {1: 26}
+  target together: rows 70, exact 0, no stamp 0, link options only 0, substance 0
+  other together: rows 427, exact 3, no stamp 3, link options only 3, substance 3
+
+3. WHAT REPEATS
+   other 1st Team FG Scorer Exact every row of the player-market sides repeated: - times [2] 2 rows, 1 distinct | player-markets: 1
+   other 2nd Half Total every row of the player-market sides repeated: - times [2] 2 rows, 1 distinct | player-markets: 1
+   other Team Total Points some of its rows sides repeated: - times [2] 4 rows, 3 distinct | player-markets: 1
+   distance from a repeat back to the first copy, in rows {1: 3}
+   repeats that follow each other at the same distance, run lengths {1: 3}
+   same player-market, everything the same but the update stamp and ...: rows that share the opening block but differ in the latest one {'target': 0, 'other': 0}
+
+4. OTHER PAGE SIZES, order ignored
+  size 1000: pages 1, stated size 1000, count [497], rows 497, distinct 494, extra 3 | same distinct rows True, same multiplicities True, same whole rows, stamps included True, same order True | distinct rows also on an earlier page 0
+  size 500: pages 1, stated size 500, count [497], rows 497, distinct 494, extra 3 | same distinct rows True, same multiplicities True, same whole rows, stamps included True, same order True | distinct rows also on an earlier page 0
+  size 100: pages 5, stated size 100, count [497], rows 497, distinct 494, extra 3 | same distinct rows True, same multiplicities True, same whole rows, stamps included True, same order True | distinct rows also on an earlier page 1
+  size 43: pages 12, stated size 43, count [497], rows 497, distinct 494, extra 3 | same distinct rows True, same multiplicities True, same whole rows, stamps included True, same order True | distinct rows also on an earlier page 0
+  size 17: pages 30, stated size 17, count [497], rows 497, distinct 494, extra 3 | same distinct rows True, same multiplicities True, same whole rows, stamps included True, same order True | distinct rows also on an earlier page 0
+  size 7: pages 71, stated size 7, count [497], rows 497, distinct 494, extra 3 | same distinct rows True, same multiplicities True, same whole rows, stamps included True, same order True | distinct rows also on an earlier page 0
+
+5. TARGET PLAYER-MARKETS
+  Total 3-Point Field Goals: player-markets 10; both sides in the opening block 0, one 0, none 10; in the latest block 0, 0, 10; distinct rows each {2: 10}
+  Total Assists: player-markets 12; both sides in the opening block 0, one 0, none 12; in the latest block 0, 0, 12; distinct rows each {2: 12}
+  Total Rebounds: player-markets 13; both sides in the opening block 0, one 0, none 13; in the latest block 0, 0, 13; distinct rows each {2: 13}
+   players with any line: 17 | in all three target markets: 8 | by number of the three: {0: 2, 1: 3, 2: 4, 3: 8}
+   sources outside this answer
+   list of books: [('DraftKings', True)]
