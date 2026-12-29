@@ -1,0 +1,29 @@
+{
+ "status": "REGISTERED",
+ "stage": 2,
+ "approved_by_ryan": "2026-12-29T01:37:59Z: \"Approved: register revision 6 and execute Stage 2 once, using reviewed commit 750c16033d0ac0020ffbebcbfa6b277190eadf60.\"",
+ "reviewed_commit": "750c16033d0ac0020ffbebcbfa6b277190eadf60",
+ "text": "STAGE2-DEFINITION.md, revision 6, unchanged. It says it is not registered because it was written before approval; this file registers it.",
+ "earlier_registration": "c9ebabc8a481ad83e39aea147e40d6cc6e1f5e3e (revision 5), whose one collection stopped on a schedule error with nothing frozen, recorded at 2d01ade15d6079584d5cb772930016daa0fdd7c8. Both are preserved.",
+ "condition_before_check": "INPUTS.json single_rows_listed_twice must exist and be the integer zero before --check. Verified explicitly, since the registered scripts do not test it. If positive, missing or invalid: stop and report collection metadata only.",
+ "files": {
+  "STAGE2-DEFINITION.md": "37a81973aa97dc0b7f196e0e1d0097c15024a4d1c7b390572c30b428fc78dd0d",
+  "scripts/guard2.py": "e1a116ca7d8119efe828eb8a2a78800253bc09e1564a4a1150b1c23c7fecd443",
+  "scripts/collect2.py": "78f69c91eee52309b366dbfe2109ddb7217c8a37965981d6bf2ccd817cdf3203",
+  "scripts/stage2.py": "eb436da3f602d00aa14b6814c9d9dd915e0c9aeeff7b424b61a5f66df010e6cf",
+  "../2026-12-28-props-stage1-2/PROPOSED-REGISTRATION.md": "2870513919460ac68e9169fcce4faeff86e3008affc393b8de2f2bf08487471e",
+  "../2026-12-28-props-stage1-2/REGISTRATION.json": "99447d69c989bef51de854eec258ef067d5d92836964c8cf16d7ddeb3ac21cd8",
+  "../2026-12-28-props-stage1-2/evidence/frozen_fit.json": "0b940ad454cd2a2d958cfe35f56eb45125a8c95dba7d4efee88762ba126e2767",
+  "../2026-12-28-props-stage1-2/scripts/guard.py": "4cad73b167f4399f50f098427cbbccb6af7df8ca980ca82ff8c13fe50de1d72d",
+  "../2026-12-28-props-stage1-2/scripts/lib.py": "12b7d60df9007c65d7a569103170e039ace7e79f2742346f3a1626e647623d7f",
+  "../2026-12-28-props-stage1-2/scripts/stage1.py": "ac5df178be9d4a9650ba31de09d5495872dc6e84972d27bcd57a146c831a8b4e",
+  "../2026-12-28-props-stage1-result/CHECK.json": "e68a2f1457eaba0101e584773463d8343069bec840fb7ef61b977797dbf6978a",
+  "../2026-12-28-props-stage1-result/results.txt": "3033339e8b9fff76326d1693110869734929b28f83ed727263c1045df73763a8"
+ },
+ "stage1": {
+  "CHECK.json": "e68a2f1457eaba0101e584773463d8343069bec840fb7ef61b977797dbf6978a",
+  "results.txt": "3033339e8b9fff76326d1693110869734929b28f83ed727263c1045df73763a8"
+ },
+ "execution": "Push this file. collect2.py once; push INPUTS.json and report any preseason exceptions. Verify the condition. --check once; push CHECK.json. --read once, only if everything passes. Any error, invalid repeat count or void stops the work and goes to Ryan before any repair, retry or recollection.",
+ "outcome": "A miss of any required test closes prop modeling. A pass authorizes only a proposal for timestamped price collection, subject to Ryan's separate approval."
+}
