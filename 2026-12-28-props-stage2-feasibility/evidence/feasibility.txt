@@ -1,0 +1,48 @@
+games 16 | with any target player-market 11 | target player-markets 325
+
+opening evidence                                                Rebounds   Assists    Threes       all
+confirmed: the first row is the over                                  78        41        77       196
+confirmed: the second row is the over                                  0         0         0         0
+not exactly two rows                                                   0         0         0         0
+a row without a complete opening price or line                         0         0         0         0
+two opening lines                                                      0         0         0         0
+two rows priced alike                                                  0         0         0         0
+no milestone for this player and market                                6         5         1        12
+no milestone at this threshold                                        35        27        15        77
+a milestone at this threshold has no complete opening price            0         0         0         0
+conflicting milestones at this threshold                               0         0         0         0
+the milestone equals neither row                                      16        15         9        40
+every target player-market                                           135        88       102       325
+confirmed share                                                      58%       47%       75%       60%
+
+by game (rows sent, target player-markets: rebounds/assists/threes, confirmed: the same, all confirmed of all)
+  game  1  rows  171      6/5/1      0/0/0  0 of 12
+  game  2  rows  450    13/9/11     5/8/10  23 of 33
+  game  3  rows  464   14/10/13     11/4/9  24 of 37
+  game  4  rows  386    12/10/9     11/3/7  21 of 31
+  game  5  rows  443    13/8/11     10/3/8  21 of 32
+  game  6  rows  373     13/7/7      4/1/4  9 of 27
+  game  7  rows  481    14/7/13     11/4/9  24 of 34
+  game  8  rows  336      9/8/7      4/6/6  16 of 24
+  game  9  rows  430    16/7/11     6/3/11  20 of 34
+  game 10  rows  393    12/8/10      7/5/5  17 of 30
+  game 11  rows  438     13/9/9      9/4/8  21 of 31
+  game 12  rows    6      0/0/0      0/0/0  0 of 0
+  game 13  rows    1      0/0/0      0/0/0  0 of 0
+  game 14  rows    3      0/0/0      0/0/0  0 of 0
+  game 15  rows    3      0/0/0      0/0/0  0 of 0
+  game 16  rows    1      0/0/0      0/0/0  0 of 0
+games with at least 10 target player-markets 11 | with at least 10 CONFIRMED, before any player-history or price filter 9 of 16 | of the 11 with any target line
+confirmed in each game with lines, sorted [0, 9, 16, 17, 20, 21, 21, 21, 23, 24, 24]
+games by number of confirmed at least k: {5: 10, 8: 10, 10: 9, 12: 9, 15: 9, 18: 7, 20: 7}
+
+milestones: rows for a target statistic 538
+  of them, players without a total in that market {'Assists Milestones': 52, 'Rebounds Milestones': 15, '3-Point Field Goals Milestones': 23}
+
+ARE THE CONFIRMED ONES THE SAME KIND OF BET? openings only; medians [middle half]
+  Rebounds confirmed       78 pairs | line 4.5 [4.2, 6.5] | sportsbook margin 7.0 [6.9, 7.1]% | gap between the two sides 8.1 [3.4, 12.5] points
+  Rebounds not confirmed   57 pairs | line 4.5 [3.5, 6.5] | sportsbook margin 7.0 [6.9, 7.1]% | gap between the two sides 11.3 [8.0, 13.9] points
+  Assists  confirmed       41 pairs | line 4.5 [3.0, 6.0] | sportsbook margin 7.0 [6.9, 7.1]% | gap between the two sides 7.1 [4.0, 12.9] points
+  Assists  not confirmed   47 pairs | line 2.5 [2.5, 4.5] | sportsbook margin 7.0 [6.9, 7.1]% | gap between the two sides 16.3 [12.1, 19.8] points
+  Threes   confirmed       77 pairs | line 1.5 [1.5, 2.5] | sportsbook margin 7.0 [6.9, 7.1]% | gap between the two sides 12.4 [6.6, 18.9] points
+  Threes   not confirmed   25 pairs | line 1.5 [0.5, 1.5] | sportsbook margin 6.9 [6.6, 7.0]% | gap between the two sides 24.8 [19.7, 32.1] points

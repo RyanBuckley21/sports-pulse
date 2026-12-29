@@ -1,0 +1,11 @@
+"""How many player-markets a game survive stage 1's own history and price filters? Uses stage 1's frozen, already counted selections and its openings:
+counts only, no price, no result, nothing refitted. Then thins the CONFIRMED counts of the 16 games by that share. python retention.py STAGE1_FOLDER"""
+import sys,json,gzip,re,pathlib,numpy as np,pandas as pd
+from sides import TARGET
+D=pathlib.Path(sys.argv[1]); K=json.loads((D/'CHECK.json').read_text()); t=pd.read_csv(D/'selections.csv',usecols=lambda c:c in('game','ath','mk','date','bet'),dtype=dict(game=str,ath=str)); R=json.load(gzip.open(D/'openings.json.gz')); raw={}
+for g,b in R.items(): raw[g]=len({(r['type'],r['athlete']) for r in b.get('DraftKings',[]) if r['type'] in TARGET})
+s=pd.Series(raw); s=s[s>0]; e=t.groupby('game').size().reindex(s.index,fill_value=0); d=t.groupby('game').date.first().reindex(s.index); early=pd.to_datetime(d).dt.month.isin([10,11,12])
+print('stage 1 games with lines',len(s),'| target player-markets a game: median',s.median(),'| eligible a game: median',e.median(),'| share kept',round(e.sum()/s.sum(),3)); print('  games of October to December: share kept',round(e[early].sum()/s[early].sum(),3),'| eligible a game, median',e[early].median(),'| bets as a share of eligible',round(float(t.bet.mean()),3))
+C=[int(x) for x in re.search(r'confirmed in each game with lines, sorted \[(.*?)\]',(pathlib.Path(__file__).parent.parent/'evidence/feasibility.txt').read_text())[1].split(',')]; keep=(e/s)[early].values; rg=np.random.default_rng(1)
+z=np.array([[rg.binomial(c,k) for c in C] for k in rg.choice(keep,20000)]); print('confirmed a game in the older games with lines',C); print('  share of those games left with at least 10 after a stage 1 game\'s share is applied, average',round(float((z>=10).mean()),3)); 
+b=rg.choice(C,(20000,len(C))); k=rg.choice(keep,(20000,len(C))); q=(rg.binomial(b,k)>=10).mean(1); print('  95% range when the 11 games are drawn again',np.quantile(q,[.025,.975]).round(2),'| the registered bar is 0.85; share of draws reaching it',round(float((q>=.85).mean()),3)); print('rough stage 2 bets, 450 games:',round(450*np.mean(C)*e[early].sum()/s[early].sum()*float(t.bet.mean())))

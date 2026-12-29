@@ -1,0 +1,6 @@
+stage 1 games with lines 1198 | target player-markets a game: median 40.0 | eligible a game: median 38.0 | share kept 0.922
+  games of October to December: share kept 0.92 | eligible a game, median 39.0 | bets as a share of eligible 0.161
+confirmed a game in the older games with lines [0, 9, 16, 17, 20, 21, 21, 21, 23, 24, 24]
+  share of those games left with at least 10 after a stage 1 game's share is applied, average 0.815
+  95% range when the 11 games are drawn again [0.55 1.  ] | the registered bar is 0.85; share of draws reaching it 0.364
+rough stage 2 bets, 450 games: 1190

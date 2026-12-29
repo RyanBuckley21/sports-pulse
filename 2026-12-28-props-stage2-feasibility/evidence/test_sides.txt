@@ -1,0 +1,34 @@
+PASS named bet equals the first row
+PASS rows reversed: the second row is the over, order is never assumed
+PASS milestone sent first, or between the rows
+PASS first row and milestone both without a price
+PASS second row without a price
+PASS   or without its American price
+PASS milestone without a price
+PASS opening price 'NaN' on the first row, the milestone the same
+PASS opening price 'Infinity' on the first row, the milestone the same
+PASS opening price '' on the first row, the milestone the same
+PASS opening price None on the first row, the milestone the same
+PASS opening price '1.0' on the first row, the milestone the same
+PASS opening price '0' on the first row, the milestone the same
+PASS opening price '-1.87' on the first row, the milestone the same
+PASS opening price 'EVEN' on the first row, the milestone the same
+PASS opening price True on the first row, the milestone the same
+PASS odds field missing altogether
+PASS opening line missing
+PASS two milestones at one threshold, one equal to each row, in both orders
+PASS   the second one without a price
+PASS the same milestone sent twice agrees with itself
+PASS no milestone: the player-market is still counted
+PASS only a milestone for another statistic
+PASS another player's milestone
+PASS another threshold
+PASS a milestone whose threshold cannot be read
+PASS two rows priced alike
+PASS one row only, and three rows
+PASS two opening lines
+PASS equal only after rounding to three decimals: neither
+PASS decimal equal, American not: neither
+PASS a latest price that says the opposite changes nothing
+
+32 of 32 passed
