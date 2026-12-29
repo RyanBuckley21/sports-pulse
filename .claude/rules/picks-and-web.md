@@ -84,6 +84,10 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   drops a leg without a price. A separate journal is approved in principle, not built.
 - A total belongs to the exact selections it was typed for, for 15 minutes (`QUOTE_MS`). A changed line, a
   started game or an ended offer takes its figures away. Clear forgets them all.
+- "Each at -500 or longer" is held only to odds read off DraftKings and under 15 minutes old, each by its own
+  clock: its own field, or a total typed for exactly that selection or that group alone. **Never work a group's
+  odds out from what is in it.** Two that disagree give no boosted figure and no comparison.
+- A typed line is saved in its `change` event and drawn after, for the selection its field was drawn for.
 - **What is typed or tapped is for the ticket on the screen.** `build.js` compares the stored one (`state`) before
   every change and refuses one meant for another, saying why. A player page left open past tipoff offers his next
   game by name and never uses it by itself.

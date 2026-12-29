@@ -63,6 +63,8 @@
  *                              time, kept through a reload, and no byte of the journal moved.
  *   ticket review              A second tab, a tipoff or a changed offer under his thumb:
  *                              nothing typed for one ticket lands on another.
+ *   ticket odds                Each one's own odds: known from a ticket of one, in conflict, or
+ *                              old. And a line typed just as another selection is opened.
  *   ticket failures            No board, no storage, an unreadable draft, small phones.
  *   track record               The page behind Picks: the -200 split and the
  *                              record shown beside every price, on a board
@@ -4699,7 +4701,7 @@ async function ticketRuleChecks(browser, base) {
     }));
     const offer = (raw, unit, types) => ({ on: true, unit: unit || "", types: types || ["sgp", "sgpx", "parlay", "single"], raw });
     const two = [prop("ast", "over", 5.5), prop("pts", "atleast", 20, "2")], three = two.concat(win("CAP")), four = three.concat(prop("reb", "over", 3.5, "3", "902"));
-    const fits = (list, raw, unit, types, am) => { const o = offer(raw, unit, types); return X.fit(list, am == null ? 410 : am, M.terms(Object.assign({ boost: "30", stake: "10" }, raw)), o, o.unit); };
+    const fits = (list, raw, unit, types, am) => { const o = offer(raw, unit, types); return X.fit(list, am == null ? 410 : am, M.terms(Object.assign({ boost: "30", stake: "10" }, raw)), o, o.unit, [], at); };
     const draft = (list, extra) => Object.assign({ sels: list, quotes: [], typed: "+410", stake: "25", paid: "", offer: { on: false, unit: "", types: [], raw: {} }, cmp: { id: "", typed: "" }, note: "" }, extra);
     const quoted = (list, am, back) => ({ key: X.keyOf(list), american: am, at: at - (back || 0) });
     const boost = (raw, unit, types) => ({ offer: offer(Object.assign({ boost: "30" }, raw), unit, types) });
@@ -4720,7 +4722,7 @@ async function ticketRuleChecks(browser, base) {
       most: [["3", ""], ["2", ""], ["1", ""], ["2", "picks"], ["2", "sel"]].map((x) => fits(three, { max: x[0] }, x[1]).state).join(),
       types: [fits(three, {}, "", []).state, fits(three, {}, "", ["sgp"]).state, fits(three, {}, "", ["sgpx"]).state].join(),
       total: [fits(three, { total: "+410" }).state, fits(three, { total: "+411" }).state].join(),
-      floor: [["", "", ""], ["-110", "-120", "-600"], ["-600", "-120", "-110"], ["-110", "-120", "-500"]].map((ps) => fits(three.map((s, i) => Object.assign({}, s, { price: ps[i] })), { floor: "-500" }).state).join(),
+      floor: [["", "", ""], ["-110", "-120", "-600"], ["-600", "-120", "-110"], ["-110", "-120", "-500"]].map((ps) => fits(three.map((s, i) => Object.assign({}, s, { price: ps[i], priced: at })), { floor: "-500" }).state).join(),
       plain: cents(look().plain), boosted: cents(look(boost({})).boosted), extra: cents(look(boost({ maxExtra: "20" })).boosted), win: cents(look(boost({ maxWin: "110" })).boosted), under: cents(look(boost({ maxWin: "90" })).boosted),
       over: (() => { const k = look(boost({ maxStake: "10" })); return [k.tooMuch, k.boosted === undefined, k.fit === undefined, k.plain.stake].join(); })(),
       misfit: (() => { const k = look(boost({ min: "4" })); return [k.fit.state, k.boosted === undefined].join(); })(),
@@ -4747,7 +4749,7 @@ async function ticketRuleChecks(browser, base) {
   is("  the same for the most legs", r.most, "yes,check,no,yes,no");
   is("a type nobody stated is a question, one left out is a no", r.types, "check,no,yes");
   is("the shortest total is met by itself and missed by a point", r.total, "yes,no");
-  is("each one's odds: asked for, a lone pick too short fails, inside a group it is a question", r.floor, "check,no,check,yes");
+  is("each one's odds: asked for, a lone pick too short fails, inside a group it is a question", r.floor, "check,no,check,check");
   // $25 at +410 wins 102.50, so 127.50 back. 30% of 102.50 is 30.75: 158.25 back.
   is("$25 at +410", r.plain, "127.5,102.5,0");
   is("  with 30%", r.boosted, "158.25,133.25,30.75");
@@ -4958,9 +4960,9 @@ async function ticketReviewChecks(browser, base) {
   // 1. Every term at once, each way of counting legs taken through all of them.
   const f = await p.evaluate((tip) => {
     const X = SP.ticket.math, M = SP.offerMath;
-    const prop = (n, game, price) => ({ kind: "prop", game, start: tip.a, home: "RVL", away: "HBR", club: "HBR", player: String(n), name: "P" + n, stat: "pts", form: "over", line: 9.5, price: price || "" });
+    const prop = (n, game, price) => ({ kind: "prop", game, start: tip.a, home: "RVL", away: "HBR", club: "HBR", player: String(n), name: "P" + n, stat: "pts", form: "over", line: 9.5, price: price || "", priced: 1000 });
     const four = [prop(1, "901"), prop(2, "901"), prop(3, "902"), prop(4, "902")];
-    const fit = (list, raw, unit) => { const r = Object.assign({ boost: "30", stake: "10" }, raw); return X.fit(list, 410, M.terms(r), { on: true, unit: unit || "", types: ["sgp", "sgpx", "parlay"], raw: r }, unit || ""); };
+    const fit = (list, raw, unit) => { const r = Object.assign({ boost: "30", stake: "10" }, raw); return X.fit(list, 410, M.terms(r), { on: true, unit: unit || "", types: ["sgp", "sgpx", "parlay"], raw: r }, unit || "", [], 1000); };
     const three = (a, b, c) => [prop(1, "901", a), prop(2, "901", b), prop(3, "902", c)];
     const st = (l, r, u) => fit(l, r, u).state;
     // Against a count done here: four, three or two selections, every min and max, no unit said.
@@ -4976,7 +4978,7 @@ async function ticketReviewChecks(browser, base) {
   }, TICKET_TIP);
   ok("1. exactly 3 legs, with 4 selections in 2 outer picks: neither way of counting is 3, so it does not fit", f.exact === "no", f.exact + " " + f.why);
   ok("   every least and most from 1 to 5, held to a count done here", !f.bad.length, f.bad.join(" ") || "60 cases");
-  ok("   -600 inside an SGP: each selection is judged alone when the offer says so; each outer pick is a question", f.floors === "no/check/check no/check/check yes/yes/yes check/check/check", f.floors);
+  ok("   -600 inside an SGP: each selection is judged alone when the offer says so; each outer pick is a question", f.floors === "no/check/check no/check/check yes/check/check check/check/check", f.floors);
   ok("   a lone outer pick that is too short fails", f.single === "no", f.single);
   ok("   two terms that no one way of counting meets together do not fit, and the page says why", f.cross === "no" && /no way of counting/i.test(f.crossWhy), f.cross + " " + f.crossWhy);
 
@@ -5100,6 +5102,98 @@ async function ticketReviewChecks(browser, base) {
   await p.context().close();
 }
 
+// The second review (of 958d0bc, 2026-12-29): each one's own odds, and a line typed as another opens.
+async function ticketOddsChecks(browser, base) {
+  let { p, problems } = await openTicket(browser, base);
+  await goRoute(p, "#/build");
+  // Two selections at +125 pay 56.25 on $25, 65.63 with 30%. The one left alone at -600 pays 29.17,
+  // 30.42 with 30%. 29.17/65.63 = 44.4%, 30.42/65.63 = 46.3%, 29.17/56.25 = 51.9%.
+  const r = await p.evaluate(({ now, tip }) => {
+    const T = SP.ticket, X = T.math, at = Date.parse(now), MIN = 6e4;
+    const prop = (n, game, price, ago) => ({ kind: "prop", game, start: tip.b, home: "RVL", away: "HBR", club: "HBR", player: String(n), name: "P" + n, stat: "pts", form: "over", line: 9.5, price: price || "", priced: price ? at - (ago || 0) * MIN : 0, check: false, since: 0 });
+    const q = (list, american, ago) => ({ key: X.keyOf(list), american, at: at - (ago || 0) * MIN });
+    const draft = (sels, quotes, o) => ({ sels, quotes, typed: "+1", stake: "25", paid: o.paid || "", offer: { on: true, unit: o.unit == null ? "sel" : o.unit, types: o.types || ["single", "parlay"], raw: { boost: "30", floor: o.floor || "-500" } }, cmp: { id: o.less ? X.idOf(o.less) : "", typed: o.less ? "x" : "" }, note: "" });
+    const see = (d) => { const k = T.look(d, at); return (k.fit ? k.fit.state : k.stop) + (k.boosted ? " boosted" : "") + (k.slip ? " " + k.slip.says : ""); };
+    const cmp = (d) => { const c = T.compare(d, at); return c.stop || c.rows.map((x) => x.boost + " " + (100 * x.need).toFixed(1)).join(); };
+    const why = (d) => T.look(d, at).fit.rows.map((x) => x.why).join(" ");
+    const a = prop(1, "901"), b = prop(2, "902"), g = prop(2, "901"), c = prop(3, "902"), two = [a, b], sgp = [a, g];
+    const both = (o) => draft(two, [q(two, 125), q([a], -600)], Object.assign({ less: b }, o)), group = (o) => draft(sgp, [q(sgp, 125), q([a], -600)], Object.assign({ less: g, unit: "picks", types: ["single", "sgp"] }, o));
+    const a450 = prop(1, "901", "-450"), a110 = prop(1, "901", "-110"), g110 = prop(2, "901", "-110"), c110 = prop(3, "902", "-110");
+    return {
+      single: see(draft([a], [q([a], -600)], {})), before: see(draft(two, [q(two, 125)], { paid: "65.63" })),
+      both: see(both({})) + " | " + cmp(both({})), paid: see(both({ paid: "65.63" })) + " | " + cmp(both({ paid: "65.63" })),
+      group: see(group({ paid: "65.63" })) + " | " + cmp(group({ paid: "65.63" })),
+      clash: see(draft([a450], [q([a450], -600)], {})), clashWhy: why(draft([a450], [q([a450], -600)], {})), clashPaid: see(draft([a450], [q([a450], -600)], { paid: "30.42" })),
+      clashCmp: cmp(draft([a450, b], [q([a450, b], 125), q([a450], -600)], { less: b })), sure: see(draft([prop(1, "901", "-700")], [q([a], -600)], {})), same: see(draft([a110], [q([a], -110)], {})),
+      sgp: [-600, -400].map((x) => see(draft(sgp, [q(sgp, x)], { unit: "picks", types: ["sgp"] }))).join() + " | " + see(draft(sgp, [q(sgp, -400)], { types: ["sgp"] })),
+      inside: see(draft([a110, g110, c110], [q([a, g, c], 500)], { unit: "picks", types: ["sgpx"] })) + " | " + see(draft([a110, g110, c110], [q([a, g, c], 500), q([a, g], 250)], { unit: "picks", types: ["sgpx"] })) + " | " + see(draft([a110, g110, c110], [q([a, g, c], 500), q([a, g], 250, 16)], { unit: "picks", types: ["sgpx"] })),
+      old: [0, 14, 15, 300].map((m) => see(draft([prop(1, "901", "-110", m), prop(2, "902", "-110")], [q(two, 125)], {}))).join(), oldShort: see(draft([prop(1, "901", "-600", 300), prop(2, "902", "-110")], [q(two, 125)], {})),
+    };
+  }, { now: TICKET_NOW, tip: TICKET_TIP });
+  const is = (name, got, want) => ok(name, got === want, got === want ? got : got + " WANTED " + want);
+  is("1. a ticket of one IS that one's odds: -600 is under -500 with its own field blank", r.single, "no");
+  is("   nothing is known of either: the slip's boost can stand", r.before, "check boosted boosted");
+  is("   once the one left is quoted at -600, the longer ticket holds it too, and fails with it", r.both, "no | 00 51.9");
+  is("   so $65.63 off the slip is a disagreement, and gives no rate, not 46.3% and not 44.4%", r.paid, "no conflict | slip");
+  is("   an offer that counts an SGP as one pick: +125 fits, the -600 left alone does not, and 44.4% is right", r.group, "yes boosted boosted | 01 44.4");
+  is("   -450 typed for the one, -600 for the ticket of it: no answer and no boost", r.clash, "check");
+  ok("     and it says which two", /−450/.test(r.clashWhy) && /−600/.test(r.clashWhy), r.clashWhy);
+  is("     nor does a payout with the boost in it settle which", r.clashPaid, "check conflict");
+  is("     nor is it compared", r.clashCmp, "clash");
+  is("     two odds that both fail do fail, and two that agree are one", r.sure + "|" + r.same, "no|yes boosted");
+  is("   an SGP that is the whole ticket is one pick at the ticket's own total; its selections are not", r.sgp, "no,yes boosted | check boosted");
+  is("   an SGP inside a ticket is not guessed from what is in it, only from its own exact total while that is current", r.inside, "check boosted | yes boosted | check boosted");
+  is("3. each one's odds count for 15 minutes, like the total", r.old, "yes boosted,yes boosted,check boosted,check boosted");
+  is("   and old ones do not refuse either", r.oldShort, "check boosted");
+
+  // The same, typed and tapped.
+  await tkFill(p); await tkTap(p, "remove", LANG);
+  await tkType(p, "stake", "25"); await tkType(p, "total", "125"); await tkTap(p, "offer"); await tkType(p, "term:boost", "30");
+  await tkTap(p, "unit", "sel"); await tkTap(p, "type", "single"); await tkTap(p, "type", "parlay"); await p.click(".tk-terms summary"); await tkType(p, "term:floor", "500");
+  await tkType(p, "price:" + MARSH, "110"); await tkType(p, "price:" + CAP, "120");
+  ok("   on the page: typed now, it fits", /or longer Fits/.test(await tkSay(p, "results")), await tkSay(p, "results"));
+  await tkAt(p, "2026-12-29T23:16:00Z"); await tkTap(p, "still");
+  let s = await tkSay(p, "results");
+  ok("   the total said to stand does not renew theirs", /or longer Check DraftKings/.test(s) && /15 minutes/.test(s) && (await tkDraft(p)).sels.every((x) => x.priced === Date.parse("2026-12-29T23:00:00Z")), s);
+  const still = await p.$$('[data-tk="stillprice"]');
+  ok("   each has its own button for that", still.length === 2);
+  if (still.length) {
+    await tkTap(p, "stillprice", MARSH);
+    ok("     which is for that one alone", (await p.$$('[data-tk="stillprice"]')).length === 1 && /or longer Check DraftKings/.test(await tkSay(p, "results")));
+    await tkTap(p, "stillprice", CAP);
+  }
+  ok("     and both make it fit again", /or longer Fits/.test(await tkSay(p, "results")), await tkSay(p, "results"));
+  await tkTap(p, "remove", CAP); await tkType(p, "total", "600");
+  if ((await tkDraft(p)).typed[0] === "+") await p.click('[data-tk-part="total"] [data-tk="sign"]');
+  s = await tkSay(p, "results");
+  ok("   one left, −110 on its own and −600 as the ticket: it asks which", /−110/.test(s) && /−600/.test(s) && !/If boosted/.test(s), s);
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.context().close();
+
+  // 2. A phone sends the end of the typing and the tap that ended it together.
+  ({ p, problems } = await openTicket(browser, base, { hasTouch: true, isMobile: true }));
+  await tkFill(p);
+  const lines = async () => (await tkDraft(p)).sels.filter((x) => x.kind === "prop").map((x) => x.form + x.line).join();
+  const fresh = JSON.stringify(await tkDraft(p));
+  const start = async () => { await goRoute(p, "#/parlay"); await p.evaluate((d) => localStorage.setItem("sp.ticket.draft.v1", d), fresh); await goRoute(p, "#/build"); await tkTap(p, "edit", MARSH); };
+  const then = async (name, sel, want) => {
+    for (const how of ["tap", "click", "same moment"]) {
+      await start(); await p.fill("[data-tk-line]", "8.5");
+      if (how === "tap") await p.tap(sel);
+      else if (how === "click") await p.click(sel);
+      else await p.evaluate((q) => { document.querySelector("[data-tk-line]").blur(); document.querySelector(q).click(); }, sel);
+      await p.waitForTimeout(40);
+      is((how === "tap" ? "2. " : "   ") + "a line typed, then " + name + " (" + how + ")", await lines(), want);
+    }
+  };
+  await then("the other one opened", '[data-tk="edit"][data-arg="' + LANG + '"]', "over8.5,atleast20");
+  await then("its own +", '[data-tk="step"][data-arg="1"]', "over9.5,atleast20");
+  await then("its own N+", '[data-tk="form"][data-arg="atleast"]', "atleast9,atleast20");
+  await then("its own ×", '[data-tk="remove"][data-arg="' + MARSH + '"]', "atleast20");
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.context().close();
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -5127,6 +5221,7 @@ const GROUPS = [
   ["ticket", ticketPageChecks],
   ["ticket failures", ticketFailChecks],
   ["ticket review", ticketReviewChecks],
+  ["ticket odds", ticketOddsChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],

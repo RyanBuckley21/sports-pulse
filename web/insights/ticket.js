@@ -60,7 +60,7 @@
   }
   function selection(s) {
     if (!s || typeof s !== "object" || !text(s.game, 40) || !time(s.start) || !text(s.club, 8)) return null;
-    var out = { kind: s.kind, game: s.game, start: s.start, home: text(s.home, 8), away: text(s.away, 8), club: s.club, name: text(s.name, 80) || s.club, price: text(s.price, 8) };
+    var out = { kind: s.kind, game: s.game, start: s.start, home: text(s.home, 8), away: text(s.away, 8), club: s.club, name: text(s.name, 80) || s.club, price: text(s.price, 8), priced: s.priced > 0 ? +s.priced : 0 };
     if (s.kind === "win") return out;
     if (s.kind !== "prop" || !text(s.player, 20) || !STATS[s.stat] || FORMS.indexOf(s.form) < 0 || !goodLine(s.form, s.line)) return null;
     return Object.assign(out, { player: s.player, stat: s.stat, form: s.form, line: s.line, check: s.check === true, since: s.since > 0 ? Math.floor(s.since) : 0 });
@@ -104,6 +104,9 @@
   }
   function keyOf(sels) { return sels.map(idOf).sort().join(" & "); }
   function quote(d, key) { return d.quotes.filter(function (q) { return q.key === key; })[0] || null; }
+  // Each one's own odds go old like the total does, and by their own clock: five hours on, one tap
+  // on "Still +410" left them saying an offer fitted (second review of PR 114, 2026-12-29).
+  function priceFresh(s, now) { return fresh({ at: s.priced || 0 }, now); }
   function fresh(q, now) { return !!q && now >= q.at - 6e4 && now - q.at < QUOTE_MS(); }
   function signed(a) { return (a > 0 ? "+" : "-") + Math.abs(a); }
 
@@ -113,7 +116,7 @@
   // stand again brought back a payout nobody had looked at again (review of PR 114, 2026-12-29).
   function basis(d) {
     var q = quote(d, keyOf(d.sels));
-    return JSON.stringify([d.sels.map(function (s) { return [idOf(s), s.price, s.check]; }).sort(), d.typed, q && q.at, d.stake, d.offer]);
+    return JSON.stringify([d.sels.map(function (s) { return [idOf(s), s.price, s.priced, s.check]; }).sort(), d.typed, q && q.at, d.stake, d.offer]);
   }
   // The ticket as a screen shows it. build.js holds what is typed or tapped to it.
   function state(d) { return JSON.stringify([basis(d), d.paid, d.cmp]); }
@@ -255,26 +258,38 @@
   var TYPE_WORDS = { single: "a single", sgp: "an SGP", sgpx: "an SGPx", parlay: "a standard parlay" };
   function worst(list) { return list.indexOf("no") >= 0 ? "no" : list.indexOf("check") >= 0 ? "check" : "yes"; }
   function agreed(list) { return list.every(function (x) { return x === list[0]; }) ? list[0] : "check"; }
-  // "Each at -500 or longer", for one meaning of each. A same-game group's own odds are never
-  // typed, so when each is an outer pick a short selection inside one settles nothing. Nor can a
-  // group be shorter than what is in it, so it is fine when all of them are.
-  function floorAt(sels, floor, unit) {
-    var out = { bad: [], short: [], blank: [], ask: [] };
+  // "Each at -500 or longer", for one meaning of each. ONLY ODDS SOMEBODY READ OFF DRAFTKINGS
+  // COUNT, while they are current. They come from the field for them, and from a total typed for
+  // exactly that one alone or that same-game group alone, which is the same number under another
+  // name: one left at -600 was boosted because its own field was blank (second review, 2026-12-29).
+  // A group's odds are never worked out from what is in it. When the two sources disagree nothing
+  // here says which is right, so that is an answer of its own.
+  function floorAt(sels, floor, unit, book) {
+    var out = { bad: [], blank: [], old: [], group: [], clash: [], ask: [] };
+    function short(am) { return D(am) < D(floor) - EPS; }
     groups(sels).forEach(function (g) {
-      var one = unit === "sel" || g.sels.length === 1, open = [];
+      if (unit === "picks" && g.sels.length > 1) {
+        var key = keyOf(g.sels), whole = book.known(key), called = "the " + g.away + " at " + g.home + " group";
+        if (whole == null) { out.group.push(called); out.ask.push(key); } else if (short(whole)) out.bad.push(called);
+        return;
+      }
       g.sels.forEach(function (s) {
-        var p = M().odds(s.price);
-        if (p == null) { out.blank.push(s.name); open.push(idOf(s)); }
-        else if (D(p) < D(floor) - EPS) { if (one) out.bad.push(s.name); else { out.short.push(s.name); open.push(idOf(s)); } }
+        var typed = M().odds(s.price), ticket = book.known(idOf(s)), old = typed != null && !priceFresh(s, book.now);
+        if (old) typed = null;
+        var got = [typed, ticket].filter(function (x) { return x != null; });
+        if (!got.length) { (old ? out.old : out.blank).push(s.name); out.ask.push(idOf(s)); }
+        else if (got.every(short)) out.bad.push(s.name);
+        else if (got.length > 1 && Math.abs(D(typed) - D(ticket)) > EPS) out.clash.push(s.name + " is " + SP.bets.rules.signed(typed).replace("-", "−") + " in its own field and " + SP.bets.rules.signed(ticket).replace("-", "−") + " as a ticket alone. Look at DraftKings and correct one");
       });
-      if (open.length) out.ask = out.ask.concat(one ? open : [keyOf(g.sels)]);
     });
-    out.state = out.bad.length ? "no" : out.ask.length ? "check" : "yes";
+    out.state = out.bad.length ? "no" : out.ask.length || out.clash.length ? "check" : "yes";
     return out;
   }
-  function fit(sels, american, t, offer, unit) {
+  function fit(sels, american, t, offer, unit, quotes, now) {
     var c = counts(sels), rows = [], units = unit ? [unit] : ["sel", "picks"], least = !!String(offer.raw.min || "").trim();
     function row(label, state, why) { rows.push({ label: label, state: state, why: why || "" }); return state; }
+    // The ticket's own total, and any other typed for exactly some of it and still current.
+    var all = keyOf(sels), book = { now: now, known: function (key) { var q = key === all ? null : quote({ quotes: quotes }, key); return key === all ? american : fresh(q, now) ? q.american : null; } };
     function are(names) { return M().listed(names) + (names.length > 1 ? " are" : " is"); }
     var legs = units.map(function (u) { var n = u === "sel" ? c.sel : c.picks; return (!least || n >= t.min) && (t.max == null || n <= t.max) ? "yes" : "no"; });
     if (least || t.max != null) {
@@ -285,19 +300,26 @@
     var type = offer.types.length ? row("Takes this type of ticket", offer.types.indexOf(c.type) >= 0 ? "yes" : "no", "This is " + TYPE_WORDS[c.type])
       : row("Takes this type of ticket", "check", "This is " + TYPE_WORDS[c.type] + ". You have not said which types it takes");
     var total = t.total == null ? "yes" : row("Total " + SP.bets.rules.signed(t.total) + " or longer", american == null ? "check" : D(american) >= D(t.total) - EPS ? "yes" : "no");
-    var floors = units.map(function (u) { return t.floor == null ? { state: "yes", bad: [], ask: [] } : floorAt(sels, t.floor, u); });
+    var floors = units.map(function (u) { return t.floor == null ? { state: "yes", bad: [], ask: [], clash: [] } : floorAt(sels, t.floor, u, book); });
     if (t.floor != null) {
-      var f = agreed(floors.map(function (x) { return x.state; })), a = floors[0], short = a.bad.concat(a.short);
-      row("Each at " + SP.bets.rules.signed(t.floor) + " or longer", f, f === "yes" ? "" : f === "no" ? are(a.bad) + " shorter"
-        : (short.length ? are(short) + " shorter, inside a same-game group. The offer may count the group as one, at odds not typed here" : "") + (short.length && a.blank.length ? ". " : "") + (a.blank.length ? "Type the odds of " + M().listed(a.blank) + " below" : ""));
+      var f = agreed(floors.map(function (x) { return x.state; })), one = floors[0], last = floors[floors.length - 1], say = [];
+      if (f === "no") say.push(are(one.bad) + " shorter");
+      else if (f === "check") {
+        if (one.bad.length) say.push(are(one.bad) + " shorter");
+        say = say.concat(one.clash);
+        if (one.old.length) say.push("The odds of " + M().listed(one.old) + " are over 15 minutes old. Look again below");
+        if (one.blank.length) say.push("Type the odds of " + M().listed(one.blank) + " below");
+        if (last.group.length) say.push((unit ? "" : "If a group counts as one pick, it needs its own odds. ") + "DraftKings’ total for " + M().listed(last.group) + " alone is not known here");
+      }
+      row("Each at " + SP.bets.rules.signed(t.floor) + " or longer", f, say.join(". "));
     }
-    var ways = units.map(function (u, i) { return worst([legs[i], type, total, floors[i].state]); }), all = agreed(ways);
-    if (all === "no" && !rows.some(function (r) { return r.state === "no"; })) {
+    var ways = units.map(function (u, i) { return worst([legs[i], type, total, floors[i].state]); }), whole = agreed(ways);
+    if (whole === "no" && !rows.some(function (r) { return r.state === "no"; })) {
       row("All of these at once", "no", "No way of counting legs meets every term. " + units.map(function (u, i) {
         return (u === "sel" ? "Each selection a leg: " : "Each outer pick a leg: ") + (legs[i] === "no" ? "that is " + (u === "sel" ? c.sel : c.picks) : are(floors[i].bad) + " too short");
       }).join(". "));
     }
-    return { rows: rows, state: all, ask: floors[0].ask };
+    return { rows: rows, state: whole, ask: floors[0].ask, clash: whole !== "no" && ways.some(function (w, i) { return w !== "no" && floors[i].clash.length > 0; }) };
   }
 
   // ---------------------------------------------------------------- the sums
@@ -331,8 +353,8 @@
     out.plain = sums(out.american, out.stake);
     if (out.t && t.maxStake != null && out.stake > t.maxStake + EPS) out.tooMuch = t.maxStake;
     else if (out.t) {
-      out.fit = fit(d.sels, out.american, t, o, o.unit);
-      if (out.fit.state !== "no") out.boosted = sums(out.american, out.stake, t);
+      out.fit = fit(d.sels, out.american, t, o, o.unit, d.quotes, now);
+      if (out.fit.state !== "no" && !out.fit.clash) out.boosted = sums(out.american, out.stake, t);
     }
     if (!out.over) out.slip = slip(d, out);          // a payout read off a boost that has ended says nothing
     // What the slip pays IS what the ticket pays. Within rounding it can be a few cents from
@@ -352,8 +374,8 @@
     var paid = M().money(d.paid);
     if (!(paid > k.stake)) return { bad: true };
     function matches(t) { var s = M().share(k.stake, D(k.american), paid, t); return !s.clash && !s.short; }
-    var plain = matches({ boost: 0, stake: k.stake }), boosted = !!k.t && !k.tooMuch && matches(k.t), no = !!k.fit && k.fit.state === "no";
-    return { paid: paid, need: k.stake / paid, says: plain && boosted && !no ? "either" : plain ? "plain" : boosted ? (no ? "conflict" : "boosted") : "neither" };
+    var plain = matches({ boost: 0, stake: k.stake }), boosted = !!k.t && !k.tooMuch && matches(k.t), no = !!k.fit && k.fit.state === "no", refused = no || !!k.fit && k.fit.clash;
+    return { paid: paid, need: k.stake / paid, says: plain && boosted && !no ? "either" : plain ? "plain" : boosted ? (refused ? "conflict" : "boosted") : "neither" };
   }
 
   // THE SAME TICKET WITH ONE SELECTION FEWER. For one stake on each, the one more has to win at
@@ -361,6 +383,7 @@
   // to be the better one. That is what it needs, from two payouts, and not how likely it is.
   // It holds only where every selection either wins or loses. One that can be handed back
   // (exactly 20 on "over 20") leaves a ticket at odds nobody has quoted, so no rate is given.
+  function on(k) { return !!k.t && !k.tooMuch; }
   function compare(d, now) {
     var k = look(d, now), added = d.sels.filter(function (s) { return idOf(s) === d.cmp.id; })[0];
     if (k.stop || !added || d.sels.length < 2) return null;
@@ -369,12 +392,13 @@
     if (!fresh(q, now)) return Object.assign(out, { stop: "old" });
     // A slip that these figures do not explain: whatever was compared would not be his ticket.
     var says = k.slip ? (k.slip.bad ? "bad" : k.slip.says) : "";
+    if (on(k) && (k.fit.clash || fit(less, q.american, k.t, d.offer, d.offer.unit, d.quotes, now).clash)) return Object.assign(out, { stop: "clash" });
     if (says === "bad" || says === "neither" || says === "conflict") return Object.assign(out, { stop: "slip" });
     out.says = says;
-    var a = { plain: sums(q.american, k.stake) }, b = { plain: k.plain }, offer = d.offer, on = k.t && !k.tooMuch;
+    var a = { plain: sums(q.american, k.stake) }, b = { plain: k.plain }, offer = d.offer, live = on(k);
     out.american = q.american; out.without = a; out.with = b;
-    if (on) {
-      a.fit = fit(less, q.american, k.t, offer, offer.unit); b.fit = k.fit;
+    if (live) {
+      a.fit = fit(less, q.american, k.t, offer, offer.unit, d.quotes, now); b.fit = k.fit;
       if (a.fit.state !== "no") a.boosted = sums(q.american, k.stake, k.t);
       if (b.fit.state !== "no") b.boosted = k.boosted;
     }
@@ -389,8 +413,8 @@
     pair(0, 0);
     // A type the terms do not mention is taken or not for both tickets alike.
     var tx = counts(less).type, ty = k.counts.type, takes = offer.types.length ? [offer.types] : [["none"], ["none", tx], ["none", ty], ["none", tx, ty]];
-    if (on) (offer.unit ? [offer.unit] : ["sel", "picks"]).forEach(function (unit) { takes.forEach(function (types) {
-      var said = Object.assign({}, offer, { types: types }), x = fit(less, q.american, k.t, said, unit), y = fit(d.sels, k.american, k.t, said, unit);
+    if (live) (offer.unit ? [offer.unit] : ["sel", "picks"]).forEach(function (unit) { takes.forEach(function (types) {
+      var said = Object.assign({}, offer, { types: types }), x = fit(less, q.american, k.t, said, unit, d.quotes, now), y = fit(d.sels, k.american, k.t, said, unit, d.quotes, now);
       if (x.state !== "no" && y.state !== "no") pair(1, 1);
       if (x.state !== "no" && (y.state === "no" || more(y, x))) pair(1, 0);
       if (y.state !== "no" && (x.state === "no" || more(x, y))) pair(0, 1);
@@ -405,7 +429,7 @@
 
   // When something on screen stops being true, so the page can be drawn again at that moment.
   function nextChange(d, now) {
-    var at = d.sels.map(function (s) { return Date.parse(s.start); }).concat(d.quotes.map(function (q) { return q.at + QUOTE_MS(); }));
+    var at = d.sels.map(function (s) { return Date.parse(s.start); }).concat(d.quotes.map(function (q) { return q.at + QUOTE_MS(); }), d.sels.map(function (s) { return (s.priced || 0) + QUOTE_MS(); }));
     var end = d.offer.on && d.offer.raw.expires ? new Date(d.offer.raw.expires).getTime() : NaN;
     return Math.min.apply(null, at.concat(end).filter(function (x) { return x > now; }));
   }
@@ -435,7 +459,7 @@
         if (idOf(s) !== id) return s;
         var n = form !== s.form ? reform(s, form) : Object.assign({}, s, { line: line });
         if (!goodLine(n.form, n.line)) return s;
-        n.price = idOf(n) === id ? s.price : ""; n.check = s.check && n.form !== s.form || idOf(n) === id && s.check;   // over 5.5 made 6+ is still our number
+        if (idOf(n) !== id) { n.price = ""; n.priced = 0; } n.check = s.check && n.form !== s.form || idOf(n) === id && s.check;   // over 5.5 made 6+ is still our number
         if (d.sels.some(function (x) { return x !== s && idOf(x) === idOf(n); })) return s;
         out = idOf(n);
         return n;
@@ -443,6 +467,8 @@
     });
     return out;
   }
+  // Each one's own odds, typed or looked at again. For that one alone.
+  function price(id, typed, now) { change(function (d) { d.sels.forEach(function (s) { if (idOf(s) === id) { s.price = typed; s.priced = typed ? now : 0; } }); }, now); }
   function total(typed, now) {
     change(function (d) { d.typed = typed; put(d, keyOf(d.sels), typed, now); }, now);
   }
@@ -527,7 +553,7 @@
   new MutationObserver(bar).observe(document.body, { attributes: true, attributeFilter: ["data-route"] });
 
   SP.ticket = {
-    KEY: KEY, STATS: STATS, current: current, change: change, look: look, compare: compare, state: state, clear: clear, nextChange: nextChange, add: add, remove: remove, edit: edit, total: total, other: other, choose: choose,
+    KEY: KEY, STATS: STATS, current: current, change: change, look: look, compare: compare, state: state, clear: clear, nextChange: nextChange, add: add, remove: remove, edit: edit, total: total, other: other, price: price, priceFresh: priceFresh, choose: choose,
     setBoard: setBoard, upcoming: upcoming, clubName: clubName, game: game, boardFailed: function () { return board.failed; }, playerBox: playerBox, told: told, when: when, esc: esc, trouble: function () { return trouble; },
     math: { idOf: idOf, words: words, reform: reform, wins: wins, canPush: canPush, possible: possible, issues: issues, counts: counts, groups: groups, fit: fit, keyOf: keyOf, sums: sums }
   };
