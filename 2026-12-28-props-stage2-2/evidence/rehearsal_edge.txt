@@ -1,0 +1,80 @@
+SYNTHETIC. collected: {'synthetic': True, 'games_2025_26': 1230, 'games_2026_27': 510, 'window_games': 450, 'window_games_without_lines': {}, 'games_without_a_box_score': {'2026': 0, '2027': 0}, 'records_confirmed_by_the_next_game': 2, 'full_season_downloads_removed': True}
+SYNTHETIC DATA. CHECK PASSED
+{
+ "values": {
+  "coverage": 1.0,
+  "broken": 0.0,
+  "bets": 5671,
+  "unresolved": 0.0,
+  "void": 0.026626697231528832,
+  "bad_boxes": 0.0,
+  "market_games": 1.0,
+  "market_bets": 1128,
+  "rested_bets": 3064
+ },
+ "counts": {
+  "covered_games": 450,
+  "covered_out_of": 450,
+  "window_games": 450,
+  "market_nights_dropped": 0,
+  "market_nights": 90,
+  "eligible": 15462,
+  "bets": 5671,
+  "status": {
+   "played": 5520,
+   "void: listed out": 151
+  },
+  "market_games": {
+   "rebounds": 1.0,
+   "assists": 1.0,
+   "three_point_field_goals_made": 1.0
+  },
+  "market_bets_played": {
+   "rebounds": 2641,
+   "assists": 1751,
+   "three_point_field_goals_made": 1128
+  },
+  "dry_run": "completed",
+  "bets_with_a_last_price_not_a_stop": 5063,
+  "bad_boxes": {}
+ },
+ "selections_sha256": "5c6532691351a016385efbe3bf31566f93c7863a997ec1c7237bafe83b3c536e"
+}
+SYNTHETIC DATA. MEANS NOTHING ABOUT ANY BET.
+Stage 2 alone: return +15.5% [+12.0, +19.0] n 5520 bets; the last price agrees.
+By itself stage 2 has a range of about 4.6 points either way. It can agree with the pooled result. It can rarely prove it.
+  C holds  (above zero)  return: +15.5% [+12.0, +19.0] n 5520
+  D holds  (above zero)  winnings 4% smaller: +13.3% [+9.9, +16.7] n 5520
+  A shown  weight of the projection beside the opening price: +0.622 [+0.513, +0.731]
+  B shown  chosen minus the same side of the same market: +20.9% [+17.5, +24.2] n 5520
+  E shown  without players who took part the night before: +17.1% [+12.0, +21.9] n 3064
+
+FINAL: every test holds. This authorizes only a proposal to collect prices with their times, subject to Ryan's separate approval; both stages pooled, the last price agrees.
+  A holds  (range above zero)  weight of the projection beside the opening price: +0.786 [+0.707, +0.865]
+  B holds  (range above zero)  chosen minus the same side of the same market: +26.0% [+23.7, +28.3] n 17165
+  C holds  (range above zero)  return: +20.6% [+18.3, +23.0] n 17165
+  D holds  (above zero)  winnings 4% smaller: +18.4% [+16.1, +20.7] n 17165
+  E holds  (above zero)  without players who took part the night before: +20.7% [+17.9, +23.7] n 9657
+
+Last price
+  stage 2: as listed +17.0% [+15.2, +18.8] n 4923; corrected +17.3% [+15.4, +19.2] n 4923; return minus the corrected value -1.8% [-5.0, +1.4] n 4923; 597 of 5520 bets have no eligible last price
+  pooled: as listed +20.4% [+19.0, +21.8] n 15328; corrected +20.8% [+19.4, +22.3] n 15328; return minus the corrected value -0.1% [-1.8, +1.6] n 15328; 1837 of 17165 bets have no eligible last price
+
+Stage 2 bets 5671: {'played': 5520, 'void: listed out': 151}; night before {'no': 3064, 'yes': 2456}
+Stage 1, already published and unchanged:
+  A holds  weight of the projection beside the opening price: +0.867 [+0.764, +0.969]
+  B holds  chosen minus the same side of the same market: +28.4% [+25.6, +31.2] n 11645
+  C holds  return, needs +2.0%: +23.1% [+20.2, +25.9] n 11645
+  D holds  winnings 4% smaller, needs above zero: +20.8% [+18.0, +23.6] n 11645
+  E holds  without players who took part the night before, needs above zero: +22.3% [+18.9, +25.9] n 6593
+
+Shown beside stage 2, decides nothing
+  every over: -3.8% [-5.6, -2.0] n 15032
+  every under: -6.8% [-8.2, -5.4] n 15032
+  price-only recipe above 2%: no bets
+  the 3107 unders the price-only recipe likes best: -4.3% [-7.4, -1.2] n 3107
+  half a point worse: +0.3% [-2.5, +3.2] n 5520
+  above 0%: +13.5% [+10.1, +16.8] n 7483
+  above 4%: +17.7% [+13.6, +21.9] n 3856
+  markets: rebounds +14.6% [+10.3, +19.0] n 2641, p 0.000 after Holm; assists +17.2% [+12.1, +22.3] n 1751, p 0.000 after Holm; three_point_field_goals_made +14.9% [+9.3, +20.4] n 1128, p 0.000 after Holm
+  months: 2026-10 +3.3% n 235; 2026-11 +15.1% n 2664; 2026-12 +17.0% n 2621

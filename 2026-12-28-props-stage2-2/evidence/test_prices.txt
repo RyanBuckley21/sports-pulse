@@ -1,0 +1,38 @@
+PRICE PAGES, one game, 84 rows on 2 pages
+PASS whole answer: every row, in order, no reason needed
+PASS the promised second page is a 404: stops
+PASS the second page is empty
+PASS one row short
+PASS page 1 sent again as page 2
+PASS the page count changes on the way
+PASS the row count changes on the way
+PASS no count in the answer
+PASS no pageCount in the answer
+PASS no pageIndex in the answer
+PASS no items in the answer
+ none, or a broken download?
+PASS a whole answer with no rows: accepted as none
+PASS no such page, and the list of books has no DraftKings: accepted as none
+PASS no such page, and DraftKings is listed without player lines: accepted as none
+PASS no such page, but DraftKings lists player lines: stops
+PASS no such page and no list of books: stops
+PASS no such page and a list cut short: stops
+PASS no such page and another game's list: stops
+PASS no such page and a list that names no game: stops
+ whose lines are they?
+PASS every row from another game
+PASS one row of 50 from another game
+PASS a game id that only begins the same
+PASS every row from ESPN BET
+PASS one row from book 1001
+PASS no game named
+PASS no book named
+PASS two different ids in one reference
+PASS a plain id instead of a reference is understood
+PASS no player id
+ and in a whole collection, one bad game among 450 freezes nothing
+PASS   second page missing
+PASS   another game and book
+PASS   one game truly without lines: frozen, with the reason counted: {'a whole answer with no lines': 1}
+
+32 of 32 passed

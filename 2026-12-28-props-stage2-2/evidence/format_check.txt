@@ -1,0 +1,21 @@
+answers 94 | top-level keys Counter({('events', 'leagues', 'provider'): 94})
+day echoed Counter({False: 94}) on days without games Counter({False: 12})
+events 565 | on their Eastern day Counter({True: 565}) | events per answer max 15
+UTC day differs from Eastern day on 426
+season type / competition type / counts:
+   (1, '{"id": "1", "abbreviation": "STD"}') 74
+   (2, '{"id": "1", "abbreviation": "STD"}') 487
+   (2, '{"id": "39", "abbreviation": "CC"}') 1
+   (2, '{"id": "4", "abbreviation": "ALLSTAR"}') 3
+states
+   ('STATUS_FINAL', 'post', True) 559
+   ('STATUS_CANCELED', 'post', False) 1
+   ('STATUS_POSTPONED', 'post', False) 5
+games by day and state, unfinished ones [('2024-10-11', '401716982', 'STATUS_CANCELED', 1, [True, True]), ('2025-01-09', '401705090', 'STATUS_POSTPONED', 2, [True, True]), ('2025-01-11', '401705098', 'STATUS_POSTPONED', 2, [True, True]), ('2025-01-11', '401705103', 'STATUS_POSTPONED', 2, [True, True]), ('2025-01-11', '401705104', 'STATUS_POSTPONED', 2, [True, True]), ('2025-01-22', '401705183', 'STATUS_POSTPONED', 2, [True, True])]
+neither a standard regular-season nor a preseason game [('2024-12-17', '401734908', 2, {'id': '39', 'abbreviation': 'CC'}, [15, 25]), ('2025-02-16', '401752955', 2, {'id': '4', 'abbreviation': 'ALLSTAR'}, [130579, 130581]), ('2025-02-16', '401752956', 2, {'id': '4', 'abbreviation': 'ALLSTAR'}, [130580, 130754]), ('2025-02-16', '401752957', 2, {'id': '4', 'abbreviation': 'ALLSTAR'}, [130579, 130580])]
+record types Counter({('total', 'home', 'road'): 1118, (): 12})
+competition id equals event id Counter({True: 565}) | score is digits Counter({True: 1130})
+duplicate ids []
+record after each finished game equals the record counted from the days before and that day: (standard game, equal) {(True, True): 894, (True, False): 2, (False, False): 2} | clubs 30 | mismatches [('2024-11-23', '401704833', '10', ['52-30'], True), ('2024-11-23', '401704833', '22', ['36-46'], True), ('2024-12-17', '401734908', '25', [], False), ('2024-12-17', '401734908', '15', [], False)]
+league Counter({('46', 'nba'): 94}) | on empty days Counter({'nba': 12}) | season year on events Counter({2025: 565})
+standard games with another record, and whether each club's next game is right again {'10': (['2024-11-23'], True), '22': (['2024-11-23'], True)}

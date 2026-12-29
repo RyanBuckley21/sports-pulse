@@ -1,0 +1,9 @@
+THE REVIEWED SCRIPTS, each finding reproduced
+   untouched: check passed True, 450 window games, coverage 100%, 3704 bets
+PASS 1. types removed from the last 15 games: check passed True, 435 window games, coverage 100%, 3655 bets
+PASS 2. a promised second page missing in every game: check passed True, 450 window games, coverage 100%, 3233 bets
+PASS 3. every line naming game 999 and book 58: check passed True, 450 window games, coverage 100%, 3704 bets
+PASS 4. a made-up registration reaches the network function
+PASS 5. a list without the openings but with another file: check passed
+
+5 of 5 passed

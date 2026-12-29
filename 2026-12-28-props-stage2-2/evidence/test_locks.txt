@@ -1,0 +1,35 @@
+LOCKS
+PASS made-up registration, no feed given: refused before any network call
+PASS the two network functions refuse by themselves without a real registration
+PASS a real registration with a feed handed in: refused, real data comes only from the network
+PASS no registration: real data refused by all three steps
+PASS stage 1's own registration does not open stage 2
+PASS STAGE2-DEFINITION.md changed: refused
+PASS scripts/guard2.py changed: refused
+PASS scripts/collect2.py changed: refused
+PASS scripts/stage2.py changed: refused
+PASS ../2026-12-28-props-stage1-2/PROPOSED-REGISTRATION.md changed: refused
+PASS ../2026-12-28-props-stage1-2/REGISTRATION.json changed: refused
+PASS ../2026-12-28-props-stage1-2/evidence/frozen_fit.json changed: refused
+PASS ../2026-12-28-props-stage1-2/scripts/guard.py changed: refused
+PASS ../2026-12-28-props-stage1-2/scripts/lib.py changed: refused
+PASS ../2026-12-28-props-stage1-2/scripts/stage1.py changed: refused
+PASS ../2026-12-28-props-stage1-result/CHECK.json changed: refused
+PASS ../2026-12-28-props-stage1-result/results.txt changed: refused
+PASS status PROPOSED: refused
+PASS frozen list, openings left out and another real file in its place: refused, the one check not used up
+PASS frozen list, openings left out: refused, the one check not used up
+PASS frozen list, a sixth file added: refused, the one check not used up
+PASS frozen list, no list: refused, the one check not used up
+PASS a frozen input changed: refused, and the one check is not used up
+PASS results before a check: refused
+PASS second check: refused
+PASS an input changed after the check: refused, not counted as read
+PASS the same swap in the check record: the reading refuses, unread
+PASS the frozen list cut after the check: the reading refuses, unread
+PASS selections differ from the checked ones: refused
+PASS a crash after results open counts as the one reading
+PASS second read: refused
+PASS and no new check either
+
+32 of 32 passed
