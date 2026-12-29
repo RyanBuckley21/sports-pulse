@@ -27,3 +27,4 @@ Research reports, scripts, methods and test evidence for Sports Pulse, kept here
 | [`2026-12-28-props-stage2-2`](2026-12-28-props-stage2-2/) | Corrections to the stage 2 collector and schedule rules after review, with a format check of ESPN's 2024-25 scoreboard: nothing registered, no real stage 2 input opened |
 | [`2026-12-28-props-stage2-3`](2026-12-28-props-stage2-3/) | Last two collection fixes for stage 2 (missing players, repeated pages) and a structure check of one 2023-24 price page, which found a third: nothing registered |
 | [`2026-12-28-evidence-loss-check`](2026-12-28-evidence-loss-check/) | Whether collection or grading can fail without anyone noticing, and the smallest check worth adding: assessment only |
+| [`2026-12-28-props-access-correction`](2026-12-28-props-access-correction/) | Correction: 16 games and other prop lines read in `6685a91` and `be876fe` were reserved, not "non-reserved". Never graded. Original reports unchanged |
