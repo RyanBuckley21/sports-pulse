@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1290,height:1800},deviceScaleFactor:2});await p.goto('file://'+__dirname+'/mockups.html');await p.waitForTimeout(1200);
+for(const e of await p.$$('.ph')){const id=await e.getAttribute('id');await e.screenshot({path:id+'.png'});console.log(id,await e.evaluate(n=>{const l=[...n.children].filter(c=>!getComputedStyle(c).position.includes('absolute')).pop().getBoundingClientRect().bottom,q=[...n.children].pop().getBoundingClientRect().top;return 'content ends '+Math.round(q-l)+'px above footer; wide '+(n.scrollWidth>390)}))}
+await p.screenshot({path:'all-screens.png',fullPage:true});await b.close()})()
