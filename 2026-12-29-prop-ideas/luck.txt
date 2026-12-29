@@ -1,0 +1,41 @@
+Perfect runs by luck, 150 players x 7 statistics = 1,050 counts
+true 50%: 5 of 5 ->   33   10 of 10 ->    1
+true 60%: 5 of 5 ->   82   10 of 10 ->    6
+true 70%: 5 of 5 ->  176   10 of 10 ->   30
+true 80%: 5 of 5 ->  344   10 of 10 ->  113
+
+0% of players changed role 8 games ago (mean down or up 30%)
+level       ordered by        shown  season  true now  cards
+Most games  any order         78.8%   78.8%     77.4%  67
+Most games  last 5           100.0%   79.5%     78.1%  67
+Most games  last 10           94.8%   80.3%     78.9%  67
+Most games  season            84.3%   84.3%     82.5%  67
+Most games  lowest of three   83.0%   83.4%     81.5%  67
+Over half   any order         60.0%   60.0%     58.9%  81
+Over half   last 5            92.6%   61.7%     60.4%  81
+Over half   last 10           82.8%   63.2%     61.8%  81
+Over half   season            68.6%   68.6%     66.5%  81
+Over half   lowest of three   67.1%   67.4%     65.8%  81
+Under half  any order         39.1%   39.1%     38.6%  82
+Under half  last 5            74.1%   40.7%     40.1%  82
+Under half  last 10           62.6%   41.9%     41.4%  82
+Under half  season            46.7%   46.7%     45.6%  82
+Under half  lowest of three   45.1%   45.5%     44.7%  82
+
+20% of players changed role 8 games ago (mean down or up 30%)
+level       ordered by        shown  season  true now  cards
+Most games  any order         78.8%   78.8%     78.0%  65
+Most games  last 5           100.0%   79.3%     80.1%  65
+Most games  last 10           95.9%   80.0%     81.4%  65
+Most games  season            84.3%   84.3%     82.1%  65
+Most games  lowest of three   83.0%   83.3%     82.8%  65
+Over half   any order         59.9%   59.9%     60.0%  79
+Over half   last 5            94.6%   61.5%     65.4%  79
+Over half   last 10           84.2%   62.7%     66.6%  79
+Over half   season            68.5%   68.5%     66.5%  79
+Over half   lowest of three   67.0%   67.3%     67.6%  79
+Under half  any order         39.1%   39.1%     40.1%  79
+Under half  last 5            78.2%   40.5%     46.1%  79
+Under half  last 10           65.3%   41.4%     47.2%  79
+Under half  season            46.7%   46.7%     46.0%  79
+Under half  lowest of three   45.2%   45.6%     47.7%  79

@@ -1,0 +1,42 @@
+INVENTED players and games. 56 players, 4 games.
+
+Most games (70 to 85% of the season): 44 counts from 25 players. Left out: {"20+ minutes in fewer than 7 of his last 10":11,"ruled out":1}
+ 1 Emeka Moreau       PIN 25+ PRA       L10 9/10   L20 17/20  season 22/26  lowest 85% +1 more 
+ 2 Dre Tolliver       LAK 6+ rebounds   L10 10/10  L20 18/20  season 25/30  lowest 83% +1 more 
+ 3 Malik Ibarra       LAK 15+ points    L10 9/10   L20 17/20  season 25/30  lowest 83% +1 more 
+ 4 Niko Lindqvist     RIV 2+ threes     L10 9/10   L20 17/20  season 22/27  lowest 81% +2 more 
+ 5 Bram Moreau        HAR 20+ PRA       L10 8/10   L20 17/20  season 22/26  lowest 80% +1 more 
+ 6 Theo Brandt        MES 25+ points    L10 8/10   L20 17/20  season 22/26  lowest 80% +3 more 
+ 7 Rui Pell           MES 20+ points    L10 8/10   L20 16/20  season 21/25  lowest 80% +1 more 
+ 8 Caleb Nakata       SUM 30+ PRA       L10 8/10   L20 16/20  season 22/27  lowest 80% +2 more 
+
+Over half (50 to 70% of the season): 88 counts from 35 players. Left out: {"20+ minutes in fewer than 7 of his last 10":11,"ruled out":1}
+ 1 Malik Dunmore      MES 8+ rebounds   L10 7/10   L20 14/20  season 17/25  lowest 68% +2 more 
+ 2 Malik Ibarra       LAK 4+ assists    L10 8/10   L20 14/20  season 20/30  lowest 67% +2 more 
+ 3 Emeka Moreau       PIN 30+ PRA       L10 7/10   L20 13/20  season 18/26  lowest 65% +2 more 
+ 4 Rui Dunmore        LAK 20+ points    L10 7/10   L20 13/20  season 20/29  lowest 65% +2 more 
+ 5 Marcus Sorge       COV 15+ points    L10 8/10   L20 13/20  season 19/28  lowest 65% +3 more 
+ 6 Silas Santoro      COV 6+ assists    L10 8/10   L20 13/20  season 18/28  lowest 64% +1 more 
+ 7 Kofi Whitlock      HAR 4+ assists    L10 7/10   L20 14/20  season 16/25  lowest 64% +2 more 
+ 8 Marcus Vale        BAY 25+ PRA       L10 8/10   L20 16/20  season 20/32  lowest 63% +3 more 
+ 9 Kofi Falk          PIN 10+ rebounds  L10 6/10   L20 12/20  season 19/28  lowest 60% +0 more Not in his club’s last 2 games
+10 Caleb Falk         HAR 2+ threes     L10 5/10   L20 13/20  season 16/26  lowest 50% +0 more Questionable
+
+Under half (30 to 50% of the season): 117 counts from 41 players. Left out: {"20+ minutes in fewer than 7 of his last 10":11,"ruled out":1}
+ 1 Darius Sorge       BAY 2+ threes     L10 7/10   L20 12/20  season 14/29  lowest 48% +2 more 
+ 2 Caleb Nakata       SUM 2+ blocks     L10 5/10   L20 10/20  season 13/27  lowest 48% +2 more 
+ 3 Tariq Tolliver     MES 6+ rebounds   L10 5/10   L20 11/20  season 12/26  lowest 46% +1 more 
+ 4 Marcus Sorge       COV 3+ threes     L10 5/10   L20 9/20   season 13/28  lowest 45% +0 more 
+ 5 Silas Santoro      COV 8+ assists    L10 7/10   L20 9/20   season 13/28  lowest 45% +4 more 
+ 6 Bram Moreau        HAR 15+ points    L10 5/10   L20 9/20   season 12/26  lowest 45% +1 more 
+ 7 Luka Brandt        SUM 2+ threes     L10 5/10   L20 9/20   season 11/24  lowest 45% +1 more 
+ 8 Malik Dunmore      MES 30+ PRA       L10 7/10   L20 9/20   season 11/25  lowest 44% +3 more 
+ 9 Caleb Falk         HAR 6+ rebounds   L10 5/10   L20 9/20   season 11/26  lowest 42% +0 more Questionable
+10 Kofi Falk          PIN 2+ blocks     L10 4/10   L20 9/20   season 13/28  lowest 40% +1 more Not in his club’s last 2 games
+
+The same counts, ordered by last 10 instead (not proposed):
+   Joel Mbeki         2+ threes     L10 8/10 season 14/26
+   Malik Ibarra       4+ assists    L10 8/10 season 20/30
+   Marcus Sorge       15+ points    L10 8/10 season 19/28
+   Marcus Sorge       2+ threes     L10 8/10 season 18/28
+   Marcus Vale        25+ PRA       L10 8/10 season 20/32

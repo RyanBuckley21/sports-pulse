@@ -1,0 +1,12 @@
+aea53baadfdccfef8b576af86fe8ae8a382df45b524a2aae0a2f4e28c64e1dd6  ./REPORT.md
+524eb7dd0f09eeb40b801b5d3becc698ee3688f676456484371d8a6121547be8  ./ideas.js
+da910e447c5a28dbb79fc0f4e05da7fe0f1777688f7923c09bb257c33ab0af12  ./ideas.txt
+3397f79cb5fe5482c2be63282fff482d88aee96e552d0c3d5a2fa1b46f6549f6  ./luck.py
+1c59947a30c33db372c2ba70a353a4e266d60805470b74f261c43ae5550e4511  ./luck.txt
+cb150acfc54c01a3c8f77ae2d6ffd7bc19cef5c56e69092661febb0365ffbbd3  ./mock.js
+3e2d26b1f25e8d045c70a84aceaddf64c6b7ec8a0f35b732ba94b8ce5262934e  ./screens/1-ideas.png
+6b28824e9a4a5f0b6ad9546d9553db792612d7e05b1db8087040c8aa8fcc09b7  ./screens/2-open.png
+62791664e76439b54db4a6fa69be06ac0c08bc44bd030e8169659133f8f589f9  ./screens/3-check.png
+627ba1d2d917aca02ceabf20a6f3bfdffa86616aed37633d042589cde5c6b6f5  ./screens/4-ticket.png
+b2ee1ceb1c4fb9cae4300456fa5417ecf96dcf9ee4a780a3fffeb1605db126de  ./screens/all-screens.png
+bb8d5e5c11a8abdd68699db43ef16aabb525f5c3db55d1fad50c51d0dcf8c92b  ./screens/mockups.html
