@@ -1,0 +1,43 @@
+{"season": 2024, "games": 1229, "unusable": {"points do not add up to the score": 1}, "left_out": {"Cup final": 1, "not two NBA clubs": 1}, "first": "2023-10-24", "last": "2024-04-04", "players": 360, "played": 25134, "listed_dnp": 3019, "without_a_name": 1, "with_a_missing_number": 2, "ghosts": 0}
+{"season": 2025, "games": 1229, "unusable": {"points do not add up to the score": 1}, "left_out": {"Cup final": 1, "not two NBA clubs": 1}, "first": "2024-10-24", "last": "2025-04-05", "players": 360, "played": 25244, "listed_dnp": 2965, "without_a_name": 1, "with_a_missing_number": 2, "ghosts": 0}
+{"season":2024,"nights":163,"views":1630,"cards":117873}
+{"season":2025,"nights":163,"views":1630,"cards":116213}
+{"season": 2025, "cards_recounted": 116213, "disagreements": 0}
+{"season": 2024, "cards_recounted": 117873, "disagreements": 0}
+ok  two players with one name stay two
+ok  nights off never fill a window, and the latest ones are named
+ok  not in the box score counts as missed too
+ok  a missing number leaves the sample, and is not a miss
+ok  PRA needs all three numbers
+ok  fewer than 15 numbers for a statistic is no card
+ok  a recent game nobody can read puts him under Check first; one 20 games old does not
+ok  a trade: 14 games for the new club is out, 15 is in, and counts carry over as on his page
+ok  bench minutes: 6 of 10 with 20+ is out, 7 is in; unknown minutes are not 20
+ok  role and falling minutes are named
+ok  levels: 85% in, above it out; 70% is Most games and not Over half; the highest number wins
+ok  each ladder's smallest number is left out of All, and is in its own list
+ok  ties end at the ESPN id, then the statistic
+ok  one card a player, clean before Check first
+ok  NOTHING FROM THE NIGHT OR LATER REACHES A PICK: every line from then on emptied, scrambled or removed
+ok  and an earlier line does
+ok  every name replaced by one name: the same picks
+ok  the order of lines in the file changes nothing on the screen
+18 checks passed
+ok  random order: expected 60.49%, shuffled 60.50%
+ok  every arm shows exactly ten rows a night
+ok  ten different players in each
+ok  order effect plus card effect is the total
+ok  every kind of nonappearance is met: ['hit', 'listed, did not play', 'miss', 'no number', 'not in the box score', 'played for another club', 'unresolved']
+ok  exactly 30 clears 30+, 29 does not, a missing assist is no number
+ok  another club, listed DNP, absent and unreadable are kept apart
+ok  a planted gain is found: +16.2 [+14.0, +18.4]
+8 checks passed
+THE FROZEN DECISIONS
+1. Weakest window: DROP, use season share (-0.6 [-2.7, +1.5]; seasons -1.3, +0.2; needs +1.0, a range above zero, and both seasons above zero)
+2. Rank numbers: KEEP (chosen order minus random order +6.1 [+4.1, +8.1]; seasons +7.2, +5.0)
+3. Say how much the shown share overstates: NO (+1.7 [-0.3, +3.7]; limit 3.0)
+4. Level 'over': HOLDS (cleared 66.9%, 67.7%, 66.0%; floor 50%)
+4. Level 'most': HOLDS (cleared 81.1%, 82.3%, 80.0%; floor 70%)
+4. Level 'under': HOLDS (cleared 46.8%, 46.2%, 47.3%; floor 30%)
+
+ALL PASSED
