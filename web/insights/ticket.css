@@ -34,6 +34,10 @@
 .tk-what small { font: 400 15px/1.35 var(--font-body); color: var(--text-secondary); }
 .tk-what u { margin-left: 6px; font-size: 13px; color: var(--text-tertiary); text-underline-offset: 3px; }
 .tk .tk-x { width: 44px; height: 44px; flex: none; margin-right: -10px; padding: 0; border: 0; background: none; color: var(--text-tertiary); font-size: 24px; }
+/* Over the page, because the field it is about can be anywhere on it. */
+.tk-late { position: fixed; z-index: 30; top: calc(10px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px; display: flex; align-items: center; gap: 12px; max-width: 518px; margin: 0 auto; padding: 8px 14px; border-radius: 16px; background: #2b2a1c; box-shadow: inset 0 0 0 1px #e7da5e77, 0 8px 26px #000a; }
+.tk-late p { flex: 1; margin: 0; font-size: 14px; color: var(--warning); }
+.tk-box-note.is-moved { margin-bottom: 8px; color: var(--warning); }
 .tk-check { margin: 4px 0 10px; padding: 10px 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px #e7da5e55; }
 .tk-check p { margin: 0 0 8px; color: var(--warning); font-size: 14px; }
 .tk-check .tk-btn + .tk-btn { margin-left: 8px; }
@@ -73,6 +77,8 @@
 .tk-odds input + i { padding: 0 12px 0 0; }
 .tk-odds input { width: 82px; height: 48px; padding: 0 12px; border: 0; outline: 0; background: none; color: var(--text); font: 700 18px var(--font-body); font-variant-numeric: tabular-nums; }
 .tk .tk-odds input:focus-visible { outline: 0; }
+/* $1,147.40 has to be readable to be checked. */
+.tk-odds input[data-tk-in="paid"] { width: 106px; }
 .tk-odds input[type="datetime-local"] { width: 196px; font-size: 16px; font-weight: 500; color-scheme: dark; }
 .tk-odds input::placeholder { color: #6d7685; font-weight: 500; }
 
@@ -112,7 +118,7 @@
 .tk [data-fit="check"] { color: var(--warning); }
 .tk [data-fit="no"] { color: #ff9d8a; }
 .tk-slip { padding: 10px 12px; border-radius: 14px; background: #ffffff0d; font-size: 14px; }
-.tk-slip:is([data-says="plain"], [data-says="neither"]) b { color: var(--warning); }
+.tk-slip:is([data-says="plain"], [data-says="neither"], [data-says="conflict"]) b { color: var(--warning); }
 .tk-pick { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
 .tk .tk-pick button { min-height: 48px; padding: 7px 13px; border: 0; border-radius: 13px; background: #ffffff0f; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; }
 .tk-pick small { margin-left: 5px; font-size: 13px; font-weight: 400; color: var(--text-secondary); }

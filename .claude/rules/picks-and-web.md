@@ -83,11 +83,17 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - **It never reads or writes the offer journal**: a read can move or rewrite a damaged one, and the journal
   drops a leg without a price. A separate journal is approved in principle, not built.
 - A total belongs to the exact selections it was typed for, for 15 minutes (`QUOTE_MS`). A changed line, a
-  started game or an ended offer takes its figures away.
+  started game or an ended offer takes its figures away. Clear forgets them all.
+- **What is typed or tapped is for the ticket on the screen.** `build.js` compares the stored one (`state`) before
+  every change and refuses one meant for another, saying why. A player page left open past tipoff offers his next
+  game by name and never uses it by itself.
+- **The slip's payout** goes when anything it was read beside changes (`basis`), odds confirmed again included. While
+  it stands, every figure is made of it. One that matches nothing, or a boost the terms refuse, stops the comparison.
 - Over 19.5, over 20 and 20+ are three selections. The player page's starting threshold is ours, not
   DraftKings': one added without being chosen (`check`) blocks every figure until it is confirmed.
 - Selections, same-game groups and outer picks are three counts. Where the offer does not say which is a
-  "leg" and they disagree, the answer is Check DraftKings.
+  "leg" and they disagree, the answer is Check DraftKings. **Hold all the terms to one reading at a time**, then
+  put the readings together: one term at a time let 4 selections in 2 picks pass "exactly 3".
 - A comparison is the ticket against itself less exactly one selection, at one stake, both totals current.
   What the added one "has to do" is conditional on the rest winning. None is given if anything can push.
 - Its classes start with `tk-`.

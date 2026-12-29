@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var SP = window.SP || (window.SP = {});
-  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, logos = function () { return ""; };
+  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, seen = "", late = "", logos = function () { return ""; };
   function T() { return SP.ticket; }
   function X() { return SP.ticket.math; }
   function R() { return SP.bets.rules; }
@@ -125,9 +125,9 @@
     if (k.stop === "empty") return out;
     if (k.stop) return out + '<p class="tk-wait">' + { impossible: "Nothing is worked out until the ticket can win.", lines: "Check the " + (n === 1 ? "line" : n + " lines") + " marked above first.",
       total: "Type the total from your slip to see what it pays.", stake: "Type a stake.", old: "" }[k.stop] + "</p>" + (k.stop === "old" ? old(k.quote, "still") : "");
-    var a = k.plain, b = k.boosted, push = k.push.length, s = k.slip, seen = s && s.says === "boosted";
+    var a = k.plain, b = k.boosted, push = k.push.length, s = k.slip, on = s && s.says === "boosted", read = on || s && s.says === "plain";
     function tr(label, f) { return '<tr><th scope="row">' + label + "</th><td>" + f(a) + "</td>" + (b ? "<td>" + f(b) + "</td>" : "") + "</tr>"; }
-    out += '<section class="tk-pays"' + (b && !seen ? " data-open" : "") + '><h2>What it pays <small>worked out for ' + usd(k.stake) + "</small></h2><table><thead><tr><th></th><th>No boost</th>" + (b ? "<th>" + (seen ? "Boosted" : "If boosted") + "</th>" : "") + "</tr></thead><tbody>" +
+    out += '<section class="tk-pays"' + (b && !on ? " data-open" : "") + '><h2>What it pays <small>' + (read ? usd(s.paid) + " is off your slip" : "worked out for " + usd(k.stake)) + "</small></h2><table><thead><tr><th></th><th>No boost</th>" + (b ? "<th>" + (on ? "Boosted" : "If boosted") + "</th>" : "") + "</tr></thead><tbody>" +
       tr("Pays back", function (x) { return usd(x.payout); }) + tr("Profit", function (x) { return usd(x.profit); }) + tr("Same as odds of", function (x) { return R().toAmerican(x.boosted); }) +
       (push ? "" : tr("Must win to break even", function (x) { return pct(x.need); })) + "</tbody></table>";
     if (b) out += '<p class="tk-adds"><b>' + (b.extra >= 0 ? "The boost adds " + usd(b.extra) : "This limit makes the boost cost " + usd(-b.extra)) + "</b>" + (b.limit ? " " + pct(k.t.boost).replace(".0%", "%") + " would be " + usd(b.full) + ". Your offer’s limit cuts it." : "") + "</p>";
@@ -136,7 +136,7 @@
     if (k.tooMuch) out += '<p class="tk-note is-warn">Your boost takes at most ' + usd(k.tooMuch) + ", so it is not on these figures.</p>" + '<div class="tk-row">' + button("stake", "Use " + usd(k.tooMuch), "tk-btn", k.tooMuch) + "</div>";
     if (k.fit) out += '<section class="tk-fit"><h3>The offer, as you typed it <b data-fit="' + k.fit.state + '">' + STATE[k.fit.state] + "</b></h3>" + k.fit.rows.map(function (r) {
       return '<div><span>' + esc(r.label) + '</span><b data-fit="' + r.state + '">' + STATE[r.state] + "</b>" + (r.why && r.state !== "yes" ? "<small>" + esc(r.why) + ".</small>" : "") + "</div>";
-    }).join("") + (k.fit.state === "no" ? '<p class="tk-note">So the figures are without the boost.</p>' : seen ? "" : '<p class="tk-note">Only your slip shows whether the boost is on.</p>') + "</section>";
+    }).join("") + (k.fit.state === "no" ? '<p class="tk-note">So the figures are without the boost.</p>' : on ? "" : '<p class="tk-note">Only your slip shows whether the boost is on.</p>') + "</section>";
     return out + '<p class="tk-note">Nobody here knows this ticket’s chance, so this does not say it is worth betting. If a player sits out, DraftKings reprices or cancels, and these figures no longer hold.</p>';
   }
   function old(q, act) {
@@ -150,9 +150,9 @@
     var s = k.slip;
     if (!s) return "";
     if (s.bad) return '<p class="tk-note is-warn">The payout has to be more than your stake. It includes the stake.</p>';
-    var fits = k.fit && k.fit.state !== "no";
-    return '<p class="tk-slip" data-says="' + s.says + '"><b>' + { boosted: "Your slip pays the boosted amount.", plain: "Your slip pays the amount without the boost.", either: "Too close to tell whether the boost is on.", neither: "This does not match either payout." }[s.says] + "</b> " +
-      { boosted: usd(s.paid) + (k.push.length ? "." : ", which must win " + pct(s.need) + " to break even.") + (fits ? "" : " The terms you typed say it does not fit, so check them."), plain: "Check that the boost is switched on.", either: "Look for the boost itself on your slip.", neither: "Check the total before the boost, the stake and the offer’s limits." }[s.says] + "</p>";
+    return '<p class="tk-slip" data-says="' + s.says + '"><b>' + { boosted: "Your slip pays the boosted amount.", plain: "Your slip pays the amount without the boost.", either: "Too close to tell whether the boost is on.", neither: "This does not match either payout.", conflict: "Your slip and the terms you typed do not agree." }[s.says] + "</b> " +
+      { boosted: usd(s.paid) + (k.push.length ? "." : ", which must win " + pct(s.need) + " to break even."), plain: k.fit && k.fit.state === "no" ? "The terms you typed say the boost does not fit this ticket." : "Check that the boost is switched on.", either: "Look for the boost itself on your slip.",
+        neither: "Check the total before the boost, the stake and the offer’s limits.", conflict: usd(s.paid) + " is what this ticket would pay with the boost, but the terms above refuse it. Check them against the offer, and look for the boost itself on your slip." }[s.says] + "</p>";
   }
 
   // ---------------------------------------------------------------- with and without one of them
@@ -172,11 +172,14 @@
     var c = T().compare(d, Date.now());
     if (!c || c.stop === "total") return "";
     if (c.stop === "old") return old(c.quote, "stillother");
+    if (c.stop === "slip") return '<p class="tk-wait">The payout you typed off your slip does not match these figures, so there is nothing to compare. Sort that out first, or empty it.</p>';
     var name = esc(c.added.name), out = '<table class="tk-two"><thead><tr><th></th><th>Without</th><th>With</th></tr></thead><tbody>';
     function tr(label, x, y) { return '<tr><th scope="row">' + label + "</th><td>" + x + "</td><td>" + y + "</td></tr>"; }
-    out += tr("Total, before boost", R().toAmerican(c.without.plain.dec), R().toAmerican(c.with.plain.dec)) + tr("Pays back", usd(c.without.plain.payout), usd(c.with.plain.payout));
-    if (c.with.fit) out += tr("Pays back, if boosted", c.without.boosted ? usd(c.without.boosted.payout) : "Does not fit", c.with.boosted ? usd(c.with.boosted.payout) : "Does not fit");
-    out += "</tbody></table><p class=\"tk-note\">" + usd(c.k.stake) + " on each. Totals typed at " + clock(c.quote.at) + (clock(c.quote.at) === clock(c.k.quote.at) ? "" : " and " + clock(c.k.quote.at)) + ".</p>";
+    // The slip shows what this ticket pays, once. What it would pay the other way is not his.
+    var paid = c.says ? usd(c.k.slip.paid) : "", no = "Does not fit";
+    out += tr("Total, before boost", R().toAmerican(c.without.plain.dec), R().toAmerican(c.with.plain.dec)) + tr("Pays back" + (c.with.fit ? ", no boost" : ""), usd(c.without.plain.payout), c.says === "boosted" ? "–" : paid || usd(c.with.plain.payout));
+    if (c.with.fit) out += tr("Pays back, " + (c.says === "boosted" ? "" : "if ") + "boosted", c.without.boosted ? usd(c.without.boosted.payout) : no, !c.with.boosted ? no : c.says === "plain" ? "–" : paid || usd(c.with.boosted.payout));
+    out += "</tbody></table><p class=\"tk-note\">" + usd(c.k.stake) + " on each. " + (paid ? paid + " is from your slip. The rest is" : "All of it is") + " worked out from totals typed at " + clock(c.quote.at) + (clock(c.quote.at) === clock(c.k.quote.at) ? "" : " and " + clock(c.k.quote.at)) + ".</p>";
     if (c.push.length) return out + '<p class="tk-wait">' + esc(c.push.map(function (x) { return x.name + " " + X().words(x).toLowerCase(); }).join(" and ")) + " can push, which leaves a ticket nobody has quoted. So there is no rate to give here.</p>";
     out += '<h3 class="tk-h">What ' + name + " has to do</h3><p>Counting only the times the rest of the ticket wins, " + esc(X().words(c.added).replace(/^[A-Z]/, function (x) { return x.toLowerCase(); })) + " has to come in at least:</p>" + '<dl class="tk-need">' + c.rows.map(function (r) {
       return '<div data-pair="' + r.boost + '"><dt>' + PAIRS[r.boost] + (r.boost === "01" || r.boost === "10" ? " " + name : "") + "</dt><dd>" + (r.never ? "Never better" : pct(r.need)) + "</dd></div>";
@@ -203,13 +206,32 @@
     painted[part] = same; el.innerHTML = html;
   }
   function shown() { return !!(host && host.isConnected && host.querySelector(".tk")); }
-  function draw(force) {
+  // WHAT HE TYPES IS FOR THE TICKET HE CAN SEE. Another tab, or a tipoff, can change the stored
+  // one under an open field: +420 typed beside three selections went on the two that were left
+  // (review of PR 114, 2026-12-29). `seen` is the ticket as last drawn. A keystroke or a tap that
+  // finds another one stored is refused, the page is drawn again, and `late` says why.
+  function typing() { var el = document.activeElement; return !!el && host.contains(el) && (el.hasAttribute("data-tk-in") || el.hasAttribute("data-tk-line")); }
+  function changed(d, what) { return (/ has started\.$/.test(d.note) ? d.note : "Your ticket was changed in another tab.") + " " + what; }
+  function stale(what) {
+    var d = T().current();
+    if (T().state(d) === seen) { late = ""; return false; }
+    late = changed(d, what); seen = "";
+    draw(); T().told();
+    return true;
+  }
+  function draw(how) {
     clearTimeout(timer);
     if (!shown()) return;
-    if (force) painted = {};
-    var now = Date.now(), d = T().current(now), k = T().look(d, now), key = X().keyOf(d.sels), html;
+    var now = Date.now(), d = T().current(now), k = T().look(d, now), key = X().keyOf(d.sels), html, is = T().state(d);
+    if (is !== seen && how !== "own") {
+      if (seen && typing()) late = changed(d, "This is how it stands now.");
+      how = "all";
+    }
+    seen = is;
+    if (how === "all") painted = {};
     function plain(part, s) { paint(part, s, s); }
     function fields(part, sig, s) { paint(part, JSON.stringify(sig), s); }
+    plain("late", late ? '<div class="tk-late" role="alert"><p>' + esc(late) + "</p>" + button("ok", "OK", "tk-link") + "</div>" : "");
     plain("note", (T().trouble() ? '<p class="tk-note is-warn" role="status">' + esc(T().trouble()) + "</p>" : "") + (d.note ? '<p class="tk-note is-warn" role="status">' + esc(d.note) + "</p>" : ""));
     fields("ticket", [d.sels, open.edit], ticketPart(d));
     plain("add", addPart(d));
@@ -231,12 +253,12 @@
   }
   function render(data, root) {
     host = root; logos = SP.sport ? SP.sport.teamMarks(data || {}) : logos;
-    root.innerHTML = '<div class="tk">' + SP.picks.frame.heading("Parlay") + switcher("Build your own") + ["note", "ticket", "add", "issues", "counts", "total", "offer", "results", "slip", "says", "cmp", "two", "how"].map(function (p) { return '<div data-tk-part="' + p + '"></div>'; }).join("") + "</div>";
+    root.innerHTML = '<div class="tk">' + SP.picks.frame.heading("Parlay") + switcher("Build your own") + ["late", "note", "ticket", "add", "issues", "counts", "total", "offer", "results", "slip", "says", "cmp", "two", "how"].map(function (p) { return '<div data-tk-part="' + p + '"></div>'; }).join("") + "</div>";
     open.edit = ""; open.teams = false; open.terms = false;
     var d = T().current();
     open.cmp = !!d.cmp.id;
     if (d.offer.on && !digits(d.offer.raw.boost)) open.terms = true;
-    draw(true);
+    late = ""; draw("all");
   }
 
   // ---------------------------------------------------------------- taps and typing
@@ -253,7 +275,8 @@
     form: function (f) { var s = sel(open.edit); if (s) open.edit = T().edit(open.edit, f, s.line); },
     step: function (by) { var s = sel(open.edit); if (s) line(s.line + Number(by)); },
     remove: function (id) { T().remove(id); },
-    clear: function () { T().change(function (d) { d.sels = []; d.note = ""; }); open.cmp = false; },
+    clear: function () { T().clear(); open.cmp = false; },
+    ok: function () {},
     player: function () { SP.sport.set("nba"); window.location.hash = "#/players"; },
     teams: function () { open.teams = !open.teams; },
     team: function (a) {
@@ -293,8 +316,11 @@
     var b = e.target.closest && e.target.closest("[data-tk]");
     if (!b || b.disabled || !shown() || !host.contains(b)) return;
     var act = b.getAttribute("data-tk"), arg = b.getAttribute("data-arg");
+    // Its own "OK" and the way to Players change nothing, so they are never refused.
+    if (act === "ok" || act === "player") late = "";
+    else if (stale("Your tap was not used.")) return;
     ACT[act](arg, b);
-    draw(); T().told();
+    draw("own"); T().told();
     if (!b.isConnected) {                      // the part was drawn again: leave him where he was
       var again = [].filter.call(host.querySelectorAll('[data-tk="' + act + '"]'), function (x) { return x.getAttribute("data-arg") === arg; })[0];
       if (again) again.focus({ preventScroll: true });
@@ -302,20 +328,21 @@
   });
   document.addEventListener("input", function (e) {
     if (!shown() || !host.contains(e.target) || !e.target.hasAttribute("data-tk-in")) return;
-    typed(e.target); draw();
+    if (stale("What you just typed was not saved.")) return;
+    typed(e.target); draw("own");
   });
   document.addEventListener("change", function (e) {
     if (!shown() || !host.contains(e.target) || !e.target.hasAttribute("data-tk-line")) return;
     var v = e.target.value;
     // After the browser has moved the focus, or the button being tapped is drawn away under him.
-    setTimeout(function () { line(v); draw(); T().told(); }, 0);
+    setTimeout(function () { if (!shown() || stale("That line was not saved.")) return; line(v); draw("own"); T().told(); }, 0);
   });
   document.addEventListener("toggle", function (e) {
     if (!shown() || !host.contains(e.target) || !e.target.classList.contains("tk-more")) return;
     open[e.target.classList.contains("tk-how") ? "how" : "limits"] = e.target.open;
   }, true);
   // Another tab, or the page coming back from DraftKings.
-  document.addEventListener("ticket:change", function () { if (shown() && !(document.activeElement && document.activeElement.hasAttribute("data-tk-in"))) draw(true); });
+  document.addEventListener("ticket:change", function () { draw(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { draw(); T().told(); } });
   window.addEventListener("pageshow", function () { draw(); });
 
