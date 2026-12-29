@@ -1,0 +1,12 @@
+84 rows a game, 450 games
+   reviewed script, clean: check passed True, 3704 bets, coverage 100%, 7821 away-player rows, 0 repeats recorded
+PASS 1. page one again, only the stamps new. Reviewed: check passed True, 1753 bets, coverage 100%, 0 away-player rows, 0 repeats recorded
+PASS 2. three repeated rows on every second page. Reviewed: check passed True, 3429 bets, coverage 100%, 7009 away-player rows, 1350 repeats recorded
+PASS 3. one answer, its first half twice. Reviewed: check passed True, 1753 bets, coverage 100%, 0 away-player rows, 0 repeats recorded
+PASS 1. now: guard.Stop: 9202700800 lines: page 2 repeats rows already sent, 42 of 42
+PASS 2. now: guard.Stop: 9202700800 lines: page 2 repeats rows already sent, 3 of 42
+PASS 3. now: guard.Stop: 9202700800 lines: page 1 repeats its own rows in more than one player-market
+PASS 4. id 100 with link casinos/58, with providers/58; id 58 with casinos/100; player "abc". Reviewed reads them as ['100', '100', '58', 'abc'], now as [None, None, None, None]
+PASS clean feed: 3704 bets, selections identical to the reviewed script, fingerprint 886f7e93960b
+
+8 of 8 passed
