@@ -91,10 +91,10 @@
   var FRESH_MS = 30 * 6e4, SKEW_MS = 5 * 6e4, AGAIN_MS = 5 * 6e4, WAIT_MS = 12000;
   var hurt = { data: null, failed: false, busy: false, tried: 0 };
   // Only what names an NBA player counts: his page, his picture, his id in ESPN's app (sport 40, league
-  // 46). A team's or a story's /id/ does not. Every one there is must agree, two in one link included:
-  // on December 29 they did, in all 117 entries.
+  // 46). A team's or a story's /id/ does not, nor one that runs on into something else: a:101abc is not
+  // 101. Every one there is must agree, two in one link included: on December 29 they did, in all 117.
   var WEB_ID = /^https?:\/\/(?:[a-z0-9-]+\.)*espn\.com\/nba\/player\/(?:[a-z0-9-]+\/)?_\/id\/(\d+)(?=[\/?#]|$)/i;
-  var FACE_ID = /^https?:\/\/(?:[a-z0-9-]+\.)*espncdn\.com\/i\/headshots\/nba\/players\/[a-z0-9]+\/(\d+)\.png/i;
+  var FACE_ID = /^https?:\/\/(?:[a-z0-9-]+\.)*espncdn\.com\/i\/headshots\/nba\/players\/[a-z0-9]+\/(\d+)\.png(?=[?#]|$)/i;
   // A full time with its zone, and no further ahead than two clocks can differ. From later than that
   // nothing can say how old it is, so it is refused and never called new.
   function stamp(v, now) {
@@ -107,7 +107,7 @@
     if (a.id != null) ids[a.id] = true;
     (Array.isArray(a.links) ? a.links : []).map(function (l) { return l && l.href; }).concat(a.uid, (a.headshot && a.headshot.href) || a.headshot).forEach(function (x) {
       if (typeof x !== "string") return;
-      var s = x.replace(/%3A/gi, ":").replace(/%7E/gi, "~"), m = WEB_ID.exec(s) || FACE_ID.exec(s), app = /(?:^|[^a-z0-9])s:40~l:46~a:(\d+)/gi, n;
+      var s = x.replace(/%3A/gi, ":").replace(/%7E/gi, "~"), m = WEB_ID.exec(s) || FACE_ID.exec(s), app = /(?:^|[^a-z0-9])s:40~l:46~a:(\d+)(?=[&#~]|$)/gi, n;
       if (m) ids[m[1]] = true;
       while ((n = app.exec(s))) ids[n[1]] = true;
     });

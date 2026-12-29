@@ -5632,6 +5632,8 @@ async function ideasListChecks(browser, base) {
       whole: who({ links: [web(101), web(101, "player/gamelog/_"), app(101)] }), one: who({ links: [app(101)] }),
       inOne: who({ links: [{ href: "https://www.espn.com/nba/player/_/id/101/x?uid=s:40~l:46~a:102" }] }), two: who({ links: [web(101), app(102)] }), head: who({ links: [web(101)], headshot: { href: "https://a.espncdn.com/i/headshots/nba/players/full/102.png" } }), own: who({ id: "102", links: [web(101)] }), uid: who({ uid: "s:40~l:46~a:102", links: [web(101)] }),
       team: who({ links: [web(101, "team/_")] }), story: who({ links: [{ href: "https://www.espn.com/nba/story/_/id/101/x" }] }), league: who({ links: [{ href: "https://www.espn.com/wnba/player/_/id/101/x" }, { href: "sportscenter://x?uid=s:40~l:59~a:101" }] }), host: who({ links: [{ href: "https://example.com/nba/player/_/id/101/x" }] }), beside: who({ links: [web(101), web(7, "team/_")] }),
+      tails: ["101abc", "101.5", "101-7"].map((x) => who({ links: [app(x)] })).concat(who({ headshot: { href: "https://a.espncdn.com/i/headshots/nba/players/full/101.pngbackup" } })),
+      ends: [app("101&section=stats"), app("101#x")].map((l) => who({ links: [l] })).concat(who({ headshot: { href: "https://a.espncdn.com/i/headshots/nba/players/full/101.png?w=96" } })),
       now: when(nowIso), skew: when("2026-12-29T23:03:00Z"), ahead: when("2026-12-29T23:20:00Z"), year: when("2027-12-29T23:00:00Z"), old: when("2026-12-29T20:00:00Z"), bare: when("2026"), zone: when("2026-12-29T23:00:00"), words: when("Dec 29, 2026"), num: when(1798585200000),
     };
   }, TICKET_NOW);
@@ -5640,6 +5642,8 @@ async function ideasListChecks(browser, base) {
   is("   two ids in one link, in two links, or a picture, an id or a uid of somebody else: nobody is marked, and it is counted", [inj.inOne, inj.two, inj.head, inj.own, inj.uid].join(" "), "/1 /1 /1 /1 /1");
   is("   a team's id, a story's, another league's or another site's is not a player's", [inj.team, inj.story, inj.league, inj.host].join(" "), "/1 /1 /1 /1");
   is("   and beside his own it does no harm", inj.beside, "101/0");
+  is("   an id that runs on into something else is none: a:101abc, a:101.5, 101.pngbackup", inj.tails.join(" "), "/1 /1 /1 /1");
+  is("   and one that ends where a link's part ends is one", inj.ends.join(" "), "101/0 101/0 101/0");
   is("4. a list's time: now, and a clock three minutes off", inj.now + " " + inj.skew, "0 0");
   is("   from 20 minutes or a year ahead it is refused, not called new", inj.ahead + " " + inj.year, "refused refused");
   is("   three hours old is that old; a year, a time with no zone, words or a number are refused", [inj.old, inj.bare, inj.zone, inj.words, inj.num].join(" "), "-180 refused refused refused refused");
@@ -5654,6 +5658,114 @@ async function ideasListChecks(browser, base) {
   await tkAt(p, "2026-12-29T21:00:00Z");
   ok("   a phone's clock put back does not keep a list new", !/Injury list read/.test(await tiSay(p, "injury")), await tiSay(p, "injury"));
   ok("no errors", !got.problems.length, got.problems.join("; ") || "clean");
+  await p.context().close();
+}
+
+// The second review of PR 115 (2026-12-29). A line is changed and the next tap or key is on odds that are
+// still on the screen for the ticket as it was: 25+ was given 20+'s +410 with its sign turned, over
+// its own +620. Each was run on 66c7b17 first.
+async function ticketLateChecks(browser, base) {
+  const M20 = idea("101", "pts", "atleast", 20), M25 = idea("101", "pts", "atleast", 25), L15 = idea("102", "pts", "atleast", 15);
+  const HOWS = ["tap", "click", "no change event", "before the redraw"];
+  let p, problems;
+  const quotes = async () => Object.fromEntries((await tkDraft(p)).quotes.map((q) => [q.key, q.american]));
+  const field = (name) => p.$eval('[data-tk-in="' + name + '"]', (x) => (x.parentNode.querySelector("button") || { textContent: "" }).textContent.replace("−", "-") + x.value).catch(() => "gone");
+  const start = async (two) => {
+    ({ p, problems } = await openIdeas(browser, base, { hasTouch: true, isMobile: true }));
+    await tiTap(p, "add", M20); if (two) await tiTap(p, "add", L15);
+    await p.click("#ticketBar"); await tkTap(p, "same"); await tkType(p, "stake", "25"); await tkType(p, "total", "410");
+  };
+  const own = (key, a, at) => p.evaluate(([k, v, t]) => { SP.ticket.change((d) => { d.quotes.push({ key: k, american: v, at: t || Date.now() }); }); }, [key, a, at]);
+  // He types 25 over 20 and the very next thing is a tap on `sel`.
+  // `quiet` leaves the key itself out, as a browser that fills a field in can: only what comes after it is seen.
+  const then = async (how, sel, v, quiet) => {
+    await tkTap(p, "edit", M20);
+    if (how === "tap" || how === "click") { await p.fill("[data-tk-line]", v || "25"); await p[how](sel); }
+    else await p.evaluate(([h, q, x, s]) => {
+      const f = document.querySelector("[data-tk-line]"); f.focus(); f.value = x; if (!s) f.dispatchEvent(new Event("input", { bubbles: true }));
+      if (h === "before the redraw") f.dispatchEvent(new Event("change", { bubbles: true }));
+      document.querySelector(q).click();
+    }, [how, sel, v || "25", quiet]);
+    await p.waitForTimeout(60);
+  };
+  const SIGN = (part) => '[data-tk-part="' + part + '"] [data-tk="sign"]';
+
+  for (const how of HOWS) {
+    await start(); await then(how, SIGN("total"));
+    let q = await quotes(), f = await field("total");
+    ok("1. the total's sign after 25 is typed (" + how + "): 25+ gets no odds nobody typed", (await sels(p)) === "Marsh pts atleast 25 false" && !(M25 in q) && q[M20] === 410 && f === "+" && !(await p.$(".tk-pays")), JSON.stringify(q) + " field " + f);
+    if (how !== "tap" && how !== "click") ok("     and he is told the tap was not used", /not used/.test(await tkSay(p, "late")), await tkSay(p, "late"));
+    await p.context().close();
+    await start(); await own(M25, 620); await then(how, SIGN("total"));
+    q = await quotes(); f = await field("total");
+    ok("     and a +620 it already had stands", q[M25] === 620 && q[M20] === 410 && f === "+620", JSON.stringify(q) + " field " + f);
+    await p.context().close();
+    // Without Lang the ticket is Marsh alone, at +210.
+    await start(true); await tkTap(p, "cmp"); await tkTap(p, "leave", L15); await tkType(p, "other", "210"); await then(how, SIGN("cmp"));
+    q = await quotes();
+    ok("2. the comparison's sign (" + how + "): the new shorter ticket gets none either", !(M25 in q) && q[M20] === 210, JSON.stringify(q));
+    await tkType(p, "total", "500");
+    ok("     so with the longer total typed nothing is compared yet", !/has to do/.test(await tkSay(p, "two")) && (await field("other")) === "+", (await field("other")) + " " + (await tkSay(p, "two")).slice(0, 200));
+    await p.context().close();
+  }
+
+  // The same gap, for whatever else is still on the screen for the ticket as it was.
+  for (const how of HOWS.slice(2)) {
+    await start(); await tkAt(p, "2026-12-29T23:16:00Z"); await own(M25, 620, Date.parse("2026-12-29T23:05:00Z")); await then(how, '[data-tk="still"]', "25", true);
+    ok("3. “Still +410” (" + how + ") does not renew the +620 he has not looked at", (await tkDraft(p)).quotes.filter((q) => q.key === M25)[0].at === Date.parse("2026-12-29T23:05:00Z"));
+    await p.context().close();
+    const type = async (name, v) => { await tkTap(p, "edit", M20); await p.evaluate(([h, n, x]) => {
+      const f = document.querySelector("[data-tk-line]"), t = document.querySelector('[data-tk-in="' + n + '"]'); f.value = "25"; if (h === "before the redraw") f.dispatchEvent(new Event("change", { bubbles: true }));
+      t.focus(); t.value = x; t.dispatchEvent(new Event("input", { bubbles: true }));
+    }, [how, name, v]); await p.waitForTimeout(60); };
+    await start(); await type("total", "4105");
+    ok("     a key in the total (" + how + ") is not 25+'s", !(M25 in await quotes()) && (await sels(p)) === "Marsh pts atleast 25 false" && (await field("total")) === "+" && /not saved/.test(await tkSay(p, "late")), JSON.stringify(await quotes()) + " " + await tkSay(p, "late"));
+    ok("       and he is still in that field, now for 25+", (await p.evaluate(() => document.activeElement.getAttribute("data-tk-in"))) === "total" && (await p.keyboard.type("620"), (await quotes())[M25] === 620), JSON.stringify(await quotes()));
+    await p.context().close();
+    await start(); await tkTap(p, "offer"); await tkType(p, "term:boost", "30"); await type("paid", "127.50");
+    ok("     nor is a payout off the old slip", (await tkDraft(p)).paid === "", (await tkDraft(p)).paid);
+    await p.context().close();
+    await start(); await type("stake", "255");
+    ok("     but the stake is his whatever the line is", (await tkDraft(p)).stake === "255" && (await field("stake")).endsWith("255") && (await sels(p)) === "Marsh pts atleast 25 false", (await tkDraft(p)).stake);
+    await p.keyboard.type("0");
+    ok("       and he types on at its end", (await tkDraft(p)).stake === "2550", (await tkDraft(p)).stake);
+    await p.context().close();
+    // Each one's own odds: Marsh's went with his line, Lang's did not.
+    await start(true); await tkTap(p, "offer"); await p.click(".tk-terms summary"); await tkType(p, "term:floor", "500"); await tkType(p, "price:" + M20, "110"); await tkType(p, "price:" + L15, "120");
+    const at = (n) => '.tk-odds:has([data-tk-in="' + n + '"]) [data-tk="sign"]', price = async () => (await tkDraft(p)).sels.map((s) => s.price).join("/");
+    await then(how, at("price:" + M20)); const got = await price();
+    ok("     the sign on his own odds (" + how + ") sets none for 25+, and he is told", got === "/-120" && /not used/.test(await tkSay(p, "late")), got + " " + await tkSay(p, "late"));
+    await p.context().close();
+    await start(true); await tkTap(p, "offer"); await p.click(".tk-terms summary"); await tkType(p, "term:floor", "500"); await tkType(p, "price:" + L15, "120"); await then(how, at("price:" + L15));
+    ok("       on the other one's it does what it says", (await price()) === "/+120", await price());
+    await p.context().close();
+    await start(); await tkTap(p, "offer"); await p.click(".tk-terms summary"); await tkType(p, "term:floor", "500"); await then(how, at("term:floor"));
+    ok("       and so it does on a term of the offer", (await tkDraft(p)).offer.raw.floor === "+500", (await tkDraft(p)).offer.raw.floor);
+    await p.context().close();
+    // A line that is not one: the total on the screen is not for what he typed.
+    await start(); await then(how, SIGN("total"), "21.5"); const q = await quotes();
+    ok("     with 21.5 typed (" + how + ") the total keeps its sign", q[M20] === 410 && (await field("total")) === "+410" && /not used/.test(await tkSay(p, "late")), JSON.stringify(q) + " " + await field("total"));
+    await tkType(p, "total", "620");
+    ok("       and takes none until the line is right", (await quotes())[M20] === 410 && (await field("total")) === "+410", JSON.stringify(await quotes()));
+    await p.context().close();
+  }
+
+  // 4. No figure stands beside a line that is still being typed.
+  await start(true); await tkTap(p, "cmp"); await tkTap(p, "leave", L15); await tkType(p, "other", "210");
+  const shown = async () => [!!(await p.$(".tk-pays")), !!(await p.$(".tk-two"))].join();
+  const was = await shown(); await tkTap(p, "edit", M20); await p.focus("[data-tk-line]"); await p.keyboard.press("End"); await p.keyboard.press("Backspace");
+  const inIt = () => p.evaluate(() => { const f = document.activeElement; return (f.hasAttribute("data-tk-line") ? f.value + "@" + f.selectionStart : "lost"); });
+  ok("4. one key in the line and every figure goes, before he leaves the field", was === "true,true" && (await shown()) === "false,false" && /Finish/.test(await tkSay(p, "results")), was + " then " + await shown());
+  ok("     he keeps his place in it", (await inIt()) === "2@1", await inIt());
+  await p.keyboard.type("0");
+  ok("     back at 20 they return", (await shown()) === "true,true" && (await inIt()) === "20@2", (await shown()) + " " + await inIt());
+  await p.keyboard.press("Backspace"); await p.keyboard.type("5"); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  ok("     another drawing in between brings none back and takes no key away", (await shown()) === "false,false" && (await inIt()) === "25@2", (await shown()) + " " + await inIt());
+  await p.keyboard.press("Tab"); await p.waitForTimeout(60);
+  ok("     Tab saves it and goes on to +", (await sels(p)) === "Marsh pts atleast 25 false; Lang pts atleast 15 false" && (await p.evaluate(() => document.activeElement.getAttribute("data-tk") + document.activeElement.getAttribute("data-arg"))) === "step1", (await sels(p)) + " " + await p.evaluate(() => document.activeElement.outerHTML.slice(0, 90)));
+  await p.fill("[data-tk-line]", "26"); await p.click('[data-tk-in="total"]'); await p.waitForTimeout(60); await p.keyboard.type("700");
+  ok("     from the line straight into the total: what is typed there is the new ticket's", (await tkDraft(p)).typed === "+700" && /26/.test(await sels(p)), (await tkDraft(p)).typed + " " + await sels(p));
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
   await p.context().close();
 }
 
@@ -5692,6 +5804,7 @@ const GROUPS = [
   ["ideas review", ideasReviewChecks],
   ["ideas games", ideasGameChecks],
   ["ideas list", ideasListChecks],
+  ["ticket late", ticketLateChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],

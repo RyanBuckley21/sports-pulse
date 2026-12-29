@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var SP = window.SP || (window.SP = {});
-  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, view = "ticket", seen = "", late = "", moved = null, bad = null, logos = function () { return ""; };
+  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, view = "ticket", seen = "", late = "", moved = null, bad = null, drawn = "", logos = function () { return ""; };
   function T() { return SP.ticket; }
   function X() { return SP.ticket.math; }
   function R() { return SP.bets.rules; }
@@ -246,6 +246,35 @@
     draw(); T().told();
     return true;
   }
+  // ODDS ARE FOR THE TICKET THEY STAND BESIDE. A line saves the moment he leaves it and the fields are
+  // drawn again just after, so a tap can still land on odds of the ticket as it was: 25+ was given
+  // 20+'s +410 with its sign turned, over its own +620, and so was a comparison (second review of
+  // PR 115, 2026-12-29). `drawn` is the ticket the fields were drawn for. The stake and the offer's
+  // terms are his whatever the ticket is.
+  function lineField() { return host.querySelector("[data-tk-line]"); }
+  function unsaved() { var f = lineField(); return !!f && f.value !== f.defaultValue; }
+  function misfit(name, what) {
+    var one = name.indexOf("price:") === 0 && name.slice(6);
+    if (!one && ["total", "other", "paid"].indexOf(name) < 0) return false;
+    if (one ? sel(one) && !(bad && bad.id === one) : !bad && X().keyOf(T().current().sels) === drawn) return false;
+    late = (bad ? "Put the number marked on your ticket right first. " : "You changed a line, and those odds were for the ticket before it. ") + what;
+    painted.total = painted.offer = painted.slip = painted.cmp = null;
+    return true;
+  }
+  // Where he is, to be put back there when the part he is in is drawn again. A sign goes by its field.
+  function spot(el) {
+    if (!el || !host.contains(el)) return null;
+    var own = el.getAttribute("data-tk-in"), act = el.getAttribute("data-tk"), arg = el.getAttribute("data-arg"), by = act === "sign" && el.parentNode.querySelector("input").getAttribute("data-tk-in");
+    return { el: el, back: function (to) {
+      if (el.isConnected) return;
+      var again = [].filter.call(host.querySelectorAll(own ? "[data-tk-in]" : act ? '[data-tk="' + act + '"]' : "[data-tk-line]"), function (x) {
+        return own ? x.getAttribute("data-tk-in") === own : by ? x.parentNode.querySelector("input").getAttribute("data-tk-in") === by : !act || x.getAttribute("data-arg") === (to == null ? arg : to);
+      })[0];
+      if (!again) return;
+      again.focus({ preventScroll: true });
+      if (again.type === "text") again.setSelectionRange(again.value.length, again.value.length);
+    } };
+  }
   function draw(how) {
     clearTimeout(timer);
     if (!shown()) return;
@@ -255,7 +284,7 @@
       how = "all"; bad = null;
     }
     if (bad && !d.sels.some(function (s) { return X().idOf(s) === bad.id; })) bad = null;
-    seen = is; moved = null;
+    seen = is; moved = null; drawn = key;
     if (how === "all") painted = {};
     function plain(part, s) { paint(part, s, s); }
     function fields(part, sig, s) { paint(part, JSON.stringify(sig), s); }
@@ -263,6 +292,8 @@
     plain("views", viewsPart(d));
     plain("note", (T().trouble() ? '<p class="tk-note is-warn" role="status">' + esc(T().trouble()) + "</p>" : "") + (d.note ? '<p class="tk-note is-warn" role="status">' + esc(d.note) + "</p>" : ""));
     fields("ticket", [d.sels, open.edit, bad], ticketPart(d));
+    // While a line is being typed the ticket still holds the old one, and no figure may stand beside it.
+    var wait = bad ? "Put the number marked above right first." : unsaved() ? "Finish the number above first." : "";
     plain("add", addPart(d));
     plain("confirm", confirmPart(d));
     plain("injury", SP.ideas.ticket(d.sels));
@@ -270,11 +301,11 @@
     plain("counts", countsPart(k));
     fields("total", [key], totalPart(d));
     fields("offer", [d.sels.length > 0 && key, d.offer.on, open.terms, d.offer.unit, d.offer.types, SP.offerMath.odds(d.offer.raw.floor) != null, d.sels.map(stalePrice), open.terms ? 0 : d.offer.raw.boost], offerPart(d));
-    plain("results", bad ? '<p class="tk-wait">Put the number marked above right first.</p>' : results(k));
+    plain("results", wait ? '<p class="tk-wait">' + wait + "</p>" : results(k));
     html = slipAsk(k); fields("slip", [!html, key], html);
-    plain("says", bad ? "" : slipSays(k));
+    plain("says", wait ? "" : slipSays(k));
     html = cmpAsk(k); fields("cmp", [!html, key, open.cmp, d.cmp.id], html);
-    plain("two", bad ? "" : cmpSays(d));
+    plain("two", wait ? "" : cmpSays(d));
     plain("how", howPart());
     [].forEach.call(host.querySelectorAll("[data-tk-view]"), function (x) { x.hidden = x.getAttribute("data-tk-view") !== view; });
     SP.ideas.draw();
@@ -352,12 +383,15 @@
     unit: function (u) { T().change(function (d) { d.offer.unit = u; }); },
     type: function (t) { T().change(function (d) { var i = d.offer.types.indexOf(t); if (i < 0) d.offer.types.push(t); else d.offer.types.splice(i, 1); }); },
     stake: function (v) { T().change(function (d) { d.stake = String(v); }); painted.total = null; },
-    still: function () { T().total(T().current().typed, Date.now()); },
-    stillprice: function (id) { var s = sel(id); if (s) T().price(id, s.price, Date.now()); },
-    stillother: function () { T().other(T().current().cmp.typed, Date.now()); },
+    still: function () { if (!misfit("total", "Your tap was not used.")) T().total(T().current().typed, Date.now()); },
+    stillprice: function (id) { if (misfit("price:" + id, "Your tap was not used.")) return; var s = sel(id); if (s) T().price(id, s.price, Date.now()); },
+    stillother: function () { if (!misfit("other", "Your tap was not used.")) T().other(T().current().cmp.typed, Date.now()); },
     cmp: function () { open.cmp = !open.cmp; if (!open.cmp) T().choose("", Date.now()); },
     leave: function (id) { T().choose(id, Date.now()); },
-    sign: function (a, b) { b.textContent = b.textContent === "+" ? "−" : "+"; typed(b.parentNode.querySelector("input")); }
+    sign: function (a, b) {
+      if (misfit(b.parentNode.querySelector("input").getAttribute("data-tk-in"), "Your tap was not used.")) return;
+      b.textContent = b.textContent === "+" ? "−" : "+"; typed(b.parentNode.querySelector("input"));
+    }
   };
   function typed(input) {
     var v = input.value, name = input.getAttribute("data-tk-in"), now = Date.now();
@@ -383,14 +417,12 @@
     var anew = (act === "ok" || act === "view") && fresh();
     if (act === "ok" || act === "view") {}
     else if (stale(act === "same" ? "Nothing was confirmed." : "Your tap was not used.")) return;
-    if (!anew) saveLine(host.querySelector("[data-tk-line]"));
-    if (moved && act !== "same" && arg === moved.from) arg = moved.to;          // the line just typed gave it a new name
+    if (!anew) saveLine(lineField());
+    var at = spot(b);
+    if (moved && act !== "same" && act !== "stillprice" && arg === moved.from) arg = moved.to;          // the line just typed gave it a new name
     ACT[act](arg, b);
     draw(anew ? "all" : "own"); T().told();
-    if (!b.isConnected) {                      // the part was drawn again: leave him where he was
-      var again = [].filter.call(host.querySelectorAll('[data-tk="' + act + '"]'), function (x) { return x.getAttribute("data-arg") === arg; })[0];
-      if (again) again.focus({ preventScroll: true });
-    }
+    at.back(arg);
   });
   // The bar over the tabs leads to the ticket, and on this page that is the other view.
   document.addEventListener("click", function (e) {
@@ -398,9 +430,13 @@
     e.preventDefault(); fresh(); show("ticket"); draw(); window.scrollTo(0, 0);
   });
   document.addEventListener("input", function (e) {
-    if (!shown() || !host.contains(e.target) || !e.target.hasAttribute("data-tk-in")) return;
+    if (!shown() || !host.contains(e.target) || !(e.target.hasAttribute("data-tk-in") || e.target.hasAttribute("data-tk-line"))) return;
     if (stale("What you just typed was not saved.")) return;
-    typed(e.target); draw("own");
+    if (e.target.hasAttribute("data-tk-line")) { draw("own"); return; }              // saved when he leaves it: until then only the figures go
+    var at = spot(e.target);
+    saveLine(lineField());
+    if (!misfit(e.target.getAttribute("data-tk-in"), "What you just typed was not saved.")) typed(e.target);
+    draw("own"); at.back();
   });
   document.addEventListener("change", function (e) {
     if (!shown() || !host.contains(e.target) || !e.target.hasAttribute("data-tk-line")) return;
@@ -410,7 +446,11 @@
     if (stale("That line was not saved.")) return;
     saveLine(e.target);
     seen = T().state(T().current());
-    setTimeout(function () { draw(); T().told(); }, 0);          // not "own": another tab may have saved since
+    setTimeout(function () {
+      var at = shown() && spot(document.activeElement), was = moved, arg = at && at.el.getAttribute("data-arg");
+      draw(); T().told();
+      if (at) at.back(was && arg === was.from ? was.to : arg);
+    }, 0);          // not "own": another tab may have saved since
   });
   document.addEventListener("toggle", function (e) {
     if (!shown() || !host.contains(e.target) || !e.target.classList.contains("tk-more")) return;

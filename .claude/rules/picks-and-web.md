@@ -99,7 +99,11 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   tipped off since it was drawn, and it confirms nothing. Each is listed with its game, because a club can have two.
 - **A line is what is typed or nothing** (`readLine`, one for both views). 21.5 under N+ was once rounded to 22 and
   counted as his own. One that is not a line stays in its field, said, and nothing is confirmed or worked out until it
-  is put right. A tap can come with no `change` event, so the click saves the open field first.
+  is put right. A tap can come with no `change` event, so the click saves the open field first. From the first key in
+  a line until it is saved, no figure is on the screen.
+- **Odds are for the ticket they were drawn beside** (`misfit`). A line saves before the fields are drawn again, so
+  a tap can land on the old ticket's odds: a sign turned there once gave 25+ the total of 20+. Any new control that
+  stores a total, a comparison, a payout or one's own odds goes through it.
 - **Coming back to the ticket is a full redraw when the stored one has moved** (`fresh`). `draw("own")` is only for a
   change this page has just made: used for a view switch it left +410 in the field over a payout at +210.
 - Selections, same-game groups and outer picks are three counts. Where the offer does not say which is a
