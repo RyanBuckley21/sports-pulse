@@ -489,6 +489,35 @@ def _total_minimum():
     return rows
 
 
+def player_logs():
+    """web/nba_player_logs.json: the REAL nba_player_logs.py over the 117 captured games of
+    nba_boxscores_fixture.json. run.js counts the same games again from the raw capture."""
+    import nba_player_logs
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "nba_boxscores_fixture.json"), encoding="utf-8") as fh:
+        raw = json.load(fh)
+
+    class Reply:
+        def __init__(self, body):
+            self.json = lambda: body
+
+        def raise_for_status(self):
+            pass
+
+    class Feed:
+        def get(self, url, params=None, timeout=None):
+            if "event" in params:
+                return Reply(raw["summaries"][params["event"]])
+            month = str(params["dates"])[:6]
+            return Reply({"events": [e for e in raw["events"] if e["date"].replace("-", "").startswith(month)]})
+
+    data, _ = nba_player_logs.update({}, Feed(), datetime.date(2026, 11, 11), sleep=lambda s: None)
+    out = os.path.join(REPO, "web", "nba_player_logs.json")
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(nba_player_logs.dump(data))
+    return out
+
+
 def build():
     with open(MOCK) as fh:
         mock = json.load(fh)
@@ -529,3 +558,4 @@ def build():
 
 if __name__ == "__main__":
     print("wrote %s" % build())
+    print("wrote %s" % player_logs())

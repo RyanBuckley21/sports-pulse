@@ -53,6 +53,9 @@
  *   offer count                A restore that deletes no bet, and typed prices that
  *                              count only after Done, whatever order they came in, and
  *                              are remembered as typed when he never taps it.
+ *   player logs                The NBA player pages: every count against a second one
+ *                              made from the raw box scores, nights off, trades, missing
+ *                              numbers, the threshold, and no price or prediction.
  *   track record               The page behind Picks: the -200 split and the
  *                              record shown beside every price, on a board
  *                              bet_board.py built from real games.
@@ -4319,6 +4322,289 @@ async function offerKeptChecks(browser, base) {
   settled();
 }
 
+// -------------------------------------------------------------- player logs
+// The NBA player pages (web/insights/player-logs.js), on 117 real games built by the real
+// nba_player_logs.py. What the page prints is held to a second count made here from the raw
+// capture, which shares no code with the page or the builder. Cases the capture lacks (a
+// number ESPN left out, two men with one name, a run of nights off) are made up, and say so.
+const NBA_MARKETS = { pts: ["points"], reb: ["rebounds"], ast: ["assists"], pra: ["points", "rebounds", "assists"],
+                      fg3: ["threePointFieldGoalsMade-threePointFieldGoalsAttempted"], stl: ["steals"], blk: ["blocks"] };
+function nbaTruth(name) {
+  const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "nba_boxscores_fixture.json"), "utf8"));
+  const at = {};
+  raw.events.forEach((e) => { at[e.id] = Date.parse(e.date); });
+  const games = [];
+  Object.keys(raw.summaries).forEach((id) => raw.summaries[id].boxscore.players.forEach((b) =>
+    b.statistics.forEach((g) => g.athletes.forEach((a) => {
+      if (a.athlete.displayName !== name || a.didNotPlay) return;
+      const by = {};
+      g.keys.forEach((k, i) => { by[k] = Number(a.stats[i].split("-")[0]); });
+      games.push({ at: at[id], club: b.team.abbreviation, by: by });
+    }))));
+  return games.sort((a, b) => a.at - b.at);
+}
+// The day is fixed: the logs end on Nov 10, and whether the page calls that late depends on
+// today. It says nothing from July to September, so on the real clock this group failed then.
+const LOGS_DAY = "2026-12-29T17:00:00Z";
+async function openPlayers(browser, base, edit, opts, day) {
+  const p = await newPage(browser, opts);
+  await p.clock.setFixedTime(new Date(day || LOGS_DAY));
+  const problems = collectProblems(p, base);
+  await p.route("**/data.json*", (route) => {
+    const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+    data.generated_at = day || LOGS_DAY;
+    data.insights.ui = { sport_labels: { nba: "NBA", cfb: "College Football" } };
+    data.insights.players.push({ sport: "nba", name: "Luka Doncic", team: "LAL", pos: "G", pulse: { score: 100, label: "Scorching" }, signals: [] });
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+  });
+  if (edit) await p.route("**/nba_player_logs.json*", edit);
+  await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+  await p.waitForTimeout(150);
+  await goRoute(p, "#/players");
+  return { p, problems };
+}
+const pickNba = async (p) => { await p.click('[data-sport="nba"]'); await p.waitForSelector("#nlQuery"); };
+const openPlayer = async (p, name) => { await p.fill("#nlQuery", name); await p.click(".nl-row"); await p.waitForSelector(".nl-page"); };
+
+async function playerLogChecks(browser, base) {
+  const { p, problems } = await openPlayers(browser, base);
+  ok("another league has no search", (await p.$("#nlQuery")) === null);
+  await pickNba(p);
+  ok("the NBA has a search above its own list", await p.isVisible("#nlHot .pi-row") && /2026-27 regular season, through Nov 10/.test(await p.innerText(".nl-through")));
+  ok("  which says later games are not in", /Later games are not in yet/.test(await p.innerText(".nl-through")));
+
+  const names = () => p.$$eval("#nlFound .nl-name", (x) => x.map((n) => n.textContent));
+  await p.fill("#nlQuery", "dončić");
+  ok("an accent finds the plain spelling, and the leaders step aside", (await names()).join() === "Luka Doncic" && !(await p.isVisible("#nlHot")), (await names()).join());
+  await p.fill("#nlQuery", "lakers");
+  const lakers = await names();
+  await p.fill("#nlQuery", "");
+  await p.selectOption("#nlClub", "LAL");
+  ok("a team is found by typing it and by the menu", lakers.length > 9 && (await names()).join() === lakers.join(), lakers.length + " players");
+  await p.selectOption("#nlClub", "");
+  await p.fill("#nlQuery", "zzz");
+  ok("nobody found is said", /No NBA player matches/.test(await p.innerText("#nlFound")));
+
+  // Every market, both sides, five thresholds and four windows, against the raw capture.
+  let cells = 0;
+  const wrong = [];
+  for (const name of ["Luka Doncic", "Nique Clifford", "Pascal Siakam", "Ivica Zubac"]) {
+    const truth = nbaTruth(name);
+    await openPlayer(p, name);
+    for (const m of Object.keys(NBA_MARKETS)) {
+      await p.click('[data-nl-market="' + m + '"]');
+      const vs = truth.map((g) => NBA_MARKETS[m].reduce((s, k) => s + g.by[k], 0));
+      const mean = vs.reduce((a, b) => a + b, 0) / vs.length;
+      if (Number(await p.inputValue("#nlLine")) !== Math.floor(mean) + 0.5) wrong.push(name + " " + m + " start");
+      for (const side of ["over", "under"]) {
+        await p.click('[data-nl-side="' + side + '"]');
+        const drawn = await p.$$eval(".nl-near tbody tr", (trs) => trs.map((tr) => [].map.call(tr.children, (c) => c.textContent)));
+        for (const row of drawn) {
+          [5, 10, 20, 0].forEach((n, i) => {
+            const w = n ? vs.slice(-n) : vs, hit = w.filter((v) => side === "over" ? v > Number(row[0]) : v < Number(row[0])).length;
+            cells++;
+            if (row[i + 1] !== hit + "/" + w.length) wrong.push([name, m, side, row[0], n, row[i + 1], hit + "/" + w.length].join(" "));
+          });
+        }
+      }
+    }
+    await p.click("[data-nl-back]");
+    await p.waitForSelector("#nlQuery");
+  }
+  ok("every count equals one made from the raw box scores", !wrong.length && cells === 1120, wrong.slice(0, 3).join("; ") || cells + " counts");
+
+  // A night off is listed and not counted; a trade is one player with two clubs.
+  await openPlayer(p, "Pascal Siakam");
+  const siakam = await p.innerText(".nl-page");
+  ok("a night off is in the log and in no count", /Nov 2\s+\S+( \S+)?\s+Did not play/.test(siakam) && siakam.includes(nbaTruth("Pascal Siakam").length + " played · 1 did not play"));
+  ok("fewer than 20 games is said", /Only \d+ games played, so/.test(siakam));
+  await p.goBack();
+  ok("the phone's own back returns to the search as it was", await p.inputValue("#nlQuery") === "Pascal Siakam" && await p.isVisible(".nl-row"));
+  await openPlayer(p, "Nique Clifford");
+  const cliff = await p.innerText(".nl-page");
+  ok("a trade is one player: both clubs' games, and where he moved", /Joined OKC from SAC/.test(cliff) && /With SAC\s+\d\/6/.test(cliff) && /With OKC\s+\d\/1/.test(cliff) && /Oklahoma City Thunder/.test(cliff));
+
+  // The threshold: steps, typing, a whole number, nonsense.
+  await p.click("[data-nl-back]");
+  await openPlayer(p, "Luka Doncic");
+  await p.click('[data-nl-market="pts"]');
+  await p.click('[data-nl-side="over"]');
+  const start = Number(await p.inputValue("#nlLine"));
+  await p.click('[data-nl-step="1"]');
+  ok("plus raises it by one", Number(await p.inputValue("#nlLine")) === start + 1);
+  const type = async (v) => { await p.fill("#nlLine", v); await p.press("#nlLine", "Enter"); await p.waitForTimeout(60); return p.inputValue("#nlLine"); };
+  const pts = nbaTruth("Luka Doncic").map((g) => g.by.points);
+  const season = () => p.innerText('[data-window="0"] b');
+  ok("a whole number can be typed", await type("40") === "40");
+  const over = await season();
+  await p.click('[data-nl-side="under"]');
+  const under = await season(), n = pts.length;
+  ok("a game that lands on it is neither over nor under, and is said", over === pts.filter((v) => v > 40).length + "/" + n && under === pts.filter((v) => v < 40).length + "/" + n &&
+     pts.includes(40) && /landed on exactly 40/.test(await p.innerText(".nl-page")), over + " " + under);
+  ok("what is not a number puts the old one back", await type("abc") === "40" && await type("") === "40");
+  await type("0");
+  ok("it stops at 0.5", await p.inputValue("#nlLine") === "0.5" && await p.isDisabled('[data-nl-step="-1"]'));
+  await p.click('.nl-near tbody tr:nth-child(3) button');
+  ok("a nearby threshold can be tapped", await p.inputValue("#nlLine") === "2.5");
+  ok("streaks are explained only when asked", !(await p.$(".nl-streak-note")) && (await p.click("[data-nl-info]"), await p.isVisible(".nl-streak-note")));
+  const words = await p.innerText(".nl-page");
+  ok("it says past games, and never a price, a chance or a projection", /not a prediction/.test(words) && !/odds|price|sportsbook|DraftKings|projected|expected|chance|matchup|\bbet\b/i.test(words));
+
+  // Small and large phones, and the size of what is tapped.
+  const tight = [];
+  for (const w of [320, 390, 430]) {
+    await p.setViewportSize({ width: w, height: 800 });
+    await p.click('[data-nl-market="pra"]');
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) tight.push(w + " scrolls sideways");
+    tight.push(...await p.$$eval(".nl-page button, #nlLine", (els) => els.filter((e) => e.getBoundingClientRect().height < 40).map((e) => e.textContent + " is short")));
+  }
+  ok("no sideways scroll at 320, 390 and 430, and nothing too small to tap", !tight.length, tight.join("; "));
+
+  // From a leader's card.
+  await p.click("[data-nl-back]");
+  await p.fill("#nlQuery", "");
+  await p.click('#nlHot .pi-row:has-text("Luka Doncic")');
+  await p.click("#nlHot [data-nl-open]");
+  ok("a leader's card opens the same page", /Luka Doncic/.test(await p.innerText(".nl-id")));
+  await goRoute(p, "#/games");
+  await goRoute(p, "#/players");
+  ok("leaving the tab closes the page", !(await p.$(".nl-page")) && await p.isVisible("#nlQuery"));
+  ok("no console errors or 4xx", problems.length === 0, problems.join("; ") || "clean");
+
+  // MADE UP: what the capture has no example of.
+  const made = await p.evaluate(() => {
+    const M = SP.playerLogs.math, pts = M.MARKETS[0], pra = M.MARKETS[3];
+    const row = (id, v, ast) => [id, 0, 10, v, 1, ast === undefined ? 1 : ast, 0, 0, 0];
+    const game = (i, h, a, hr, ar) => ({ id: String(i), d: "2026-11-0" + i, h: h, a: a, s: [1, 1], rows: { h: hr, a: ar } });
+    const model = M.build({
+      season: 2027, through: "2026-11-09", fields: ["id", "started", "min", "pts", "reb", "ast", "fg3", "stl", "blk"], missing: [],
+      teams: { AAA: { name: "Alpha" }, BBB: { name: "Beta" } }, players: { 1: ["Sam O'Neal-Jones Jr.", "G"], 2: ["Sam O'Neal-Jones Jr.", "C"], 3: ["Never Plays", "F"] },
+      games: [game(1, "AAA", "BBB", [row("1", 5), ["3"]], [row("2", 50)]), game(2, "AAA", "BBB", [row("1", 6, null)], []),
+              game(3, "BBB", "AAA", [], [["1"]]), game(4, "AAA", "BBB", [], []), game(5, "AAA", "BBB", [row("", 9)], []),
+              game(6, "AAA", "BBB", [row("1", 0)], []), game(7, "AAA", "BBB", [], [row("1", 7)]), game(8, "AAA", "BBB", [], [])],
+    });
+    const one = model.players[1], ks = (id) => model.players[id].rows.map((r) => r.kind);
+    return {
+      lines: M.logLines(model.players[3].rows).map((x) => x.rows.length).join() + " " + M.logLines(one.rows).map((x) => x.rows.length).join(), kinds: ks(1), clubs: one.clubs, since: one.since, never: [model.players[3].played.length, ks(3).length],
+      same: M.search(model, "oneal jones", "").map((p) => p.id).sort(), pts2: M.average(model.players[2].played, pts),
+      pra: M.tally(one.played, pra, 6.5, "over"), pts: M.tally(one.played, pts, 5, "over"),
+      zero: M.tally(one.played, pts, 0.5, "under").hit, streak: M.streaks(one.rows, pts, 4.5, "over"),
+      cut: M.streaks(one.rows.slice(0, 2), pra, 6.5, "over"), rate: M.per36(one.played, pts),
+      read: ["7", "7.5", "7,5", "7.3", ".", "-3", "1e2", "999", "0"].map(M.readLine), near: [M.near(0.5), M.near(1), M.near(7.5)],
+    };
+  });
+  ok("nights off, games he is not in, a line with no name and a trade are told apart (made up)",
+     made.kinds.join() === "played,played,dnp,absent,unclear,played,played,absent" && made.clubs.join() === "AAA,BBB" && made.since === 1, made.kinds.join());
+  ok("three nights off in a row are one line, and an unclear one keeps its own", made.lines === "4,1,3 1,1,1,1,1,1,1,1", made.lines);
+  ok("two men with one name stay two men", made.same.join() === "1,2" && made.pts2 === 50);
+  ok("a man who never played has no games to count", made.never[0] === 0 && made.never[1] === 8, made.never.join());
+  ok("a number ESPN left out leaves the sample, only where it is needed", made.pra.games === 3 && made.pra.missing === 1 && made.pts.games === 4 && made.pts.missing === 0, JSON.stringify(made.pra));
+  ok("a zero is an under", made.zero === 1);
+  ok("streaks: the run now, the longest, and none across a missing number", made.streak.way === "over" && made.streak.now === 1 && made.streak.longest === 2 && made.cut.way === null && made.cut.now === 0, JSON.stringify([made.streak, made.cut]));
+  ok("per 36 is total over total", Math.abs(made.rate - 36 * 18 / 40) < 1e-9, String(made.rate));
+  ok("thresholds read as typed, or not at all", JSON.stringify(made.read) === "[7,7.5,7.5,7.5,null,null,null,199.5,0.5]", JSON.stringify(made.read));
+  ok("nearby thresholds never go under 0.5", JSON.stringify(made.near) === "[[0.5,1.5,2.5,3.5,4.5],[1,2,3,4,5],[5.5,6.5,7.5,8.5,9.5]]", JSON.stringify(made.near));
+
+  // The file is not there: the tab still works, and trying again is offered.
+  let down = true;
+  const q = (await openPlayers(browser, base, (route) => down ? route.fulfill({ status: 404, body: "" }) : route.continue())).p;
+  await q.click('[data-sport="nba"]');
+  await q.waitForSelector("[data-nl-retry]");
+  ok("no file: search is said to be off and the leaders stay", /search is off/.test(await q.innerText(".nl-search")) && await q.isVisible("#nlHot .pi-row"));
+  down = false;
+  await q.click("[data-nl-retry]");
+  await q.waitForSelector("#nlQuery");
+  ok("  and trying again brings it back", await q.isVisible("#nlQuery"));
+  await q.close();
+
+  // Summer: the same old file is not called late.
+  const summer = (await openPlayers(browser, base, null, null, "2027-08-10T17:00:00Z")).p;
+  await pickNba(summer);
+  ok("in the off-season the last game day is not called late", !/not in yet/.test(await summer.innerText(".nl-through")));
+  await summer.close();
+
+  // MADE UP, after the review of PR 113: Michael Porter Jr.'s assists, over 1.5, with the game
+  // two back gone. He is on 2 straight and 3 is his best; with that game unread the page said
+  // 5 and 5. Each case is his season with one game known, unread, nameless, or a night off.
+  const gap = await p.evaluate(() => {
+    const M = SP.playerLogs.math, ast = M.MARKETS[2], day = (i) => "2026-11-" + String(i).padStart(2, "0");
+    const row = (id, v) => [id, 0, 30, 9, 1, v, 0, 0, 0];
+    const season = (vs, how, extra) => {
+      const games = [], missing = [];
+      vs.forEach((v, i) => {
+        const g = { id: "g" + i, d: day(i + 1), h: "AAA", a: "BBB" }, k = how[i];
+        if (k === "unread") { missing.push(g); return; }
+        const his = k === "nameless" ? row("", v) : k === "dnp" ? ["1"] : k === "absent" ? null : row("1", v);
+        games.push(Object.assign({ s: [1, 1], rows: { h: [row("2", 2)].concat(his ? [his] : []), a: [row("3", 2)] } }, g));
+      });
+      const more = extra || {};
+      return M.build({ season: 2027, through: day(20), fields: ["id", "started", "min", "pts", "reb", "ast", "fg3", "stl", "blk"],
+        teams: { AAA: { name: "Alpha" }, BBB: { name: "Beta" }, CCC: { name: "Gamma" }, DDD: { name: "Delta" } }, players: { 1: ["One", "G"], 2: ["Two", "G"], 3: ["Three", "G"], 4: ["Four", "G"] },
+        missing: missing.concat(more.missing || []), games: games.concat(more.games || []) });
+    };
+    const say = (model, id) => {
+      const pl = model.players[id], s = M.streaks(pl.rows, ast, 1.5, "over"), five = M.tally(M.last(pl.played, 5), ast, 1.5, "over");
+      return [five.hit + "/" + five.games, s.way, s.now, s.more, s.longest, s.most, [5, 10, 0].map((n) => M.unsure(pl.rows, n)).join("")].join(" ");
+    };
+    const vs = [0, 3, 2, 4, 1, 2, 5], at = (k) => say(season(vs, { 4: k }), 1);
+    const later = [0, 3, 1, 2, 5, 4, 1, 6];
+    const other = { h: "CCC", a: "DDD", rows: { h: [row("4", 2)], a: [] }, s: [1, 1] };
+    // Traded after g2: a game of the new club's between the two listings may have been his first there.
+    const moved = (club) => say(season([2, 2, 2], {}, { missing: [{ id: "m", d: day(5), h: club, a: "XXX" }],
+      games: [Object.assign({}, other, { id: "x", d: day(7), rows: { h: [row("1", 2)], a: [] } })] }), 1);
+    return {
+      known: at(), unread: at("unread"), nameless: at("nameless"), dnp: at("dnp"), absent: at("absent"),
+      latest: say(season(vs, { 6: "unread" }), 1), first: say(season([2, 2, 2], { 0: "unread" }), 1),
+      old: say(season(later, { 2: "unread" }), 1), small: say(season([0, 2, 2, 2, 2, 0, 1, 0, 2], { 6: "unread" }), 1),
+      mate: say(season(vs, { 4: "nameless" }), 2), opponent: say(season(vs, { 4: "nameless" }), 3),
+      elsewhere: say(season(vs, { 4: "unread" }, { games: [Object.assign({}, other, { id: "x", d: day(1) }), Object.assign({}, other, { id: "y", d: day(9) })] }), 4),
+      moved: moved("CCC"), movedOther: moved("DDD"),
+    };
+  });
+  const same = (k, want) => gap[k] === want;
+  ok("a game known to have missed ends the streak, and nothing is qualified", same("known", "4/5 over 2 false 3 3 falsefalsefalse"), gap.known);
+  ok("unread, it still ends it: at least 2 and at least 3, and Last 5 is only what is on file", same("unread", "5/5 over 2 true 3 6 truetruetrue"), gap.unread);
+  ok("  and the same when his line has no name", same("nameless", gap.unread), gap.nameless);
+  ok("a night off, listed or not, joins the games either side of it as before", same("dnp", "5/5 over 5 false 5 5 falsefalsefalse") && same("absent", gap.dnp), gap.dnp + " | " + gap.absent);
+  ok("the latest game unread: no streak now", same("latest", "4/5  0 false 3 3 truetruetrue"), gap.latest);
+  ok("the season's first game unread: at least", same("first", "2/2 over 2 true 2 3 truetruetrue"), gap.first);
+  ok("an unread game older than five played leaves Last 5 exact", / falsetruetrue$/.test(gap.old), gap.old);
+  ok("a best run no unread game could beat stays exact", / 4 4 truetruetrue$/.test(gap.small), gap.small);
+  ok("a team-mate who is in that box score, his opponents and other clubs are not touched",
+     [gap.mate, gap.opponent, gap.elsewhere].every((x) => / false (\d+) \1 falsefalsefalse$/.test(x)), [gap.mate, gap.opponent, gap.elsewhere].join(" | "));
+  ok("across a trade the new club's unread game counts against him, another club's does not",
+     same("moved", "4/4 over 1 true 3 5 truetruetrue") && same("movedOther", "4/4 over 4 false 4 4 falsefalsefalse"), gap.moved + " | " + gap.movedOther);
+  await p.close();
+
+  // The page itself, on the real capture: the same LAL game unread, then with his name gone.
+  const all = nbaTruth("Luka Doncic");
+  for (const how of ["unread", "nameless"]) {
+    const { p: r, problems: bad } = await openPlayers(browser, base, (route) => {
+      const data = JSON.parse(fs.readFileSync(path.join(WEB, "nba_player_logs.json"), "utf8"));
+      const id = Object.keys(data.players).find((k) => data.players[k][0] === "Luka Doncic");
+      const his = data.games.filter((g) => ["h", "a"].some((s) => g.rows[s].some((x) => x[0] === id && x.length > 1)));
+      const g = his[his.length - 3];
+      if (how === "unread") {
+        data.missing = [{ id: g.id, d: g.d, h: g.h, a: g.a, why: "test" }];
+        data.games = data.games.filter((x) => x !== g);
+      } else ["h", "a"].forEach((s) => g.rows[s].forEach((x) => { if (x[0] === id) x[0] = ""; }));
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
+    }, { viewport: { width: 320, height: 800 } });
+    await pickNba(r);
+    const said = await r.innerText(".nl-through");
+    await openPlayer(r, "Luka Doncic");
+    await r.fill("#nlLine", "0.5"); await r.press("#nlLine", "Enter"); await r.waitForTimeout(60);
+    const text = (await r.innerText(".nl-page")).replace(/\s+/g, " ");
+    const why = how === "unread" ? /1 game by LAL could not be read\. It may include an appearance by Luka Doncic/ : /1 LAL box score has a line with no name\. It may include an appearance by Luka Doncic/;
+    ok(how + ": the page says why, qualifies its windows and says at least",
+       (how !== "unread" || /1 game could not be read and is left out/.test(said)) && why.test(text) &&
+       /Last 5 on file 5\/5/.test(text) && text.includes("Season on file " + (all.length - 1) + "/" + (all.length - 1)) &&
+       /Over 0\.5 in at least 2 straight/.test(text) && text.includes("At least " + (all.length - 3) + " games"), text.slice(0, 420));
+    ok("  it fits 320 points, with no errors", !(await r.evaluate(() => document.documentElement.scrollWidth > innerWidth)) && !bad.length, bad.join("; "));
+    await r.close();
+  }
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -4341,6 +4627,7 @@ const GROUPS = [
   ["offer count", offerCountChecks],
   ["evidence", evidenceChecks],
   ["hot context", hotContextChecks],
+  ["player logs", playerLogChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],

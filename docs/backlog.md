@@ -126,6 +126,11 @@ Each number is written out in bold and not as a Markdown list, which would count
   after grading, so a full answer an hour later finds none of yesterday's games. Only a hand re-grade brings
   the rest back (`--rev`, see [the rules](../.claude/rules/records-and-research.md)). The NFL names the
   missing games in a warning. College and the NBA have no second schedule to compare with and say nothing.
+- **88.** **The missing-records check can pass two timing faults** (independent review, 2026-12-28; neither blocks it,
+  and no fix is authorized). First, a prediction or decision made after ESPN's scheduled start passes when its own
+  recorded start is later. Consider flagging a difference between the two starts that changes whether the row was
+  pregame. Second, an earlier prediction can excuse a rescheduled game even if it was written after its own
+  recorded start, or is filed under a date that does not agree with it.
 
 ## NFL
 
@@ -162,6 +167,11 @@ Each number is written out in bold and not as a Markdown list, which would count
   ever matters.
 - **57.** **ESPN's `dates=YYYYMMDD` day boundary is unmeasured for the NBA.** The capture asks for three days, so it
   does not matter there.
+
+- **89.** **Limits of the NBA player pages**: the regular season only, so nothing from the play-in, the playoffs or the
+  Cup final; as fresh as the morning's run; whole minutes, so 33 of the first 10,599 lines read 0; a correction ESPN makes
+  more than three days late is missed; "not in the box score" doesn't say why; games between two clubs in a trade
+  are not listed as missed; not checked on a real iPhone.
 
 ## College football and the EPL
 

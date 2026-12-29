@@ -344,6 +344,21 @@ jobs:
           echo "push failed after 3 attempts"
           exit 1
 
+      # NBA GAME LOGS for the player pages (2026-12-29, nba_player_logs.py). Last
+      # night's box scores, any game still owed, and the three newest days again for
+      # the league's corrections: about 25 free ESPN requests, 6 seconds.
+      #
+      # BEFORE the regenerate on purpose. Prices are bought after it and are good for
+      # fifteen minutes, so nothing may be added between that purchase and the deploy.
+      # Committed with the stats below. continue-on-error, with its own limit: a page
+      # of past games must never cost the slate its build. A failure keeps the file on
+      # record, the page says the day it runs through, and the next run catches up.
+      - name: Update the NBA player logs
+        if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 nba_player_logs.py
+
       # Deterministic game builder only -- no AI calls. Runs regardless of the
       # grading step's outcome (`!cancelled()` overrides the default
       # success()-over-the-whole-job gating) -- a grading failure must not
@@ -444,7 +459,7 @@ jobs:
           # Append-only, written by the step above (it exists in the repo, so
           # this never fails on a missing path).
           git add data/boost_tickets.jsonl data/line_prices.jsonl
-          for log in data/paper_{decisions,results,promos}.jsonl; do
+          for log in data/paper_{decisions,results,promos}.jsonl data/nba_player_logs.json; do
             if [ -f "$log" ]; then git add "$log"; fi
           done
           if git diff --staged --quiet; then

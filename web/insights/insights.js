@@ -934,7 +934,8 @@
     if (isOpen) return closePlayerItem(item);
     var inner = item.querySelector(".pi-detail-inner");
     if (inner && !inner.firstChild) {
-      inner.innerHTML = Cards.playerInsight(playersById[item.getAttribute("data-player-idx")]);
+      var p = playersById[item.getAttribute("data-player-idx")];
+      inner.innerHTML = Cards.playerInsight(p) + (SP.playerLogs ? SP.playerLogs.link(p) : "");
     }
     item.classList.add("is-open");
     row.setAttribute("aria-expanded", "true");
@@ -1226,6 +1227,8 @@
     playersById = {};
     players.forEach(function (p, idx) { playersById[String(idx)] = p; });
     root.innerHTML = ctx.bar + list(players, playerItem, nothingFor(ctx.label, "players"));
+    // Every NBA player, not only the leaders below: search and player pages (player-logs.js).
+    if (ctx.active === "nba" && SP.playerLogs) SP.playerLogs.attach(function () { renderPlayers(data, root); });
     // Interactive rows, exposed to keyboard and assistive tech here rather than
     // inside Cards.playerRow -- the component stays presentational, and only
     // the wiring that actually makes rows clickable claims they are buttons.

@@ -8,6 +8,8 @@ output/*.json
 # exact path rather than web/*.json so a future real file under web/ (like the
 # tracked web/insights/mock-insights.json) can't be hidden by accident.
 web/data.json
+# The same mirror of data/nba_player_logs.json, or make_fixture's test copy of it.
+web/nba_player_logs.json
 
 # Scratch page written by tools/verify/run.js; removed on a clean exit,
 # ignored so an interrupted run cannot leave a committable artifact.
