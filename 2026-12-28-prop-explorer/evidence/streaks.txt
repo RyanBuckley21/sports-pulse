@@ -1,0 +1,6 @@
+Player-markets on the board = games x 14 players x 7 markets. 14 players a game is the count published in 163d23f; 7 markets is Ryan's list.
+3 games: 294 player-markets | 5+ in a row, over or under: 18, 7+ in a row, over or under: 5, 10+ in a row, over or under: 1
+7 games: 686 player-markets | 5+ in a row, over or under: 43, 7+ in a row, over or under: 11, 10+ in a row, over or under: 1
+12 games: 1176 player-markets | 5+ in a row, over or under: 74, 7+ in a row, over or under: 18, 10+ in a row, over or under: 2
+chance a fair coin lands 8+ of 10: 5.5%; 4+ of 5: 18.8%; 14+ of 20: 5.8%
+95% ranges: 5 of 5: 57% to 100% | 8 of 10: 49% to 94% | 14 of 20: 48% to 85% | 20 of 30: 49% to 81%

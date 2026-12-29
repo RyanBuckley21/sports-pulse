@@ -1,0 +1,10 @@
+Largest charge a boost pays for, by total odds before the boost (stake back + winnings, winnings raised by the boost)
++200 | 20%: 11.8% 25%: 14.3% 30%: 16.7% 50%: 25.0% 100%: 40.0%
++300 | 20%: 13.0% 25%: 15.8% 30%: 18.4% 50%: 27.3% 100%: 42.9%
++400 | 20%: 13.8% 25%: 16.7% 30%: 19.4% 50%: 28.6% 100%: 44.4%
++600 | 20%: 14.6% 25%: 17.6% 30%: 20.5% 50%: 30.0% 100%: 46.2%
++1000 | 20%: 15.4% 25%: 18.5% 30%: 21.4% 50%: 31.2% 100%: 47.6%
+
+Charge that builds up when legs in different games are multiplied, if each leg carries the same margin
+player props, 7.0% margin (be876fe) | 1 legs: 6.5% 2 legs: 12.7% 3 legs: 18.4% 4 legs: 23.7% 5 legs: 28.7% 6 legs: 33.4%
+NBA moneylines, 4.1% margin (movement plan) | 1 legs: 3.9% 2 legs: 7.7% 3 legs: 11.4% 4 legs: 14.8% 5 legs: 18.2% 6 legs: 21.4%
