@@ -1,0 +1,9 @@
+old committed: last 5 4/5, now 2, longest 3
+new committed: last 5 4/5, now 2, longest 3
+old game in missing: last 5 5/5, now 5, longest 5
+new game in missing: last 5 5/5 on file, now at least 2, longest at least 3
+old identity removed: last 5 5/5, now 5, longest 5
+new identity removed: last 5 5/5 on file, now at least 2, longest at least 3
+game in missing: players qualified 37 of 520 {"NO":18,"OKC":19}
+identity removed: players qualified 8 of 520 {"NO":8}
+unchanged data, old against new: 175240 comparisons, 0 different
