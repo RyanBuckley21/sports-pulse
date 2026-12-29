@@ -1,0 +1,8 @@
+fa37a513e9f55cb019669a5a1400ed17e11a639a6cd44b8cc50913cbe8cc727c  full_2024.parquet
+{"season": 2024, "games": 1230, "unusable": {}, "left_out": {"not two NBA clubs": 1, "Cup final": 1}, "first": "2023-10-24", "last": "2024-04-14", "players": 588, "played": 26498, "listed_dnp": 6002, "without_a_name": 0, "with_a_missing_number": 0, "ghosts": 0}
+{"season":2024,"nights":160,"views":1600,"cards":101510}
+{"season": 2024, "cards_recounted": 101510, "disagreements": 0}
+28f4d879fc3695e049c92b5b6eed28593461011f863f5f4812f241e228a934a7  full_2025.parquet
+{"season": 2025, "games": 1230, "unusable": {}, "left_out": {"not two NBA clubs": 3, "Cup final": 1}, "first": "2024-10-22", "last": "2025-04-13", "players": 580, "played": 26306, "listed_dnp": 6276, "without_a_name": 0, "with_a_missing_number": 0, "ghosts": 0}
+{"season":2025,"nights":163,"views":1630,"cards":105646}
+{"season": 2025, "cards_recounted": 105646, "disagreements": 0}

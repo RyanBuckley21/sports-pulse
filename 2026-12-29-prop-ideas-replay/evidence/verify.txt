@@ -1,0 +1,2 @@
+lowest: 1615 of 2418 cleared, 66.8%
+season: 1586 of 2409 cleared, 65.8%
