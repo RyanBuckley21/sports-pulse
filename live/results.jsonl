@@ -74,3 +74,6 @@
 {"away_score":14,"home_score":24,"key":"cfb|401915453","settled_at":"2026-12-29T02:55:07Z","status":"final","type":"result","winner":"home"}
 {"away_score":95,"home_score":108,"key":"nba|401910207","settled_at":"2026-12-29T03:58:17Z","status":"final","type":"result","winner":"home"}
 {"away_score":120,"home_score":134,"key":"nba|401910208","settled_at":"2026-12-29T03:58:17Z","status":"final","type":"result","winner":"home"}
+{"away_score":107,"home_score":110,"key":"nba|401910209","settled_at":"2026-12-29T06:57:31Z","status":"final","type":"result","winner":"home"}
+{"away_score":113,"home_score":101,"key":"nba|401910210","settled_at":"2026-12-29T06:57:31Z","status":"final","type":"result","winner":"away"}
+{"away_score":10,"home_score":17,"key":"nfl|401873155","settled_at":"2026-12-29T06:57:31Z","status":"final","type":"result","winner":"home"}
