@@ -49,7 +49,7 @@ I tested the ordering on **made-up players** whose true rates are known ([code](
 
 - **Streak lists mostly show luck.** With 1,050 counts a night at a true 60%, about 82 would be 5 for 5.
 - The lowest-of-three order shows a figure close to the truth. It does not find much better players than season share. **Its gain is honesty, not skill.**
-- In all three levels, ordering by last 5 or last 10 found no better players than lowest-of-three, and overstated them by 13 to 34 points.
+- In all three levels, ordering by last 5 or last 10 found no better players than lowest-of-three, and overstated them by 14 to 34 points.
 - Real players may behave differently.
 
 ### Strongest objection to the whole idea
