@@ -1,0 +1,14 @@
+nba_2023
+    sides named in one row open {1: 96542}
+    price open {'same': 96542}
+    line open {'same': 96541, 'missing': 1}
+    sides named in one row current {1: 96541, 0: 1}
+    price current {'same': 96541}
+    line current {'same': 96541, 'missing': 1}
+nba_2024
+    sides named in one row open {1: 84788}
+    price open {'same': 84788}
+    line open {'same': 84788}
+    sides named in one row current {1: 84788}
+    price current {'same': 84788}
+    line current {'same': 84788}

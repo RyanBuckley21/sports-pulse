@@ -1,0 +1,15 @@
+games 16
+months of the games (stamp of the first row) {'2026-01': 12, '2026-02': 1, '2026-03': 2, '2026-04': 1}
+{'games answered': 16} | named bets for each player and market {1: 373, 3: 25, 2: 141, 4: 4} | {('latest', 'names a threshold N+'): 644, ('opening', 'names a threshold N+'): 644}
+latest 543 {'equals the FIRST row': 274, 'equals neither': 104, 'named bet is at another threshold': 62, 'two rows priced alike': 4, 'no pair beside it': 97, 'equals the SECOND row': 2}
+opening 446 {'equals the FIRST row': 277, 'named bet is at another threshold': 113, 'equals neither': 55, 'two rows priced alike': 1}
+   latest Total 3-Point Field Goals {'equals neither': 32, 'equals the FIRST row': 57}
+   latest Total Assists {'equals the FIRST row': 44, 'equals neither': 26}
+   latest Total Points {'equals the FIRST row': 96, 'equals neither': 14, 'two rows priced alike': 4, 'equals the SECOND row': 2}
+   latest Total Rebounds {'equals the FIRST row': 77, 'equals neither': 32}
+   opening Total 3-Point Field Goals {'equals the FIRST row': 77, 'equals neither': 9}
+   opening Total Assists {'equals the FIRST row': 41, 'equals neither': 15}
+   opening Total Points {'equals the FIRST row': 81, 'equals neither': 15, 'two rows priced alike': 1}
+   opening Total Rebounds {'equals the FIRST row': 78, 'equals neither': 16}
+games with at least one exact match: latest 10 , opening 10 | games where the second row ever matched: latest 2 , opening 0 | fewest first-row matches in a game, opening 16
+the exceptions: what the same pair says at the other moment ['equals the FIRST row', 'equals the FIRST row']
