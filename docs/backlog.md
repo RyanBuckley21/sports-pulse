@@ -74,7 +74,8 @@ Each number is written out in bold and not as a Markdown list, which would count
 - **30.** **NBA team colors collide** once lifted for legibility: BKN and SA; DET, NY and PHI.
 - **31.** **Teams says "No College Football team data in this update"** whether the league failed or was off.
 - **32.** **Deferred by the owner**: overlapping-ticket optimization, the chance that every ticket loses,
-  reading offers automatically, bonus bets, same-game parlays, other books.
+  reading offers automatically, bonus bets, same-game parlays in the calculator and its journal, other books. The reader's own
+  same-game ticket is `#/build`: it saves a draft and no bets, until its separate journal is built.
 - **33.** **Underdogs in boosts.** Two legs up to +200 were stated at +34.9% per $1 against +26.3% up to +100 (17
   mornings), but the 2-point allowance has never been measured past +100, and the no-vig method
   over-rates sides of +200 or longer. Measure that first.

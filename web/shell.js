@@ -84,6 +84,13 @@
       section: "insights", view: "parlay",
       title: "Parlay",
     },
+    // The reader's own ticket, the other half of Parlay (build.js). Its own address, so that
+    // none of the moneyline parlay or its journal runs beside it.
+    {
+      hash: "#/build", id: "build", label: "Parlay", tab: false, under: "picks",
+      section: "insights", view: "build",
+      title: "Build your own",
+    },
     {
       hash: "#/bets", id: "bets", label: "Parlay", tab: false, under: "picks",
       section: "insights", view: "parlay",

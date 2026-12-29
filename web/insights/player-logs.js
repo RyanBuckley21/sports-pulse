@@ -496,6 +496,7 @@
       '<button type="button" data-nl-key="up" data-nl-step="1" aria-label="Raise by 1">+</button></div></div>' +
       windowsHtml(p, m, at, side) +
       '<p class="nl-note nl-what">Past games played, not a prediction. The threshold starts near the season average. Tap it to type your own.</p>' +
+      (SP.ticket ? SP.ticket.playerBox(p, m.key, at, side, !!page.chosen[m.key]) : "") +
       notes(p, m, at) + chart(p, m, at, side) +
       '<h2 class="nl-h">Nearby thresholds</h2>' + nearHtml(p, m, at, side) +
       streakHtml(p, m, at, side) + ratesHtml(p, m) + splitsHtml(p, m, at, side) + logHtml(model, p, m, at, side) + "</div>";
@@ -508,7 +509,7 @@
     var p = loaded && loaded.players[id];
     if (!p) return;
     ui.scroll = window.scrollY || 0;
-    page = { player: p, market: pref.market, lines: {}, info: false, allGames: false };
+    page = { player: p, market: pref.market, lines: {}, chosen: {}, info: false, allGames: false };
     draw();
     var on = root.querySelector(".nl-chips .active");
     if (on) root.querySelector(".nl-chips").scrollLeft = on.offsetLeft - 60;
@@ -548,8 +549,8 @@
       if (has("back")) { close(); return history.back(); }
       if (has("market")) pref.market = page.market = get("market");
       else if (has("side")) pref.side = get("side");
-      else if (has("step")) page.lines[page.market] = Math.min(199.5, Math.max(0.5, line() + Number(get("step"))));
-      else if (has("line")) page.lines[page.market] = Number(get("line"));
+      else if (has("step")) page.chosen[page.market] = true, page.lines[page.market] = Math.min(199.5, Math.max(0.5, line() + Number(get("step"))));
+      else if (has("line")) page.chosen[page.market] = true, page.lines[page.market] = Number(get("line"));
       else if (has("info")) page.info = !page.info;
       else if (has("games")) page.allGames = true;
       else return;
@@ -566,7 +567,7 @@
     root.addEventListener("change", function (ev) {
       if (!page || ev.target.id !== "nlLine") return;
       var v = readLine(ev.target.value);
-      if (v != null) page.lines[page.market] = v;
+      if (v != null) { page.lines[page.market] = v; page.chosen[page.market] = true; }      // his own now, even if it is the same number
       // After the browser has finished moving the focus: a redraw inside its own change event
       // would take away the button the reader is in the middle of tapping.
       setTimeout(function () { if (page && root.querySelector("#nlLine")) draw(); }, 0);

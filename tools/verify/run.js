@@ -56,6 +56,16 @@
  *   player logs                The NBA player pages: every count against a second one
  *                              made from the raw box scores, nights off, trades, missing
  *                              numbers, the threshold, and no price or prediction.
+ *   ticket rules               The reader's own SGPx ticket, on made-up games: what cannot
+ *                              win, what adds nothing, legs counted two ways, caps, and
+ *                              what one more selection needs, against sums done by hand.
+ *   ticket                     Its page: built from a player's page, typed a digit at a
+ *                              time, kept through a reload, and no byte of the journal moved.
+ *   ticket review              A second tab, a tipoff or a changed offer under his thumb:
+ *                              nothing typed for one ticket lands on another.
+ *   ticket odds                Each one's own odds: known from a ticket of one, in conflict, or
+ *                              old. And a line typed just as another selection is opened.
+ *   ticket failures            No board, no storage, an unreadable draft, small phones.
  *   track record               The page behind Picks: the -200 split and the
  *                              record shown beside every price, on a board
  *                              bet_board.py built from real games.
@@ -4605,6 +4615,585 @@ async function playerLogChecks(browser, base) {
   }
 }
 
+// ------------------------------------------------------------------- ticket
+// The reader's own SGPx ticket (web/insights/ticket.js, build.js). EVERY PLAYER, CLUB, GAME, LINE,
+// PRICE AND OFFER HERE IS MADE UP. The dollar answers are worked by hand in the comments, never
+// taken from the code under test.
+const TICKET_NOW = "2026-12-29T23:00:00Z";                       // 6:00 PM Eastern
+const TICKET_TIP = { a: "2026-12-30T00:30:00Z", b: "2026-12-30T03:00:00Z" };
+function ticketLogs() {
+  const games = [], n = (i, k, m) => 1 + ((i * k) % m);
+  for (let i = 0; i < 12; i++) {
+    const d = "2026-12-" + String(5 + 2 * i).padStart(2, "0");
+    games.push({ id: "g" + i, d, h: i % 2 ? "HBR" : "RVL", a: i % 2 ? "RVL" : "HBR", s: [1, 1], rows: { [i % 2 ? "h" : "a"]: [["1", 1, 33, 14 + n(i, 5, 9), 4, 2 + n(i, 3, 7), 2, 1, 0], ["2", 1, 34, 15 + n(i, 7, 11), 6, 3, 3, 1, 1]], [i % 2 ? "a" : "h"]: [["5", 1, 30, 11, 5, 4, 1, 0, 0]] } });
+    games.push({ id: "k" + i, d, h: "SUM", a: "CAP", s: [1, 1], rows: { h: i < 10 ? [["4", 1, 25, 9, 2, 5, 1, 1, 0]] : [], a: [["3", 1, 31, 12, 9, 1, 0, 0, 2]] } });
+  }
+  return { season: 2027, through: "2026-12-28", source: "made up", fields: ["id", "started", "min", "pts", "reb", "ast", "fg3", "stl", "blk"], missing: [], games,
+           teams: { HBR: { name: "Harbor" }, RVL: { name: "Riverline" }, CAP: { name: "Capital" }, SUM: { name: "Summit" }, OFF: { name: "Nobody" } },
+           players: { 1: ["Theo Marsh", "G"], 2: ["Ivo Lang", "F"], 3: ["Cole Adair", "C"], 4: ["Dov Ames", "G"], 5: ["Sten Okoye", "G"] } };
+}
+function ticketData(edit) {
+  const data = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8"));
+  const game = (id, start, away, home) => ({ id, sport: "nba", start_utc: start, home: { abbr: home, name: home }, away: { abbr: away, name: away } });
+  data.generated_at = TICKET_NOW;
+  data.insights.ui = { sport_labels: { nba: "NBA" } };
+  data.insights.players.push({ sport: "nba", name: "Theo Marsh", team: "HBR", pos: "G", pulse: { score: 100, label: "Scorching" }, signals: [] });
+  data.insights.games = [game("901", TICKET_TIP.a, "HBR", "RVL"), game("902", TICKET_TIP.b, "CAP", "SUM")];
+  data.insights.games_failed = [];
+  if (edit) edit(data);
+  return JSON.stringify(data);
+}
+async function openTicket(browser, base, opts, edit) {
+  // Its own context, so that a second tab shares the storage, the clock and the made-up board.
+  const tabs = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, opts));
+  const p = await newPage(tabs), problems = collectProblems(p, base);
+  await p.clock.setFixedTime(new Date(TICKET_NOW));
+  const now = { edit };
+  await tabs.route("**/data.json*", (r) => r.fulfill({ contentType: "application/json", body: ticketData(now.edit) }));
+  await tabs.route("**/nba_player_logs.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(ticketLogs()) }));
+  await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+  await p.waitForTimeout(200);
+  return { p, problems, now };
+}
+const tkSay = (p, part) => p.$eval('[data-tk-part="' + part + '"]', (x) => x.innerText.replace(/\s+/g, " ").trim());
+const tkDraft = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("sp.ticket.draft.v1")));
+const tkAt = async (p, iso) => { await p.clock.setFixedTime(new Date(iso)); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); };
+const tkType = (p, name, v) => p.fill('[data-tk-in="' + name + '"]', v);
+const tkTap = (p, act, arg) => p.click('[data-tk="' + act + '"]' + (arg == null ? "" : '[data-arg="' + arg + '"]'));
+const tkPlayers = async (p) => { await goRoute(p, "#/players"); if (!(await p.$("#nlQuery"))) await pickNba(p); };
+// Marsh over 5.5 assists and Lang 20+ points in one game, CAP to win in another, from the pages.
+async function tkFill(p) {
+  await tkPlayers(p);
+  await openPlayer(p, "Theo Marsh");
+  await p.click('[data-nl-market="ast"]'); await p.fill("#nlLine", "5.5"); await p.press("#nlLine", "Enter"); await p.waitForTimeout(60);
+  await p.click('[data-tk-add="over"]');
+  await p.click("[data-nl-back]"); await p.waitForSelector("#nlQuery");
+  await openPlayer(p, "Ivo Lang");
+  await p.click('[data-nl-market="pts"]'); await p.fill("#nlLine", "19.5"); await p.press("#nlLine", "Enter"); await p.waitForTimeout(60);
+  await p.click('[data-tk-add="atleast"]');
+  await p.click("#ticketBar"); await p.waitForSelector(".tk");
+  await tkTap(p, "teams"); await tkTap(p, "team", "902|CAP"); await tkTap(p, "teams");
+}
+const MARSH = "prop|901|1|ast|over|5.5", LANG = "prop|901|2|pts|atleast|20", CAP = "win|902|CAP";
+
+async function ticketRuleChecks(browser, base) {
+  const { p, problems } = await openTicket(browser, base);
+  await goRoute(p, "#/build");
+  const r = await p.evaluate(({ now, tip }) => {
+    const T = SP.ticket, X = T.math, at = Date.parse(now), M = SP.offerMath;
+    const prop = (stat, form, line, player, game) => ({ kind: "prop", game: game || "901", start: tip.a, home: "RVL", away: "HBR", club: "HBR", player: player || "1", name: "P" + (player || "1"), stat, form, line, price: "" });
+    const win = (club, game) => ({ kind: "win", game: game || "902", start: tip.b, home: "SUM", away: "CAP", club, name: club, price: "" });
+    const said = (list) => X.issues(list).map((x) => x.title + (x.stop ? "!" : "")).join();
+    // Every pair of made-up lines against a count of every box score a player could have.
+    const stats = ["pts", "reb", "ast", "pra", "fg3"], lines = [];
+    stats.forEach((s) => ["over", "under"].forEach((f) => [0.5, 2, 4.5, 6].forEach((l) => lines.push(prop(s, f, l)))));
+    lines.push(prop("fg3", "atleast", 3), prop("pts", "atleast", 9), prop("pra", "atleast", 7));
+    const boxes = [];
+    for (let three = 0; three <= 7; three++) for (let pts = 3 * three; pts <= 24; pts++) for (let reb = 0; reb <= 8; reb++) for (let ast = 0; ast <= 8; ast++) boxes.push({ pts, reb, ast, fg3: three, pra: pts + reb + ast });
+    const hit = (s, b) => { const v = b[s.stat]; return s.form === "over" ? v > s.line : s.form === "under" ? v < s.line : v >= s.line; };
+    const wrong = []; let pairs = 0;
+    lines.forEach((a, i) => lines.forEach((b, j) => {
+      if (j <= i) return;
+      pairs++;
+      const got = said([a, b]).split(",")[0], both = boxes.some((x) => hit(a, x) && hit(b, x)), only = boxes.some((x) => hit(a, x) && !hit(b, x)) && boxes.some((x) => hit(b, x) && !hit(a, x));
+      const want = !both ? "Cannot win!" : !only ? "Adds nothing" : "";
+      if (got !== want) wrong.push([X.words(a), X.words(b), got, want].join(" / "));
+    }));
+    const offer = (raw, unit, types) => ({ on: true, unit: unit || "", types: types || ["sgp", "sgpx", "parlay", "single"], raw });
+    const two = [prop("ast", "over", 5.5), prop("pts", "atleast", 20, "2")], three = two.concat(win("CAP")), four = three.concat(prop("reb", "over", 3.5, "3", "902"));
+    const fits = (list, raw, unit, types, am) => { const o = offer(raw, unit, types); return X.fit(list, am == null ? 410 : am, M.terms(Object.assign({ boost: "30", stake: "10" }, raw)), o, o.unit, [], at); };
+    const draft = (list, extra) => Object.assign({ sels: list, quotes: [], typed: "+410", stake: "25", paid: "", offer: { on: false, unit: "", types: [], raw: {} }, cmp: { id: "", typed: "" }, note: "" }, extra);
+    const quoted = (list, am, back) => ({ key: X.keyOf(list), american: am, at: at - (back || 0) });
+    const boost = (raw, unit, types) => ({ offer: offer(Object.assign({ boost: "30" }, raw), unit, types) });
+    const look = (extra, list) => T.look(draft(list || three, Object.assign({ quotes: [quoted(list || three, 410)] }, extra)), at);
+    const cents = (x) => x && [x.payout, x.profit, x.extra].map((v) => Math.round(100 * v) / 100).join();
+    const cmp = (list, id, a, b, extra, backA) => T.compare(draft(list, Object.assign({ typed: "+" + b, cmp: { id, typed: "x" }, quotes: [quoted(list.filter((s) => X.idOf(s) !== id), a, backA), quoted(list, b)] }, extra)), at);
+    const rows = (c) => c.rows.map((x) => x.boost + " " + (x.never ? "never" : (100 * x.need).toFixed(1))).join();
+    const LANG = X.idOf(two[1]), over20 = [prop("ast", "over", 5.5), prop("pts", "over", 20, "2"), win("CAP")];
+    return {
+      wrong, pairs,
+      three: said([prop("fg3", "atleast", 5), prop("pts", "under", 14.5)]), teams: said([win("CAP"), win("SUM")]), apart: said([prop("pts", "over", 20), prop("pts", "under", 10, "2")]),
+      gap: said([prop("pts", "over", 19.5), prop("pts", "atleast", 20)]) + "|" + said([prop("pts", "over", 20), prop("pts", "atleast", 20)]),
+      words: [prop("pts", "over", 20), prop("pts", "over", 19.5), prop("pts", "atleast", 20)].map((s) => X.words(s) + " " + X.wins(s)[0] + " " + X.canPush(s)).join("; "),
+      ids: new Set([prop("pts", "over", 20), prop("pts", "over", 19.5), prop("pts", "atleast", 20)].map(X.idOf)).size,
+      reform: [["over", 19.5, "atleast"], ["over", 20, "atleast"], ["atleast", 20, "over"], ["atleast", 20, "under"], ["under", 19.5, "over"]].map((x) => { const s = X.reform(prop("pts", x[0], x[1]), x[2]); return s.form + s.line; }).join(),
+      counts: [two, three, four, [win("CAP")], [win("CAP"), win("RVL", "901")]].map((l) => { const c = X.counts(l); return [c.sel, c.groups, c.picks, c.type].join("/"); }).join(" "),
+      legs: [["2", ""], ["3", ""], ["4", ""], ["3", "sel"], ["3", "picks"]].map((x) => fits(three, { min: x[0] }, x[1]).state).join(),
+      most: [["3", ""], ["2", ""], ["1", ""], ["2", "picks"], ["2", "sel"]].map((x) => fits(three, { max: x[0] }, x[1]).state).join(),
+      types: [fits(three, {}, "", []).state, fits(three, {}, "", ["sgp"]).state, fits(three, {}, "", ["sgpx"]).state].join(),
+      total: [fits(three, { total: "+410" }).state, fits(three, { total: "+411" }).state].join(),
+      floor: [["", "", ""], ["-110", "-120", "-600"], ["-600", "-120", "-110"], ["-110", "-120", "-500"]].map((ps) => fits(three.map((s, i) => Object.assign({}, s, { price: ps[i], priced: at })), { floor: "-500" }).state).join(),
+      plain: cents(look().plain), boosted: cents(look(boost({})).boosted), extra: cents(look(boost({ maxExtra: "20" })).boosted), win: cents(look(boost({ maxWin: "110" })).boosted), under: cents(look(boost({ maxWin: "90" })).boosted),
+      over: (() => { const k = look(boost({ maxStake: "10" })); return [k.tooMuch, k.boosted === undefined, k.fit === undefined, k.plain.stake].join(); })(),
+      misfit: (() => { const k = look(boost({ min: "4" })); return [k.fit.state, k.boosted === undefined].join(); })(),
+      slip: ["158.25", "127.50", "140.00", "20", "200"].map((v) => { const s = look(Object.assign({ paid: v }, boost({}))).slip; return s.bad ? "bad" : s.says; }).join(),
+      noBoost: look({ paid: "127.50" }).slip.says, ended: (() => { const k = look(Object.assign({ paid: "158.25" }, boost({ expires: "2026-12-29T12:00:00Z" }))); return [k.over, k.boosted === undefined, k.slip === undefined].join(); })(),
+      stops: [look({ quotes: [] }).stop, look({ quotes: [quoted(three, 410, 15 * 6e4)] }).stop, look({ quotes: [quoted(three, 410, 15 * 6e4 - 1)] }).stop, look({ stake: "" }).stop, look({}, [win("CAP"), win("SUM")]).stop, look({}, [Object.assign(prop("ast", "over", 5.5), { check: true })]).stop, look({ quotes: [quoted(two, 260)] }).stop].join(),
+      a: rows(cmp(three, LANG, 210, 410)), b: rows(cmp(three, LANG, 210, 410, boost({ min: "3", maxExtra: "20" }, "sel"))), c: rows(cmp(three, LANG, 210, 410, boost({ min: "3", maxExtra: "20" }))),
+      same: rows(cmp(three, LANG, 210, 410, boost({ min: "1" }))), only: rows(cmp(three, LANG, 210, 410, boost({ max: "2" }, "sel"))), unsaid: rows(cmp(four, X.idOf(four[3]), 410, 750, boost({}, "", []))),
+      worse: rows(cmp(three, LANG, 410, 410)) + "|" + rows(cmp(three, LANG, 500, 410)),
+      push: (() => { const c = cmp(over20, X.idOf(over20[2]), 210, 410); return c.rows.length + " " + c.push.length; })(), oldCmp: cmp(three, LANG, 210, 410, {}, 16 * 6e4).stop,
+      cmpStake: (() => { const c = cmp(three, LANG, 210, 410, boost({})); return new Set([c.without.plain, c.with.plain, c.without.boosted, c.with.boosted].map((x) => x.stake)).size; })(),
+      gone: T.compare(draft(three, { quotes: [quoted(three, 410)], cmp: { id: "nobody", typed: "+210" } }), at),
+    };
+  }, { now: TICKET_NOW, tip: TICKET_TIP });
+  const is = (name, got, want) => ok(name, got === want, got === want ? got : got + " WANTED " + want);
+  ok("one player's pairs: impossible, covered or neither, as every box score he could have says", !r.wrong.length && r.pairs > 800, r.wrong.slice(0, 3).join("; ") || r.pairs + " pairs");
+  is("five threes are fifteen points", r.three, "Cannot win!");
+  is("two teams in one game cannot both win, and two players are not one", r.teams + "|" + r.apart, "Cannot win!|");
+  is("over 19.5 and 20+ cover each other; 20+ is covered by over 20", r.gap, "Adds nothing|Adds nothing");
+  is("over 20, over 19.5 and 20+ stay three selections, and only over 20 can push", r.words + " " + r.ids, "Over 20 points 21 true; Over 19.5 points 20 false; 20+ points 20 false 3");
+  is("changing the kind keeps the games it wins on", r.reform, "atleast20,atleast21,over19.5,under19.5,over19.5");
+  is("selections, same-game groups and outer picks are three counts", r.counts, "2/1/1/sgp 3/1/2/sgpx 4/2/2/sgpx 1/0/1/single 2/0/2/parlay");
+  is("N legs: fits both ways, neither way, or DraftKings says; and the offer's own words settle it", r.legs, "yes,check,no,yes,no");
+  is("  the same for the most legs", r.most, "yes,check,no,yes,no");
+  is("a type nobody stated is a question, one left out is a no", r.types, "check,no,yes");
+  is("the shortest total is met by itself and missed by a point", r.total, "yes,no");
+  is("each one's odds: asked for, a lone pick too short fails, inside a group it is a question", r.floor, "check,no,check,check");
+  // $25 at +410 wins 102.50, so 127.50 back. 30% of 102.50 is 30.75: 158.25 back.
+  is("$25 at +410", r.plain, "127.5,102.5,0");
+  is("  with 30%", r.boosted, "158.25,133.25,30.75");
+  is("  the boost held to $20", r.extra, "147.5,122.5,20");
+  is("  all winnings held to $110, and to $90, under what it wins alone", r.win + "|" + r.under, "135,110,7.5|115,90,-12.5");
+  is("a stake over the offer's limit is refused, never quietly lowered", r.over, "10,true,true,25");
+  is("a ticket the offer does not take gets no boosted figure", r.misfit, "no,true");
+  is("the slip's payout: boosted, not boosted, neither, under the stake, too much", r.slip, "boosted,plain,neither,bad,neither");
+  is("  with no boost it is never called boosted, and once the offer ends it says nothing", r.noBoost + "|" + r.ended, "plain|true,true,true");
+  is("no total, one 15 minutes old, one just under, no stake, an impossible ticket, our own line, another ticket's total", r.stops, "total,old,,stake,impossible,lines,total");
+  // Without Lang +210: $25 is 77.50 back. With him 127.50, or 147.50 boosted to its $20 limit.
+  // 77.50/127.50 = 60.8%. 77.50/147.50 = 52.5%. Both boosted, 52.50 x 30% = 15.75: 93.25/147.50 = 63.2%.
+  is("with and without, no boost: 60.8%", r.a, "00 60.8");
+  is("  he brings the third leg the offer asks for: 60.8%, and 52.5% with its boost", r.b, "00 60.8,01 52.5");
+  is("  legs not defined, so 2 picks may not count: the same two answers", r.c, "00 60.8,01 52.5");
+  // 93.25/158.25 = 58.9%
+  is("  an offer both tickets fit: on both or on neither", r.same, "00 60.8,11 58.9");
+  // 93.25/127.50 = 73.1%
+  is("  an offer the longer one falls out of: he has to make up for the boost", r.only, "00 60.8,10 73.1");
+  // $25 at +410 is 127.50, 158.25 boosted; at +750 it is 212.50, 268.75 boosted. 60.0% and 58.9%.
+  is("  a type not stated is taken for both tickets or neither, being one type", r.unsaid, "00 60.0,11 58.9");
+  is("a longer ticket that pays the same or less is never better", r.worse, "00 never|00 never");
+  is("one that can push gets no rate at all", r.push, "0 1");
+  is("an old total on the shorter ticket is not compared", r.oldCmp, "old");
+  is("every figure compared is for one stake", String(r.cmpStake), "1");
+  ok("a selection not on the ticket is not compared", r.gone === null);
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.close();
+}
+
+async function ticketPageChecks(browser, base) {
+  const { p, problems, now } = await openTicket(browser, base);
+  const JOURNAL = "sp.offers.v1", OLD = '{"entries":[{"made":"up"}],"removed":3,"exported_at":null}';
+  await p.evaluate(([k, v]) => { localStorage.setItem(k, v); localStorage.setItem("sp.offers.draft.v1", "{}"); }, [JOURNAL, OLD]);
+  const others = () => p.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => k.indexOf("sp.ticket") !== 0).sort().map((k) => [k, localStorage.getItem(k)])));
+  const before = await others();
+  ok("no ticket, no bar over the tabs", !(await p.$("#ticketBar")));
+
+  // From a player's page. The threshold nobody set is ours, and is not taken for a line.
+  await tkPlayers(p);
+  await openPlayer(p, "Theo Marsh");
+  await p.click('[data-nl-market="ast"]');
+  const start = await p.inputValue("#nlLine");
+  ok("the page says its starting number is only that", (await p.innerText(".tk-box")).includes(start + " is only our starting number"), (await p.innerText(".tk-box")).replace(/\s+/g, " "));
+  ok("  and still names no price, chance or book", !/odds|price|sportsbook|DraftKings|projected|expected|chance|matchup|\bbet\b/i.test(await p.innerText(".nl-page")));
+  await p.click('[data-tk-add="over"]');
+  ok("a tap adds it, marks it, and the bar counts it", (await p.getAttribute('[data-tk-add="over"]', "aria-pressed")) === "true" && /1 selection\b/.test(await p.innerText("#ticketBar")));
+  await p.click("#ticketBar"); await p.waitForSelector(".tk");
+  await tkType(p, "total", "120");
+  ok("our own number has to be checked first, whatever total is typed", /not a DraftKings line/.test(await tkSay(p, "ticket")) && /Check the line/.test(await tkSay(p, "results")) && !(await p.$(".tk-pays")));
+  await tkTap(p, "edit", (await tkDraft(p)).sels.map((s) => "prop|901|1|ast|over|" + s.line)[0]);
+  await tkTap(p, "form", "atleast");
+  ok("  calling it N+ does not make it his", (await tkDraft(p)).sels[0].check === true && (await tkDraft(p)).sels[0].line === Number(start) + 0.5);
+  await tkTap(p, "form", "over");
+  await p.fill("[data-tk-line]", "7.5"); await p.press("[data-tk-line]", "Tab"); await p.waitForTimeout(60);
+  ok("  typing the slip's line does", (await tkDraft(p)).sels[0].line === 7.5 && !(await p.$(".tk-check")));
+  await tkTap(p, "clear");
+  ok("an empty ticket says what to do", /Build a ticket/.test(await tkSay(p, "ticket")) && !(await p.$('[data-tk-in="total"]')));
+
+  await tkFill(p);
+  const d = await tkDraft(p);
+  ok("three selections from three places, kept as they were chosen", d.sels.map((s) => [s.kind, s.game, s.form, s.line].join(":")).join() === "prop:901:over:5.5,prop:901:atleast:20,win:902::", JSON.stringify(d.sels.map((s) => s.name)));
+  ok("grouped by game, with the three counts", /SGPx.*HBR at RVL · 7:30 PM Same-game group .*Over 5\.5 assists.*20\+ points.*CAP at SUM · 10:00 PM Single pick/.test((await tkSay(p, "ticket")).replace(/ ET/g, "")) && (await tkSay(p, "counts")) === "3 selections 1 same-game group 2 outer picks", await tkSay(p, "ticket"));
+  await tkTap(p, "teams"); await tkTap(p, "team", "902|SUM");
+  ok("the other team takes the first one's place", (await tkDraft(p)).sels.filter((s) => s.kind === "win").map((s) => s.club).join() === "SUM");
+  await tkTap(p, "team", "902|CAP"); await tkTap(p, "teams");
+
+  // One number, typed a digit at a time as a thumb does, without the field going away.
+  await tkType(p, "stake", "25");
+  await p.click('[data-tk-in="total"]');
+  await p.keyboard.type("410", { delay: 15 });
+  ok("the field keeps its place while he types", await p.evaluate(() => document.activeElement.getAttribute("data-tk-in") === "total" && document.activeElement.value === "410"));
+  ok("$25 at +410 pays back $127.50 and has to win 19.6%", /\$127\.50/.test(await tkSay(p, "results")) && /19\.6%/.test(await tkSay(p, "results")), await tkSay(p, "results"));
+  ok("  and with no boost it repeats his own rule", /Your own rule is parlays only with one/.test(await tkSay(p, "offer")));
+  await tkTap(p, "sign");
+  ok("the sign is a tap: at −410 it is $31.10 back", /\$31\.10/.test(await tkSay(p, "results")), await tkSay(p, "results"));
+  await tkTap(p, "sign");
+
+  await tkTap(p, "offer");
+  await tkType(p, "term:boost", "30"); await tkType(p, "term:min", "3");
+  await tkTap(p, "type", "sgpx");
+  await p.click(".tk-terms summary");
+  await tkType(p, "term:maxExtra", "20");
+  await p.click(".tk-terms [data-tk='terms']");
+  const pays = await tkSay(p, "results");
+  ok("the boost: $147.50, $20 where 30% is $30.75, 16.9%", /If boosted/.test(pays) && /\$147\.50/.test(pays) && /The boost adds \$20\.00 30% would be \$30\.75/.test(pays) && /16\.9%/.test(pays), pays);
+  ok("  three selections and two picks for “3 legs” is for DraftKings to say", /Check DraftKings/.test(pays) && /3 selections, 2 outer picks\. The offer does not say which it counts/.test(pays));
+  await tkType(p, "paid", "147.50");
+  ok("  the slip's own payout shows the boost is on", /Your slip pays the boosted amount/.test(await tkSay(p, "says")) && /Boosted/.test(await tkSay(p, "results")) && !/If boosted/.test(await tkSay(p, "results")));
+  await tkType(p, "stake", "20");
+  ok("  and is dropped with the stake it was for", (await tkDraft(p)).paid === "" && (await p.inputValue('[data-tk-in="paid"]')) === "" && (await tkSay(p, "says")) === "");
+  await tkType(p, "stake", "25");
+
+  await tkTap(p, "cmp"); await tkTap(p, "leave", LANG);
+  await tkType(p, "other", "210");
+  let two = await tkSay(p, "two");
+  ok("with and without: one more number, and 60.8% or 52.5%", /\$77\.50/.test(two) && /No boost on either 60\.8%/.test(two) && /Boost only with Ivo Lang 52\.5%/.test(two) && /not how likely it is/.test(two), two);
+  ok("  the ticket itself was not touched", (await tkDraft(p)).sels.length === 3 && (await tkDraft(p)).typed === "+410");
+
+  // Nothing on the page is a chance, a value or a recommendation, and nothing is green.
+  const all = await p.innerText(".tk");
+  ok("no BET, no chance, no value, no product of odds", !/\bBET\b|to win\b.*\d%|expected|Est\.|on average|edge/i.test(all.replace(/To win/g, "")) && !(await p.$('.tk .pick-pill, .tk [data-status]')), "read");
+
+  // Away and back, and a cold launch.
+  await goRoute(p, "#/parlay");
+  ok("the switch goes to the suggested parlay and back", /Suggested parlay/.test(await p.innerText(".pl-ticket, [data-pl-part=ticket]").catch(() => "")) || (await p.isVisible(".parlay")), "");
+  await p.click('.tk-switch a[href="#/build"]'); await p.waitForSelector(".tk");
+  ok("  the draft, total, offer and comparison are as they were", (await p.inputValue('[data-tk-in="total"]')) === "410" && /52\.5%/.test(await tkSay(p, "two")));
+  await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300);
+  ok("closed and opened it lands on Winners, with the ticket one tap away", (await p.evaluate(() => location.hash)) === "#/picks" && /3 selections/.test(await p.innerText("#ticketBar")));
+  await p.click("#ticketBar"); await p.waitForSelector(".tk");
+  ok("  and nothing was lost", /\$147\.50/.test(await tkSay(p, "results")) && /52\.5%/.test(await tkSay(p, "two")));
+
+  // Change the ticket and the total goes. Put it back and it returns.
+  await tkTap(p, "edit", MARSH); await tkTap(p, "step", "1");
+  ok("another line clears the total and every figure", (await p.inputValue('[data-tk-in="total"]')) === "" && /Type the total/.test(await tkSay(p, "results")) && (await tkSay(p, "two")) === "", await tkSay(p, "results"));
+  await tkTap(p, "step", "-1");
+  ok("  the old line brings back what was typed for it", (await p.inputValue('[data-tk-in="total"]')) === "410" && /\$147\.50/.test(await tkSay(p, "results")));
+
+  // Another tab.
+  const q = await p.context().newPage();
+  await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+  await q.evaluate((id) => SP.ticket.remove(id), CAP);
+  await p.waitForTimeout(150);
+  ok("a change in another tab is drawn here, and built on, not written over", (await tkSay(p, "counts")).startsWith("2 selections 1 same-game group 1 outer pick") && (await p.inputValue('[data-tk-in="total"]')) === "");
+  await tkTap(p, "teams"); await tkTap(p, "team", "902|CAP"); await tkTap(p, "teams");
+  ok("  and the first ticket's total is still its own", (await p.inputValue('[data-tk-in="total"]')) === "410" && (await tkDraft(p)).sels.length === 3);
+  await q.close();
+
+  await tkAt(p, "2026-12-29T23:16:00Z");
+  ok("after 15 minutes the total is asked about, and nothing is worked out", /You typed \+410 at 6:00 PM/.test(await tkSay(p, "results")) && !(await p.$(".tk-pays")) && (await tkSay(p, "two")) === "", await tkSay(p, "results"));
+  await tkTap(p, "still");
+  ok("  one tap says it still stands, and the other total is asked about too", /\$147\.50/.test(await tkSay(p, "results")) && /You typed \+210/.test(await tkSay(p, "two")), await tkSay(p, "two"));
+
+  // The offer ends, then a game starts.
+  await p.evaluate(() => SP.ticket.change((x) => { x.offer.raw.expires = "2026-12-29T23:20:00Z"; }));
+  await tkAt(p, "2026-12-29T23:21:00Z");
+  ok("an offer that has ended is off the figures", /Your boost has ended/.test(await tkSay(p, "results")) && !/boosted/i.test(await tkSay(p, "results").then((x) => x.replace("Your boost has ended", ""))) && /\$127\.50/.test(await tkSay(p, "results")), await tkSay(p, "results"));
+  await tkAt(p, "2026-12-30T00:31:00Z");
+  const left = await tkDraft(p);
+  ok("a game that began takes its selections and totals with it, and says so", left.sels.length === 1 && left.quotes.length === 0 && left.typed === "" && /Theo Marsh over 5\.5 assists and Ivo Lang 20\+ points came off your ticket: the game has started/.test(await tkSay(p, "note")), await tkSay(p, "note"));
+  ok("NOTHING HERE WROTE TO THE OFFER JOURNAL, or read it aside: every other stored byte is the same", (await others()) === before, await others());
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.close();
+}
+
+async function ticketFailChecks(browser, base) {
+  // A board that did not load, one with no games, a player whose club is off, and one not seen lately.
+  let { p, problems, now } = await openTicket(browser, base, { viewport: { width: 320, height: 700 } }, (d) => { d.insights.games = []; d.insights.games_failed = ["nba"]; });
+  await tkPlayers(p); await openPlayer(p, "Theo Marsh");
+  ok("games that failed to load are said to have failed, not to be none", /did not load/.test(await p.innerText(".tk-box")) && !(await p.$("[data-tk-add]")));
+  await goRoute(p, "#/build"); await tkTap(p, "teams");
+  ok("  on the ticket too", /did not load in this update/.test(await tkSay(p, "add")));
+  await p.close();
+  ({ p, problems, now } = await openTicket(browser, base, { viewport: { width: 320, height: 700 } }, (d) => { d.insights.games = d.insights.games.slice(1); }));
+  await tkPlayers(p); await openPlayer(p, "Theo Marsh");
+  ok("a club with no game left cannot be added", /No HBR game still to come/.test(await p.innerText(".tk-box")) && !(await p.$("[data-tk-add]")));
+  await p.click("[data-nl-back]"); await p.waitForSelector("#nlQuery"); await openPlayer(p, "Dov Ames");
+  await p.click('[data-tk-add="over"]');
+  await p.click("#ticketBar"); await p.waitForSelector(".tk");
+  ok("a player missing from the last two box scores is flagged", /Dov Ames was not in SUM’s last 2 box scores/.test(await tkSay(p, "issues")), await tkSay(p, "issues"));
+
+  // Storage that refuses, and a draft that cannot be read.
+  await p.evaluate(() => { Storage.prototype.setItem = function () { throw new Error("full"); }; });
+  await tkTap(p, "teams"); await tkTap(p, "team", "902|SUM");
+  ok("a browser that will not save says so, and the page still works", /did not save/.test(await tkSay(p, "note")) && (await tkSay(p, "counts")).startsWith("2 selections"), await tkSay(p, "note"));
+  await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(250);
+  await p.evaluate(() => localStorage.setItem("sp.ticket.draft.v1", "{broken"));
+  await goRoute(p, "#/build");
+  ok("a draft that cannot be read is put aside, not written over", /could not be read/.test(await tkSay(p, "note")) && (await p.evaluate(() => localStorage.getItem("sp.ticket.draft.v1.unread"))) === "{broken", await tkSay(p, "note"));
+  await p.evaluate(([a, b]) => localStorage.setItem("sp.ticket.draft.v1", JSON.stringify({ sels: [{ kind: "win", game: "902", start: b, club: "CAP", home: "SUM", away: "CAP", name: "<img src=x onerror=alert(1)>" }, { kind: "prop", game: "901", start: a, club: "HBR", stat: "pts", form: "atleast", line: 19.5, player: "1" }], quotes: [{ key: "x", american: 5, at: 1 }], offer: null })), [TICKET_TIP.a, TICKET_TIP.b]);
+  await goRoute(p, "#/games"); await goRoute(p, "#/build");
+  ok("a stored selection that is not one is left out and said, and a name is text", (await tkSay(p, "counts")).startsWith("1 selection ") && /Part of your saved ticket could not be read/.test(await tkSay(p, "note")) && !(await p.$(".tk-sel img[src=x]")));
+  await p.close();
+
+  // Small phones, everything open.
+  const tight = [];
+  for (const w of [320, 390, 430]) {
+    ({ p, problems } = await openTicket(browser, base, { viewport: { width: w, height: 800 } }));
+    await tkFill(p);
+    await tkType(p, "total", "410"); await tkTap(p, "offer"); await tkType(p, "term:boost", "30"); await tkType(p, "term:min", "3");
+    await p.click(".tk-terms summary"); await tkType(p, "term:floor", "500"); await tkTap(p, "cmp"); await tkTap(p, "leave", LANG); await tkType(p, "other", "210"); await tkTap(p, "edit", MARSH); await tkTap(p, "teams");
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) tight.push(w + " scrolls sideways");
+    tight.push(...await p.$$eval(".tk button, .tk input, .tk-switch a, .tk summary", (els) => els.filter((e) => e.offsetParent && e.getBoundingClientRect().height < 40).map((e) => (e.textContent || e.getAttribute("data-tk-in")) + " is short")));
+    tight.push(...await p.$$eval(".tk input", (els) => els.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.getAttribute("data-tk-in") + " would zoom")));
+    tight.push(...problems);
+    await p.close();
+  }
+  ok("320, 390 and 430: no sideways scroll, nothing too small to tap, no field that zooms", !tight.length, tight.join("; "));
+}
+
+// The review of PR 114 (2026-12-29), each finding as the taps that showed it. They were run on
+// the reviewed code first, where they failed. A second tab here is a real one.
+async function ticketReviewChecks(browser, base) {
+  const later = (d) => d.insights.games.push({ id: "903", sport: "nba", start_utc: "2026-12-31T00:30:00Z", home: { abbr: "SUM" }, away: { abbr: "HBR" } });
+  const has = async (p, part) => ((await p.$('[data-tk-part="' + part + '"]')) ? tkSay(p, part) : "");
+  // A phone does not always tell a sleeping tab that another one wrote. Here it never does.
+  const asleep = (p) => p.evaluate(() => { const tell = document.dispatchEvent.bind(document); document.dispatchEvent = (e) => e.type === "ticket:change" || tell(e); });
+  const need = (p) => p.$$eval("[data-pair]", (x) => x.map((e) => e.getAttribute("data-pair") + " " + e.querySelector("dd").textContent).join());
+  const boost = async (p, min) => {
+    await tkType(p, "stake", "25"); await tkType(p, "total", "410"); await tkTap(p, "offer"); await tkType(p, "term:boost", "30");
+    if (min) await tkType(p, "term:min", min);
+    await tkTap(p, "type", "sgpx"); await p.click(".tk-terms summary"); await tkType(p, "term:maxExtra", "20");
+  };
+  let { p, problems } = await openTicket(browser, base, {}, later);
+  await goRoute(p, "#/build");
+
+  // 1. Every term at once, each way of counting legs taken through all of them.
+  const f = await p.evaluate((tip) => {
+    const X = SP.ticket.math, M = SP.offerMath;
+    const prop = (n, game, price) => ({ kind: "prop", game, start: tip.a, home: "RVL", away: "HBR", club: "HBR", player: String(n), name: "P" + n, stat: "pts", form: "over", line: 9.5, price: price || "", priced: 1000 });
+    const four = [prop(1, "901"), prop(2, "901"), prop(3, "902"), prop(4, "902")];
+    const fit = (list, raw, unit) => { const r = Object.assign({ boost: "30", stake: "10" }, raw); return X.fit(list, 410, M.terms(r), { on: true, unit: unit || "", types: ["sgp", "sgpx", "parlay"], raw: r }, unit || "", [], 1000); };
+    const three = (a, b, c) => [prop(1, "901", a), prop(2, "901", b), prop(3, "902", c)];
+    const st = (l, r, u) => fit(l, r, u).state;
+    // Against a count done here: four, three or two selections, every min and max, no unit said.
+    const bad = [];
+    [four, four.slice(0, 3), four.slice(0, 2), [four[0], four[2]]].forEach((l) => { for (let min = 1; min <= 5; min++) for (let max = min; max <= 5; max++) {
+      const picks = new Set(l.map((s) => s.game)).size, ways = [l.length, picks].map((n) => n >= min && n <= max), want = ways[0] && ways[1] ? "yes" : ways[0] || ways[1] ? "check" : "no";
+      if (st(l, { min: "" + min, max: "" + max }) !== want) bad.push([l.length, picks, min, max, want].join("/"));
+    } });
+    return { exact: st(four, { min: "3", max: "3" }), bad, why: JSON.stringify(fit(four, { min: "3", max: "3" }).rows),
+      floors: [["-600", "-110", "-110"], ["-600", "", "-110"], ["-110", "-110", "-110"], ["", "-110", "-110"]].map((x) => ["sel", "picks", ""].map((u) => st(three(...x), { floor: "-500" }, u)).join("/")).join(" "),
+      single: st(three("-110", "-110", "-600"), { floor: "-500" }, "picks"),
+      cross: st(three("-600", "-110", "-110"), { floor: "-500", min: "3" }), crossWhy: JSON.stringify(fit(three("-600", "-110", "-110"), { floor: "-500", min: "3" }).rows) };
+  }, TICKET_TIP);
+  ok("1. exactly 3 legs, with 4 selections in 2 outer picks: neither way of counting is 3, so it does not fit", f.exact === "no", f.exact + " " + f.why);
+  ok("   every least and most from 1 to 5, held to a count done here", !f.bad.length, f.bad.join(" ") || "60 cases");
+  ok("   -600 inside an SGP: each selection is judged alone when the offer says so; each outer pick is a question", f.floors === "no/check/check no/check/check yes/check/check check/check/check", f.floors);
+  ok("   a lone outer pick that is too short fails", f.single === "no", f.single);
+  ok("   two terms that no one way of counting meets together do not fit, and the page says why", f.cross === "no" && /no way of counting/i.test(f.crossWhy), f.cross + " " + f.crossWhy);
+
+  await tkFill(p);
+  await tkTap(p, "teams"); await tkTap(p, "team", "901|HBR"); await tkTap(p, "teams");           // four selections, two games
+  await boost(p, "4"); await tkType(p, "term:max", "4"); await tkType(p, "term:min", "3"); await tkType(p, "term:max", "3");
+  let r = await tkSay(p, "results");
+  ok("   on the page: no boosted column", /Does not fit/.test(r) && !/If boosted|\$147\.50/.test(r), r);
+  await p.context().close();
+
+  // 2. What is typed belongs to the ticket on this screen, in this tab, now.
+  ({ p, problems } = await openTicket(browser, base, {}, later));
+  await tkFill(p); await tkType(p, "stake", "25"); await tkType(p, "total", "410");
+  const q = await p.context().newPage(); await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+  for (const told of [true, false]) {
+    if (!told) await asleep(p);
+    await p.click('[data-tk-in="total"]'); await p.keyboard.press("End"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.type("2");
+    await q.evaluate((id) => SP.ticket.remove(id), CAP); await p.waitForTimeout(80);
+    await p.keyboard.type("0");
+    const d = await tkDraft(p), two = d.quotes.find((x) => !x.key.includes("win|902"));
+    ok("2. " + (told ? "another tab takes one off while the total is being typed" : "  the same, with this tab not told") + ": +420 is not put on the shorter ticket, and he is told", d.sels.length === 2 && !two && d.typed === "" && (await p.$$('.tk [data-tk-sel]')).length === 2 && /changed in another tab/.test(await has(p, "late")), JSON.stringify([d.typed, d.quotes.length, await has(p, "late")]));
+    await q.evaluate((t) => SP.ticket.add({ kind: "win", game: "902", start: t, home: "SUM", away: "CAP", club: "CAP", name: "CAP" }), TICKET_TIP.b);
+    await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(150); await goRoute(p, "#/build");
+    await tkType(p, "total", "410");
+  }
+  // A tap is no different: "Still +410" is about the ticket he can see.
+  await asleep(p);
+  await tkAt(p, "2026-12-29T23:16:00Z");
+  await q.evaluate((id) => { SP.ticket.remove(id); SP.ticket.total("+260", Date.now() - 60e3); }, CAP);
+  await tkTap(p, "still");
+  let d = await tkDraft(p);
+  ok("   a tap on a ticket that is gone changes nothing", d.quotes.filter((x) => x.american === 260).every((x) => x.at === Date.parse("2026-12-29T23:15:00Z")) && /changed in another tab/.test(await has(p, "late")), JSON.stringify(d.quotes.map((x) => x.american)));
+  await p.context().close();
+
+  ({ p, problems } = await openTicket(browser, base, {}, later));
+  await tkFill(p); await tkType(p, "total", "410");
+  await p.click('[data-tk-in="total"]'); await p.keyboard.press("End"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.type("2");
+  await p.clock.setFixedTime(new Date("2026-12-30T00:30:01Z"));                                   // the first game tips under his thumb
+  await p.keyboard.type("0");
+  d = await tkDraft(p);
+  ok("   a game that starts while he types: the total is not put on what is left", d.sels.length === 1 && d.typed === "" && !d.quotes.length && /started/.test(await has(p, "late")), JSON.stringify([d.typed, d.quotes, await has(p, "late")]));
+  await p.context().close();
+
+  ({ p, problems } = await openTicket(browser, base, {}, later));
+  await tkPlayers(p); await openPlayer(p, "Theo Marsh");
+  await p.click('[data-nl-market="ast"]'); await p.fill("#nlLine", "5.5"); await p.press("#nlLine", "Enter");
+  const stuck = await p.evaluate((t) => { const real = Date.now; Date.now = () => Date.parse(t); document.querySelector('[data-tk-add="over"]').click(); Date.now = real; return document.querySelector(".tk-box").innerText; }, "2026-12-30T00:30:01Z");
+  ok("   a tap in the first second after tipoff, before anything is drawn again, adds nothing", /HBR at RVL has started/.test(stuck) && !((await tkDraft(p)) || { sels: [] }).sels.length, stuck.replace(/\s+/g, " "));
+  await p.click("[data-nl-back]"); await p.waitForSelector("#nlQuery"); await openPlayer(p, "Theo Marsh"); await p.click('[data-nl-market="ast"]'); await p.fill("#nlLine", "5.5"); await p.press("#nlLine", "Enter");
+  if ((await tkDraft(p) || { sels: [] }).sels.length) await p.evaluate(() => SP.ticket.change((x) => { x.sels = []; }));
+  ok("   his page names the game", /at RVL/.test(await p.innerText(".tk-box")));
+  await p.clock.setFixedTime(new Date("2026-12-30T00:30:01Z"));
+  await p.click('[data-tk-add="over"]', { timeout: 1500 }).catch(() => {});                      // drawn away already, or refused
+  let box = await p.innerText(".tk-box");
+  ok("   left open past tipoff, a tap adds nothing: not that game, and not his next one", !((await tkDraft(p)) || { sels: [] }).sels.length && /HBR at RVL has started/.test(box) && /SUM/.test(box), box.replace(/\s+/g, " "));
+  await p.click('[data-nl-step="1"]'); box = await p.innerText(".tk-box");
+  ok("   and moving the line does not lose the reason", /has started/.test(box), box.replace(/\s+/g, " "));
+  await p.click("[data-tk-next]", { timeout: 1500 }).catch(() => {});
+  ok("   his next game has to be asked for by name, and that alone adds nothing", !((await tkDraft(p)) || { sels: [] }).sels.length && /at SUM/.test(await p.innerText(".tk-box")));
+  await p.click('[data-tk-add="over"]');
+  d = await tkDraft(p);
+  ok("   then the button is for that game", !!d && d.sels.length === 1 && d.sels[0].game === "903" && !/has started/.test(await p.innerText(".tk-box")), JSON.stringify(d && d.sels.map((s) => s.game)));
+  await p.context().close();
+
+  // 3. A payout read off the slip is for the ticket, total and offer it was read beside.
+  ({ p, problems } = await openTicket(browser, base, {}, later));
+  await tkFill(p); await boost(p, "3");
+  await tkType(p, "paid", "147.50");
+  ok("3. the slip shows the boost is on", /Your slip pays the boosted amount/.test(await tkSay(p, "says")));
+  const gone = async () => { const x = [(await tkDraft(p)).paid === "", (await tkSay(p, "says")) === "", !/Your slip|16\.9%.*Boosted/.test(await tkSay(p, "results"))].every(Boolean); return x; };
+  await tkTap(p, "unit", "picks");                                                                 // two outer picks are not three
+  ok("   legs counted another way: the confirmation goes", await gone(), await tkSay(p, "says"));
+  await tkType(p, "paid", "147.50");
+  let s = await tkSay(p, "says");
+  ok("   typed again against terms that refuse the ticket: a disagreement, never a confirmation or a rate", /do not agree/.test(s) && !/%/.test(s.replace("30%", "")) && !/Boosted|\$147\.50/.test(await tkSay(p, "results")), s);
+  await tkTap(p, "unit", "sel"); await tkType(p, "paid", "147.50"); await tkTap(p, "type", "sgpx");
+  ok("   the types it takes", await gone(), await tkSay(p, "says"));
+  await tkTap(p, "type", "sgpx"); await tkType(p, "term:floor", "500");
+  for (const id of [MARSH, LANG, CAP]) await tkType(p, "price:" + id, "110");
+  await tkType(p, "paid", "147.50"); await tkType(p, "price:" + LANG, "600");
+  ok("   one selection's own odds", (await gone()) && /Does not fit/.test(await tkSay(p, "results")), await tkSay(p, "says"));
+  await tkType(p, "price:" + LANG, "110"); await tkType(p, "paid", "147.50");
+  await tkAt(p, "2026-12-29T23:16:00Z"); await tkTap(p, "still");
+  ok("   the odds went old and only the odds were said to stand", /\$147\.50/.test(await tkSay(p, "results")) && (await gone()) && (await p.inputValue('[data-tk-in="paid"]')) === "", await tkSay(p, "says"));
+
+  // 4. $25 pays 77.50 back without Lang. 77.50/147.40 = 52.58%. 77.50/127.40 = 60.83%, 77.50/127.50 = 60.78%.
+  await tkTap(p, "cmp"); await tkTap(p, "leave", LANG); await tkType(p, "other", "210");
+  ok("4. with no slip, both are worked out", (await need(p)) === "00 60.8%,01 52.5%", await need(p));
+  await tkType(p, "paid", "147.40");
+  r = await tkSay(p, "results"); s = await tkSay(p, "two");
+  ok("   the slip's $147.40 is the payout everywhere: 17.0%, and 52.6%", (await need(p)) === "01 52.6%" && /\$147\.40/.test(r) && !/\$147\.50/.test(r + s) && /17\.0%/.test(r) && /from your slip/.test(s), (await need(p)) + " " + s);
+  await tkType(p, "paid", "127.40"); s = await tkSay(p, "two");
+  ok("   a slip with no boost on it is not compared as if it had one", (await need(p)) === "00 60.8%" && /\$127\.40/.test(s), (await need(p)) + " " + s);
+  await tkType(p, "paid", "138"); s = await tkSay(p, "two");
+  ok("   a slip that matches neither payout: no comparison, and it says why", (await need(p)) === "" && /slip/.test(s), (await need(p)) + " " + s);
+  await tkType(p, "paid", "147.50"); await tkTap(p, "unit", "picks"); await tkType(p, "paid", "147.50"); s = await tkSay(p, "two");
+  ok("   nor one the terms refuse", (await need(p)) === "" && /slip/.test(s), (await need(p)) + " " + s);
+  await tkTap(p, "unit", "sel");
+
+  // Odds missing for all three, each to be -500 or longer. The two are among the three, so a boost
+  // the three can have the two can have as well: never "only with".
+  const blanks = await p.evaluate((now) => {
+    const d = SP.ticket.current(now), rows = (e) => { const x = JSON.parse(JSON.stringify(d)); x.paid = ""; x.offer.types.push("parlay"); x.sels.forEach((s) => { s.price = ""; }); e(x); return SP.ticket.compare(x, now).rows.map((r) => r.boost).join(); };
+    return rows((x) => { x.offer.raw.min = ""; }) + " " + rows((x) => { x.offer.raw.min = "3"; });
+  }, Date.parse("2026-12-29T23:16:30Z"));
+  ok("   missing odds are missing from both tickets alike", blanks === "00,11,10 00,01", blanks);
+
+  // A boost of 0.1% adds 10 cents, less than whole-number odds can hide: 127.55 is either payout, and still what it pays.
+  const either = await p.evaluate((now) => { const x = JSON.parse(JSON.stringify(SP.ticket.current(now))); x.offer.raw = { boost: "0.1" }; x.paid = "127.55"; const c = SP.ticket.compare(x, now); return c.says + " " + c.rows.map((r) => r.boost + " " + r.with).join(); }, Date.parse("2026-12-29T23:16:30Z"));
+  ok("   a slip too close to call is still the payout compared", either === "either 00 127.55,01 127.55", either);
+
+  // 5. Clear is meant. Taking one off and putting it back is not.
+  await tkTap(p, "remove", CAP); await tkTap(p, "teams"); await tkTap(p, "team", "902|CAP"); await tkTap(p, "teams");
+  ok("5. one taken off and put back brings its total back", (await p.inputValue('[data-tk-in="total"]')) === "410");
+  await tkTap(p, "clear"); d = await tkDraft(p);
+  ok("   Clear forgets every total, payout and comparison", !d.quotes.length && !d.typed && !d.paid && !d.cmp.id && !d.cmp.typed, JSON.stringify(d.quotes));
+  await tkPlayers(p); if (await p.$("[data-nl-back]")) await p.click("[data-nl-back]");
+  await tkFill(p);
+  ok("   and the same ticket built again starts blank", (await p.inputValue('[data-tk-in="total"]')) === "" && !(await p.$(".tk-pays")));
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.context().close();
+}
+
+// The second review (of 958d0bc, 2026-12-29): each one's own odds, and a line typed as another opens.
+async function ticketOddsChecks(browser, base) {
+  let { p, problems } = await openTicket(browser, base);
+  await goRoute(p, "#/build");
+  // Two selections at +125 pay 56.25 on $25, 65.63 with 30%. The one left alone at -600 pays 29.17,
+  // 30.42 with 30%. 29.17/65.63 = 44.4%, 30.42/65.63 = 46.3%, 29.17/56.25 = 51.9%.
+  const r = await p.evaluate(({ now, tip }) => {
+    const T = SP.ticket, X = T.math, at = Date.parse(now), MIN = 6e4;
+    const prop = (n, game, price, ago) => ({ kind: "prop", game, start: tip.b, home: "RVL", away: "HBR", club: "HBR", player: String(n), name: "P" + n, stat: "pts", form: "over", line: 9.5, price: price || "", priced: price ? at - (ago || 0) * MIN : 0, check: false, since: 0 });
+    const q = (list, american, ago) => ({ key: X.keyOf(list), american, at: at - (ago || 0) * MIN });
+    const draft = (sels, quotes, o) => ({ sels, quotes, typed: "+1", stake: "25", paid: o.paid || "", offer: { on: true, unit: o.unit == null ? "sel" : o.unit, types: o.types || ["single", "parlay"], raw: { boost: "30", floor: o.floor || "-500" } }, cmp: { id: o.less ? X.idOf(o.less) : "", typed: o.less ? "x" : "" }, note: "" });
+    const see = (d) => { const k = T.look(d, at); return (k.fit ? k.fit.state : k.stop) + (k.boosted ? " boosted" : "") + (k.slip ? " " + k.slip.says : ""); };
+    const cmp = (d) => { const c = T.compare(d, at); return c.stop || c.rows.map((x) => x.boost + " " + (100 * x.need).toFixed(1)).join(); };
+    const why = (d) => T.look(d, at).fit.rows.map((x) => x.why).join(" ");
+    const a = prop(1, "901"), b = prop(2, "902"), g = prop(2, "901"), c = prop(3, "902"), two = [a, b], sgp = [a, g];
+    const both = (o) => draft(two, [q(two, 125), q([a], -600)], Object.assign({ less: b }, o)), group = (o) => draft(sgp, [q(sgp, 125), q([a], -600)], Object.assign({ less: g, unit: "picks", types: ["single", "sgp"] }, o));
+    const a450 = prop(1, "901", "-450"), a110 = prop(1, "901", "-110"), g110 = prop(2, "901", "-110"), c110 = prop(3, "902", "-110");
+    return {
+      single: see(draft([a], [q([a], -600)], {})), before: see(draft(two, [q(two, 125)], { paid: "65.63" })),
+      both: see(both({})) + " | " + cmp(both({})), paid: see(both({ paid: "65.63" })) + " | " + cmp(both({ paid: "65.63" })),
+      group: see(group({ paid: "65.63" })) + " | " + cmp(group({ paid: "65.63" })),
+      clash: see(draft([a450], [q([a450], -600)], {})), clashWhy: why(draft([a450], [q([a450], -600)], {})), clashPaid: see(draft([a450], [q([a450], -600)], { paid: "30.42" })),
+      clashCmp: cmp(draft([a450, b], [q([a450, b], 125), q([a450], -600)], { less: b })), sure: see(draft([prop(1, "901", "-700")], [q([a], -600)], {})), same: see(draft([a110], [q([a], -110)], {})),
+      sgp: [-600, -400].map((x) => see(draft(sgp, [q(sgp, x)], { unit: "picks", types: ["sgp"] }))).join() + " | " + see(draft(sgp, [q(sgp, -400)], { types: ["sgp"] })),
+      inside: see(draft([a110, g110, c110], [q([a, g, c], 500)], { unit: "picks", types: ["sgpx"] })) + " | " + see(draft([a110, g110, c110], [q([a, g, c], 500), q([a, g], 250)], { unit: "picks", types: ["sgpx"] })) + " | " + see(draft([a110, g110, c110], [q([a, g, c], 500), q([a, g], 250, 16)], { unit: "picks", types: ["sgpx"] })),
+      old: [0, 14, 15, 300].map((m) => see(draft([prop(1, "901", "-110", m), prop(2, "902", "-110")], [q(two, 125)], {}))).join(), oldShort: see(draft([prop(1, "901", "-600", 300), prop(2, "902", "-110")], [q(two, 125)], {})),
+    };
+  }, { now: TICKET_NOW, tip: TICKET_TIP });
+  const is = (name, got, want) => ok(name, got === want, got === want ? got : got + " WANTED " + want);
+  is("1. a ticket of one IS that one's odds: -600 is under -500 with its own field blank", r.single, "no");
+  is("   nothing is known of either: the slip's boost can stand", r.before, "check boosted boosted");
+  is("   once the one left is quoted at -600, the longer ticket holds it too, and fails with it", r.both, "no | 00 51.9");
+  is("   so $65.63 off the slip is a disagreement, and gives no rate, not 46.3% and not 44.4%", r.paid, "no conflict | slip");
+  is("   an offer that counts an SGP as one pick: +125 fits, the -600 left alone does not, and 44.4% is right", r.group, "yes boosted boosted | 01 44.4");
+  is("   -450 typed for the one, -600 for the ticket of it: no answer and no boost", r.clash, "check");
+  ok("     and it says which two", /−450/.test(r.clashWhy) && /−600/.test(r.clashWhy), r.clashWhy);
+  is("     nor does a payout with the boost in it settle which", r.clashPaid, "check conflict");
+  is("     nor is it compared", r.clashCmp, "clash");
+  is("     two odds that both fail do fail, and two that agree are one", r.sure + "|" + r.same, "no|yes boosted");
+  is("   an SGP that is the whole ticket is one pick at the ticket's own total; its selections are not", r.sgp, "no,yes boosted | check boosted");
+  is("   an SGP inside a ticket is not guessed from what is in it, only from its own exact total while that is current", r.inside, "check boosted | yes boosted | check boosted");
+  is("3. each one's odds count for 15 minutes, like the total", r.old, "yes boosted,yes boosted,check boosted,check boosted");
+  is("   and old ones do not refuse either", r.oldShort, "check boosted");
+
+  // The same, typed and tapped.
+  await tkFill(p); await tkTap(p, "remove", LANG);
+  await tkType(p, "stake", "25"); await tkType(p, "total", "125"); await tkTap(p, "offer"); await tkType(p, "term:boost", "30");
+  await tkTap(p, "unit", "sel"); await tkTap(p, "type", "single"); await tkTap(p, "type", "parlay"); await p.click(".tk-terms summary"); await tkType(p, "term:floor", "500");
+  await tkType(p, "price:" + MARSH, "110"); await tkType(p, "price:" + CAP, "120");
+  ok("   on the page: typed now, it fits", /or longer Fits/.test(await tkSay(p, "results")), await tkSay(p, "results"));
+  await tkAt(p, "2026-12-29T23:16:00Z"); await tkTap(p, "still");
+  let s = await tkSay(p, "results");
+  ok("   the total said to stand does not renew theirs", /or longer Check DraftKings/.test(s) && /15 minutes/.test(s) && (await tkDraft(p)).sels.every((x) => x.priced === Date.parse("2026-12-29T23:00:00Z")), s);
+  const still = await p.$$('[data-tk="stillprice"]');
+  ok("   each has its own button for that", still.length === 2);
+  if (still.length) {
+    await tkTap(p, "stillprice", MARSH);
+    ok("     which is for that one alone", (await p.$$('[data-tk="stillprice"]')).length === 1 && /or longer Check DraftKings/.test(await tkSay(p, "results")));
+    await tkTap(p, "stillprice", CAP);
+  }
+  ok("     and both make it fit again", /or longer Fits/.test(await tkSay(p, "results")), await tkSay(p, "results"));
+  await tkTap(p, "remove", CAP); await tkType(p, "total", "600");
+  if ((await tkDraft(p)).typed[0] === "+") await p.click('[data-tk-part="total"] [data-tk="sign"]');
+  s = await tkSay(p, "results");
+  ok("   one left, −110 on its own and −600 as the ticket: it asks which", /−110/.test(s) && /−600/.test(s) && !/If boosted/.test(s), s);
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.context().close();
+
+  // 2. A phone sends the end of the typing and the tap that ended it together.
+  ({ p, problems } = await openTicket(browser, base, { hasTouch: true, isMobile: true }));
+  await tkFill(p);
+  const lines = async () => (await tkDraft(p)).sels.filter((x) => x.kind === "prop").map((x) => x.form + x.line).join();
+  const fresh = JSON.stringify(await tkDraft(p));
+  const start = async () => { await goRoute(p, "#/parlay"); await p.evaluate((d) => localStorage.setItem("sp.ticket.draft.v1", d), fresh); await goRoute(p, "#/build"); await tkTap(p, "edit", MARSH); };
+  const then = async (name, sel, want) => {
+    for (const how of ["tap", "click", "same moment"]) {
+      await start(); await p.fill("[data-tk-line]", "8.5");
+      if (how === "tap") await p.tap(sel);
+      else if (how === "click") await p.click(sel);
+      else await p.evaluate((q) => { document.querySelector("[data-tk-line]").blur(); document.querySelector(q).click(); }, sel);
+      await p.waitForTimeout(40);
+      is((how === "tap" ? "2. " : "   ") + "a line typed, then " + name + " (" + how + ")", await lines(), want);
+    }
+  };
+  await then("the other one opened", '[data-tk="edit"][data-arg="' + LANG + '"]', "over8.5,atleast20");
+  await then("its own +", '[data-tk="step"][data-arg="1"]', "over9.5,atleast20");
+  await then("its own N+", '[data-tk="form"][data-arg="atleast"]', "atleast9,atleast20");
+  await then("its own ×", '[data-tk="remove"][data-arg="' + MARSH + '"]', "atleast20");
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.context().close();
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -4628,6 +5217,11 @@ const GROUPS = [
   ["evidence", evidenceChecks],
   ["hot context", hotContextChecks],
   ["player logs", playerLogChecks],
+  ["ticket rules", ticketRuleChecks],
+  ["ticket", ticketPageChecks],
+  ["ticket failures", ticketFailChecks],
+  ["ticket review", ticketReviewChecks],
+  ["ticket odds", ticketOddsChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],
