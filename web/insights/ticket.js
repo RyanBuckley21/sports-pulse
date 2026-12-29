@@ -447,6 +447,29 @@
     });
     return true;
   }
+  // One selection in another's place, in one change. False, and nothing touched, when the old one has
+  // gone or the new one is already there.
+  function swap(id, s) {
+    var clean = selection(s), done = false;
+    if (clean) change(function (d) {
+      if (d.sels.some(function (x) { return idOf(x) === idOf(clean); })) return;
+      d.sels = d.sels.map(function (x) { if (idOf(x) !== id) return x; done = true; return clean; });
+      if (done) d.note = "";
+    });
+    return done;
+  }
+  // HE SAYS THESE ARE ON HIS SLIP: exactly the ones the button named, which must still be every one of
+  // ours on the ticket. `key` is keyOf them. Anything else confirms nothing.
+  function ours(d) { return d.sels.filter(function (s) { return s.check; }); }
+  function confirm(key) {
+    var done = false;
+    change(function (d) {
+      var list = ours(d);
+      if (!list.length || keyOf(list) !== key) return;
+      list.forEach(function (s) { s.check = false; }); done = true;
+    });
+    return done;
+  }
   function remove(id) { change(function (d) { d.sels = d.sels.filter(function (s) { return idOf(s) !== id; }); d.note = ""; }); }
   // CLEAR IS MEANT. Taking one off and putting it back returns its total, which is what a
   // comparison leans on; a ticket he cleared must not come back with figures in it.
@@ -523,12 +546,13 @@
   // ---------------------------------------------------------------- the bar over the tabs
   // The app opens on Winners whatever its address was, so a ticket nobody can see is forgotten.
   // Nothing is drawn while there is none.
+  var onIdeas = false;                       // the builder's Ideas view covers the ticket, so the bar stays
   function bar() {
-    var el = document.getElementById("ticketBar"), n = SP.offerMath ? current().sels.length : 0, show = n > 0 && document.body.getAttribute("data-route") !== "build";
+    var el = document.getElementById("ticketBar"), n = SP.offerMath ? current().sels.length : 0, show = n > 0 && (onIdeas || document.body.getAttribute("data-route") !== "build"), check = show ? ours(current()).length : 0;
     document.body.classList.toggle("has-ticket", show);
     if (!show) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement("a"); el.id = "ticketBar"; el.href = "#/build"; document.body.insertBefore(el, document.getElementById("tabbar")); }
-    var html = "<b>Your ticket</b><span>" + n + " selection" + (n === 1 ? "" : "s") + ' <i aria-hidden="true">›</i></span>';
+    var html = "<b>Your ticket</b><span>" + n + " selection" + (n === 1 ? "" : "s") + (check ? " · " + check + " to check" : "") + ' <i aria-hidden="true">›</i></span>';
     if (el.innerHTML !== html) el.innerHTML = html;
   }
   function told(elsewhere) {
@@ -553,8 +577,8 @@
   new MutationObserver(bar).observe(document.body, { attributes: true, attributeFilter: ["data-route"] });
 
   SP.ticket = {
-    KEY: KEY, STATS: STATS, current: current, change: change, look: look, compare: compare, state: state, clear: clear, nextChange: nextChange, add: add, remove: remove, edit: edit, total: total, other: other, price: price, priceFresh: priceFresh, choose: choose,
-    setBoard: setBoard, upcoming: upcoming, clubName: clubName, game: game, boardFailed: function () { return board.failed; }, playerBox: playerBox, told: told, when: when, esc: esc, trouble: function () { return trouble; },
-    math: { idOf: idOf, words: words, reform: reform, wins: wins, canPush: canPush, possible: possible, issues: issues, counts: counts, groups: groups, fit: fit, keyOf: keyOf, sums: sums }
+    KEY: KEY, STATS: STATS, current: current, change: change, look: look, compare: compare, state: state, clear: clear, nextChange: nextChange, add: add, swap: swap, confirm: confirm, remove: remove, edit: edit, total: total, other: other, price: price, priceFresh: priceFresh, choose: choose,
+    setBoard: setBoard, upcoming: upcoming, clubName: clubName, game: game, boardFailed: function () { return board.failed; }, playerBox: playerBox, told: told, onIdeas: function (v) { onIdeas = v; bar(); }, when: when, esc: esc, trouble: function () { return trouble; },
+    math: { idOf: idOf, words: words, goodLine: goodLine, reform: reform, wins: wins, canPush: canPush, possible: possible, issues: issues, counts: counts, groups: groups, fit: fit, keyOf: keyOf, sums: sums }
   };
 })();

@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var SP = window.SP || (window.SP = {});
-  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, seen = "", late = "", moved = null, logos = function () { return ""; };
+  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, view = "ticket", seen = "", late = "", moved = null, logos = function () { return ""; };
   function T() { return SP.ticket; }
   function X() { return SP.ticket.math; }
   function R() { return SP.bets.rules; }
@@ -41,15 +41,14 @@
   function row(s) {
     var id = X().idOf(s), on = open.edit === id, price = "";
     var out = '<li data-tk-sel="' + esc(id) + '"><div class="tk-sel"><button type="button" class="tk-what" data-tk="edit" data-arg="' + esc(id) + '"' + (s.kind === "win" ? " disabled" : ' aria-expanded="' + on + '"') + ">" + logos("nba", s.club) +
-      "<span><b>" + esc(s.name) + "</b><small>" + esc(X().words(s)) + (s.kind === "win" ? "" : ' <u>Edit</u>') + '</small></span></button><button type="button" class="tk-x" data-tk="remove" data-arg="' + esc(id) + '" aria-label="Remove ' + esc(s.name + ", " + X().words(s)) + '">×</button></div>';
-    if (s.check) out += '<div class="tk-check"><p>' + s.line + " is our starting number, not a DraftKings line.</p>" + button("same", "It matches my slip", "tk-btn", id) + (on ? "" : button("edit", "Change it", "tk-btn", id)) + "</div>";
+      "<span><b>" + esc(s.name) + "</b><small>" + esc(X().words(s)) + (s.kind === "win" ? "" : ' <u>Edit</u>') + (s.check ? ' <em class="tk-ours">our number</em>' : "") + '</small></span></button><button type="button" class="tk-x" data-tk="remove" data-arg="' + esc(id) + '" aria-label="Remove ' + esc(s.name + ", " + X().words(s)) + '">×</button></div>';
     if (on) out += '<div class="tk-edit"><div class="tk-seg" role="group" aria-label="Kind">' + [["over", "Over"], ["under", "Under"], ["atleast", "N+"]].map(function (f) {
       return '<button type="button" data-tk="form" data-arg="' + f[0] + '" aria-pressed="' + (s.form === f[0]) + '">' + f[1] + "</button>";
     }).join("") + '</div><div class="tk-step">' + button("step", "−", "", "-1") + '<input type="text" inputmode="decimal" autocomplete="off" data-tk-line="' + esc(id) + '" data-form="' + s.form + '" value="' + s.line + '" aria-label="Line">' + button("step", "+", "", "1") + "</div></div>" + price;
     return out + "</li>";
   }
   function ticketPart(d) {
-    if (!d.sels.length) return '<div class="tk-empty"><h2>Build a ticket</h2><p>Add players and teams, then type the one total DraftKings shows for all of it.</p></div>';
+    if (!d.sels.length) return '<div class="tk-empty"><h2>Build a ticket</h2><p>Pick from Ideas, or add a team, then type the one total DraftKings shows for all of it.</p></div>';
     var c = X().counts(d.sels);
     return '<header class="tk-head"><h2>' + { single: "One selection", sgp: "SGP", sgpx: "SGPx", parlay: "Parlay" }[c.type] + "</h2>" + button("clear", "Clear", "tk-link") + "</header>" +
       X().groups(d.sels).map(function (g) {
@@ -58,7 +57,7 @@
       }).join("");
   }
   function addPart(d) {
-    var out = '<div class="tk-row">' + button("player", "+ Player") + button("teams", open.teams ? "Done" : "+ Team to win") + "</div>";
+    var out = '<div class="tk-row">' + button("view", "+ Ideas", "tk-btn", "ideas") + button("teams", open.teams ? "Done" : "+ Team to win") + "</div>";
     if (!open.teams) return out;
     var games = T().upcoming(Date.now()), on = d.sels.map(X().idOf);
     if (!games.length) return out + '<p class="tk-note' + (T().boardFailed() ? " is-warn" : "") + '">' + (T().boardFailed() ? "NBA games did not load in this update." : "No NBA game still to come on the current board.") + "</p>";
@@ -67,6 +66,17 @@
         return '<button type="button" data-tk="team" data-arg="' + esc(g.id + "|" + club) + '" aria-pressed="' + (on.indexOf("win|" + g.id + "|" + club) >= 0) + '">' + logos("nba", club) + "<b>" + esc(T().clubName(g, club)) + "</b></button>";
       }).join("") + "</div>";
     }).join("") + "</div>";
+  }
+  // ONE BUTTON FOR ALL OF OUR NUMBERS, beside the list of exactly what it confirms. It carries that
+  // list, so it cannot confirm one that was changed, added or taken off after it was drawn.
+  function confirmPart(d) {
+    var list = d.sels.filter(function (s) { return s.check; }), n = list.length;
+    if (!n) return "";
+    return '<section class="tk-check tk-confirm"><p><b>We chose ' + (n === 1 ? "this number" : "these " + n + " numbers") + ".</b> Find " + (n === 1 ? "it" : "each one") + " on your DraftKings slip.</p><ul>" + list.map(function (s) { return "<li><b>" + esc(X().words(s)) + "</b> " + esc(s.name) + "</li>"; }).join("") +
+      "</ul>" + button("same", n === 1 ? "It is on my slip" : "All " + n + " are on my slip", "tk-btn is-sure", X().keyOf(list)) + '<p class="tk-note">If one is different, tap it above and type yours.</p></section>';
+  }
+  function viewsPart(d) {
+    return '<div class="tk-views" role="group" aria-label="View">' + [["ideas", "Ideas"], ["ticket", "Ticket" + (d.sels.length ? " " + d.sels.length : "")]].map(function (v) { return button("view", v[1], "", v[0]).replace("<button", '<button aria-pressed="' + (view === v[0]) + '"'); }).join("") + "</div>";
   }
   function issuesPart(k) {
     return k.issues.map(function (x) {
@@ -124,7 +134,7 @@
     if (d.offer.on && k.errors.length) out += k.errors.map(function (e) { return '<p class="tk-note is-warn">Your boost: ' + esc(e) + ".</p>"; }).join("");
     if (k.over) out += '<p class="tk-note is-warn">Your boost has ended. Everything below is without it.</p>';
     if (k.stop === "empty") return out;
-    if (k.stop) return out + '<p class="tk-wait">' + { impossible: "Nothing is worked out until the ticket can win.", lines: "Check the " + (n === 1 ? "line" : n + " lines") + " marked above first.",
+    if (k.stop) return out + '<p class="tk-wait">' + { impossible: "Nothing is worked out until the ticket can win.", lines: "Check the " + (n === 1 ? "number" : n + " numbers") + " we chose, above, first.",
       total: "Type the total from your slip to see what it pays.", stake: "Type a stake.", old: "" }[k.stop] + "</p>" + (k.stop === "old" ? old(k.quote, "still") : "");
     var a = k.plain, b = k.boosted, push = k.push.length, s = k.slip, on = s && s.says === "boosted", read = on || s && s.says === "plain";
     function tr(label, f) { return '<tr><th scope="row">' + label + "</th><td>" + f(a) + "</td>" + (b ? "<td>" + f(b) + "</td>" : "") + "</tr>"; }
@@ -235,9 +245,12 @@
     function plain(part, s) { paint(part, s, s); }
     function fields(part, sig, s) { paint(part, JSON.stringify(sig), s); }
     plain("late", late ? '<div class="tk-late" role="alert"><p>' + esc(late) + "</p>" + button("ok", "OK", "tk-link") + "</div>" : "");
+    plain("views", viewsPart(d));
     plain("note", (T().trouble() ? '<p class="tk-note is-warn" role="status">' + esc(T().trouble()) + "</p>" : "") + (d.note ? '<p class="tk-note is-warn" role="status">' + esc(d.note) + "</p>" : ""));
     fields("ticket", [d.sels, open.edit], ticketPart(d));
     plain("add", addPart(d));
+    plain("confirm", confirmPart(d));
+    plain("injury", SP.ideas.ticket(d.sels));
     plain("issues", issuesPart(k));
     plain("counts", countsPart(k));
     fields("total", [key], totalPart(d));
@@ -248,20 +261,34 @@
     html = cmpAsk(k); fields("cmp", [!html, key, open.cmp, d.cmp.id], html);
     plain("two", cmpSays(d));
     plain("how", howPart());
+    [].forEach.call(host.querySelectorAll("[data-tk-view]"), function (x) { x.hidden = x.getAttribute("data-tk-view") !== view; });
+    SP.ideas.draw();
     // The payout clears itself when what it was read for changes. Its field has to follow.
     var paid = host.querySelector('[data-tk-in="paid"]');
     if (paid && paid !== document.activeElement && paid.value !== d.paid) paid.value = d.paid;
     var next = T().nextChange(d, now);
     if (isFinite(next)) timer = setTimeout(function () { draw(); T().told(); }, Math.min(next - now + 50, 2e9));
   }
+  function parts(list) { return list.map(function (p) { return '<div data-tk-part="' + p + '"></div>'; }).join(""); }
+  // The list of ideas and the ticket are two views of one page and are never on screen together: a
+  // count of past games beside a break-even rate reads as a comparison, and is not one.
+  function show(v) { view = v; T().onIdeas(v === "ideas"); }
   function render(data, root) {
     host = root; logos = SP.sport ? SP.sport.teamMarks(data || {}) : logos;
-    root.innerHTML = '<div class="tk">' + SP.picks.frame.heading("Parlay") + switcher("Build your own") + ["late", "note", "ticket", "add", "issues", "counts", "total", "offer", "results", "slip", "says", "cmp", "two", "how"].map(function (p) { return '<div data-tk-part="' + p + '"></div>'; }).join("") + "</div>";
+    root.innerHTML = '<div class="tk">' + SP.picks.frame.heading("Parlay") + switcher("Build your own") + parts(["late", "views", "note"]) + '<div data-tk-view="ideas"></div><div data-tk-view="ticket">' +
+      parts(["ticket", "add", "confirm", "injury", "issues", "counts", "total", "offer", "results", "slip", "says", "cmp", "two", "how"]) + "</div></div>";
     open.edit = ""; open.teams = false; open.terms = false;
     var d = T().current();
     open.cmp = !!d.cmp.id;
     if (d.offer.on && !digits(d.offer.raw.boost)) open.terms = true;
-    late = ""; draw("all");
+    late = ""; show(d.sels.length ? "ticket" : "ideas");
+    SP.ideas.attach(host.querySelector('[data-tk-view="ideas"]'), {
+      mark: function (club) { return logos("nba", club); }, redraw: function () { draw(); }, stale: stale,
+      // ESPN's answer comes when it comes. It draws its own line and never the ticket under his finger.
+      injury: function () { paint("injury", "read " + Date.now(), SP.ideas.ticket(T().current().sels)); painted.injury = null; SP.ideas.draw(); },
+      say: function (what) { late = what; draw(); }, done: function () { draw("own"); T().told(); }, view: function () { show("ideas"); draw(); }
+    });
+    draw("all");
   }
 
   // ---------------------------------------------------------------- taps and typing
@@ -277,13 +304,13 @@
   }
   var ACT = {
     edit: function (id) { open.edit = open.edit === id ? "" : id; },
-    same: function (id) { T().change(function (d) { d.sels.forEach(function (s) { if (X().idOf(s) === id) s.check = false; }); }); },
+    same: function (key) { if (!T().confirm(key)) late = "Your ticket changed as you tapped. Nothing was confirmed."; },
     form: function (f) { var s = sel(open.edit); if (s) open.edit = T().edit(open.edit, f, s.line); },
     step: function (by) { var s = sel(open.edit); if (s) line(open.edit, s.form, s.line + Number(by)); },
     remove: function (id) { T().remove(id); },
     clear: function () { T().clear(); open.cmp = false; },
     ok: function () {},
-    player: function () { SP.sport.set("nba"); window.location.hash = "#/players"; },
+    view: function (v) { show(v); window.scrollTo(0, 0); },
     teams: function () { open.teams = !open.teams; },
     team: function (a) {
       var id = a.split("|"), g = T().game(id[0]);
@@ -323,16 +350,21 @@
     var b = e.target.closest && e.target.closest("[data-tk]");
     if (!b || b.disabled || !shown() || !host.contains(b)) return;
     var act = b.getAttribute("data-tk"), arg = b.getAttribute("data-arg");
-    // Its own "OK" and the way to Players change nothing, so they are never refused.
-    if (act === "ok" || act === "player") late = "";
-    else if (stale("Your tap was not used.")) return;
-    if (moved && arg === moved.from) arg = moved.to;          // the line just typed gave it a new name
+    // Its own "OK" and the two views change nothing, so they are never refused.
+    if (act === "ok" || act === "view") late = "";
+    else if (stale(act === "same" ? "Nothing was confirmed." : "Your tap was not used.")) return;
+    if (moved && act !== "same" && arg === moved.from) arg = moved.to;          // the line just typed gave it a new name
     ACT[act](arg, b);
     draw("own"); T().told();
     if (!b.isConnected) {                      // the part was drawn again: leave him where he was
       var again = [].filter.call(host.querySelectorAll('[data-tk="' + act + '"]'), function (x) { return x.getAttribute("data-arg") === arg; })[0];
       if (again) again.focus({ preventScroll: true });
     }
+  });
+  // The bar over the tabs leads to the ticket, and on this page that is the other view.
+  document.addEventListener("click", function (e) {
+    if (!shown() || view !== "ideas" || !(e.target.closest && e.target.closest("#ticketBar"))) return;
+    e.preventDefault(); show("ticket"); draw(); window.scrollTo(0, 0);
   });
   document.addEventListener("input", function (e) {
     if (!shown() || !host.contains(e.target) || !e.target.hasAttribute("data-tk-in")) return;

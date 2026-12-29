@@ -4,7 +4,7 @@ The part of Sports Pulse that shows today's games, teams, players, picks and rec
 The scores, published chances, single-game decisions and records come from the Python
 pipeline. The offer calculator, its journal, the ticket arithmetic and the answer to a boost
 run in the reader's browser (`offer-math.js`, `offer-journal.js`, `offers.js`, `parlay.js`,
-`bets.js`, `picks.js`), and so does the reader's own ticket (`ticket.js`, `build.js`). **The production
+`bets.js`, `picks.js`), and so does the reader's own ticket (`ticket.js`, `build.js`, `ideas.js`). **The production
 pipeline makes no generative AI calls**: the AI summaries this section was first built
 around (July 2026, MLB only) are switched off in `config.yaml`, and the code that generated
 them was removed on 2026-08-04. The cards still have a slot for one (`Cards.aiSummary`),
@@ -21,7 +21,7 @@ routes inside it:
 | --- | --- | --- |
 | `#/picks` | Winners, where the app opens (`picks.js`) | `data.json` → `insights.picks`, every league |
 | `#/parlay` | Parlay, with the boost calculator inside it (`parlay.js`, `offers.js`). `#/bets` and `#/offer` open it too, from inside the app: a cold launch lands on Picks whatever its address (`shell.js`) | `insights.picks`; the calculator reads `insights.bets.legs` |
-| `#/build` | Build your own, the other half of Parlay (`build.js`, `ticket.js`) | `insights.games` and `insights.picks` for today's NBA games; everything else is typed by the reader |
+| `#/build` | Build your own, the other half of Parlay (`build.js`, `ticket.js`, and `ideas.js` for its Ideas view) | `insights.games` and `insights.picks` for today's NBA games, `nba_player_logs.json` for Ideas' counts, and ESPN's public injury list; everything else is typed by the reader |
 | `#/record` | Track record (`bets.js`) | `insights.bets`, `roi.json` |
 | `#/games` | Today's Games | `data.json` → `insights.games` |
 | `#/players` | Players | `data.json` → `insights.players`, scoped to one league |
@@ -44,6 +44,8 @@ What is here:
 - `ticket.js`, `build.js`, `ticket.css` — the reader's own NBA ticket: the draft, its arithmetic and
   the bar over the tabs, then the page. Kept in the browser, apart from the journal, and it never
   recommends anything.
+- `ideas.js` — the builder's Ideas view: players in tonight's games by how often they cleared a number this
+  season, any number typed instead, and ESPN's injury list read by the phone. Counts with `player-logs.js`.
 - `bets.js` — the Track record page, and the odds rules and reference ticket search the
   others share.
 - `evidence.js` — draws the label that says what kind of number a figure is.

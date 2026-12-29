@@ -4643,14 +4643,20 @@ function ticketData(edit) {
   if (edit) edit(data);
   return JSON.stringify(data);
 }
-async function openTicket(browser, base, opts, edit) {
+const ESPN_LIST = (rows, at) => ({ timestamp: at || TICKET_NOW, status: "success", injuries: [{ id: "1", displayName: "Made-up", injuries: rows.map(([name, id, status, date]) => ({
+  status, date, type: { name: status === "Out" ? "INJURY_STATUS_OUT" : "INJURY_STATUS_DAYTODAY" }, athlete: { displayName: name, links: id ? [{ href: "https://www.espn.com/nba/player/_/id/" + id + "/x" }, { href: "sportscenter://x?uid=s:40~l:46~a:" + id }] : [] } })) }] });
+async function openTicket(browser, base, opts, edit, first) {
   // Its own context, so that a second tab shares the storage, the clock and the made-up board.
   const tabs = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, opts));
   const p = await newPage(tabs), problems = collectProblems(p, base);
   await p.clock.setFixedTime(new Date(TICKET_NOW));
   const now = { edit };
   await tabs.route("**/data.json*", (r) => r.fulfill({ contentType: "application/json", body: ticketData(now.edit) }));
-  await tabs.route("**/nba_player_logs.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(ticketLogs()) }));
+  await tabs.route("**/nba_player_logs.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(now.logs) }));
+  now.logs = ticketLogs(); now.hurt = ESPN_LIST([["Nobody Known", "999", "Out", "2026-12-29T20:00Z"]]);
+  // ESPN's injury list, made up. Nothing here ever asks the real one.
+  await tabs.route("**/site.api.espn.com/**", (r) => typeof now.hurt === "function" ? now.hurt(r) : r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: typeof now.hurt === "string" ? now.hurt : JSON.stringify(now.hurt) }));
+  if (first) first(now);
   await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(200);
   return { p, problems, now };
@@ -4799,13 +4805,13 @@ async function ticketPageChecks(browser, base) {
   ok("a tap adds it, marks it, and the bar counts it", (await p.getAttribute('[data-tk-add="over"]', "aria-pressed")) === "true" && /1 selection\b/.test(await p.innerText("#ticketBar")));
   await p.click("#ticketBar"); await p.waitForSelector(".tk");
   await tkType(p, "total", "120");
-  ok("our own number has to be checked first, whatever total is typed", /not a DraftKings line/.test(await tkSay(p, "ticket")) && /Check the line/.test(await tkSay(p, "results")) && !(await p.$(".tk-pays")));
+  ok("our own number has to be checked first, whatever total is typed", /We chose this number/.test(await tkSay(p, "confirm")) && /Check the number we chose/.test(await tkSay(p, "results")) && !(await p.$(".tk-pays")));
   await tkTap(p, "edit", (await tkDraft(p)).sels.map((s) => "prop|901|1|ast|over|" + s.line)[0]);
   await tkTap(p, "form", "atleast");
   ok("  calling it N+ does not make it his", (await tkDraft(p)).sels[0].check === true && (await tkDraft(p)).sels[0].line === Number(start) + 0.5);
   await tkTap(p, "form", "over");
   await p.fill("[data-tk-line]", "7.5"); await p.press("[data-tk-line]", "Tab"); await p.waitForTimeout(60);
-  ok("  typing the slip's line does", (await tkDraft(p)).sels[0].line === 7.5 && !(await p.$(".tk-check")));
+  ok("  typing the slip's line does", (await tkDraft(p)).sels[0].line === 7.5 && !(await p.$(".tk-confirm")));
   await tkTap(p, "clear");
   ok("an empty ticket says what to do", /Build a ticket/.test(await tkSay(p, "ticket")) && !(await p.$('[data-tk-in="total"]')));
 
@@ -4901,7 +4907,7 @@ async function ticketFailChecks(browser, base) {
   let { p, problems, now } = await openTicket(browser, base, { viewport: { width: 320, height: 700 } }, (d) => { d.insights.games = []; d.insights.games_failed = ["nba"]; });
   await tkPlayers(p); await openPlayer(p, "Theo Marsh");
   ok("games that failed to load are said to have failed, not to be none", /did not load/.test(await p.innerText(".tk-box")) && !(await p.$("[data-tk-add]")));
-  await goRoute(p, "#/build"); await tkTap(p, "teams");
+  await goRoute(p, "#/build"); await tkTap(p, "view", "ticket"); await tkTap(p, "teams");
   ok("  on the ticket too", /did not load in this update/.test(await tkSay(p, "add")));
   await p.close();
   ({ p, problems, now } = await openTicket(browser, base, { viewport: { width: 320, height: 700 } }, (d) => { d.insights.games = d.insights.games.slice(1); }));
@@ -4955,7 +4961,7 @@ async function ticketReviewChecks(browser, base) {
     await tkTap(p, "type", "sgpx"); await p.click(".tk-terms summary"); await tkType(p, "term:maxExtra", "20");
   };
   let { p, problems } = await openTicket(browser, base, {}, later);
-  await goRoute(p, "#/build");
+  await goRoute(p, "#/build"); await tkTap(p, "view", "ticket");
 
   // 1. Every term at once, each way of counting legs taken through all of them.
   const f = await p.evaluate((tip) => {
@@ -5001,7 +5007,7 @@ async function ticketReviewChecks(browser, base) {
     const d = await tkDraft(p), two = d.quotes.find((x) => !x.key.includes("win|902"));
     ok("2. " + (told ? "another tab takes one off while the total is being typed" : "  the same, with this tab not told") + ": +420 is not put on the shorter ticket, and he is told", d.sels.length === 2 && !two && d.typed === "" && (await p.$$('.tk [data-tk-sel]')).length === 2 && /changed in another tab/.test(await has(p, "late")), JSON.stringify([d.typed, d.quotes.length, await has(p, "late")]));
     await q.evaluate((t) => SP.ticket.add({ kind: "win", game: "902", start: t, home: "SUM", away: "CAP", club: "CAP", name: "CAP" }), TICKET_TIP.b);
-    await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(150); await goRoute(p, "#/build");
+    await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(150); await goRoute(p, "#/build"); await tkTap(p, "view", "ticket");
     await tkType(p, "total", "410");
   }
   // A tap is no different: "Still +410" is about the ticket he can see.
@@ -5194,6 +5200,302 @@ async function ticketOddsChecks(browser, base) {
   await p.context().close();
 }
 
+// ------------------------------------------------------------------- ideas
+// The Ideas view (web/insights/ideas.js). Twenty made-up games a club; every count in the comments
+// was made by hand from the numbers below, which are oldest first.
+const IDEA_PTS = {
+  101: [20, 21, 12, 26, 11, 20, 9, 22, 13, 20, 22, 12, 21, 20, 14, 23, 20, 12, 24, 22],      // 20+: 13/20, last 10 7
+  102: [17, 9, 16, 9, 17, 9, 15, 9, 17, 16, 17, 9, 16, 9, 17, 9, 15, 9, 17, 16],              // 15+: 12/20, last 10 6
+  103: [20, 21, 12, 26, 11, 20, 9, 22, 13, 20, 22, 12, 21, 20, 14, 23, 20, 12, 24, 22],      // the same as 101
+  104: [16, 16, 16, 16, 16, 16, 16, 16, 16, 9, 16, 9, 9, 16, 9, 9, 16, 9, 16, 9],              // 15+: 13/20 but 4 of the last 10
+  105: [17, 9, 16, 9, 17, 9, 15, 9, 17, 16, 17, 9, 16, 9, 17, 9, 15, 9, -1, -1],              // 15+: 10/18, then out of two
+  106: [22, 9, 22, 9, 22, 9, 22, 9, 22, 22, 22, 9, 22, 9, 22, 9, 22, 9, 22, 22],              // 20+: 12/20
+  107: [22, 9, 22, 9, 22, 9, 22, 9, 22, 22, 22, 9, 22, 9, 22, 9, 22, 9, 22, 22],
+  108: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 30, 30, 30, 30, 30, 30, 30, 30],      // 8 games: never listed
+  109: [26, 21, 9, 26, 26, 9, 21, 26, 9, 26, 26, 21, 9, 26, 26, 9, 21, 26, 9, 26],            // 25+: 10/20, exactly half. 20+: 14/20, exactly 70%
+  110: [21, 21, 21, 21, 21, 21, 21, 21, 9, 21, 21, 21, 21, 9, 21, 21, 21, 9, 21, 21],        // 20+: 17/20, exactly 85%
+  111: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+};
+const IDEA_WHO = { 101: ["Theo Marsh", "HBR"], 102: ["Ivo Lang", "RVL"], 103: ["Cole Adair", "CAP"], 104: ["Dov Ames", "SUM"], 105: ["Sten Okoye", "RVL"], 106: ["Abe Thorn", "CAP"], 107: ["Rex Vance", "SUM"], 108: ["Max Odell", "HBR"], 109: ["Jon Ferris", "CAP"], 110: ["Lee Quinn", "SUM"], 111: ["Pat Nolan", "RVL"] };
+function ideaLogs() {
+  const logs = ticketLogs(), games = [];
+  // Nolan has 2 assists in 12 of 20, 6 of the last 10, and never 4.
+  const side = (club, i) => Object.keys(IDEA_WHO).filter((id) => IDEA_WHO[id][1] === club).map((id) => IDEA_PTS[id][i] < 0 ? [id] : [id, 1, 30, IDEA_PTS[id][i], 0, id === "111" && i % 5 < 3 ? 2 : 0, 0, 0, 0]);
+  for (let i = 0; i < 20; i++) [["HBR", "RVL"], ["CAP", "SUM"]].forEach(([h, a], k) => games.push({ id: k + "i" + i, d: new Date(Date.UTC(2026, 10, 20 + 2 * i)).toISOString().slice(0, 10), h, a, s: [1, 1], rows: { h: side(h, i), a: side(a, i) } }));
+  return Object.assign(logs, { games, players: Object.fromEntries(Object.keys(IDEA_WHO).map((id) => [id, [IDEA_WHO[id][0], "G"]])) });
+}
+const IDEA_HURT = [["Abe Thorn", "106", "Out", "2026-12-29T17:06Z"], ["Rex Vance", "107", "Day-To-Day", "2026-12-28T22:34Z"]];
+const openIdeas = async (browser, base, opts, edit, first) => {
+  const got = await openTicket(browser, base, opts, edit, (now) => { now.logs = ideaLogs(); now.hurt = ESPN_LIST(IDEA_HURT); if (first) first(now); });
+  await goRoute(got.p, "#/build");
+  return got;
+};
+const tiSay = (p, part) => p.$eval('[data-ti-part="' + part + '"]', (x) => x.innerText.replace(/\s+/g, " ").trim());
+const tiTap = (p, act, arg) => p.click('[data-ti="' + act + '"]' + (arg == null ? "" : '[data-arg="' + arg + '"]'));
+const tiRows = (p) => p.$$eval(".tk-i-row", (x) => x.map((li) => [li.querySelector(".tk-i-no").textContent, li.querySelector(".tk-i-who b").textContent, li.querySelector(".tk-i-num").textContent, [].map.call(li.querySelectorAll(".tk-i-counts b"), (b) => b.textContent).join(" ")].join("|")).join("; "));
+const tiType = (p, v) => p.fill('[data-ti-in="line"]', v);
+const tiTable = (p) => p.$$eval(".tk-i-table tbody tr", (x) => x.map((tr) => [].map.call(tr.children, (c) => c.textContent).join(" ")).join("; "));
+const idea = (id, stat, form, line, game) => ["prop", game || "901", id, stat, form, line].join("|");
+const sels = async (p) => (((await tkDraft(p)) || { sels: [] }).sels).map((s) => [s.name.split(" ")[1], s.stat, s.form, s.line, s.check].join(" ")).join("; ");
+
+async function ideasPageChecks(browser, base) {
+  const { p, problems } = await openIdeas(browser, base);
+  const is = (name, got, want) => ok(name, got === want, got === want ? got : got + " WANTED " + want);
+  // --- the list
+  ok("an empty builder opens on Ideas, and the ticket is not on the screen with it", (await p.isVisible(".tk-i-list")) && !(await p.isVisible('[data-tk-part="ticket"]')) && (await p.getAttribute('[data-tk="view"][data-arg="ideas"]', "aria-pressed")) === "true");
+  // 13/20, 13/20 (a tie: the lower ESPN id first), 12/20, 10/20. Okoye missed two; Vance is day-to-day.
+  is("season share first, ties by id, one row a player, and those to check last with no place", await tiRows(p),
+     "1|Theo Marsh|20+ points|13/20 13/20 7/10; 2|Cole Adair|20+ points|13/20 13/20 7/10; 3|Ivo Lang|15+ points|12/20 12/20 6/10; 4|Jon Ferris|25+ points|10/20 10/20 5/10; |Rex Vance|20+ points|12/20 12/20 6/10; |Sten Okoye|15+ points|10/18 10/18 6/10");
+  const list = await tiSay(p, "list");
+  ok("  with the reasons", /Rex Vance.*Day-To-Day on ESPN’s list, Dec 28, 5:34 PM\./.test(list) && /Did not play in RVL’s last 2 games/.test(list), list.slice(-420));
+  ok("  a man listed as Out is named under the list, not in it", /Left out: listed as Out CAP Abe Thorn/i.test(list) && /Out on ESPN’s list, 12:06 PM/.test(list), list.slice(-330));
+  ok("  4 of his last 10 is not listed, nor is 8 games, and no lower number is tried", !/Dov Ames|Max Odell/.test(list) && /1 player in these games has too few/.test(list), list.slice(-160));
+  is("the three levels leave no number in two of them, or between", await p.$$eval(".tk-i-levels button", (x) => x.map((b) => b.innerText.replace(/\s+/g, " ")).join("; ")), "Most games 70% to 85%; Half or more 50% to under 70%; Under half 30% to under 50%");
+  await tiTap(p, "level", "most");
+  is("  exactly 70% and exactly 85% are Most games", await tiRows(p), "1|Lee Quinn|20+ points|17/20 17/20 8/10; 2|Jon Ferris|20+ points|14/20 14/20 7/10");
+  await tiTap(p, "level", "under");
+  ok("  and a number at exactly 50% is not Under half", !/Jon Ferris/.test(await tiSay(p, "list")), await tiRows(p));
+  await tiTap(p, "level", "half"); await tiTap(p, "game", "902");
+  is("one game", await tiRows(p), "1|Cole Adair|20+ points|13/20 13/20 7/10; 2|Jon Ferris|25+ points|10/20 10/20 5/10; |Rex Vance|20+ points|12/20 12/20 6/10");
+  await tiTap(p, "game", ""); await tiTap(p, "stat", "ast");
+  is("one statistic brings back its smallest number, which All leaves out", await tiRows(p), "1|Pat Nolan|2+ assists|12/20 12/20 6/10");
+  await tiTap(p, "stat", "all");
+
+  // --- adding, and back off
+  await tiTap(p, "add", idea("101", "pts", "atleast", 20));
+  is("one tap adds exactly that number, as ours", await sels(p), "Marsh pts atleast 20 true");
+  ok("  without leaving the builder; the bar over the tabs counts it and what is left to check", (await p.evaluate(() => location.hash)) === "#/build" && /1 selection · 1 to check/.test(await p.innerText("#ticketBar")) && (await p.isVisible(".tk-i-list")));
+  await tiTap(p, "off", idea("101", "pts", "atleast", 20));
+  is("  and the same button takes it off", await sels(p), "");
+
+  // --- a number of his own
+  await tiTap(p, "open", "101|pts|20");
+  is("opened: our number, counted over 5, 10, 20 and the season", await tiTable(p), "20+ ours 4/5 7/10 13/20 13/20");
+  await tiTap(p, "step", "1"); await tiTap(p, "step", "1");
+  is("22+: ours stays for comparison and his is counted at once", await tiTable(p), "20+ ours 4/5 7/10 13/20 13/20; 22+ yours 3/5 4/10 6/20 6/20");
+  is("  the button names it", await tiSay(p, "act"), "Add 22+ points");
+  const bad = [];
+  for (const v of ["", "abc", "22.5", "0", "200", "-3", "2 2", "22.", "1e1"]) {
+    await tiType(p, v);
+    if (!(await p.isDisabled('[data-ti-part="act"] button')) || !/whole number, 1 to 199/.test(await tiSay(p, "act")) || /yours \d/.test(await tiTable(p)) || (await sels(p))) bad.push(JSON.stringify(v) + " " + await tiSay(p, "act"));
+  }
+  ok("what is not an N+ number adds nothing, and the last good one is not on the button", !bad.length, bad.join("; ") || "9 tried");
+  await tiType(p, "20"); await tiTap(p, "form", "over");
+  is("N+ to Over keeps the games it wins on: 20+ is over 19.5", await p.inputValue('[data-ti-in="line"]') + " " + await tiTable(p), "19.5 20+ ours 4/5 7/10 13/20 13/20; Over 19.5 yours 4/5 7/10 13/20 13/20");
+  await tiType(p, "20");
+  // Over 20: 22, 21, 23, 24, 22 of the last 10 and 21, 26, 22 before: 8. Exactly 20: 1, 2, 5, 5.
+  is("Over 20 counts exactly 20 apart, as a push", await tiTable(p), "20+ ours 4/5 7/10 13/20 13/20; Over 20 yours 3/5 5/10 8/20 8/20; Exactly 20 push 1 2 5 5");
+  await tiTap(p, "form", "under");
+  is("Under 20, the same pushes", await tiTable(p), "20+ ours 4/5 7/10 13/20 13/20; Under 20 yours 1/5 3/10 7/20 7/20; Exactly 20 push 1 2 5 5");
+  await tiType(p, "19.5");
+  is("  a half point has none", await tiTable(p), "20+ ours 4/5 7/10 13/20 13/20; Under 19.5 yours 1/5 3/10 7/20 7/20");
+  await tiType(p, "19.7");
+  ok("  and 19.7 is not rounded into a line", await p.isDisabled('[data-ti-part="act"] button'));
+  await tiTap(p, "form", "over"); await tiType(p, "21.5"); await tiTap(p, "put");
+  is("what goes on the ticket is what the button named, and his needs no second check", await sels(p), "Marsh pts over 21.5 false");
+  await tiTap(p, "form", "atleast");
+  is("22+ is still another selection than over 21.5, and is offered in its place by name", await tiSay(p, "act"), "Change over 21.5 to 22+ points");
+  await tiTap(p, "swap");
+  is("  which leaves one, not two", await sels(p), "Marsh pts atleast 22 false");
+  ok("  and says it is there", /✓ 22\+ points is on your ticket/.test(await tiSay(p, "act")));
+  await p.goBack(); await p.waitForTimeout(80);
+  ok("the phone's own back returns to the list, in the builder", (await p.isVisible(".tk-i-list")) && (await p.evaluate(() => location.hash)) === "#/build");
+  ok("  where his number shows, and + is not offered for a second one", /On your ticket: 22\+ points/.test(await tiSay(p, "list")) && !(await p.$('[data-ti="add"][data-arg="' + idea("101", "pts", "atleast", 20) + '"]')));
+
+  // --- anybody at all
+  await p.fill('[data-ti-in="query"]', "odell");
+  ok("a player who does not qualify is found by name, with no ranked list beside him", /1 player\. .*Max Odell HBR at RVL · 7:30 PM/.test(await tiSay(p, "list")) && !(await p.$(".tk-i-row")), await tiSay(p, "list"));
+  await tiTap(p, "open", "108");
+  is("  his average is 30, so it starts at 31+, called only a start", (await p.inputValue('[data-ti-in="line"]')) + " " + /only our starting number, near his season average/.test(await tiSay(p, "act")), "31 true");
+  ok("  with why he is not listed", /Too few games for his club/.test(await tiSay(p, "more")));
+  await tiTap(p, "step", "-1"); await tiTap(p, "put");
+  is("  and he can be added", await sels(p), "Marsh pts atleast 22 false; Odell pts atleast 30 false");
+  await tiTap(p, "back"); await p.fill('[data-ti-in="query"]', "zzz");
+  ok("nobody found is said", /No NBA player matches “zzz”/.test(await tiSay(p, "list")));
+  await p.fill('[data-ti-in="query"]', "");
+
+  // --- what it must not say
+  await p.click(".tk-i-how summary");
+  const words = await p.innerText('[data-tk-view="ideas"]');
+  ok("How it works carries what the replay found, and its limits", /68% of their games so far/.test(words) && /cleared it 66% of the time/.test(words) && /two old seasons/.test(words) && /only players who played/.test(words) && /no injury lists/.test(words) && /not a chance for tonight or a reason to bet/.test(words));
+  ok("no break-even, payout, value or projection anywhere in Ideas", !/break.even|pays back|\$|projected|expected to|edge|\bEV\b|recommend|best bet|\bBET\b/.test(words) && !(await p.$('[data-tk-view="ideas"] .pick-pill')));
+  await p.click("#ticketBar");
+  const ticket = await p.innerText(".tk");
+  ok("  and no count of past games on the ticket", (await p.isVisible('[data-tk-part="ticket"]')) && !(await p.isVisible(".tk-i-list")) && !/\d+\/\d+|last 10|season/i.test(ticket), "read");
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.close();
+}
+
+async function ideasConfirmChecks(browser, base) {
+  const add = async (p) => { for (const a of [idea("101", "pts", "atleast", 20), idea("102", "pts", "atleast", 15), idea("103", "pts", "atleast", 20, "902")]) await tiTap(p, "add", a); await p.click("#ticketBar"); };
+  let { p, problems, now } = await openIdeas(browser, base);
+  await add(p);
+  await tkType(p, "total", "410"); await tkType(p, "stake", "25");
+  const box = await tkSay(p, "confirm");
+  ok("the button stands under the exact selections it confirms", /We chose these 3 numbers.*20\+ points Theo Marsh 15\+ points Ivo Lang 20\+ points Cole Adair All 3 are on my slip/.test(box), box);
+  ok("  and until then a typed total works nothing out", /Check the 3 numbers we chose/.test(await tkSay(p, "results")) && !(await p.$(".tk-pays")));
+  await tkTap(p, "edit", idea("102", "pts", "atleast", 15));
+  await p.fill("[data-tk-line]", "17"); await p.press("[data-tk-line]", "Tab"); await p.waitForTimeout(60);
+  ok("one he changes is his, and leaves the list", /We chose these 2 numbers.*Theo Marsh.*Cole Adair All 2 are/.test(await tkSay(p, "confirm")) && !/Lang/.test(await tkSay(p, "confirm")), await tkSay(p, "confirm"));
+  await tkTap(p, "same");
+  ok("one tap confirms the rest, no others, and the page works", (await sels(p)) === "Marsh pts atleast 20 false; Lang pts atleast 17 false; Adair pts atleast 20 false" && !(await p.$(".tk-confirm")) && (await tkType(p, "total", "410"), /\$127\.50/.test(await tkSay(p, "results"))), await tkSay(p, "results"));
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.close();
+
+  // A tap meant for another list. The other tab is a real one, and this one was not told of it.
+  const asleep = (x) => x.evaluate(() => { const tell = document.dispatchEvent.bind(document); document.dispatchEvent = (e) => e.type === "ticket:change" || tell(e); });
+  const cases = [
+    ["another tab changed a line", (q) => q.evaluate((id) => SP.ticket.edit(id, "atleast", 25), idea("101", "pts", "atleast", 20)), "Marsh pts atleast 25 false; Lang pts atleast 15 true; Adair pts atleast 20 true"],
+    ["another tab took one off", (q) => q.evaluate((id) => SP.ticket.remove(id), idea("101", "pts", "atleast", 20)), "Lang pts atleast 15 true; Adair pts atleast 20 true"],
+    ["another tab added one of ours", (q) => q.evaluate(() => { const s = SP.ticket.current().sels[0]; SP.ticket.add(Object.assign({}, s, { stat: "reb", line: 4 })); }), "Marsh pts atleast 20 true; Lang pts atleast 15 true; Adair pts atleast 20 true; Marsh reb atleast 4 true"],
+  ];
+  for (const [what, act, want] of cases) {
+    ({ p } = await openIdeas(browser, base)); await add(p); await asleep(p);
+    const q = await p.context().newPage();
+    await q.clock.setFixedTime(new Date(TICKET_NOW));
+    await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" }); await q.waitForTimeout(150);
+    await act(q); await tkTap(p, "same");
+    ok(what + ": the old button confirms nothing, and says so", (await sels(p)) === want && /changed in another tab\. Nothing was confirmed/.test(await tkSay(p, "late")), (await sels(p)) + " | " + await tkSay(p, "late"));
+    await tkTap(p, "same");
+    ok("  the list drawn again can be confirmed", !/true/.test(await sels(p)), await sels(p));
+    await p.close();
+  }
+  ({ p } = await openIdeas(browser, base)); await add(p);
+  await p.clock.setFixedTime(new Date(Date.parse(TICKET_TIP.a) + 1000));
+  await tkTap(p, "same");
+  ok("a game that tipped off under the button: nothing is confirmed, and his other one is asked for alone", (await sels(p)) === "Adair pts atleast 20 true" && /started.*Nothing was confirmed/.test(await tkSay(p, "late")) && /We chose this number.*Cole Adair It is on my slip/.test(await tkSay(p, "confirm")), await tkSay(p, "late"));
+  // The button's own list, without the ticket check in front of it.
+  const direct = await p.evaluate((ids) => [SP.ticket.confirm(ids), SP.ticket.confirm(""), SP.ticket.current().sels.map((s) => s.check).join()].join(), [idea("101", "pts", "atleast", 20), idea("103", "pts", "atleast", 20, "902")].join(" & "));
+  ok("  and a list that is not exactly ours is refused by itself", direct === "false,false,true", direct);
+  await p.close();
+
+  // The same for adding: a started game, and a number replaced elsewhere.
+  ({ p } = await openIdeas(browser, base));
+  await tiTap(p, "open", "101|pts|20");
+  await p.clock.setFixedTime(new Date(Date.parse(TICKET_TIP.a) + 1000));
+  await tiTap(p, "put");
+  ok("a game that tipped off under Add: nothing is added, and it says why", !(await sels(p)) && /Nothing was added/.test(await tkSay(p, "late")) && /has started, so he cannot be added/.test(await tiSay(p, "act")), (await tkSay(p, "late")) + " | " + await tiSay(p, "act"));
+  ok("  by the game's name", /HBR at RVL has started\. Nothing was added/.test(await tkSay(p, "late")), await tkSay(p, "late"));
+  await tiTap(p, "back");
+  ok("  and that game's players are off the list", !/Theo Marsh|Ivo Lang/.test(await tiSay(p, "list")) && /Cole Adair/.test(await tiSay(p, "list")));
+  await p.close();
+  ({ p } = await openIdeas(browser, base));
+  await p.clock.setFixedTime(new Date(Date.parse(TICKET_TIP.a) + 1000));
+  await tiTap(p, "add", idea("101", "pts", "atleast", 20));
+  ok("the same for a + in the list that was drawn before it", !(await sels(p)) && /HBR at RVL has started\. Nothing was added/.test(await tkSay(p, "late")) && !/Theo Marsh/.test(await tiSay(p, "list")), await tkSay(p, "late"));
+  await p.close();
+  ({ p } = await openIdeas(browser, base));
+  await tiTap(p, "add", idea("101", "pts", "atleast", 20)); await tiTap(p, "open", "101|pts|20"); await tiType(p, "22"); await asleep(p);
+  const q = await p.context().newPage();
+  await q.clock.setFixedTime(new Date(TICKET_NOW));
+  await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" }); await q.waitForTimeout(150);
+  await q.evaluate((id) => SP.ticket.remove(id), idea("101", "pts", "atleast", 20));
+  await tiTap(p, "swap");
+  ok("“Change 20+ to 22+” after another tab took 20+ off adds nothing, and is offered afresh", !(await sels(p)) && /Nothing was added/.test(await tkSay(p, "late")) && (await tiSay(p, "act")) === "Add 22+ points", (await tkSay(p, "late")) + " | " + await tiSay(p, "act"));
+  await p.close();
+}
+
+async function ideasInjuryChecks(browser, base) {
+  const inj = (p) => tiSay(p, "injury"), Healthy = /\bhealthy\b|will play|is playing\.$|all clear|no injuries|nobody is (hurt|injured)/i;
+  let { p, now, problems } = await openIdeas(browser, base);
+  ok("the list's own time is on the screen, and no mark is not good news", /Injury list read 6:00 PM\. 1 Out, left off, 1 to check first\. No mark does not mean he is playing/.test(await inj(p)), await inj(p));
+  await tiTap(p, "open", "101|pts|20");
+  ok("  nor on a player with no entry", /Not on ESPN’s injury list read 6:00 PM\. That does not confirm he is playing/.test(await tiSay(p, "head")));
+  await tiTap(p, "back"); await p.fill('[data-ti-in="query"]', "thorn"); await tiTap(p, "open", "106");
+  ok("a man listed as Out can still be opened, with what the list says and when", /Out on ESPN’s list, 12:06 PM/.test(await tiSay(p, "head")));
+  await tiType(p, "20"); await tiTap(p, "put"); await p.click("#ticketBar");
+  ok("  and the ticket repeats it", /Out Abe Thorn is Out on ESPN’s list, 12:06 PM/.test(await tkSay(p, "injury")), await tkSay(p, "injury"));
+
+  // Half an hour on it is old. Then a new one cannot be had.
+  now.hurt = (r) => r.abort();
+  await tkAt(p, "2026-12-29T23:31:00Z"); await p.waitForTimeout(150);
+  ok("31 minutes on, with no new one to be had, the ticket says the list is old and still marks him", /Abe Thorn is Out/.test(await tkSay(p, "injury")) && /The injury list is from 6:00 PM/.test(await tkSay(p, "injury")), await tkSay(p, "injury"));
+  await tkTap(p, "view", "ideas"); await tiTap(p, "back");
+  await p.fill('[data-ti-in="query"]', "");
+  ok("  as does Ideas, which keeps him out of the list", /This injury list is from 6:00 PM\. It could not be read again/.test(await inj(p)) && /Left out/i.test(await tiSay(p, "list")), await inj(p));
+  now.hurt = ESPN_LIST([["Theo Marsh", "101", "Out", "2026-12-29T23:30Z"]], "2026-12-29T23:31:00Z");
+  await tiTap(p, "read"); await p.waitForTimeout(150);
+  ok("read again: the new time, the new man out, and the old ones back in", /read 6:31 PM/.test(await inj(p)) && !/\|Theo Marsh/.test(await tiRows(p)) && /Abe Thorn/.test(await tiRows(p)), (await inj(p)) + " " + await tiRows(p));
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.close();
+
+  // Every way the answer can be no answer.
+  const j = (x) => (r) => r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(x) });
+  const good = ESPN_LIST(IDEA_HURT), bad = {
+    "no connection": (r) => r.abort(), "ESPN refuses it": (r) => r.fulfill({ status: 403, contentType: "text/html", body: "Access Denied" }), "not JSON": (r) => r.fulfill({ headers: { "access-control-allow-origin": "*" }, body: "<html>" }),
+    "an empty list": j(Object.assign({}, good, { injuries: [] })), "clubs with nobody on them": j(Object.assign({}, good, { injuries: [{ id: "1", injuries: [] }] })), "no time of its own": j(Object.assign({}, good, { timestamp: null })), "not a success": j(Object.assign({}, good, { status: "error" })),
+    "only entries with no id": j(ESPN_LIST([["Theo Marsh", null, "Out", "2026-12-29T17:00Z"]])),
+  }, off = [];
+  for (const how of Object.keys(bad)) {
+    const got = await openIdeas(browser, base, {}, null, (n) => { n.hurt = bad[how]; });
+    await got.p.waitForTimeout(120);
+    const said = await tiSay(got.p, "injury"), rows = await tiRows(got.p);
+    await tiTap(got.p, "open", "101|pts|20");
+    const one = await tiSay(got.p, "head");
+    await tiTap(got.p, "put"); await got.p.click("#ticketBar");
+    const tick = await tkSay(got.p, "injury");
+    if (!/did not load\. Nobody here has been checked/.test(said) || !/Theo Marsh/.test(rows) || !/his status is not known/.test(one) || !/Nobody on this ticket has been checked/.test(tick) || Healthy.test(said + one + tick)) off.push(how + ": " + [said, one, tick].join(" | "));
+    await got.p.close();
+  }
+  ok("eight kinds of no answer: each says nobody has been checked, and ideas still work", !off.length, off.join("; ") || Object.keys(bad).join(", "));
+
+  // An answer that came late, an old copy, and entries that name nobody.
+  ({ p, now } = await openIdeas(browser, base, {}, null, (n) => { n.hurt = () => {}; }));
+  ok("while it is on its way, nobody has been checked", /Until it is here, nobody has been checked/.test(await inj(p)), await inj(p));
+  await p.close();
+  ({ p } = await openIdeas(browser, base, {}, null, (n) => { n.hurt = ESPN_LIST(IDEA_HURT, "2026-12-29T20:00:00Z"); }));
+  ok("a three-hour-old copy is old by its own time, however lately it was fetched", /This injury list is from 3:00 PM\. It may be out of date/.test(await inj(p)), await inj(p));
+  await p.close();
+  ({ p } = await openIdeas(browser, base, {}, null, (n) => {
+    n.hurt = ESPN_LIST(IDEA_HURT.concat([["Theo Marsh", null, "Out", "2026-12-29T17:00Z"], ["Ivo Lang", "555", "Out", "2026-12-29T17:00Z"], ["Cole Adair", "103", "Out", "2026-12-29T17:00Z"]]));
+    n.hurt.injuries[0].injuries[4].athlete.links.push({ href: "https://www.espn.com/nba/player/_/id/104/x" });
+  }));
+  const rows = await tiRows(p), said = await inj(p);
+  ok("matched by ESPN id alone: a right name with no id, another man's id or two ids marks nobody", /Theo Marsh/.test(rows) && /Ivo Lang/.test(rows) && /Cole Adair/.test(rows), rows);
+  ok("  and those that match nobody are counted out loud", /2 entries could not be matched to a player, so somebody hurt may not be marked/.test(said), said);
+  await p.close();
+}
+
+async function ideasFailChecks(browser, base) {
+  let { p } = await openIdeas(browser, base, {}, (d) => { d.insights.games = []; d.insights.games_failed = ["nba"]; });
+  ok("games that failed to load are not “no games”", /did not load in this update.*There may still be some/.test(await tiSay(p, "stop")), await tiSay(p, "stop")); await p.close();
+  ({ p } = await openIdeas(browser, base, {}, (d) => { d.insights.games = []; }));
+  ok("no games is said, and + Team still has its own view", /No NBA game still to come/.test(await tiSay(p, "stop")) && (await tkTap(p, "view", "ticket"), await p.isVisible('[data-tk="teams"]'))); await p.close();
+  const got = await openTicket(browser, base);
+  await got.p.context().route("**/nba_player_logs.json*", (r) => r.fulfill({ status: 404, body: "" }));
+  await goRoute(got.p, "#/build");
+  ok("no game logs: no ideas and no search, said", /did not load, so there are no ideas and no search/.test(await tiSay(got.p, "stop")));
+  await got.p.context().route("**/nba_player_logs.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(ideaLogs()) }));
+  await tiTap(got.p, "logs"); await got.p.waitForTimeout(150);
+  ok("  and Try again works", /Theo Marsh/.test(await tiRows(got.p))); await got.p.close();
+  // A number ESPN left out, a box score nobody could read, and logs two days behind.
+  ({ p } = await openIdeas(browser, base, {}, null, (n) => {
+    n.logs.games.forEach((g) => g.rows.h.forEach((r) => { if (r[0] === "101" && g.id === "0i19") r[3] = null; }));
+    n.logs.missing = [{ id: "x", d: "2026-12-27", h: "RVL", a: "OFF", why: "test" }]; n.logs.through = "2026-12-26";
+  }));
+  ok("late logs and an unread box score are said above the list", /through Dec 26\. Later games are not in yet\. 1 game could not be read/.test(await tiSay(p, "injury")), await tiSay(p, "injury"));
+  ok("  a man whose club's game is unread is under Check first", /\|Ivo Lang\|/.test("|" + (await tiRows(p)).replace(/^.*; \|/, "")) || /; \|Ivo Lang/.test(await tiRows(p)), await tiRows(p));
+  await tiTap(p, "open", "101|pts|20");
+  // Without the last game's 22: 12/19, 6/9 of ten played, 3/4 of five.
+  ok("  a game with no number is in no count, and is said", (await tiTable(p)) === "20+ ours 3/4 6/9 12/19 12/19" && /1 game left out: ESPN gives no number/.test(await tiSay(p, "counts")), await tiTable(p));
+  await p.close();
+
+  const tight = [];
+  for (const w of [320, 390, 430]) {
+    const { p: s, problems } = await openIdeas(browser, base, { viewport: { width: w, height: 800 } });
+    const look = async (where) => {
+      if (await s.evaluate(() => document.documentElement.scrollWidth > innerWidth)) tight.push(w + " " + where + " scrolls sideways");
+      tight.push(...await s.$$eval(".tk button, .tk input, .tk summary", (els, at) => els.filter((e) => e.offsetParent && !e.closest(".tk-i-inj") && (e.getBoundingClientRect().height < 40 || e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".tk-i-chips"))).map((e) => at + " " + (e.textContent || e.getAttribute("data-ti-in")) + " is short or cut"), w + " " + where));
+      tight.push(...await s.$$eval(".tk input", (els) => els.filter((e) => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => "an input would zoom")));
+    };
+    await look("list"); await tiTap(s, "add", idea("101", "pts", "atleast", 20)); await tiTap(s, "open", "102|pts|15");
+    await tiTap(s, "pstat", "pra"); await tiTap(s, "form", "over"); await tiType(s, "20"); await look("player");
+    await tiTap(s, "put"); await tiTap(s, "back"); await s.click("#ticketBar"); await look("ticket");
+    tight.push(...problems); await s.close();
+  }
+  ok("320, 390 and 430: no sideways scroll, nothing too small to tap or cut off, no field that zooms", !tight.length, tight.join("; "));
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -5222,6 +5524,10 @@ const GROUPS = [
   ["ticket failures", ticketFailChecks],
   ["ticket review", ticketReviewChecks],
   ["ticket odds", ticketOddsChecks],
+  ["ideas", ideasPageChecks],
+  ["ideas confirm", ideasConfirmChecks],
+  ["ideas injuries", ideasInjuryChecks],
+  ["ideas failures", ideasFailChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],

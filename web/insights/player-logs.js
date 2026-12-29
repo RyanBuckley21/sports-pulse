@@ -580,6 +580,7 @@
 
   SP.playerLogs = {
     attach: attach, link: link,
+    load: load, through: through, windowName: windowName, unknownNote: unknownNote,      // for ideas.js, which counts with `math`
     math: { MARKETS: MARKETS, build: build, value: value, tally: tally, streaks: streaks, unsure: unsure, average: average, per36: per36,
             last: last, startLine: startLine, readLine: readLine, near: near, search: search, logLines: logLines },
   };
