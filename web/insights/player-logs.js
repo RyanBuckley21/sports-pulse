@@ -14,7 +14,12 @@
   //     in the log and counted apart;
   //   * a zero is not a night off. Eight minutes and no assists is an under;
   //   * a number ESPN left out is neither. It is dropped from that market's sample, and
-  //     the sample is always printed.
+  //     the sample is always printed;
+  //   * a game nobody can read is not a night off. A box score still owed, or a line with no
+  //     name on his club's side, may hold a game of his. Leave it out unsaid and the games
+  //     either side of it join up: Michael Porter Jr. over 1.5 assists read "5 straight" with
+  //     Dec 23 2026 missing, and was on 2 (review of PR 113). So it keeps its place in his
+  //     season, no streak is counted across it, and a window it may belong to says "on file".
   // A player is his ESPN id and never his name. His club is each box score's own.
 
   var SP = window.SP || (window.SP = {});
@@ -45,15 +50,19 @@
 
   // {id: player}, each with every game of his clubs from his first listing on, oldest first.
   // `kind` is played, dnp (listed, did not play), absent (his club played and he is not in
-  // the box score) or unclear (the same, but ESPN left one line of it without a name).
+  // the box score), or one of two that MAY have been his: unread (the box score is owed) and
+  // unclear (he is not in it, but ESPN left one line of his club's without a name).
   function index(data) {
     var players = {}, clubGames = {};
+    function add(g, side, kind) {
+      var club = g[side], away = side === "a";
+      var base = { id: g.id, d: g.d, club: club, opp: away ? g.h : g.a, at: g.n ? "n" : side };
+      (clubGames[club] || (clubGames[club] = [])).push({ base: base, kind: kind });
+      return base;
+    }
     (data.games || []).forEach(function (g) {
       ["h", "a"].forEach(function (side) {
-        var club = g[side], away = side === "a";
-        var base = { id: g.id, d: g.d, club: club, opp: away ? g.h : g.a, at: g.n ? "n" : side };
-        var unnamed = g.rows[side].some(function (r) { return !r[0]; });
-        (clubGames[club] || (clubGames[club] = [])).push({ base: base, unnamed: unnamed });
+        var base = add(g, side, g.rows[side].some(function (r) { return !r[0]; }) ? "unclear" : "absent");
         g.rows[side].forEach(function (r) {
           var who = data.players[r[0]];
           if (!who) return;
@@ -64,31 +73,51 @@
         });
       });
     });
+    (data.missing || []).forEach(function (g) { add(g, "h", "unread"); add(g, "a", "unread"); });
+    // By date, which is enough: a club plays once a day, and so does a player.
+    Object.keys(clubGames).forEach(function (club) {
+      clubGames[club].sort(function (a, b) { return a.base.d < b.base.d ? -1 : a.base.d > b.base.d ? 1 : 0; });
+    });
+    // A club's games strictly between two dates. `loose` keeps only those that may have been
+    // his, for the times nobody can say whose player he was: before he was first listed, and
+    // across a trade. His other club-less nights are still not called missed.
+    function between(club, from, to, loose) {
+      return clubGames[club].filter(function (cg) {
+        return (!from || cg.base.d > from) && (!to || cg.base.d < to) && (!loose || cg.kind !== "absent");
+      }).map(function (cg) { return Object.assign({}, cg.base, { kind: cg.kind, loose: !!loose }); });
+    }
     Object.keys(players).forEach(function (id) {
-      var p = players[id], listed = p.listed, rows = [];
+      var p = players[id], listed = p.listed, rows = between(listed[0].club, null, listed[0].d, true);
       listed.forEach(function (row, i) {
-        rows.push(row);
         var next = listed[i + 1];
-        // Between two listings for one club, that club's other games are games he missed.
-        // Across a trade nobody can say whose player he was on a given night, so nothing is said.
-        if (next && next.club !== row.club) return;
-        var after = false;
-        clubGames[row.club].some(function (cg) {
-          if (next && cg.base.id === next.id) return true;
-          if (after) rows.push(Object.assign({}, cg.base, { kind: cg.unnamed ? "unclear" : "absent" }));
-          if (cg.base.id === row.id) after = true;
-          return false;
-        });
+        rows.push(row);
+        if (!next || next.club === row.club) { rows = rows.concat(between(row.club, row.d, next && next.d)); return; }
+        var ids = {};
+        rows = rows.concat(between(row.club, row.d, next.d, true).concat(between(next.club, row.d, next.d, true))
+          .filter(function (r) { return ids[r.id] ? false : (ids[r.id] = true); })
+          .sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }));
       });
-      var last = listed[listed.length - 1];
       p.rows = rows;
-      p.club = last.club;
+      p.club = listed[listed.length - 1].club;
       p.clubs = listed.reduce(function (all, r) { return all.indexOf(r.club) < 0 ? all.concat(r.club) : all; }, []);
       p.played = rows.filter(function (r) { return r.kind === "played"; });
-      p.since = rows.length - 1 - rows.lastIndexOf(last);       // club games since he was last listed
+      p.unknown = rows.filter(mayBe);
+      p.since = 0;                                    // his club's box scores since he was last in one
+      for (var i = rows.length - 1; rows[i].kind === "absent" || rows[i].kind === "unread"; i--) p.since += rows[i].kind === "absent";
       delete p.listed;
     });
     return players;
+  }
+  // A game that may have been one of his, and nobody can say.
+  function mayBe(r) { return r.kind === "unread" || r.kind === "unclear"; }
+  // Whether such a game may belong in his last `n` played (0 is the season). One older than
+  // all n of them cannot, so a window that has filled up since is exact again.
+  function unsure(rows, n) {
+    for (var i = rows.length - 1, seen = 0; i >= 0; i--) {
+      if (mayBe(rows[i])) return true;
+      if (rows[i].kind === "played" && ++seen === n) return false;
+    }
+    return false;
   }
 
   // One game's number for a market, or null when ESPN gave none. PRA needs all three.
@@ -134,13 +163,23 @@
     return mins ? 36 * made / mins : null;
   }
   // The run the latest game is part of, either way, and the season's longest for `side`.
-  // A game with no number ends a run: nobody knows which way it went.
-  function streaks(played, market, line, side) {
-    var rs = played.map(function (r) { return result(r, market, line); });
-    var way = rs.length ? rs[rs.length - 1] : null, now = 0, best = 0, run = 0;
-    for (var i = rs.length - 1; way && i >= 0 && rs[i] === way; i--) now++;
-    rs.forEach(function (r) { run = r === side ? run + 1 : 0; best = Math.max(best, run); });
-    return { way: way, now: now, longest: best };
+  // `rows` is the whole season, not only the games played: a game with no number, and one that
+  // may have been his, both end a run, because nobody knows which way it went. What a run
+  // could then have been is said too: `more` when the present one stops at such a game, and
+  // `most`, the longest there would be if every one of them had gone `side`.
+  function streaks(rows, market, line, side) {
+    var seq = rows.filter(function (r) { return r.kind === "played" || mayBe(r); });
+    var rs = seq.map(function (r) { return result(r, market, line); });
+    var end = rs.length - 1, way = end < 0 ? null : rs[end], i = end;
+    while (way && i >= 0 && rs[i] === way) i--;
+    var longest = function (counts) {
+      var best = 0, run = 0;
+      rs.forEach(function (r) { run = counts(r) ? run + 1 : 0; best = Math.max(best, run); });
+      return best;
+    };
+    return { way: way, now: end - i, more: !!way && i >= 0 && rs[i] == null, latest: end < 0 ? null : seq[end].kind,
+             longest: longest(function (r) { return r === side; }),
+             most: longest(function (r) { return r === side || r == null; }) };
   }
   // Where the page starts: the half point nearest the season average. Arithmetic, nobody's line.
   function startLine(played, market) { return Math.floor(average(played, market) || 0) + 0.5; }
@@ -231,9 +270,9 @@
 
   function searchRow(model, p) {
     var n = p.played.length;
-    var line = n ? plural(n, "game") + " · " + one(minutes(p.played)) + " min · " +
+    var line = n ? plural(n, "game") + (p.unknown.length ? " on file" : "") + " · " + one(minutes(p.played)) + " min · " +
       one(average(p.played, MARKETS[0])) + " pts, " + one(average(p.played, MARKETS[1])) + " reb, " + one(average(p.played, MARKETS[2])) + " ast"
-      : "Listed, and has not played this season";
+      : p.unknown.length ? "Listed, and has not played in a game on file" : "Listed, and has not played this season";
     return '<li><button type="button" class="nl-row" data-nl-open="' + esc(p.id) + '">' +
       '<span class="nl-who"><span class="nl-name">' + esc(p.name) + "</span>" + clubTag(model, p.club) +
       '<span class="nl-pos">' + esc(p.pos) + "</span></span>" +
@@ -295,11 +334,11 @@
     return page.lines[page.market];
   }
 
-  function chart(played, m, at, side) {
-    var rows = last(played, 20), vs = rows.map(function (r) { return value(r, m); });
+  function chart(p, m, at, side) {
+    var rows = last(p.played, 20), vs = rows.map(function (r) { return value(r, m); });
     var top = Math.max.apply(null, vs.concat(at)) * 1.04;
     var pct = function (v) { return (100 * v / top).toFixed(1) + "%"; };
-    return '<div class="nl-chart" role="img" aria-label="' + esc(cap(m.noun)) + " in the last " + plural(rows.length, "game") + ", oldest first: " +
+    return '<div class="nl-chart" role="img" aria-label="' + esc(cap(m.noun)) + " in the last " + plural(rows.length, "game") + (unsure(p.rows, 20) ? " on file" : "") + ", oldest first: " +
       vs.map(function (v) { return v == null ? "no number" : v; }).join(", ") + '"><div class="nl-plot">' +
       rows.map(function (r, i) {
         var v = vs[i], hit = result(r, m, at) === side;
@@ -309,26 +348,45 @@
       '<p class="nl-key"><i class="is-hit"></i>' + side + " " + at + "<i></i>not</p>";
   }
 
-  function windowsHtml(played, m, at, side) {
+  // "Last 5", or "Last 5 on file" when a game nobody can read may belong among them.
+  function windowName(p, w) { return w[1] + (unsure(p.rows, w[0]) ? " <em>on file</em>" : ""); }
+
+  function windowsHtml(p, m, at, side) {
+    var played = p.played;
     return '<div class="nl-windows">' + WINDOWS.map(function (w) {
       var rows = last(played, w[0]), t = tally(rows, m, at, side);
-      return '<div data-window="' + w[0] + '"><span>' + w[1] + "</span><b>" + count(t) + "</b><small>" +
+      return '<div data-window="' + w[0] + '"><span>' + windowName(p, w) + "</span><b>" + count(t) + "</b><small>" +
         (t.games ? Math.round(100 * t.hit / t.games) + "%" : "no games") + "</small></div>";
     }).join("") + "</div>";
   }
 
-  function notes(played, m, at) {
-    var t = tally(played, m, at, "over"), out = [];
-    if (played.length < 20) out.push("Only " + plural(played.length, "game") + " played, so " +
+  // What cannot be read, by club, and what it does to the counts.
+  function unknownNote(p) {
+    if (!p.unknown.length) return "";
+    var by = {}, said = [];
+    p.unknown.forEach(function (r) { var k = r.kind + " " + r.club; by[k] = by[k] || { kind: r.kind, club: r.club, n: 0 }; by[k].n++; });
+    Object.keys(by).forEach(function (k) {
+      var b = by[k];
+      said.push(b.kind === "unread" ? plural(b.n, "game") + " by " + esc(b.club) + " could not be read"
+        : plural(b.n, esc(b.club) + " box score") + (b.n === 1 ? " has" : " have") + " a line with no name");
+    });
+    return '<p class="nl-note is-late nl-unknown">' + said.join(", and ") + ". " + (p.unknown.length === 1 ? "It" : "They") +
+      " may include an appearance by " + esc(p.name) + ", so “on file” counts only the games we have.</p>";
+  }
+
+  function notes(p, m, at) {
+    var played = p.played, t = tally(played, m, at, "over"), out = [];
+    if (played.length < 20) out.push("Only " + plural(played.length, "game") + (p.unknown.length ? " on file, so " : " played, so ") +
       (played.length < 5 ? "every column is" : played.length < 10 ? "Last 10, Last 20 and Season are" : "Last 20 and Season are") + " the same games.");
     if (t.equal) out.push(plural(t.equal, "game") + " landed on exactly " + at + ", which is neither over nor under.");
     if (t.missing) out.push(plural(t.missing, "game") + " left out: ESPN gives no number for " + m.noun + ".");
     return out.map(function (n) { return '<p class="nl-note">' + n + "</p>"; }).join("");
   }
 
-  function nearHtml(played, m, at, side) {
+  function nearHtml(p, m, at, side) {
+    var played = p.played;
     return '<table class="nl-table nl-near"><thead><tr><th scope="col">' + cap(side) + "</th>" +
-      WINDOWS.map(function (w) { return '<th scope="col">' + w[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      WINDOWS.map(function (w) { return '<th scope="col">' + windowName(p, w) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       near(at).map(function (n) {
         return "<tr" + (n === at ? ' class="is-on"' : "") + '><th scope="row"><button type="button" data-nl-line="' + n + '"' +
           (n === at ? ' aria-current="true"' : "") + ' aria-label="' + cap(side) + " " + n + '">' + n + "</button></th>" +
@@ -336,23 +394,25 @@
       }).join("") + "</tbody></table>";
   }
 
-  function streakHtml(played, m, at, side) {
-    var s = streaks(played, m, at, side);
-    var now = !s.way ? "No number for the last game" : s.way === "equal" ? "Last game landed on " + at
-      : cap(s.way) + " " + at + " in " + (s.now === 1 ? "the last game" : s.now + " straight");
+  function streakHtml(p, m, at, side) {
+    var s = streaks(p.rows, m, at, side), unsureBest = s.most > s.longest;
+    var now = s.latest === "unread" ? "Not known: the latest game could not be read"
+      : s.latest === "unclear" ? "Not known: the latest box score has a line with no name"
+      : !s.way ? "No number for the last game" : s.way === "equal" ? "Last game landed on " + at
+      : cap(s.way) + " " + at + " in " + (s.more ? "at least " + (s.now === 1 ? "the last game" : s.now + " straight") : s.now === 1 ? "the last game" : s.now + " straight");
     return '<div class="nl-h-row"><h2 class="nl-h">Streaks</h2><button type="button" class="nl-info" data-nl-info aria-expanded="' + !!page.info + '" aria-label="About streaks">i</button></div>' +
       (page.info ? '<p class="nl-note nl-streak-note">A streak describes games already played. With this many players and thresholds, long runs turn up by luck alone. It does not say what comes next.</p>' : "") +
       '<dl class="nl-facts"><div><dt>Now</dt><dd>' + now + "</dd></div><div><dt>Longest " + side + " " + at + " this season</dt><dd>" +
-      (s.longest ? plural(s.longest, "game") : "None") + "</dd></div></dl>";
+      (s.longest ? (unsureBest ? "At least " : "") + plural(s.longest, "game") : unsureBest ? "None on file" : "None") + "</dd></div></dl>";
   }
 
-  function ratesHtml(played, m) {
-    var cols = [WINDOWS[0], WINDOWS[1], WINDOWS[3]];
+  function ratesHtml(p, m) {
+    var played = p.played, cols = [WINDOWS[0], WINDOWS[1], WINDOWS[3]];
     var line = function (label, fn) {
       return '<tr><th scope="row">' + label + "</th>" + cols.map(function (w) { return "<td>" + one(fn(last(played, w[0]))) + "</td>"; }).join("") + "</tr>";
     };
     return '<h2 class="nl-h">Minutes and rate</h2><table class="nl-table"><thead><tr><th scope="col">Per game</th>' +
-      cols.map(function (w) { return '<th scope="col">' + w[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      cols.map(function (w) { return '<th scope="col">' + windowName(p, w) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       line("Minutes", minutes) + line(m.chip, function (r) { return average(r, m); }) +
       line(m.chip + " per 36 min", function (r) { return per36(r, m); }) + "</tbody></table>";
   }
@@ -362,7 +422,7 @@
       ["Neutral site", function (r) { return r.at === "n"; }], ["Started", function (r) { return r.started; }],
       ["Off the bench", function (r) { return !r.started; }]];
     if (p.clubs.length > 1) p.clubs.forEach(function (c) { groups.push(["With " + c, function (r) { return r.club === c; }]); });
-    return '<h2 class="nl-h">Splits, season</h2><table class="nl-table"><thead><tr><th scope="col"></th><th scope="col">' + cap(side) + " " + at +
+    return '<h2 class="nl-h">Splits, season' + (p.unknown.length ? " on file" : "") + '</h2><table class="nl-table"><thead><tr><th scope="col"></th><th scope="col">' + cap(side) + " " + at +
       '</th><th scope="col">Average</th><th scope="col">Min</th></tr></thead><tbody>' +
       groups.map(function (g) {
         var rows = p.played.filter(g[1]);
@@ -371,7 +431,7 @@
       }).join("") + "</tbody></table>";
   }
 
-  var OUT = { dnp: "Did not play", absent: "Not in the box score", unclear: "Unclear: ESPN left a name blank" };
+  var OUT = { dnp: "Did not play", absent: "Not in the box score", unclear: "Unclear: ESPN left a name blank", unread: "Box score could not be read" };
   var COLS = [["min", "Min"], ["pts", "Pts"], ["reb", "Reb"], ["ast", "Ast"], ["fg3", "3s"], ["stl", "Stl"], ["blk", "Blk"]];
   // Three or more nights off in a row are one line, so a man back from a month out still
   // shows his games first. An unclear one always keeps its own line.
@@ -389,16 +449,16 @@
   }
   function logHtml(model, p, m, at, side) {
     var lines = logLines(p.rows.slice().reverse()), shown = page.allGames ? lines : lines.slice(0, LOG_ROWS);
-    var kinds = { played: 0, dnp: 0, absent: 0, unclear: 0 };
+    var kinds = { played: 0, dnp: 0, absent: 0, unclear: 0, unread: 0 };
     p.rows.forEach(function (r) { kinds[r.kind]++; });
-    var said = [kinds.played + " played", kinds.dnp && kinds.dnp + " did not play", kinds.absent && kinds.absent + " not in the box score", kinds.unclear && kinds.unclear + " unclear"].filter(Boolean).join(" · ");
-    var owed = (model.data.missing || []).filter(function (g) { return p.clubs.indexOf(g.h) >= 0 || p.clubs.indexOf(g.a) >= 0; }).length;
+    var said = [kinds.played + " played", kinds.dnp && kinds.dnp + " did not play", kinds.absent && kinds.absent + " not in the box score", kinds.unclear && kinds.unclear + " unclear", kinds.unread && kinds.unread + " could not be read"].filter(Boolean).join(" · ");
     return '<h2 class="nl-h">Game log</h2><p class="nl-note">' + said + "</p>" +
-      (owed ? '<p class="nl-note is-late">' + plural(owed, "game") + " by " + (p.clubs.length > 1 ? "these clubs" : esc(p.club)) + " could not be read, and may be missing here.</p>" : "") +
       '<table class="nl-table nl-log"><thead><tr><th scope="col">Date</th><th scope="col">Opp</th>' +
       COLS.map(function (c) { return '<th scope="col"' + (m.of.indexOf(c[0]) >= 0 ? ' class="is-on"' : "") + ">" + c[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
       shown.map(function (x, i) {
-        var r = x.rows[0], first = x.rows[x.rows.length - 1], older = lines[i + 1] && lines[i + 1].rows[0], html;
+        var r = x.rows[0], first = x.rows[x.rows.length - 1], html;
+        // A game across a trade that may have been his says nothing about when he moved.
+        var older = r.loose ? null : lines.slice(i + 1).map(function (y) { return y.rows[0]; }).filter(function (y) { return !y.loose; })[0];
         if (x.off) html = '<tr class="is-off"><td class="nl-out" colspan="9">' + day(first.d) + " to " + day(r.d) + ": missed " + x.rows.length + " games</td></tr>";
         else html = '<tr><td>' + day(r.d) + "</td><td>" + (r.at === "a" ? "@" : r.at === "n" ? "n " : "") + esc(r.opp) + "</td>" +
           (r.kind === "played" ? COLS.map(function (c) {
@@ -419,9 +479,9 @@
     var head = '<div class="nl-page"><button type="button" class="nl-back" data-nl-back><span aria-hidden="true">‹</span> All players</button>' +
       '<div class="nl-id"><h2>' + esc(p.name) + '</h2><p>' + clubTag(model, p.club) + "<span>" + esc(t.name || "") + (p.pos ? " · " + esc(p.pos) : "") + "</span></p></div>" +
       (p.since ? '<p class="nl-note">Not in ' + (p.since === 1 ? "the last " + esc(p.club) + " box score" : "the last " + p.since + " " + esc(p.club) + " box scores") + ".</p>" : "") +
-      through(model.data);
+      through(model.data) + unknownNote(p);
     if (!n) {
-      root.innerHTML = head + '<p class="empty-state">Listed in ' + plural(p.rows.filter(function (r) { return r.kind === "dnp"; }).length, "box score") + " and has not played this season, so there is nothing to count.</p></div>";
+      root.innerHTML = head + '<p class="empty-state">Listed in ' + plural(p.rows.filter(function (r) { return r.kind === "dnp"; }).length, "box score") + (p.unknown.length ? " and has not played in a game on file, so" : " and has not played this season, so") + " there is nothing to count.</p></div>";
       return;
     }
     var at = line();
@@ -434,11 +494,11 @@
       }).join("") + '</div><div class="nl-step"><button type="button" data-nl-key="down" data-nl-step="-1" aria-label="Lower by 1"' + (at <= 0.5 ? " disabled" : "") + ">−</button>" +
       '<input id="nlLine" data-nl-key="line" type="text" inputmode="decimal" autocomplete="off" aria-label="Threshold" value="' + at + '">' +
       '<button type="button" data-nl-key="up" data-nl-step="1" aria-label="Raise by 1">+</button></div></div>' +
-      windowsHtml(p.played, m, at, side) +
+      windowsHtml(p, m, at, side) +
       '<p class="nl-note nl-what">Past games played, not a prediction. The threshold starts near the season average. Tap it to type your own.</p>' +
-      notes(p.played, m, at) + chart(p.played, m, at, side) +
-      '<h2 class="nl-h">Nearby thresholds</h2>' + nearHtml(p.played, m, at, side) +
-      streakHtml(p.played, m, at, side) + ratesHtml(p.played, m) + splitsHtml(p, m, at, side) + logHtml(model, p, m, at, side) + "</div>";
+      notes(p, m, at) + chart(p, m, at, side) +
+      '<h2 class="nl-h">Nearby thresholds</h2>' + nearHtml(p, m, at, side) +
+      streakHtml(p, m, at, side) + ratesHtml(p, m) + splitsHtml(p, m, at, side) + logHtml(model, p, m, at, side) + "</div>";
     root.querySelector(".nl-chips").scrollLeft = scrolled;
     var back = focus && root.querySelector('[data-nl-key="' + focus + '"]');
     if (back) back.focus({ preventScroll: true });
@@ -519,7 +579,7 @@
 
   SP.playerLogs = {
     attach: attach, link: link,
-    math: { MARKETS: MARKETS, build: build, value: value, tally: tally, streaks: streaks, average: average, per36: per36,
+    math: { MARKETS: MARKETS, build: build, value: value, tally: tally, streaks: streaks, unsure: unsure, average: average, per36: per36,
             last: last, startLine: startLine, readLine: readLine, near: near, search: search, logLines: logLines },
   };
 })();

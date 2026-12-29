@@ -51,6 +51,7 @@
 
 .nl-windows { display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 0; border-block: 1px solid var(--border); text-align: center; }
 .nl-windows span, .nl-windows small { display: block; font: 500 12px var(--font-body); color: var(--text-tertiary); }
+.nl-windows em, .nl-table em { display: block; font-style: normal; color: var(--warning); }
 .nl-windows b { display: block; margin: 4px 0 2px; font: 700 21px var(--font-body); color: var(--text); font-variant-numeric: tabular-nums; }
 
 .nl-chart { margin-top: 30px; }

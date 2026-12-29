@@ -120,6 +120,9 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - A player is his ESPN id. The club is each box score's own, and a DNP for a club he was not with that night is
   dropped (`drop_ghosts`).
 - A box score that cannot be read, or does not add up to the score, is named in `missing` and on the page.
+- **A game that may have been a player's is not a night off.** One in `missing`, or one with a nameless line on that
+  club's side, keeps its place in the season (`unread`, `unclear`): no streak is counted across it, and a window it
+  may belong to says "on file". A listed DNP, and a game not in the box score, still join the games either side.
 - Its classes start with `nl-`. `pl-` is Parlay's.
 - The daily job's logs step stays **before** the regenerate: nothing goes between the price purchase and the deploy.
 
