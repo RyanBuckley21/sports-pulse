@@ -39,6 +39,14 @@
   function goodLine(form, line) {
     return typeof line === "number" && line <= 199.5 && (form === "atleast" ? line >= 1 && line % 1 === 0 : line >= 0.5 && (line * 2) % 1 === 0);
   }
+  // WHAT IS TYPED, OR NOTHING. 21.5 under N+ was rounded to 22 here and counted as a number he had
+  // chosen, so our 20+ went unconfirmed and the payouts came on (review of PR 115, 2026-12-29).
+  function readLine(form, typed) {
+    var s = String(typed).trim().replace(",", ".");
+    if (!/^\d{1,3}(\.\d+)?$/.test(s)) return null;
+    return goodLine(form, Number(s)) ? Number(s) : null;
+  }
+  function lineWants(form) { return form === "atleast" ? "N+ takes a whole number, 1 to 199." : "Use a whole or half number, 0.5 to 199.5."; }
   // Going between over and N+ keeps the games it wins on: over 19.5 is 20+, over 20 is 21+.
   function reform(s, form) {
     var line = s.line;
@@ -475,14 +483,15 @@
   // comparison leans on; a ticket he cleared must not come back with figures in it.
   function clear() { change(function (d) { d.sels = []; d.quotes = []; d.typed = ""; d.paid = ""; d.cmp = { id: "", typed: "" }; d.note = ""; }); }
   // A line he has changed is his, and no longer our starting number.
-  function edit(id, form, line) {
+  // `typed`: the number is for the new kind as well, and is not carried over from the old one.
+  function edit(id, form, line, typed) {
     var out = id;
     change(function (d) {
       d.sels = d.sels.map(function (s) {
         if (idOf(s) !== id) return s;
-        var n = form !== s.form ? reform(s, form) : Object.assign({}, s, { line: line });
+        var n = form !== s.form && !typed ? reform(s, form) : Object.assign({}, s, { form: form, line: line });
         if (!goodLine(n.form, n.line)) return s;
-        if (idOf(n) !== id) { n.price = ""; n.priced = 0; } n.check = s.check && n.form !== s.form || idOf(n) === id && s.check;   // over 5.5 made 6+ is still our number
+        if (idOf(n) !== id) { n.price = ""; n.priced = 0; } n.check = s.check && !typed && n.form !== s.form || idOf(n) === id && s.check;   // over 5.5 made 6+ is still our number
         if (d.sels.some(function (x) { return x !== s && idOf(x) === idOf(n); })) return s;
         out = idOf(n);
         return n;
@@ -579,6 +588,6 @@
   SP.ticket = {
     KEY: KEY, STATS: STATS, current: current, change: change, look: look, compare: compare, state: state, clear: clear, nextChange: nextChange, add: add, swap: swap, confirm: confirm, remove: remove, edit: edit, total: total, other: other, price: price, priceFresh: priceFresh, choose: choose,
     setBoard: setBoard, upcoming: upcoming, clubName: clubName, game: game, boardFailed: function () { return board.failed; }, playerBox: playerBox, told: told, onIdeas: function (v) { onIdeas = v; bar(); }, when: when, esc: esc, trouble: function () { return trouble; },
-    math: { idOf: idOf, words: words, goodLine: goodLine, reform: reform, wins: wins, canPush: canPush, possible: possible, issues: issues, counts: counts, groups: groups, fit: fit, keyOf: keyOf, sums: sums }
+    math: { idOf: idOf, words: words, goodLine: goodLine, readLine: readLine, lineWants: lineWants, reform: reform, wins: wins, canPush: canPush, possible: possible, issues: issues, counts: counts, groups: groups, fit: fit, keyOf: keyOf, sums: sums }
   };
 })();

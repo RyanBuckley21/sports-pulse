@@ -88,47 +88,67 @@
   // An entry carries no player id of its own (2026-12-29: 0 of 117), only links that hold it, so
   // the id is taken from them, they must all agree, and a name is never matched instead.
   var URL_ = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries";
-  var FRESH_MS = 30 * 6e4, AGAIN_MS = 5 * 6e4, WAIT_MS = 12000;
+  var FRESH_MS = 30 * 6e4, SKEW_MS = 5 * 6e4, AGAIN_MS = 5 * 6e4, WAIT_MS = 12000;
   var hurt = { data: null, failed: false, busy: false, tried: 0 };
+  // Only what names an NBA player counts: his page, his picture, his id in ESPN's app (sport 40, league
+  // 46). A team's or a story's /id/ does not. Every one there is must agree, two in one link included:
+  // on December 29 they did, in all 117 entries.
+  var WEB_ID = /^https?:\/\/(?:[a-z0-9-]+\.)*espn\.com\/nba\/player\/(?:[a-z0-9-]+\/)?_\/id\/(\d+)(?=[\/?#]|$)/i;
+  var FACE_ID = /^https?:\/\/(?:[a-z0-9-]+\.)*espncdn\.com\/i\/headshots\/nba\/players\/[a-z0-9]+\/(\d+)\.png/i;
+  // A full time with its zone, and no further ahead than two clocks can differ. From later than that
+  // nothing can say how old it is, so it is refused and never called new.
+  function stamp(v, now) {
+    var t = typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)$/.test(v) ? Date.parse(v) : NaN;
+    return isNaN(t) || t > now + SKEW_MS ? null : Math.min(t, now);
+  }
   function athleteId(a) {
     var ids = {};
-    if (a && a.id != null) ids[a.id] = true;
-    ((a && Array.isArray(a.links) && a.links) || []).forEach(function (l) {
-      var m = /\/id\/(\d+)|\ba:(\d+)/.exec(String((l && l.href) || ""));
-      if (m) ids[m[1] || m[2]] = true;
+    if (!a || typeof a !== "object") return null;
+    if (a.id != null) ids[a.id] = true;
+    (Array.isArray(a.links) ? a.links : []).map(function (l) { return l && l.href; }).concat(a.uid, (a.headshot && a.headshot.href) || a.headshot).forEach(function (x) {
+      if (typeof x !== "string") return;
+      var s = x.replace(/%3A/gi, ":").replace(/%7E/gi, "~"), m = WEB_ID.exec(s) || FACE_ID.exec(s), app = /(?:^|[^a-z0-9])s:40~l:46~a:(\d+)/gi, n;
+      if (m) ids[m[1]] = true;
+      while ((n = app.exec(s))) ids[n[1]] = true;
     });
     ids = Object.keys(ids);
     return ids.length === 1 && /^\d+$/.test(ids[0]) ? ids[0] : null;
   }
   // null for anything that is not a list with somebody on it: an empty answer is not good news.
   function readInjuries(d, now) {
-    var at = Date.parse((d && d.timestamp) || ""), by = {}, unmatched = 0;
-    if (!d || d.status !== "success" || !Array.isArray(d.injuries) || isNaN(at)) return null;
+    var at = stamp(d && d.timestamp, now), by = {}, unmatched = 0;
+    if (!d || d.status !== "success" || !Array.isArray(d.injuries) || at == null) return null;
     d.injuries.forEach(function (club) {
       if (!club || !Array.isArray(club.injuries)) { unmatched++; return; }
       club.injuries.forEach(function (x) {
         var id = x && athleteId(x.athlete), word = x && typeof x.status === "string" ? x.status.trim().slice(0, 40) : "";
         if (!id || !word) { unmatched++; return; }
-        var on = Date.parse(x.date), e = { word: word, out: /^out\b/i.test(word) || !!x.type && x.type.name === "INJURY_STATUS_OUT", date: isNaN(on) || on > now + 36e5 ? null : on }, was = by[id];
+        var e = { word: word, out: /^out\b/i.test(word) || !!x.type && x.type.name === "INJURY_STATUS_OUT", date: stamp(x.date, now) }, was = by[id];
         if (!was || e.out && !was.out || e.out === was.out && (e.date || 0) > (was.date || 0)) by[id] = e;
       });
     });
     // ESPN's own time for the answer, so a copy held somewhere on the way cannot pass for new.
-    return Object.keys(by).length ? { at: Math.min(at, now), by: by, unmatched: unmatched } : null;
+    return Object.keys(by).length ? { at: at, by: by, unmatched: unmatched } : null;
   }
+  function ahead(now) { return !!hurt.data && hurt.data.at > now + SKEW_MS; }       // the phone's clock was put back
   function phase(now) {
     if (!hurt.data) return hurt.failed && !hurt.busy ? "none" : "loading";
-    return hurt.failed || now - hurt.data.at > FRESH_MS ? "old" : "ok";
+    return hurt.failed || now - hurt.data.at > FRESH_MS || ahead(now) ? "old" : "ok";
   }
   function status(id) { return (hurt.data && hurt.data.by[id]) || null; }
   function readAgain(asked) {
     var now = Date.now();
-    if (hurt.busy || !asked && !hurt.failed && now - hurt.tried < AGAIN_MS) return;
+    if (hurt.busy || !asked && !hurt.failed && Math.abs(now - hurt.tried) < AGAIN_MS) return;
     hurt.busy = true; hurt.tried = now;
     var stop = window.AbortController ? new AbortController() : null, late = setTimeout(function () { if (stop) stop.abort(); }, WAIT_MS);
     fetch(URL_, { cache: "no-store", credentials: "omit", signal: stop ? stop.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error("injuries " + r.status); return r.json(); })
-      .then(function (d) { var got = readInjuries(d, Date.now()); if (!got) throw new Error("not an injury list"); hurt.data = got; hurt.failed = false; })
+      .then(function (d) {
+        var got = readInjuries(d, Date.now());
+        if (!got) throw new Error("not an injury list");
+        if (!hurt.data || got.at >= hurt.data.at || ahead(Date.now())) hurt.data = got;      // an older copy does not replace a newer one
+        hurt.failed = false;
+      })
       .catch(function () { hurt.failed = true; })
       .then(function () { clearTimeout(late); hurt.busy = false; if (shown()) hooks.injury(); });
   }
@@ -170,16 +190,16 @@
   // ---------------------------------------------------------------- a number of his own
   // Exactly what is typed or nothing: "21.3" is not rounded, and "" never leaves the last good one.
   function parse(form, text) {
-    var s = String(text).trim().replace(",", ".");
-    if (!/^\d{1,3}(\.\d+)?$/.test(s)) return null;
-    return X().goodLine(form, Number(s)) ? Number(s) : null;
+    return X().readLine(form, text);
   }
-  function wants(form) { return form === "atleast" ? "N+ takes a whole number, 1 to 199." : "Use a whole or half number, 0.5 to 199.5."; }
   function noun(stat) { return stat === "pra" ? "PRA" : T().STATS[stat]; }
   function brief(s) { return s.form === "atleast" ? s.line + "+" : (s.form === "over" ? "over " : "under ") + s.line; }
   function called(s) { return brief(s) + " " + noun(s.stat); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  function gameOf(club) { return T().upcoming(Date.now()).filter(function (g) { return g.home === club || g.away === club; })[0] || null; }
+  // A CLUB CAN HAVE TWO GAMES TO COME. A row, a search result and an open player are each for one game,
+  // carried by its id. The first one found went on the ticket for the later one (review of PR 115, 2026-12-29).
+  function gamesOf(club) { return T().upcoming(Date.now()).filter(function (g) { return g.home === club || g.away === club; }); }
+  function live(id, club) { return gamesOf(club).filter(function (g) { return g.id === id; })[0] || null; }
   function make(p, g, stat, form, line, ours) {
     return { kind: "prop", game: g.id, start: g.start, home: g.home, away: g.away, club: p.club, player: p.id, name: p.name, stat: stat, form: form, line: line, check: ours, since: p.since };
   }
@@ -222,10 +242,10 @@
   function row(c, place, sels) {
     var p = model.players[c.id], s = make(p, c.game, c.stat, "atleast", c.n, true), id = X().idOf(s), on = sels.some(function (x) { return X().idOf(x) === id; }), held = others(sels, s);
     rows[id] = s;
-    return '<li class="tk-i-row"><button type="button" class="tk-i-open" data-ti="open" data-arg="' + esc(c.id + "|" + c.stat + "|" + c.n) + '"><span class="tk-i-no">' + (place || "") + "</span>" + mark(p.club) +
+    return '<li class="tk-i-row"><button type="button" class="tk-i-open" data-ti="open" data-arg="' + esc(c.id + "|" + c.stat + "|" + c.n + "|" + c.game.id) + '"><span class="tk-i-no">' + (place || "") + "</span>" + mark(p.club) +
       '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(c.game)) + '</small></span><span class="tk-i-num">' + c.n + "+ " + noun(c.stat) + strip(p, c) + '</span><span class="tk-i-counts"><span><b>' + c.season.join("/") + "</b> season</span> <span><b>" + c.l20.join("/") + "</b> L20</span> <span><b>" + c.l10.join("/") + "</b> L10</span></span>" +
       (c.why.length ? '<span class="tk-i-why">' + esc(reasons(c, p)) + "</span>" : "") + (held.length ? '<span class="tk-i-held">On your ticket: ' + esc(held.map(called).join(" and ")) + "</span>" : "") + "</span></button>" +
-      (held.length && !on ? '<button type="button" class="tk-i-add is-edit" data-ti="open" data-arg="' + esc(c.id + "|" + c.stat + "|" + c.n) + '" aria-label="Change ' + esc(p.name + ", " + noun(c.stat)) + '">Edit</button>'
+      (held.length && !on ? '<button type="button" class="tk-i-add is-edit" data-ti="open" data-arg="' + esc(c.id + "|" + c.stat + "|" + c.n + "|" + c.game.id) + '" aria-label="Change ' + esc(p.name + ", " + noun(c.stat)) + '">Edit</button>'
         : '<button type="button" class="tk-i-add" data-ti="' + (on ? "off" : "add") + '" data-arg="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc((on ? "Take off " : "Add ") + p.name + ", " + called(s)) + '">' + (on ? "✓" : "+") + "</button>") + "</li>";
   }
   function listHtml(r, sels) {
@@ -234,17 +254,17 @@
     if (r.good.length) out += '<p class="tk-note">Most often cleared this season first. Past games, not tonight’s chance.</p><ol class="tk-i-list">' + show.map(function (c, i) { return row(c, i + 1, sels); }).join("") + "</ol>" + (more ? '<button type="button" class="tk-btn tk-i-more" data-ti="all">Show ' + more + " more</button>" : "");
     else out += '<p class="tk-wait">Nobody clears a number in ' + L.says + " of his games with nothing to check first" + (ui.stat === "all" && !ui.game ? "" : ", with these filters") + ".</p>";
     if (r.check.length) out += '<h3 class="tk-h">Check first</h3><p class="tk-note">The same rule. Listed last because something about them changed.</p><ol class="tk-i-list">' + r.check.map(function (c) { return row(c, 0, sels); }).join("") + "</ol>";
-    if (r.out.length) out += '<h3 class="tk-h">Left out: listed as Out</h3><ul class="tk-i-found">' + r.out.map(function (c) { return found(model.players[c.id], c.hurt ? said(c.hurt) : ""); }).join("") + "</ul>";
+    if (r.out.length) out += '<h3 class="tk-h">Left out: listed as Out</h3><ul class="tk-i-found">' + r.out.map(function (c) { return found(model.players[c.id], c.game, c.hurt ? said(c.hurt) : ""); }).join("") + "</ul>";
     return out + '<p class="tk-note">' + (r.left ? plural(r.left, "player") + " in these games " + (r.left === 1 ? "has" : "have") + " too few games or minutes to be listed. " : "") + "Search above for anybody.</p>";
   }
-  function found(p, say) {
-    var g = gameOf(p.club), e = status(p.id);
-    return '<li><button type="button" class="tk-i-open" data-ti="open" data-arg="' + esc(p.id) + '"' + (g ? "" : " disabled") + ">" + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(g)) + "</small></span>" +
+  function found(p, g, say) {
+    var e = status(p.id);
+    return '<li><button type="button" class="tk-i-open" data-ti="open" data-arg="' + esc(p.id + "|||" + (g ? g.id : "")) + '"' + (g ? "" : " disabled") + ">" + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(g)) + "</small></span>" +
       (say || e ? '<span class="tk-i-why">' + esc(say || said(e)) + "</span>" : "") + "</span></button></li>";
   }
   function foundHtml() {
     var hits = M().search(model, ui.query, ""), some = hits.slice(0, FOUND);
-    return hits.length ? '<p class="tk-note" role="status">' + (hits.length > FOUND ? "The first " + FOUND + " of " + hits.length + " players. Keep typing." : plural(hits.length, "player") + ".") + '</p><ul class="tk-i-found">' + some.map(function (p) { return found(p); }).join("") + "</ul>"
+    return hits.length ? '<p class="tk-note" role="status">' + (hits.length > FOUND ? "The first " + FOUND + " of " + hits.length + " players. Keep typing." : plural(hits.length, "player") + ".") + '</p><ul class="tk-i-found">' + some.map(function (p) { var all = gamesOf(p.club); return (all.length ? all : [null]).map(function (g) { return found(p, g); }).join(""); }).join("") + "</ul>"
       : '<p class="tk-wait" role="status">No NBA player matches “' + esc(ui.query) + "”. Only players listed in a box score this season are here.</p>";
   }
   function howHtml() {
@@ -267,15 +287,15 @@
     panel.ours = n || ours(p, stat); panel.text = String(panel.ours || 1 + Math.floor(M().startLine(p.played, market(stat))));
   }
   function chosen() {                                     // the exact selection the panel shows, or null
-    var p = model.players[panel.id], g = gameOf(p.club), line = parse(panel.form, panel.text);
-    return g && g.id === panel.game.id && line != null ? make(p, g, panel.stat, panel.form, line, !panel.chosen) : null;
+    var p = model.players[panel.id], g = live(panel.game.id, p.club), line = parse(panel.form, panel.text);
+    return g && line != null ? make(p, g, panel.stat, panel.form, line, !panel.chosen) : null;
   }
   function counts(p, form, line) {
     return WINDOWS.map(function (w) { return M().tally(M().last(p.played, w[0]), market(panel.stat), form === "atleast" ? line - 0.5 : line, form === "under" ? "under" : "over"); });
   }
   function panelHtml(sels) {
-    var p = model.players[panel.id], g = gameOf(p.club), same = g && g.id === panel.game.id, line = parse(panel.form, panel.text), s = chosen(), st = p.played.length ? standing(p) : { out: true, why: [] };
-    paint("head", '<button type="button" class="tk-link tk-i-back" data-ti="back">‹ All ideas</button><div class="tk-i-id">' + mark(p.club) + "<div><h2>" + esc(p.name) + "</h2><p>" + esc(where(same ? g : panel.game)) + "</p></div></div>" + oneStatus(p.id) + (SP.playerLogs.unknownNote(p) || ""));
+    var p = model.players[panel.id], g = live(panel.game.id, p.club), line = parse(panel.form, panel.text), s = chosen(), st = p.played.length ? standing(p) : { out: true, why: [] };
+    paint("head", '<button type="button" class="tk-link tk-i-back" data-ti="back">‹ All ideas</button><div class="tk-i-id">' + mark(p.club) + "<div><h2>" + esc(p.name) + "</h2><p>" + esc(where(g || panel.game)) + "</p></div></div>" + oneStatus(p.id) + (SP.playerLogs.unknownNote(p) || ""));
     paint("set", chips("Statistic", "pstat", M().MARKETS.map(function (m) { return [m.key, m.chip]; }), panel.stat) + '<div class="tk-edit"><div class="tk-seg" role="group" aria-label="Kind">' + [["atleast", "N+"], ["over", "Over"], ["under", "Under"]].map(function (f) {
       return '<button type="button" data-ti="form" data-arg="' + f[0] + '" aria-pressed="' + (panel.form === f[0]) + '">' + f[1] + "</button>";
     }).join("") + '</div><div class="tk-step"><button type="button" class="tk-btn" data-ti="step" data-arg="-1" aria-label="Lower by 1">−</button><input type="text" inputmode="decimal" autocomplete="off" data-ti-in="line" aria-label="Number" value="' + esc(panel.text) + '"><button type="button" class="tk-btn" data-ti="step" data-arg="1" aria-label="Raise by 1">+</button></div></div>',
@@ -296,8 +316,8 @@
       '<p class="tk-note">' + (push ? "A push is neither won nor lost, and it is in the number of games. " : "") + (lost ? plural(lost, "game") + " left out: ESPN gives no number. " : "") + "Past games, not tonight’s chance.</p>");
 
     var id = s && X().idOf(s), on = s && sels.some(function (x) { return X().idOf(x) === id; }), held = s ? others(sels, s) : [], act;
-    if (!same) act = '<p class="tk-note is-warn" role="status">' + esc(panel.game.away + " at " + panel.game.home) + (Date.parse((T().game(panel.game.id) || panel.game).start) <= Date.now() ? " has started" : " is no longer on the board") + ", so he cannot be added for it." + (g ? " Go back and open him again for his next game." : "") + "</p>";
-    else if (!s) act = '<button type="button" class="tk-btn is-main" disabled>Nothing to add</button><p class="tk-note is-warn" role="status">' + wants(panel.form) + "</p>";
+    if (!g) act = '<p class="tk-note is-warn" role="status">' + esc(panel.game.away + " at " + panel.game.home) + (Date.parse((T().game(panel.game.id) || panel.game).start) <= Date.now() ? " has started" : " is no longer on the board") + ", so he cannot be added for it." + (gamesOf(p.club).length ? " Go back and open him again for his next game." : "") + "</p>";
+    else if (!s) act = '<button type="button" class="tk-btn is-main" disabled>Nothing to add</button><p class="tk-note is-warn" role="status">' + X().lineWants(panel.form) + "</p>";
     else if (on) act = '<div class="tk-i-on"><b>✓ ' + esc(cap(called(s))) + ' is on your ticket</b><button type="button" class="tk-link" data-ti="off" data-arg="' + esc(id) + '">Take it off</button></div>';
     else act = (held.length ? held.map(function (x) { return '<button type="button" class="tk-btn is-main" data-ti="swap" data-arg="' + esc(id) + '" data-from="' + esc(X().idOf(x)) + '">Change ' + esc(brief(x)) + " to " + esc(called(s)) + "</button>"; }).join("")
       : '<button type="button" class="tk-btn is-main" data-ti="put" data-arg="' + esc(id) + '">Add ' + esc(called(s)) + "</button>");
@@ -380,8 +400,8 @@
     read: function () { readAgain(true); hooks.injury(); },
     logs: function () { getLogs(); },
     open: function (a) {
-      var x = a.split("|"), p = model.players[x[0]], g = p && gameOf(p.club);
-      if (!g) return;
+      var x = a.split("|"), p = model.players[x[0]], g = p && live(x[3], p.club);
+      if (!g) { hooks.say("That game has started or is no longer on the board."); return; }
       scroll = window.scrollY || 0;
       panel = { id: x[0], game: g };
       start(x[1] || (ui.stat === "all" ? "pts" : ui.stat), Number(x[2]) || 0);

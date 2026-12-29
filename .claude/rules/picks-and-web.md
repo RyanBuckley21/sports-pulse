@@ -96,7 +96,12 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - Over 19.5, over 20 and 20+ are three selections. A number the page chose (Ideas, or a player page's starting
   threshold) is ours, not DraftKings': `check` blocks every figure until it is confirmed. **One button confirms
   them all, and it carries the list printed above it** (`confirm(keyOf)`): one line changed, added, taken off or
-  tipped off since it was drawn, and it confirms nothing.
+  tipped off since it was drawn, and it confirms nothing. Each is listed with its game, because a club can have two.
+- **A line is what is typed or nothing** (`readLine`, one for both views). 21.5 under N+ was once rounded to 22 and
+  counted as his own. One that is not a line stays in its field, said, and nothing is confirmed or worked out until it
+  is put right. A tap can come with no `change` event, so the click saves the open field first.
+- **Coming back to the ticket is a full redraw when the stored one has moved** (`fresh`). `draw("own")` is only for a
+  change this page has just made: used for a view switch it left +410 in the field over a payout at +210.
 - Selections, same-game groups and outer picks are three counts. Where the offer does not say which is a
   "leg" and they disagree, the answer is Check DraftKings. **Hold all the terms to one reading at a time**, then
   put the readings together: one term at a time let 4 selections in 2 picks pass "exactly 3".
@@ -118,7 +123,9 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   a player and statistic already on the ticket is a named change (`swap`), never a silent second selection.
 - **ESPN's injury list is read by the phone, and no news is not good news.** Late, failed, empty, over 30 minutes old
   by ESPN's own time, or with entries that match nobody: each is said, and nobody unmarked is called healthy.
-  An entry has no id field: it comes from the entry's links, which must agree. Never match a name.
+  An entry has no id field: it comes from his NBA page links, app links and picture, and all there are must agree.
+  Never match a name. A list with no full time, or one from over 5 minutes ahead, is refused, never called new.
+- A row, a search result and an open player are each for one game, by its id. Never look a club's game up again.
 - Its classes start with `tk-i-`. Tests never ask the real ESPN.
 
 ## Boosts (`parlay_boost.py`, `bets.js`, `boost_log.py`)

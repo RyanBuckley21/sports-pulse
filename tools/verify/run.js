@@ -5231,7 +5231,8 @@ const openIdeas = async (browser, base, opts, edit, first) => {
   return got;
 };
 const tiSay = (p, part) => p.$eval('[data-ti-part="' + part + '"]', (x) => x.innerText.replace(/\s+/g, " ").trim());
-const tiTap = (p, act, arg) => p.click('[data-ti="' + act + '"]' + (arg == null ? "" : '[data-arg="' + arg + '"]'));
+// "open" is named by its beginning: a row's also carries the number and the game.
+const tiTap = (p, act, arg) => p.click('[data-ti="' + act + '"]' + (arg == null ? "" : '[data-arg' + (act === "open" ? "^" : "") + '="' + arg + '"]'));
 const tiRows = (p) => p.$$eval(".tk-i-row", (x) => x.map((li) => [li.querySelector(".tk-i-no").textContent, li.querySelector(".tk-i-who b").textContent, li.querySelector(".tk-i-num").textContent, [].map.call(li.querySelectorAll(".tk-i-counts b"), (b) => b.textContent).join(" ")].join("|")).join("; "));
 const tiType = (p, v) => p.fill('[data-ti-in="line"]', v);
 const tiTable = (p) => p.$$eval(".tk-i-table tbody tr", (x) => x.map((tr) => [].map.call(tr.children, (c) => c.textContent).join(" ")).join("; "));
@@ -5332,11 +5333,11 @@ async function ideasConfirmChecks(browser, base) {
   await add(p);
   await tkType(p, "total", "410"); await tkType(p, "stake", "25");
   const box = await tkSay(p, "confirm");
-  ok("the button stands under the exact selections it confirms", /We chose these 3 numbers.*20\+ points Theo Marsh 15\+ points Ivo Lang 20\+ points Cole Adair All 3 are on my slip/.test(box), box);
+  ok("the button stands under the exact selections it confirms", /We chose these 3 numbers.*20\+ points Theo Marsh HBR at RVL · 7:30 PM 15\+ points Ivo Lang HBR at RVL · 7:30 PM 20\+ points Cole Adair CAP at SUM · 10:00 PM All 3 are on my slip/.test(box), box);
   ok("  and until then a typed total works nothing out", /Check the 3 numbers we chose/.test(await tkSay(p, "results")) && !(await p.$(".tk-pays")));
   await tkTap(p, "edit", idea("102", "pts", "atleast", 15));
   await p.fill("[data-tk-line]", "17"); await p.press("[data-tk-line]", "Tab"); await p.waitForTimeout(60);
-  ok("one he changes is his, and leaves the list", /We chose these 2 numbers.*Theo Marsh.*Cole Adair All 2 are/.test(await tkSay(p, "confirm")) && !/Lang/.test(await tkSay(p, "confirm")), await tkSay(p, "confirm"));
+  ok("one he changes is his, and leaves the list", /We chose these 2 numbers.*Theo Marsh.*Cole Adair CAP at SUM · 10:00 PM All 2 are/.test(await tkSay(p, "confirm")) && !/Lang/.test(await tkSay(p, "confirm")), await tkSay(p, "confirm"));
   await tkTap(p, "same");
   ok("one tap confirms the rest, no others, and the page works", (await sels(p)) === "Marsh pts atleast 20 false; Lang pts atleast 17 false; Adair pts atleast 20 false" && !(await p.$(".tk-confirm")) && (await tkType(p, "total", "410"), /\$127\.50/.test(await tkSay(p, "results"))), await tkSay(p, "results"));
   ok("no errors", !problems.length, problems.join("; ") || "clean");
@@ -5363,7 +5364,7 @@ async function ideasConfirmChecks(browser, base) {
   ({ p } = await openIdeas(browser, base)); await add(p);
   await p.clock.setFixedTime(new Date(Date.parse(TICKET_TIP.a) + 1000));
   await tkTap(p, "same");
-  ok("a game that tipped off under the button: nothing is confirmed, and his other one is asked for alone", (await sels(p)) === "Adair pts atleast 20 true" && /started.*Nothing was confirmed/.test(await tkSay(p, "late")) && /We chose this number.*Cole Adair It is on my slip/.test(await tkSay(p, "confirm")), await tkSay(p, "late"));
+  ok("a game that tipped off under the button: nothing is confirmed, and his other one is asked for alone", (await sels(p)) === "Adair pts atleast 20 true" && /started.*Nothing was confirmed/.test(await tkSay(p, "late")) && /We chose this number.*Cole Adair CAP at SUM · 10:00 PM It is on my slip/.test(await tkSay(p, "confirm")), await tkSay(p, "late"));
   // The button's own list, without the ticket check in front of it.
   const direct = await p.evaluate((ids) => [SP.ticket.confirm(ids), SP.ticket.confirm(""), SP.ticket.current().sels.map((s) => s.check).join()].join(), [idea("101", "pts", "atleast", 20), idea("103", "pts", "atleast", 20, "902")].join(" & "));
   ok("  and a list that is not exactly ours is refused by itself", direct === "false,false,true", direct);
@@ -5496,6 +5497,166 @@ async function ideasFailChecks(browser, base) {
   ok("320, 390 and 430: no sideways scroll, nothing too small to tap or cut off, no field that zooms", !tight.length, tight.join("; "));
 }
 
+// The review of PR 115 (2026-12-29), each finding as the taps that showed it. They were run on the
+// reviewed code, 03241d5, first, where they failed. A second tab here is a real one.
+async function ideasReviewChecks(browser, base) {
+  const asleep = (x) => x.evaluate(() => { const tell = document.dispatchEvent.bind(document); window.tkWake = () => tell(new Event("ticket:change")); document.dispatchEvent = (e) => e.type === "ticket:change" || tell(e); });
+  const other = async (p) => { const q = await p.context().newPage(); await q.clock.setFixedTime(new Date(TICKET_NOW)); await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" }); await q.waitForTimeout(150); return q; };
+  const value = (p, name) => p.inputValue('[data-tk-in="' + name + '"]');
+  let p, q, problems;
+
+  // 1. The ticket is changed elsewhere, this tab is not told, and he comes back to it from Ideas.
+  // What stands in every field must be what the figures are made of.
+  const swaps = [
+    ["the total", (x) => x.evaluate(() => SP.ticket.total("+210", Date.now())), (x) => value(x, "total"), "210", /\$77\.50/],
+    ["the stake", (x) => x.evaluate(() => SP.ticket.change((d) => { d.stake = "50"; })), (x) => value(x, "stake"), "50", /worked out for \$50\.00/],
+    ["the boost", (x) => x.evaluate(() => SP.ticket.change((d) => { d.offer.raw.boost = "50"; })), (x) => value(x, "term:boost"), "50", /50% would be|adds \$51\.25/],
+    ["one's own odds", (x) => x.evaluate((id) => SP.ticket.price(id, "-900", Date.now()), LANG), (x) => value(x, "price:" + LANG), "900", /Ivo Lang is shorter|Does not fit/],
+    ["the comparison", (x) => x.evaluate(() => SP.ticket.other("+300", Date.now())), (x) => value(x, "other"), "300", /./],
+  ];
+  for (const back of ["Ticket", "the bar"]) for (const [what, change, field, want, says] of swaps) {
+    ({ p, problems } = await openTicket(browser, base));
+    await tkFill(p); await tkType(p, "stake", "25"); await tkType(p, "total", "410"); await tkTap(p, "offer"); await tkType(p, "term:boost", "30"); await p.click(".tk-terms summary"); await tkType(p, "term:floor", "500");
+    await tkType(p, "price:" + LANG, "110"); await tkTap(p, "cmp"); await tkTap(p, "leave", LANG); await tkType(p, "other", "210");
+    await asleep(p); q = await other(p);
+    await tkTap(p, "view", "ideas"); await change(q);
+    if (back === "Ticket") await tkTap(p, "view", "ticket"); else await p.click("#ticketBar");
+    await p.evaluate(() => window.tkWake());
+    const got = await field(p), said = await tkSay(p, "results");
+    ok("1. " + what + " changed elsewhere, back by " + back + ": the field and the figures are one", got === want && says.test(said), "field " + got + " | " + said.slice(0, 150));
+    ok("     and he is told", /changed in another tab/.test(await tkSay(p, "late")), await tkSay(p, "late"));
+    await p.context().close();
+  }
+  // The same through the notice's own OK, which was there before Ideas was.
+  ({ p } = await openTicket(browser, base)); await tkFill(p); await tkType(p, "stake", "25"); await tkType(p, "total", "410"); await asleep(p); q = await other(p);
+  await q.evaluate(() => SP.ticket.total("+300", Date.now())); await tkTap(p, "cmp").catch(() => {});                  // refused: the notice comes up
+  await q.evaluate(() => SP.ticket.total("+210", Date.now())); await tkTap(p, "ok");
+  ok("1. the same when OK on the notice is what finds it", (await value(p, "total")) === "210" && /\$77\.50/.test(await tkSay(p, "results")), (await value(p, "total")) + " | " + await tkSay(p, "results"));
+  await p.context().close();
+  // And in the moment between a typed line being saved and the page being drawn.
+  ({ p } = await openTicket(browser, base)); await tkFill(p); await tkType(p, "stake", "25"); await tkType(p, "total", "410"); await tkTap(p, "edit", MARSH);
+  await p.evaluate(() => {
+    const f = document.querySelector("[data-tk-line]"); f.value = "5.5"; f.dispatchEvent(new Event("change", { bubbles: true }));
+    const d = JSON.parse(localStorage.getItem(SP.ticket.KEY)); d.stake = "50"; localStorage.setItem(SP.ticket.KEY, JSON.stringify(d));
+  });
+  await p.waitForTimeout(60);
+  ok("1. the same between a line saved and the page drawn", (await value(p, "stake")) === "50", await value(p, "stake"));
+  await p.context().close();
+
+  // 2. The ticket's own editor takes exactly what is typed, or nothing, like Ideas.
+  const M20 = idea("101", "pts", "atleast", 20);
+  const edit = async () => { ({ p, problems } = await openIdeas(browser, base)); await tiTap(p, "add", M20); await p.click("#ticketBar"); await tkType(p, "stake", "25"); await tkType(p, "total", "410"); await tkTap(p, "edit", M20); };
+  const bad = [];
+  await edit();
+  for (const v of ["21.5", "", " ", "abc", "22abc", "2 2", "0", "-3", "200", "1e1", "22.", "19.99"]) {
+    await p.fill("[data-tk-line]", v); await p.press("[data-tk-line]", "Tab"); await p.waitForTimeout(40);
+    const s = await sels(p), pays = !!(await p.$(".tk-pays")), text = await tkSay(p, "ticket");
+    if (s !== "Marsh pts atleast 20 true" || pays || !/whole number, 1 to 199/.test(text)) bad.push(JSON.stringify(v) + ": " + s + (pays ? " PAYS" : "") + (/whole number/.test(text) ? "" : " unsaid"));
+  }
+  ok("2. twelve N+ lines that are not: the ticket keeps 20+, unconfirmed, nothing is worked out, and it says why", !bad.length, bad.join("; ") || "12 tried");
+  await p.fill("[data-tk-line]", "21.5"); await tkTap(p, "same").catch(() => {});
+  ok("   the confirm button straight after 21.5 confirms nothing", (await sels(p)) === "Marsh pts atleast 20 true", await sels(p));
+  await p.waitForTimeout(40);
+  await p.fill("[data-tk-line]", "21.5"); await tkTap(p, "step", "1").catch(() => {});
+  ok("   nor does + step from the number he had typed over", (await sels(p)) === "Marsh pts atleast 20 true", await sels(p));
+  await p.fill("[data-tk-line]", "21.5"); await tkTap(p, "form", "over");
+  ok("   21.5 and then Over is over 21.5, as in Ideas", (await sels(p)) === "Marsh pts over 21.5 false", await sels(p));
+  bad.length = 0;
+  for (const v of ["21.7", "0", "200", "199.75", "", "x"]) {
+    await p.fill("[data-tk-line]", v); await p.press("[data-tk-line]", "Tab"); await p.waitForTimeout(40);
+    if ((await sels(p)) !== "Marsh pts over 21.5 false" || await p.$(".tk-pays") || !/whole or half number/.test(await tkSay(p, "ticket"))) bad.push(JSON.stringify(v) + ": " + await sels(p));
+  }
+  ok("   six Over lines that are not", !bad.length, bad.join("; ") || "6 tried");
+  await tkTap(p, "edit", (await tkDraft(p)).sels.map((s) => "prop|901|101|pts|over|" + s.line)[0]);
+  ok("   closing the editor on one says it was not used", /“x” was not used\. .*Your ticket still has over 21\.5 points/.test(await tkSay(p, "late")), await tkSay(p, "late"));
+  await tkTap(p, "edit", "prop|901|101|pts|over|21.5");
+  await p.fill("[data-tk-line]", "22"); await p.press("[data-tk-line]", "Tab"); await p.waitForTimeout(40);
+  ok("   a good one is taken, and everything works again", (await sels(p)) === "Marsh pts over 22 false" && (await tkType(p, "total", "410"), /\$127\.50/.test(await tkSay(p, "results"))), (await sels(p)) + " " + await tkSay(p, "results"));
+  await p.context().close();
+  // A phone can tap a button and leave the field as it is, with no change event at all.
+  await edit();
+  await p.evaluate(() => { document.querySelector("[data-tk-line]").value = "25"; document.querySelector('[data-tk="same"]').click(); }); await p.waitForTimeout(40);
+  ok("2. confirm tapped with 25 typed and the field still open: 20+ is not what gets confirmed", !/atleast 20 false/.test(await sels(p)), await sels(p));
+  await p.context().close();
+
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+}
+
+async function ideasGameChecks(browser, base) {
+  let p, problems;
+  // 3. One club, two games to come. The list, the search and the panel each name one, and that one is added.
+  const twice = (d) => d.insights.games.push({ id: "903", sport: "nba", start_utc: "2026-12-31T00:30:00Z", home: { abbr: "RVL" }, away: { abbr: "HBR" } });
+  const games = async (x) => (((await tkDraft(x)) || { sels: [] }).sels).map((s) => s.game + " " + s.line).join("; ");
+  ({ p, problems } = await openIdeas(browser, base, {}, twice));
+  await tiTap(p, "game", "903"); await p.click('.tk-i-row [data-ti="open"]');
+  ok("3. filtered to the later game, his page names it", /HBR at RVL · Tomorrow 7:30 PM/.test(await tiSay(p, "head")), await tiSay(p, "head"));
+  await tiType(p, "22"); await tiTap(p, "put");
+  ok("   and what is added is for it", (await games(p)) === "903 22", await games(p));
+  await tiTap(p, "back"); await tiTap(p, "game", "901"); await p.click('.tk-i-row [data-ti="add"]'); await tiTap(p, "game", "903"); await p.click('.tk-i-row [data-ti="add"][data-arg*="|102|"]');
+  await tiTap(p, "game", "901"); await p.click('.tk-i-row [data-ti="add"][data-arg*="|102|"]');
+  ok("   the same number in both games is two selections", (await games(p)) === "903 22; 901 20; 903 15; 901 15", await games(p));
+  await p.click("#ticketBar");
+  ok("   and the confirm list says which game each is", /15\+ points Ivo Lang.*HBR at RVL · Tomorrow 7:30 PM.*15\+ points Ivo Lang.*HBR at RVL · 7:30 PM/.test(await tkSay(p, "confirm")), await tkSay(p, "confirm"));
+  await tkTap(p, "view", "ideas"); await tiTap(p, "game", ""); await p.fill('[data-ti-in="query"]', "odell");
+  ok("   the search offers each of his games by name", (await p.$$('.tk-i-found [data-ti="open"]')).length === 2, await tiSay(p, "list"));
+  await p.click('.tk-i-found li:nth-child(2) [data-ti="open"]'); await tiType(p, "30"); await tiTap(p, "put");
+  ok("   and adds for the one tapped", /; 903 30$/.test(await games(p)), await games(p));
+  await p.context().close();
+  // The first tips off with his page open: nothing slides to the second.
+  ({ p } = await openIdeas(browser, base, {}, twice));
+  await tiTap(p, "game", "901"); await p.click('.tk-i-row [data-ti="open"]'); await tiType(p, "22");
+  await p.clock.setFixedTime(new Date(Date.parse(TICKET_TIP.a) + 1000));
+  await tiTap(p, "put");
+  ok("3. the earlier game tips off under Add: nothing is added for either", !(await games(p)) && /HBR at RVL has started\. Nothing was added/.test(await tkSay(p, "late")) && /open him again for his next game/.test(await tiSay(p, "act")), (await tkSay(p, "late")) + " | " + await tiSay(p, "act"));
+  await p.context().close();
+  // The later one is open when the earlier one tips off: it is still the later one.
+  ({ p } = await openIdeas(browser, base, {}, twice));
+  await tiTap(p, "game", "903"); await p.click('.tk-i-row [data-ti="open"]'); await tiType(p, "22");
+  await tkAt(p, "2026-12-30T00:30:01Z"); await tiTap(p, "put");
+  ok("   the later game is not lost when the earlier one starts", (await games(p)) === "903 22", await games(p));
+  await p.context().close();
+
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+}
+
+async function ideasListChecks(browser, base) {
+  let p;
+  // 4. ESPN's list: whose entry it is, and when it is from.
+  ({ p } = await openIdeas(browser, base));
+  const inj = await p.evaluate((nowIso) => {
+    const now = Date.parse(nowIso), R = SP.ideas.rule.readInjuries, web = (id, path) => ({ href: "https://www.espn.com/nba/" + (path || "player/_") + "/id/" + id + "/x" }), app = (id) => ({ href: "sportscenter://x-callback-url/showClubhouse?uid=s:40~l:46~a:" + id });
+    const list = (athlete, at) => ({ timestamp: at === undefined ? nowIso : at, status: "success", injuries: [{ injuries: [{ status: "Out", date: nowIso, athlete: { links: [web(999)] } }, { status: "Out", date: nowIso, athlete }] }] });
+    const who = (a) => { const r = R(list(a), now); return r ? Object.keys(r.by).filter((k) => k !== "999").join("+") + "/" + r.unmatched : "none"; };
+    const when = (at) => { const r = R(list({ links: [web(101)] }, at), now); return r ? String((r.at - now) / 6e4) : "refused"; };
+    return {
+      whole: who({ links: [web(101), web(101, "player/gamelog/_"), app(101)] }), one: who({ links: [app(101)] }),
+      inOne: who({ links: [{ href: "https://www.espn.com/nba/player/_/id/101/x?uid=s:40~l:46~a:102" }] }), two: who({ links: [web(101), app(102)] }), head: who({ links: [web(101)], headshot: { href: "https://a.espncdn.com/i/headshots/nba/players/full/102.png" } }), own: who({ id: "102", links: [web(101)] }), uid: who({ uid: "s:40~l:46~a:102", links: [web(101)] }),
+      team: who({ links: [web(101, "team/_")] }), story: who({ links: [{ href: "https://www.espn.com/nba/story/_/id/101/x" }] }), league: who({ links: [{ href: "https://www.espn.com/wnba/player/_/id/101/x" }, { href: "sportscenter://x?uid=s:40~l:59~a:101" }] }), host: who({ links: [{ href: "https://example.com/nba/player/_/id/101/x" }] }), beside: who({ links: [web(101), web(7, "team/_")] }),
+      now: when(nowIso), skew: when("2026-12-29T23:03:00Z"), ahead: when("2026-12-29T23:20:00Z"), year: when("2027-12-29T23:00:00Z"), old: when("2026-12-29T20:00:00Z"), bare: when("2026"), zone: when("2026-12-29T23:00:00"), words: when("Dec 29, 2026"), num: when(1798585200000),
+    };
+  }, TICKET_NOW);
+  const is = (name, got, want) => ok(name, got === want, got === want ? got : got + " WANTED " + want);
+  is("4. his web and app links agree: matched; an app link alone is enough", inj.whole + " " + inj.one, "101/0 101/0");
+  is("   two ids in one link, in two links, or a picture, an id or a uid of somebody else: nobody is marked, and it is counted", [inj.inOne, inj.two, inj.head, inj.own, inj.uid].join(" "), "/1 /1 /1 /1 /1");
+  is("   a team's id, a story's, another league's or another site's is not a player's", [inj.team, inj.story, inj.league, inj.host].join(" "), "/1 /1 /1 /1");
+  is("   and beside his own it does no harm", inj.beside, "101/0");
+  is("4. a list's time: now, and a clock three minutes off", inj.now + " " + inj.skew, "0 0");
+  is("   from 20 minutes or a year ahead it is refused, not called new", inj.ahead + " " + inj.year, "refused refused");
+  is("   three hours old is that old; a year, a time with no zone, words or a number are refused", [inj.old, inj.bare, inj.zone, inj.words, inj.num].join(" "), "-180 refused refused refused refused");
+  await p.context().close();
+  ({ p } = await openIdeas(browser, base, {}, null, (n) => { n.hurt = ESPN_LIST(IDEA_HURT, "2026-12-30T12:00:00Z"); }));
+  ok("   on the page such a list has not loaded, and nobody has been checked", /did not load\. Nobody here has been checked/.test(await tiSay(p, "injury")), await tiSay(p, "injury"));
+  await p.context().close();
+  const got = await openIdeas(browser, base); p = got.p;
+  got.now.hurt = ESPN_LIST([["Theo Marsh", "101", "Out", "2026-12-29T17:00Z"]], "2026-12-29T22:50:00Z");
+  await tiTap(p, "read"); await p.waitForTimeout(120);
+  ok("   an older copy does not take the place of a newer one already read", /read 6:00 PM/.test(await tiSay(p, "injury")) && /Theo Marsh/.test(await tiRows(p)), await tiSay(p, "injury"));
+  await tkAt(p, "2026-12-29T21:00:00Z");
+  ok("   a phone's clock put back does not keep a list new", !/Injury list read/.test(await tiSay(p, "injury")), await tiSay(p, "injury"));
+  ok("no errors", !got.problems.length, got.problems.join("; ") || "clean");
+  await p.context().close();
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -5528,6 +5689,9 @@ const GROUPS = [
   ["ideas confirm", ideasConfirmChecks],
   ["ideas injuries", ideasInjuryChecks],
   ["ideas failures", ideasFailChecks],
+  ["ideas review", ideasReviewChecks],
+  ["ideas games", ideasGameChecks],
+  ["ideas list", ideasListChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],
