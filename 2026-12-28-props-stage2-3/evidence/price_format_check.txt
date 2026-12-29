@@ -1,0 +1,51 @@
+one page: status 200 keys ['count', 'items', 'pageCount', 'pageIndex', 'pageSize'] {'count': 170, 'pageIndex': 1, 'pageSize': 1000, 'pageCount': 1} rows 170
+row keys Counter({('athlete', 'competition', 'current', 'lastUpdated', 'odds', 'open', 'provider', 'type'): 170})
+a row by type of value {"competition": {"$ref": "str"}, "athlete": {"$ref": "str"}, "provider": {"$ref": "str"}, "type": {"id": "str", "name": "str"}, "lastUpdated": "str"}
+competition Counter({'http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME?..': 170}) keys Counter({('$ref',): 170})
+provider Counter({'http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/casinos/40?..': 170}) keys Counter({('$ref',): 170})
+athlete Counter({'http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/N/athletes/N?..': 170}) keys Counter({('$ref',): 170})
+team Counter({'absent': 170}) keys Counter()
+provider is 40 on 0 | game matches on 170 of 170
+markets (id, name, rows, rows naming a player)
+   ('1', 'Total Points') 22 22
+   ('2', 'Total Assists') 14 14
+   ('3', 'Total Rebounds') 26 26
+   ('4', 'Total 3-Point Field Goals') 24 24
+   ('5', 'Total Steals') 28 28
+   ('6', 'Total Blocks') 28 28
+   ('7', 'Total Turnovers') 28 28
+identical whole rows 0
+asked again 43 a page:
+  page 1 status 200 {'count': 170, 'pageIndex': 1, 'pageSize': 43, 'pageCount': 4} rows 43
+  page 2 status 200 {'count': 170, 'pageIndex': 2, 'pageSize': 43, 'pageCount': 4} rows 43
+  page 3 status 200 {'count': 170, 'pageIndex': 3, 'pageSize': 43, 'pageCount': 4} rows 43
+  page 4 status 200 {'count': 170, 'pageIndex': 4, 'pageSize': 43, 'pageCount': 4} rows 41
+  page 5 status 200 {'count': 170, 'pageIndex': 5, 'pageSize': 43, 'pageCount': 4} rows 0
+  page 6 status 200 {'count': 170, 'pageIndex': 6, 'pageSize': 43, 'pageCount': 4} rows 0
+  together equal to the one page, as a set of rows with repeats: True | same order True | rows shared by two pages 0
+list of books: status 200 keys ['count', 'items', 'pageCount', 'pageIndex', 'pageSize'] {'count': 11, 'pageIndex': 1, 'pageSize': 1000, 'pageCount': 1} rows 11
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/50?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 50 BetfairSportsbook | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/52?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 52 Caesars Sportsbook (Colorado) | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/45?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 45 Caesars Sportsbook (New Jersey) | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/57?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 57 Caesars Sportsbook (Tennessee) | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/40?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 40 DraftKings | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/58?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 58 ESPN BET | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/47?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 47 MGM | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/41?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 41 SugarHouse | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/53?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 53 Titanbets | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/36?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 36 Unibet | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/GAME/competitions/GAME/odds/N?.. | provider keys ['$ref', 'id', 'name', 'priority'] id 1001 accuscore | player lines listed False
+a game without DraftKings lines: its page 404
+  its list of books: status 200 {'count': 12, 'pageIndex': 1, 'pageSize': 1000, 'pageCount': 1} rows 12
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/50?.. | id 50 BetfairSportsbook | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/52?.. | id 52 Caesars Sportsbook (Colorado) | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/45?.. | id 45 Caesars Sportsbook (New Jersey) | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/57?.. | id 57 Caesars Sportsbook (Tennessee) | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/40?.. | id 40 DraftKings | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/58?.. | id 58 ESPN BET | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/59?.. | id 59 ESPN Bet - Live Odds | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/47?.. | id 47 MGM | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/41?.. | id 41 SugarHouse | player lines listed True
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/53?.. | id 53 Titanbets | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/36?.. | id 36 Unibet | player lines listed False
+   http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/ABSENT/competitions/ABSENT/odds/N?.. | id 1001 accuscore | player lines listed False

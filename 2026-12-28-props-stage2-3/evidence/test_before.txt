@@ -1,0 +1,9 @@
+84 rows a game on two pages of 42
+   reviewed script, clean: check passed True, 3704 bets, coverage 100%, every market in at least 100% of games, 7821 away-player rows
+PASS 1. player field gone from every second page. Reviewed: check passed True, 1753 bets, coverage 100%, every market in at least 100% of games, 0 away-player rows
+PASS 2. page one sent again as page two. Reviewed: check passed True, 1753 bets, coverage 100%, every market in at least 100% of games, 0 away-player rows
+PASS 1. now: guard.Stop: 9202700800: a Total Rebounds line without a valid player
+PASS 2. now: guard.Stop: 9202700800 lines: page 2 repeats rows already sent, 42 of 42
+PASS clean feed: 3704 bets, selections identical to the reviewed script, fingerprint 886f7e93960b
+
+5 of 5 passed
