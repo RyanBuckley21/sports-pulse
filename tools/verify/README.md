@@ -120,6 +120,7 @@ workflow files in a throwaway repository.
 | `picks`, `parlay`, `parlay offer` | What Winners and Parlay draw, held to the record's own rows; when an answer lapses |
 | `offers`, `offer slip`, `offer journal`, `offer kept`, `offer record`, `offer limits`, `offer count` | The offer calculator and its private journal, that nothing in it goes missing, and that the page sends nothing anywhere |
 | `player logs` | The NBA player pages: every count against a second one made from the raw box scores, trades, nights off, missing numbers, no streak or exact window across a game nobody can read, and no price or prediction. Its day is fixed |
+| `ticket rules`, `ticket`, `ticket failures` | The reader's own ticket, on made-up games: what cannot win or adds nothing against a count of every box score, payouts and with-or-without rates against sums done by hand, legs counted two ways, totals that go old, the draft through a reload, and not a byte of the journal moved |
 | `track record`, `track record by day`, `evidence` | Past picks and prices; every result on every tab has its label |
 | `nfl starters`, `boards failed`, `games failed`, `freshness`, `hot context` | What the page says when something is missing, unverified or old |
 | `router`, `re-entry`, `detail-history`, `player-detail`, `game-only-league`, `ai-note` | Navigation in one document, and leagues with no boards |

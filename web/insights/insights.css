@@ -769,15 +769,15 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
    eye should not join them. GREEN IS FOR A VERIFIED BET, and is in no other rule here.
    Targets are 44px or more, and no text a reader needs is under 12px. */
 .sr-only, body[data-route="picks"] .view-header .insights-h1, body[data-route="parlay"] .view-header .insights-h1,
-body[data-route="bets"] .view-header .insights-h1, body[data-route="offer"] .view-header .insights-h1 {
+body[data-route="bets"] .view-header .insights-h1, body[data-route="offer"] .view-header .insights-h1, body[data-route="build"] .view-header .insights-h1 {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 /* The two sections head the page themselves, so its icon and title give up their row and
    the update time sits beside them. */
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"]) #insightsView > .wrap { position: relative; }
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"]) .view-header { position: absolute; top: 24px; right: 16px; width: 132px; min-height: 44px; margin: 0; text-align: right; }
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"]) .view-header .app-icon { display: none; }
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"]) #insightsStamp { margin: 0; line-height: 1.3; }
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) #insightsView > .wrap { position: relative; }
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) .view-header { position: absolute; top: 24px; right: 16px; width: 132px; min-height: 44px; margin: 0; text-align: right; }
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) .view-header .app-icon { display: none; }
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) #insightsStamp { margin: 0; line-height: 1.3; }
 .duo { display: flex; gap: 18px; min-height: 46px; padding-right: 136px; }
 .duo a { display: inline-flex; align-items: center; min-height: 46px; font: 700 27px/1 var(--font-head); letter-spacing: -.02em; color: var(--text-tertiary); text-decoration: none; }
 .duo a[aria-current="page"] { color: var(--text); }
@@ -950,7 +950,7 @@ body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-
 @media (max-width: 355px) {
   .duo { gap: 14px; padding-right: 112px; }
   .duo a { font-size: 23px; }
-  body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"]) .view-header { width: 108px; }
+  body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) .view-header { width: 108px; }
   .is-first .win-name { font-size: 21px; }
   .is-first .win-big { font-size: 32px; }
   .pl-game button { padding: 6px 8px; }

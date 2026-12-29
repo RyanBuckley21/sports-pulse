@@ -1023,7 +1023,7 @@
   // components gallery is still the deferred mock -- it is a card showcase with
   // no live equivalent, and it is not in the tab bar (direct URL only).
   function sourceFor(view) {
-    var live = view === "players" || view === "games" || view === "teams" || view === "record" || view === "picks" || view === "parlay" || view === "offer";
+    var live = view === "players" || view === "games" || view === "teams" || view === "record" || view === "picks" || view === "parlay" || view === "offer" || view === "build";
     return new URL(live ? "../data.json" : "mock-insights.json", SCRIPT_URL).href;
   }
 
@@ -1121,6 +1121,7 @@
       if (view === "components") stamp.hidden = true;
       else SP.freshness.paint(stamp, data.generated_at);
     }
+    if (view !== "components" && SP.ticket) SP.ticket.setBoard(data);      // the games a ticket can be on
     if (view === "players") renderPlayers(data, root);
     else if (view === "games") renderGames(data, root);
     else if (view === "teams") renderTeams(data, root);
@@ -1129,6 +1130,7 @@
     else if (view === "picks" && SP.picks) SP.picks.render(data, root);
     // "offer" is the Parlay section with its boost calculator already out.
     else if ((view === "parlay" || view === "offer") && SP.parlay) SP.parlay.render(data, root, view === "offer");
+    else if (view === "build" && SP.build) SP.build.render(data, root);
     else if (view === "components") root.innerHTML = renderGallery(data);
     else root.innerHTML = "";
   }

@@ -72,6 +72,26 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - `SP.bets.suggest` stays though nothing draws it: it is `parlay_boost.suggest`'s copy, and the
   verified answer is built on it.
 
+## The reader's own ticket (`ticket.js`, `build.js`, route `#/build`)
+
+- **It does sums on what the reader typed and knows nothing else**: one total for the whole ticket, read off
+  DraftKings before any boost. Never multiply prices (selections in one game are linked), never a chance, a
+  value or a BET, and nothing green. It answers to no betting rule, so it borrows none.
+- **It stays apart from the moneyline code.** It uses `offerMath.price` and `share` with no legs, never
+  `split`, `misfit` or `SP.picks`. `price` lowers a stake over the offer's limit without a word, so `look`
+  refuses that stake first.
+- **It never reads or writes the offer journal**: a read can move or rewrite a damaged one, and the journal
+  drops a leg without a price. A separate journal is approved in principle, not built.
+- A total belongs to the exact selections it was typed for, for 15 minutes (`QUOTE_MS`). A changed line, a
+  started game or an ended offer takes its figures away.
+- Over 19.5, over 20 and 20+ are three selections. The player page's starting threshold is ours, not
+  DraftKings': one added without being chosen (`check`) blocks every figure until it is confirmed.
+- Selections, same-game groups and outer picks are three counts. Where the offer does not say which is a
+  "leg" and they disagree, the answer is Check DraftKings.
+- A comparison is the ticket against itself less exactly one selection, at one stake, both totals current.
+  What the added one "has to do" is conditional on the rest winning. None is given if anything can push.
+- Its classes start with `tk-`.
+
 ## Boosts (`parlay_boost.py`, `bets.js`, `boost_log.py`)
 
 - **A boosted ticket is priced from the market, not the model.** The boost multiplies winnings, not the
@@ -123,6 +143,7 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - **A game that may have been a player's is not a night off.** One in `missing`, or one with a nameless line on that
   club's side, keeps its place in the season (`unread`, `unclear`): no streak is counted across it, and a window it
   may belong to says "on file". A listed DNP, and a game not in the box score, still join the games either side.
+- The two buttons under the threshold add it to the reader's ticket (`SP.ticket.playerBox`). They name no price.
 - Its classes start with `nl-`. `pl-` is Parlay's.
 - The daily job's logs step stays **before** the regenerate: nothing goes between the price purchase and the deploy.
 
