@@ -1,0 +1,8 @@
+481 played 10599 dnp 1963 null [] unnamed [] 0min 33 not5starters 0 mins Counter({True: 962})
+team games 30 34 30
+movers [('Kevin McCullar Jr.', [('NY', '2026-10-20'), ('TOR', '2026-11-09')]), ('Gary Trent Jr.', [('MIL', '2026-10-21'), ('POR', '2026-12-26')]), ('Michael Porter Jr.', [('BKN', '2026-10-21'), ('NO', '2026-12-13')]), ('Terance Mann', [('BKN', '2026-10-21'), ('NO', '2026-12-13')]), ('Trey Murphy III', [('NO', '2026-10-21'), ('BKN', '2026-12-13')]), ('Dejounte Murray', [('NO', '2026-10-21'), ('PHX', '2026-12-10')]), ('Jordan Poole', [('NO', '2026-10-21'), ('BKN', '2026-12-13')]), ('Jalen Green', [('PHX', '2026-10-21'), ('NO', '2026-12-07')]), ('Derrick Jones Jr.', [('LAC', '2026-10-21'), ('DEN', '2026-12-19')]), ('Rui Hachimura', [('LAC', '2026-10-21'), ('DEN', '2026-12-19')]), ('Kris Dunn', [('LAC', '2026-10-21'), ('DEN', '2026-12-19')]), ('Nique Clifford', [('SAC', '2026-10-21'), ('OKC', '2026-11-10')]), ('Aaron Gordon', [('DEN', '2026-10-22'), ('LAC', '2026-12-21')]), ('Zeke Nnaji', [('DEN', '2026-10-22'), ('LAC', '2026-12-20')]), ('Kevin Porter Jr.', [('MIL', '2026-10-23'), ('ORL', '2026-12-02')]), ('Micah Peavy', [('MEM', '2026-10-23'), ('OKC', '2026-10-28')]), ('Dalton Knecht', [('LAL', '2026-10-23'), ('NY', '2026-11-04')]), ('Carson Cooper', [('MEM', '2026-10-25'), ('LAL', '2026-11-11')]), ('Sean Pedulla', [('HOU', '2026-10-26'), ('SAC', '2026-11-25')]), ('Blake Wesley', [('LAC', '2026-10-30'), ('IND', '2026-12-20')]), ('Lawson Lovering', [('LAL', '2026-11-02'), ('MEM', '2026-11-27')])]
+dup names []
+neutral [('2026-11-07', 'IND', 'DEN')]
+pos Counter({'G': 236, 'F': 202, 'C': 82})
+nonascii []
+never played 14

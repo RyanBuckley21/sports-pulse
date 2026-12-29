@@ -30,3 +30,4 @@ Research reports, scripts, methods and test evidence for Sports Pulse, kept here
 | [`2026-12-28-props-access-correction`](2026-12-28-props-access-correction/) | Correction: 16 games and other prop lines read in `6685a91` and `be876fe` were reserved, not "non-reserved". Never graded. Original reports unchanged |
 | [`2026-12-28-prop-explorer`](2026-12-28-prop-explorer/) | Whether to build a player prop explorer and SGPx builder, with sample iPhone screens: feasible and free, start with the ticket and boost check. Design only, no prop line read |
 | [`2026-12-29-prop-explorer-revision`](2026-12-29-prop-explorer-revision/) | Revises the folder above after review: explorer first, how any threshold works without alternate lines, the exact one-game comparison, and corrections. Design only |
+| [`2026-12-29-nba-player-pages`](2026-12-29-nba-player-pages/) | Screenshots and data checks for the NBA player pages pull request. The code is on its own branch |
