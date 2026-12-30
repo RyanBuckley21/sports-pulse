@@ -129,7 +129,9 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - **A form is for the bet as it stood when it was opened** (`ui.sig`), never as it was last drawn.
 - **Nothing is written that could not be read back** (`write` runs `step` first).
 - The buttons never offer a boost the typed terms refuse on odds read around then (`options`), and a rescued ticket
-  keeps those odds. A boost has a name (`token`): on one bet, it comes off the draft and other kept tickets.
+  keeps those odds. A boost has a name (`token`): on one bet, it comes off the draft and other kept tickets,
+  and a slip's payout typed beside it goes too, or is asked about, plain first. Two open bets with one boost say so and
+  have no payout to settle by.
 - **Expected and paid are two things.** The first step (ticket, odds, terms, payout expected, time) is never touched.
   Late means logged at or after its first tipoff, by that step alone. Late bets are in the total and on their own line.
 - No split between ticket and boost. A void or a new price leaves nobody able to say.

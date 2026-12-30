@@ -83,6 +83,11 @@
       var b = made(by[id]);
       if (b) out.bets.push(b); else out.unread += by[id].steps.length + by[id].broken.length;
     });
+    // One boost on two open bets. The page never offers that, but two tabs have no lock, and a removed bet can be
+    // put back. Until one is corrected or removed, neither has a payout to settle by.
+    var on = {};
+    out.bets.forEach(function (b) { var t = b.placed.ticket; if (!b.review && !b.now.gone && t.token && withBoost(b.placed) && b.now.pays === t.pays) (on[t.token] = on[t.token] || []).push(b); });
+    Object.keys(on).forEach(function (k) { on[k].forEach(function (b) { b.shared = on[k].length > 1 && b.now.as === null; }); });
     out.bets.sort(function (a, b) { return a.placed.at < b.placed.at ? 1 : a.placed.at > b.placed.at ? -1 : a.id < b.id ? 1 : -1; });
     return out;
   }
@@ -186,14 +191,19 @@
     if (k.stop) return { why: k.stop, list: [] };
     var plain = cents(k.plain.payout), has = d.offer.on, gone = has && !!spent(d.token), boosted = k.boosted && !gone ? cents(k.boosted.payout) : null;
     if (s && s.bad) return { why: "paid", list: [] };
-    if (s) one = { boost: s.says === "boosted" ? "on" : s.says === "plain" ? (has ? "off" : "none") : "unclear", by: "slip", pays: cents(s.paid) };
-    list = one ? [one] : boosted != null ? [{ boost: "on", by: "you", pays: boosted }, { boost: "off", by: "you", pays: plain }] : [{ boost: has ? "off" : "none", by: has ? "terms" : null, pays: plain }];
+    // THE BOOST IS ON ANOTHER BET, and the payout typed here has it in. Both cannot be so. That payout was taken
+    // as what this ticket pays, and a win was $15.75 too much (second review of PR 116, 2026-12-29). So he says
+    // which, plain first. What the slip said is on file either way. A slip that shows the plain payout agrees.
+    var twice = gone && s && s.says !== "plain" && s.says !== "either";
+    if (twice) list = [{ boost: "off", by: "you", pays: plain }, { boost: "on", by: "other", pays: cents(s.paid) }];
+    else if (s) one = gone ? { boost: "off", by: "slip", pays: cents(s.paid) } : { boost: s.says === "boosted" ? "on" : s.says === "plain" ? (has ? "off" : "none") : "unclear", by: "slip", pays: cents(s.paid) };
+    list = twice ? list : one ? [one] : boosted != null ? [{ boost: "on", by: "you", pays: boosted }, { boost: "off", by: "you", pays: plain }] : [{ boost: has ? "off" : "none", by: has ? "terms" : null, pays: plain }];
     // In whole cents a small stake at short odds pays back only itself. Such a bet was once said to be logged
     // and could not be read again (review of PR 116, 2026-12-29).
     list = list.filter(function (o) { return cents(k.stake) >= 1 && o.pays > cents(k.stake); });
     if (!list.length) return { why: "cents", list: [] };
     var twins = read().bets.filter(function (b) { return !(b.now.gone && !b.review) && b.ways.some(function (e) { return X().keyOf(e.from.ticket.sels) === X().keyOf(d.sels); }); });
-    return { twins: twins, bare: has && !s && boosted == null, list: list.map(function (o) {
+    return { twins: twins, twice: twice ? cents(s.paid) : 0, bare: has && !s && boosted == null, list: list.map(function (o) {
       var t = {
         sels: d.sels.map(function (x) {
           // Room for one selection's own price, whoever read it. Today only he can.
@@ -201,8 +211,8 @@
           ["price", "priced", "check", "since"].forEach(function (key) { delete out[key]; });
           return out;
         }),
-        stake: cents(k.stake), american: q.american, typed_at: iso(typedAt || q.at), boost: o.boost, boost_by: o.by, pays: o.pays, pays_from: s ? "slip" : "worked out", slip: s ? cents(s.paid) : null,
-        plain: cents(T().math.sums(q.american, k.stake).payout), boosted: k.boosted && !(s && s.says === "boosted") ? boosted : k.boosted && k.t ? cents(T().math.sums(q.american, k.stake, k.t).payout) : null, offer: has ? JSON.parse(JSON.stringify(d.offer)) : null, token: has ? d.token || "" : ""
+        stake: cents(k.stake), american: q.american, typed_at: iso(typedAt || q.at), boost: o.boost, boost_by: o.by, pays: o.pays, pays_from: s && !(twice && o.boost === "off") ? "slip" : "worked out", slip: s ? cents(s.paid) : null,
+        plain: cents(T().math.sums(q.american, k.stake).payout), boosted: k.boosted && !(s && s.says === "boosted") ? boosted : k.boosted && k.t ? cents(T().math.sums(q.american, k.stake, k.t).payout) : null, offer: has ? JSON.parse(JSON.stringify(d.offer)) : null, token: has && o.by !== "other" ? d.token || "" : ""
       };
       return { ticket: t, key: T().hash(JSON.stringify([d.id, t, twins.map(function (b) { return b.id; })])) };
     }) };
@@ -227,7 +237,7 @@
   function placedButtons(o, attr, id) {
     var again = o.twins.length ? " again" : "";
     return o.list.map(function (x, i) {
-      var t = x.ticket, words = t.boost_by === "you" ? (t.boost === "on" ? ", boost on" : ", no boost") : "";
+      var t = x.ticket, words = t.boost_by === "other" ? ", another boost" : t.boost_by === "you" ? (t.boost === "on" ? ", boost on" : ", no boost") : "";
       return '<button type="button" class="tk-b-log' + (i ? " is-other" : "") + '" ' + attr + '="log" data-arg="' + esc(x.key) + '"' + (id ? ' data-id="' + esc(id) + '"' : "") + "><b>Placed" + again + words + "</b><span>pays " + usd(t.pays) + "</span></button>";
     }).join("");
   }
@@ -239,13 +249,14 @@
   var CENTS = "In whole cents this pays back no more than the stake, so it is too small to log.";
   function halfNote(id) { return named(id) && !logged(id) ? '<p class="tk-note is-warn">Part of a saved record for this ticket cannot be read, so it may be in Bets already. If a restore was cut off, finish it first.</p>' : ""; }
   function bareNote(o) { return o.bare ? '<p class="tk-note">As you typed it, the boost does not fit this ticket or is already on a bet you logged, so this logs it without. If DraftKings pays it anyway, correct the payout after.</p>' : ""; }
+  function twiceNote(o) { return o.twice ? '<p class="tk-note is-warn">You typed a payout of ' + usd(o.twice) + ", but its boost is already on a bet you logged. It can be on one bet only. Which is this?</p>" : ""; }
   function logPart(d) {
     if (!d.sels.length) return "";
     var o = options(d);
     if (o.why === "cents") return '<p class="tk-note">' + CENTS + "</p>";
     if (!o.list.length) return o.why === "total" || o.why === "stake" ? '<p class="tk-note">Placed it? Type its total and stake above, then log it here.</p>' : "";
     var t = o.list[0].ticket;
-    return '<section class="tk-b-placed"><h2>Placed it on DraftKings?</h2><p>' + usd(t.stake) + " at " + am(t.american) + ", typed " + esc(when(t.typed_at)) + ".</p>" + halfNote(d.id) + twinNote(o) + placedButtons(o, "data-tk") + bareNote(o) +
+    return '<section class="tk-b-placed"><h2>Placed it on DraftKings?</h2><p>' + usd(t.stake) + " at " + am(t.american) + ", typed " + esc(when(t.typed_at)) + ".</p>" + halfNote(d.id) + twinNote(o) + twiceNote(o) + placedButtons(o, "data-tk") + bareNote(o) +
       '<p class="tk-note">' + (t.pays_from === "slip" ? "The payout is the one you typed off your slip. " : "The payout is worked out. ") + "Cash stakes only: bonus money would count as your own.</p></section>";
   }
 
@@ -268,7 +279,7 @@
       var k = kept(r), o = k.o, ours = k.d.sels.filter(function (s) { return s.check; }), names = X().groups(r.sels).filter(function (g) { return Date.parse(g.start) <= r.at; }).map(function (g) { return g.away + " at " + g.home; });
       var out = '<section class="tk-check tk-b-left" data-left="' + esc(r.id) + '"><p><b>' + esc(names.join(" and ")) + (names.length > 1 ? " have" : " has") + " started.</b> This was your ticket. Did you place it?</p>" + legs(r.sels) + halfNote(r.id);
       if (ours.length) out += '<p class="tk-note">We chose ' + (ours.length === 1 ? "this number" : "these numbers") + ": " + esc(ours.map(function (s) { return s.name + " " + X().words(s).toLowerCase(); }).join(", ")) + ". If one was different on your slip, do not log this.</p>" + tap("sure", ours.length === 1 ? "It was on my slip" : "They were on my slip", "tk-btn is-sure", r.id);
-      else if (o.list.length) out += '<p class="tk-note">' + usd(o.list[0].ticket.stake) + " at " + am(o.list[0].ticket.american) + ", typed " + esc(when(o.list[0].ticket.typed_at)) + ".</p>" + twinNote(o) + placedButtons(o, "data-tb", r.id) + bareNote(o);
+      else if (o.list.length) out += '<p class="tk-note">' + usd(o.list[0].ticket.stake) + " at " + am(o.list[0].ticket.american) + ", typed " + esc(when(o.list[0].ticket.typed_at)) + ".</p>" + twinNote(o) + twiceNote(o) + placedButtons(o, "data-tb", r.id) + bareNote(o);
       else out += '<p class="tk-note">' + (o.why === "cents" ? CENTS : o.why === "paid" ? "The payout you typed is not more than the stake." : "Its total or stake was never typed.") + " If you placed it, copy them off the bet.</p>" + oddsBox("left:" + r.id + ":american", "Total before any boost") + moneyBox("left:" + r.id + ":stake", "Stake", r.stake) + tap("ask", "Show what it pays", "tk-btn", r.id);
       return out + tap("drop", "I did not place it", "tk-link", r.id) + (ui.bad && ui.at === r.id ? '<p class="tk-note is-warn" role="alert">' + esc(ui.bad) + "</p>" : "") + "</section>";
     }).join("");
@@ -310,7 +321,7 @@
     var there = all.bets.filter(function (b) { return !b.review && !b.now.gone; }), done = there.filter(function (b) { return b.now.as !== null; }), open = there.filter(function (b) { return b.now.as === null; });
     return { done: sum(done), early: sum(done.filter(function (b) { return !b.late; })), late: sum(done.filter(function (b) { return b.late; })),
              open: { n: open.length, stake: open.reduce(function (s, b) { return s + b.now.stake; }, 0), started: open.filter(function (b) { return b.starts <= now; }).length },
-             review: all.bets.filter(function (b) { return b.review; }).length, removed: all.bets.filter(function (b) { return !b.review && b.now.gone; }).length, unread: all.unread };
+             shared: open.filter(function (b) { return b.shared; }).length, review: all.bets.filter(function (b) { return b.review; }).length, removed: all.bets.filter(function (b) { return !b.review && b.now.gone; }).length, unread: all.unread };
   }
   function openCount() { var n = read().bets.filter(function (b) { return b.review || !b.now.gone && b.now.as === null; }).length; return n ? " " + n : ""; }
 
@@ -334,6 +345,7 @@
     }
     if (t.review) out += '<p class="tk-note is-warn">' + plural(t.review, "bet") + (t.review === 1 ? " needs" : " need") + " a look and " + (t.review === 1 ? "is" : "are") + " in no total above.</p>";
     if (t.open.started) out += '<p class="tk-note is-warn">' + plural(t.open.started, "open bet") + (t.open.started === 1 ? " has" : " have") + " started and " + (t.open.started === 1 ? "is" : "are") + " not settled.</p>";
+    if (t.shared) out += '<p class="tk-note is-warn">' + plural(t.shared, "open bet") + (t.shared === 1 ? " has the same boost as another bet" : " have the same boost") + ". It can be on one only. Open " + (t.shared === 1 ? "it" : "them") + " to put that right.</p>";
     if (t.unread) out += '<p class="tk-note is-warn">' + plural(t.unread, "saved record") + " could not be read. " + (t.unread === 1 ? "It is" : "They are") + " kept as " + (t.unread === 1 ? "it is, goes" : "they are, go") + " in every backup, and " + (t.unread === 1 ? "is" : "are") + " in no total.</p>";
     out += section("Needs a look", all.bets.filter(function (b) { return b.review; }), now) + section("Open", there.filter(function (b) { return b.now.as === null; }), now) + section("Settled", there.filter(function (b) { return b.now.as !== null; }), now);
     if (Object.keys(e.games).length) out += '<details class="tk-more" data-tb-more="where"' + (ui.where ? " open" : "") + '><summary>Open bets by game and player</summary><ul class="tk-b-where">' + names(e.games) + '</ul><ul class="tk-b-where">' + names(e.players) + '</ul><p class="tk-note">Each ticket’s stake counts once in a line. The lines overlap, so do not add them up.</p></details>';
@@ -346,7 +358,7 @@
   function moneyBox(name, label, value) { if (ui.vals[name] == null && value != null) ui.vals[name] = value; return '<div class="tk-ask"><label><b>' + label + '</b></label><span class="tk-odds"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-tb-in="' + esc(name) + '" aria-label="' + esc(label) + '"></span></div>'; }
   function boostWords(t) {
     var pct = t.offer && t.offer.raw && t.offer.raw.boost ? String(t.offer.raw.boost).replace(/[^\d.]/g, "") + "% " : "";
-    return t.boost === "none" ? "None" : pct + ({ on: "on", off: "off", unclear: "not clear" }[t.boost] || "not clear") + (t.boost_by === "slip" ? ", by your slip’s payout" : t.boost_by === "you" ? ", you said" : "");
+    return t.boost === "none" ? "None" : pct + ({ on: "on", off: "off", unclear: "not clear" }[t.boost] || "not clear") + (t.boost_by === "slip" ? ", by your slip’s payout" : t.boost_by === "you" ? ", you said" : t.boost_by === "other" ? ", another one, you said" : "");
   }
   function wayWords(e) { var n = e.now; return (n.gone ? "Removed" : n.as === null ? "Open" : AS_WORDS[n.as] + ", " + usd(n.back) + " back") + ". " + usd(n.stake) + " at " + am(n.american) + ", expected " + usd(n.pays) + "."; }
   var DID = { placed: "Logged", fixed: "Corrected", settled: "Settled", reopened: "Settlement undone", removed: "Removed", back: "Put back", chosen: "Chosen from two versions" };
@@ -370,8 +382,8 @@
     } else if (ui.how === "fix") {
       out += "<h3>Correct the amounts</h3><p>As accepted by DraftKings. What you logged first stays on file.</p>" + moneyBox("fix.stake", "Stake", (n.stake / 100).toFixed(2)) + oddsBox("fix.american", "Total before any boost") + moneyBox("fix.pays", "Pays back if it wins", (n.pays / 100).toFixed(2)) + '<div class="tk-row">' + a("fix", "Save", "tk-btn is-main") + a("how", "Cancel", "tk-btn", "") + "</div>";
     } else {
-      out += "<h3>What did DraftKings pay?</h3>" + [["won", "Won", usd(n.pays)], ["lost", "Lost", "$0.00"], ["refunded", "Refunded", usd(n.stake)]].map(function (x) { return a("settle", "<b>" + x[1] + "</b><span>" + x[2] + "</span>", "tk-b-log is-other", x[0]); }).join("") + a("how", "<b>Another amount</b><span>cash out, void</span>", "tk-b-log is-other", "other") +
-        '<p class="tk-note">Won uses ' + usd(n.pays) + ", which is " + (n.pays === t.pays ? (t.pays_from === "slip" ? "the payout you typed off your slip" : "worked out, not read off DraftKings") : "your corrected amount") + ". If DraftKings paid anything else, use Another amount.</p>";
+      out += "<h3>What did DraftKings pay?</h3>" + [["won", "Won", usd(n.pays)], ["lost", "Lost", "$0.00"], ["refunded", "Refunded", usd(n.stake)]].slice(b.shared ? 1 : 0).map(function (x) { return a("settle", "<b>" + x[1] + "</b><span>" + x[2] + "</span>", "tk-b-log is-other", x[0]); }).join("") + a("how", "<b>Another amount</b><span>cash out, void</span>", "tk-b-log is-other", "other") +
+        (b.shared ? '<p class="tk-note is-warn">The same boost is on another of your open or settled bets, and it can be on one only. Correct the amounts of the one without it, or type what came back.</p>' : '<p class="tk-note">Won uses ' + usd(n.pays) + ", which is " + (n.pays === t.pays ? (t.pays_from === "slip" ? "the payout you typed off your slip" : "worked out, not read off DraftKings") : "your corrected amount") + ". If DraftKings paid anything else, use Another amount.</p>");
     }
     if (ui.bad) out += '<p class="tk-note is-warn" role="alert">' + esc(ui.bad) + "</p>";
     if (!b.apart) out += "<h3>As you logged it</h3>" + asLogged(b.placed);
@@ -481,7 +493,7 @@
     sign: function (a, b) { var f = b.parentNode.querySelector("input"); b.textContent = b.textContent === "+" ? "−" : "+"; keep(f); },
     settle: function (as, b) {
       var x = get(b.getAttribute("data-id")), n = x && x.now;
-      did(n ? settle(x.id, b.getAttribute("data-sig"), as, as === "won" ? n.pays : as === "lost" ? 0 : n.stake, Date.now()) : "That bet is not here any more.", "Settled.");
+      did(n && x.shared && as === "won" ? "The same boost is on another bet, so there is no payout to use. Type what came back." : n ? settle(x.id, b.getAttribute("data-sig"), as, as === "won" ? n.pays : as === "lost" ? 0 : n.stake, Date.now()) : "That bet is not here any more.", "Settled.");
     },
     other: function (as, b) {
       var v = M().money(typed("back"));

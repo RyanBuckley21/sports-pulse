@@ -234,11 +234,14 @@
     // ONE BOOST, ONE BET (review of PR 116, 2026-12-29). A ticket kept from before a tipoff was logged with
     // its boost, and what was left on the draft still had it: +210 on $25 said 93.25, and pays 77.50. Known by
     // its name, so a boost added since is not touched. Limits he has changed since are switched off, not wiped.
+    // THE PAYOUT TYPED BESIDE IT GOES TOO (second review, the same day): it was read with the boost on, and left
+    // behind it was logged as what this ticket pays. He can type what the slip says now.
     var spent = d.offer.on && SP.tickets && SP.tickets.spent(d.token);
     if (spent) {
-      if (JSON.stringify(spent.raw) === JSON.stringify(d.offer.raw)) d.offer = blank().offer;
-      else { d.offer.on = false; d.note = "That boost went with the bet you logged, so it is off this ticket. If this is another one, add it again: what you typed is kept."; }
-      d.token = "";
+      var same = JSON.stringify(spent.raw) === JSON.stringify(d.offer.raw);
+      if (d.sels.length) d.note = "That boost went with the bet you logged, so it is off this ticket" + (d.paid ? ", and so is the payout you typed with it" : "") + ". If this is another one, add it again" + (same ? "." : ": its terms are kept.");
+      if (same) d.offer = blank().offer; else d.offer.on = false;
+      d.token = d.paid = "";
     }
     var sels = keyOf(d.sels), was = basis(d), gone = [], games = {};
     d.sels.forEach(function (s) { var g = game(s.game); if (g) s.start = g.start; });
