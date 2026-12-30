@@ -1,5 +1,6 @@
-// Parlay, "Build your own", the Ideas view (2026-12-29): NBA players with a game still to come, a
-// number each cleared often enough this season, and any number the reader would rather use.
+// Ideas (2026-12-29), a section of Picks at #/ideas and one page with the builder (build.js): NBA
+// players with a game still to come, a number each cleared often enough this season, and any number
+// the reader would rather use.
 //
 // IT COUNTS PAST GAMES AND SAYS NOTHING ABOUT TONIGHT. No odds, projection, minutes estimate,
 // chance or value is read or worked out here, nothing is picked for him, and no idea is saved.
@@ -372,12 +373,37 @@
     failed = false;
     SP.playerLogs.load().then(function (m) { if (panel && !m.players[panel.id]) panel = null; model = m; }, function () { failed = !model; }).then(function () { if (shown()) draw(); });
   }
-  // `h`: { mark(club), redraw(), injury(), stale(what), say(what), done(), view() } from build.js.
+  // NOTHING IS READ UNTIL IT IS NEEDED. The logs wait for Ideas itself, and ESPN's list for Ideas or for a
+  // player on the ticket: an empty builder is only Parlay. Going between the two asks for neither again.
+  // After that ESPN is asked again as it always was (`readAgain`): on coming from another section or back
+  // to the app, once 5 minutes have passed or at once if the last try failed, and whenever he taps for it.
+  var begun = false, listed = false;
+  function readList() { if (!listed) { listed = true; readAgain(); } }
+  function open() { arrive(); if (!begun) { begun = true; getLogs(); } readList(); }
+  function onTicket(sels) { return sels.some(function (s) { return s.kind === "prop"; }); }
+  function watch(sels) { if (onTicket(sels)) readList(); }
+  // EACH TIME A PLAYER IS OPENED IS A PLACE OF ITS OWN in the phone's history, with its game, statistic and
+  // number. Places were told apart by the player alone, so going back to one game's 23+ gave the next
+  // game's 31+, and Add put that on the ticket (review of PR 118, 2026-12-30). `tkIdea` names the place: ""
+  // is the list. The names are this page load's own, so one from before it is the list and never another.
+  var visits = {}, mine = Math.random().toString(36).slice(2), count = 0;
+  function visit(p) { var key = mine + "." + ++count; visits[key] = p; return key; }
+  function place() { return history.state && typeof history.state.tkIdea === "string" ? history.state.tkIdea : null; }
+  function named() { var p = visits[place()]; return p && (!model || model.players[p.id]) ? p : null; }
+  // What this place shows. One he has not been to is the list, or the player he left open for the ticket:
+  // a copy, so a number changed here is not changed in the visit before the ticket.
+  function arrive() {
+    if (location.hash !== "#/ideas") return;
+    if (place() != null) panel = named();
+    else if (!panel) history.replaceState({ tkIdea: "" }, "", location.href);
+    else { panel = Object.assign({}, panel); history.replaceState({ tkIdea: visit(panel), tkKept: true }, "", location.href); }
+  }
+  // `h`: { mark(club), redraw(), injury(), stale(what), say(what), done(), on() } from build.js.
   function attach(el, h) {
-    host = el; hooks = h; painted = {}; panel = null; ui.query = ""; ui.game = ""; ui.all = false;
+    host = el; hooks = h; painted = {}; panel = null; begun = listed = false;
+    if (location.hash !== "#/ideas" || !named()) { ui.query = ""; ui.game = ""; ui.all = false; }
     host.innerHTML = '<div data-ti-part="stop"></div><div data-ti-browse hidden>' + ["find", "filters", "injury", "list", "how"].map(function (k) { return '<div data-ti-part="' + k + '"></div>'; }).join("") +
       '</div><div data-ti-panel hidden>' + ["head", "set", "counts", "act", "more"].map(function (k) { return '<div data-ti-part="' + k + '"></div>'; }).join("") + "</div>";
-    getLogs(); readAgain();
   }
   function close() { panel = null; draw(); window.scrollTo(0, scroll); }
 
@@ -405,10 +431,14 @@
       scroll = window.scrollY || 0;
       panel = { id: x[0], game: g };
       start(x[1] || (ui.stat === "all" ? "pts" : ui.stat), Number(x[2]) || 0);
-      history.pushState({ tkIdea: x[0] }, "", location.href);        // so the phone's own back returns to the list
+      history.pushState({ tkIdea: visit(panel) }, "", location.href);        // so the phone's own back returns to the list
       draw(); window.scrollTo(0, 0);
     },
-    back: function () { close(); history.back(); },
+    // Come to from the ticket, the place before this player is the ticket and not the list.
+    back: function () {
+      if (place() && !history.state.tkKept) { close(); history.back(); return; }
+      history.replaceState({ tkIdea: "" }, "", location.href); close();
+    },
     pstat: function (a) { start(a); },
     // The same games it wins on, as on the ticket: 20+ is over 19.5. What cannot be read stays as typed.
     form: function (f) {
@@ -441,9 +471,21 @@
     draw();
   });
   document.addEventListener("toggle", function (e) { if (shown() && host.contains(e.target) && e.target.classList.contains("tk-i-how")) ui.how = e.target.open; }, true);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && shown()) readAgain(); });
-  window.addEventListener("popstate", function () { if (panel && shown()) { hooks.view(); close(); } });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && shown() && (hooks.on() || onTicket(T().current().sels))) readAgain(); });
+  // A link to where he already is does nothing by itself, so "Ideas" over an open player is All ideas.
+  document.addEventListener("click", function (e) {
+    if (!panel || !shown() || !hooks.on() || !(e.target.closest && e.target.closest('.duo a[href="#/ideas"]'))) return;
+    e.preventDefault(); ACT.back();
+  });
+  // Back and forward inside Ideas. From anywhere else shell.js hears of the new address, and `open` arrives.
+  window.addEventListener("popstate", function () {
+    if (!shown() || !hooks.on() || place() == null) return;
+    var was = panel;
+    arrive();
+    if (panel === was) return;
+    draw(); window.scrollTo(0, panel ? 0 : scroll);
+  });
 
-  SP.ideas = { attach: attach, draw: draw, ticket: ticketHtml,
+  SP.ideas = { attach: attach, open: open, watch: watch, draw: draw, ticket: ticketHtml,
                rule: { LADDER: LADDER, LEVELS: LEVELS, standing: standing, pick: pick, rank: rank, order: order, parse: parse, readInjuries: readInjuries } };
 })();

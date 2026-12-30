@@ -344,9 +344,9 @@
       }).join("") + "</ul>" + (none ? '<p class="pick-note">' + none + (none === 1 ? " game has" : " games have") + " no clear pick from either model.</p>" : "") + "</details>";
   }
 
-  // ---------------------------------------------------------------- the frame both sections share
+  // ---------------------------------------------------------------- the frame the three sections share
   function heading(at) {
-    return '<nav class="duo" aria-label="Picks">' + [["#/picks", "Winners"], ["#/parlay", "Parlay"]].map(function (x) {
+    return '<nav class="duo" aria-label="Picks">' + [["#/picks", "Winners"], ["#/parlay", "Parlay"], ["#/ideas", "Ideas"]].map(function (x) {
       return '<a href="' + x[0] + '"' + (x[1] === at ? ' aria-current="page"' : "") + ">" + x[1] + "</a>";
     }).join("") + "</nav>";
   }

@@ -1,6 +1,11 @@
 // Parlay, "Build your own" (2026-12-29): the page for ticket.js, which holds every rule and sum.
 //
-// ITS OWN ADDRESS, #/build, so nothing of the suggested parlay, the boost calculator or its
+// ONE PAGE, TWO ADDRESSES (Ryan, 2026-12-30). #/ideas is Ideas, a section of Picks beside Winners and
+// Parlay, and #/build is the ticket and the bets. Ideas was the first of three views in here, two
+// levels under Parlay. Going between them only changes what is shown (`go`), so each side keeps
+// whatever was open or typed in it, and no file or list is read again.
+//
+// ITS OWN ADDRESSES, so nothing of the suggested parlay, the boost calculator or its
 // journal is drawn or run here. The one thing the two share is the switch between them.
 //
 // ONE NUMBER, TYPED ONCE. Fields keep their place while he types: only what is worked out
@@ -8,7 +13,7 @@
 (function () {
   "use strict";
   var SP = window.SP || (window.SP = {});
-  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, view = "ticket", seen = "", late = "", moved = null, bad = null, drawn = "", logos = function () { return ""; };
+  var host = null, painted = {}, open = { edit: "", teams: false, terms: false, limits: false, cmp: false, how: false }, timer = null, view = "ticket", side = "ticket", seen = "", late = "", moved = null, bad = null, drawn = "", logos = function () { return ""; };
   function T() { return SP.ticket; }
   function X() { return SP.ticket.math; }
   function R() { return SP.bets.rules; }
@@ -79,8 +84,10 @@
     return '<section class="tk-check tk-confirm"><p><b>We chose ' + (n === 1 ? "this number" : "these " + n + " numbers") + ".</b> Find " + (n === 1 ? "it" : "each one") + " on your DraftKings slip.</p><ul>" + list.map(function (s) { return "<li><b>" + esc(X().words(s)) + "</b> " + esc(s.name) + " <small>" + esc(s.away + " at " + s.home + " · " + T().when(s.start).replace(/ ET$/, "")) + "</small></li>"; }).join("") +
       "</ul>" + button("same", n === 1 ? "It is on my slip" : "All " + n + " are on my slip", "tk-btn is-sure", X().keyOf(list)) + '<p class="tk-note">If one is different, tap it above and type yours.</p></section>';
   }
+  // Ideas has nothing under its own name. The ticket's two views are Parlay's.
+  function navPart() { return view === "ideas" ? SP.picks.frame.heading("Ideas") : SP.picks.frame.heading("Parlay") + switcher("Build your own"); }
   function viewsPart(d) {
-    return '<div class="tk-views" role="group" aria-label="View">' + [["ideas", "Ideas"], ["ticket", "Ticket" + (d.sels.length ? " " + d.sels.length : "")], ["bets", "Bets" + SP.tickets.openCount()]].map(function (v) { return button("view", v[1], "", v[0]).replace("<button", '<button aria-pressed="' + (view === v[0]) + '"'); }).join("") + "</div>";
+    return view === "ideas" ? "" : '<div class="tk-views" role="group" aria-label="View">' + [["ticket", "Ticket" + (d.sels.length ? " " + d.sels.length : "")], ["bets", "Bets" + SP.tickets.openCount()]].map(function (v) { return button("view", v[1], "", v[0]).replace("<button", '<button aria-pressed="' + (view === v[0]) + '"'); }).join("") + "</div>";
   }
   function issuesPart(k) {
     return k.issues.map(function (x) {
@@ -289,6 +296,7 @@
     function plain(part, s) { paint(part, s, s); }
     function fields(part, sig, s) { paint(part, JSON.stringify(sig), s); }
     plain("late", late ? '<div class="tk-late" role="alert"><p>' + esc(late) + "</p>" + button("ok", "OK", "tk-link") + "</div>" : "");
+    plain("nav", navPart());
     plain("views", viewsPart(d));
     plain("note", (T().trouble() ? '<p class="tk-note is-warn" role="status">' + esc(T().trouble()) + "</p>" : "") + (d.note && view !== "bets" ? '<p class="tk-note is-warn" role="status">' + esc(d.note) + "</p>" : ""));
     fields("ticket", [d.sels, open.edit, bad], ticketPart(d));
@@ -297,6 +305,7 @@
     plain("add", addPart(d));
     plain("confirm", confirmPart(d));
     plain("left", SP.tickets.leftPart());
+    SP.ideas.watch(d.sels);
     plain("injury", SP.ideas.ticket(d.sels));
     plain("issues", issuesPart(k));
     plain("counts", countsPart(k));
@@ -321,23 +330,35 @@
   function parts(list) { return list.map(function (p) { return '<div data-tk-part="' + p + '"></div>'; }).join(""); }
   // The list of ideas and the ticket are two views of one page and are never on screen together: a
   // count of past games beside a break-even rate reads as a comparison, and is not one.
-  function show(v) { view = v; T().onIdeas(v !== "ticket"); }
-  function render(data, root) {
+  // `side` is which of the ticket's two views he was in, for when he comes back from Ideas.
+  function show(v) {
+    view = v; T().onIdeas(v !== "ticket");
+    if (v === "ideas") SP.ideas.open(); else side = v;
+  }
+  // From one address to the other. What a view button does, so an open line is saved here too.
+  function go(route) {
+    var anew = fresh();
+    if (!anew) saveLine(lineField());
+    show(route === "ideas" ? "ideas" : side);
+    draw(anew ? "all" : "own"); T().told();
+  }
+  function render(data, root, route) {
     host = root; logos = SP.sport ? SP.sport.teamMarks(data || {}) : logos;
-    root.innerHTML = '<div class="tk">' + SP.picks.frame.heading("Parlay") + switcher("Build your own") + parts(["late", "views", "note"]) + '<div data-tk-view="ideas"></div><div data-tk-view="bets"></div><div data-tk-view="ticket">' +
+    root.innerHTML = '<div class="tk">' + parts(["nav", "late", "views", "note"]) + '<div data-tk-view="ideas"></div><div data-tk-view="bets"></div><div data-tk-view="ticket">' +
       parts(["left", "ticket", "add", "confirm", "injury", "issues", "counts", "riding", "total", "offer", "results", "slip", "says", "log", "cmp", "two", "how"]) + "</div></div>";
     open.edit = ""; open.teams = false; open.terms = false; bad = null;
     var d = T().current();
     open.cmp = !!d.cmp.id;
     if (d.offer.on && !digits(d.offer.raw.boost)) open.terms = true;
-    late = ""; show(d.sels.length || T().left().length ? "ticket" : "ideas");
+    late = ""; seen = ""; side = "ticket";
     SP.tickets.attach(host.querySelector('[data-tk-view="bets"]'), { redraw: function () { draw(); T().told(); }, view: function (v) { show(v); draw(); T().told(); window.scrollTo(0, 0); } });
     SP.ideas.attach(host.querySelector('[data-tk-view="ideas"]'), {
       mark: function (club) { return logos("nba", club); }, redraw: function () { draw(); }, stale: stale,
       // ESPN's answer comes when it comes. It draws its own line and never the ticket under his finger.
       injury: function () { paint("injury", "read " + Date.now(), SP.ideas.ticket(T().current().sels)); painted.injury = null; SP.ideas.draw(); },
-      say: function (what) { late = what; draw(); }, done: function () { draw("own"); T().told(); }, view: function () { fresh(); show("ideas"); draw(); }
+      say: function (what) { late = what; draw(); }, done: function () { draw("own"); T().told(); }, on: function () { return view === "ideas" && location.hash === "#/ideas"; }
     });
+    show(route === "ideas" ? "ideas" : "ticket");
     draw("all");
   }
 
@@ -374,7 +395,10 @@
     remove: function (id) { T().remove(id); },
     clear: function () { T().clear(); open.cmp = false; },
     ok: function () {},
-    view: function (v) { show(v); SP.tickets.home(); window.scrollTo(0, 0); },
+    view: function (v) {
+      if (v === "ideas") { location.hash = "#/ideas"; return; }                      // shell.js brings it back to `go`
+      show(v); SP.tickets.home(); window.scrollTo(0, 0);
+    },
     // The button carries exactly what it named. A line, a stake or a tab that moved since, and nothing is logged.
     log: function (what) {
       var why = bad ? notUsed() + " Nothing was logged." : SP.tickets.log(T().current(), what);
@@ -433,9 +457,12 @@
     draw(anew ? "all" : "own"); T().told();
     at.back(arg);
   });
-  // The bar over the tabs leads to the ticket, and on this page that is the other view.
+  // The bar over the tabs leads to the ticket. From Bets that is the other view, at this same address;
+  // from anywhere else its link does it.
   document.addEventListener("click", function (e) {
-    if (!shown() || view === "ticket" || !(e.target.closest && e.target.closest("#ticketBar"))) return;
+    if (!shown() || !(e.target.closest && e.target.closest("#ticketBar"))) return;
+    side = "ticket";
+    if (location.hash !== "#/build" || view === "ticket") return;
     e.preventDefault(); fresh(); show("ticket"); draw(); window.scrollTo(0, 0);
   });
   document.addEventListener("input", function (e) {
@@ -470,5 +497,5 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { draw(); T().told(); } });
   window.addEventListener("pageshow", function () { draw(); });
 
-  SP.build = { render: render, switcher: switcher };
+  SP.build = { render: render, go: go, switcher: switcher };
 })();

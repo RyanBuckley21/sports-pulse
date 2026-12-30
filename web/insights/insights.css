@@ -763,22 +763,23 @@ body.insights-scope .vs-starter-caveat { font: 500 10px var(--font-body); color:
   .bet-line .club-mark { width: 18px; height: 18px; }
 }
 
-/* ---------------- Picks: Winners and Parlay (picks.js, parlay.js, 2026-12-24) ----------------
+/* ---------------- Picks: Winners, Parlay and Ideas (picks.js, parlay.js, build.js, 2026-12-24) ----------------
    Read on a phone in five seconds: a name, a number, nothing else at that size. The bet
    label is small on purpose: a likely winner and a good bet are different claims, and the
    eye should not join them. GREEN IS FOR A VERIFIED BET, and is in no other rule here.
    Targets are 44px or more, and no text a reader needs is under 12px. */
 .sr-only, body[data-route="picks"] .view-header .insights-h1, body[data-route="parlay"] .view-header .insights-h1,
-body[data-route="bets"] .view-header .insights-h1, body[data-route="offer"] .view-header .insights-h1, body[data-route="build"] .view-header .insights-h1 {
+body[data-route="bets"] .view-header .insights-h1, body[data-route="offer"] .view-header .insights-h1, body[data-route="build"] .view-header .insights-h1, body[data-route="ideas"] .view-header .insights-h1 {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-/* The two sections head the page themselves, so its icon and title give up their row and
-   the update time sits beside them. */
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) #insightsView > .wrap { position: relative; }
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) .view-header { position: absolute; top: 24px; right: 16px; width: 132px; min-height: 44px; margin: 0; text-align: right; }
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) .view-header .app-icon { display: none; }
-body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) #insightsStamp { margin: 0; line-height: 1.3; }
-.duo { display: flex; gap: 18px; min-height: 46px; padding-right: 136px; }
+/* The three sections head the page themselves, so its icon and title give up their row. The
+   update time is on one line under them: beside two names it fitted, beside three it does not. */
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"], [data-route="ideas"]) #insightsView > .wrap { position: relative; }
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"], [data-route="ideas"]) .view-header { position: absolute; top: 69px; left: 0; right: 0; margin: 0; padding: inherit; padding-block: 0; }
+#insightsView:not(:has(.duo)) .wrap > .view-header { top: 24px; }     /* the data did not load, so there are no names over it */
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"], [data-route="ideas"]) .view-header .app-icon { display: none; }
+body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"], [data-route="ideas"]) #insightsStamp { margin: 0; line-height: 1.3; }
+.duo { display: flex; gap: 18px; min-height: 46px; padding-bottom: 22px; }
 .duo a { display: inline-flex; align-items: center; min-height: 46px; font: 700 27px/1 var(--font-head); letter-spacing: -.02em; color: var(--text-tertiary); text-decoration: none; }
 .duo a[aria-current="page"] { color: var(--text); }
 
@@ -948,9 +949,8 @@ body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-
 .pick-boost p { font: 400 14px/1.45 var(--font-body); color: var(--text-secondary); margin: 0 0 4px; }
 .pick-boost b { color: var(--text); }
 @media (max-width: 355px) {
-  .duo { gap: 14px; padding-right: 112px; }
+  .duo { gap: 14px; }
   .duo a { font-size: 23px; }
-  body:is([data-route="picks"], [data-route="parlay"], [data-route="bets"], [data-route="offer"], [data-route="build"]) .view-header { width: 108px; }
   .is-first .win-name { font-size: 21px; }
   .is-first .win-big { font-size: 32px; }
   .pl-game button { padding: 6px 8px; }
