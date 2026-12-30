@@ -50,7 +50,7 @@ What is here:
   open, backup and restore. In the browser only, one key for each step.
 - `ideas.js` — the Ideas section, drawn inside `build.js`'s page: players in tonight's games by how often they cleared a number this
   season, any number typed instead, and ESPN's injury list read by the phone. Counts with `player-logs.js`.
-- `nfl-ideas.js`, `nfl-ideas.css` — the NFL half: search a player or a club, seven statistics, any number, workload, injuries and his
+- `nfl-ideas.js`, `nfl-ideas.css` — the NFL half: who cleared one number most often, search a player or a club, seven statistics, any number, workload, injuries and his
   games. Its own page, counts and data file, sharing only the look (`.tk-`). Adds nothing to a ticket and stores nothing.
 - `bets.js` — the Track record page, and the odds rules and reference ticket search the
   others share.

@@ -6975,6 +6975,65 @@ async function nflNavChecks(browser, base) {
   await p.context().close();
 }
 
+const nlRanks = (p) => p.$$eval('[data-ni-part="list"] .tk-i-list', (x) => x.map((ol) => [].map.call(ol.children, (li) => [li.querySelector(".tk-i-no").textContent, li.querySelector("b").textContent].concat([].map.call(li.querySelectorAll(".tk-i-counts b"), (b) => b.textContent)).join(" ").trim()).join("; ")).join(" CHECK "));
+// The ranked list. Vance 62 50 41 88 12 50 73 49 95 20 104 51 66 38 77; Munro 45 in each of 13; O'Rell-Díaz 40 in each of 15.
+async function nflRankChecks(browser, base) {
+  let { p, problems } = await openNfl(browser, base);
+  await nflGo(p); await p.waitForSelector(".ni-ladder");
+  isOk("it opens on passing yards at 225", await nlRanks(p), "1 Cole Brandt 11/15 9/10 5/5");
+  await niTap(p, "stat", "wyd");
+  isOk("receiving yards open at 50: the most often first, then more games before fewer", await nlRanks(p), "1 Vance 10/15 7/10 4/5; 2 Jon O'Rell-Díaz 0/15 0/10 0/5; 3 Rex Munro 0/13 0/10 0/5".replace("1 Vance", "1 Theo Vance"));
+  ok("who was compared and who was left out are counted", /3 players compared.*4 or more targets in at least 6 of his last 8\. Left out: 5 with too few games or too little of the ball, 2 with a game that is not settled\./.test(await niPart(p, "list")), await p.innerText("[data-ni-left]"));
+  await niTap(p, "line", "40");
+  isOk("one number for everybody: at 40", await nlRanks(p), "1 Jon O'Rell-Díaz 15/15 10/10 5/5; 2 Rex Munro 13/13 10/10 5/5; 3 Theo Vance 12/15 8/10 4/5");
+  ok("workload is on the row, last 5 beside the season", /Targets 6\.5 a game, 8\.8 in his last 5/.test(await niPart(p, "list")));
+  await niTap(p, "stat", "rec");
+  isOk("the numbers offered are the fixed ones", await p.$$eval(".ni-ladder button", (x) => x.map((b) => b.textContent).join(" ")), "3+ 4+ 5+ 6+ 7+");
+  await niTap(p, "stat", "ryd");
+  isOk("Questionable is listed apart, with no place", await nlRanks(p), "1 Ivo Lund 15/15 10/10 5/5 CHECK Eli Crane 14/15 10/10 5/5");
+  // --- a row to the player and back
+  await niTap(p, "stat", "wyd"); await p.click('.tk-i-list [data-arg^="00-0000001|"]');
+  isOk("a row opens him at the list's own statistic and number", await niAt(p), "Theo Vance Rec yards N+ 40");
+  isOk("with the same counts", (await niRows(p)).split("; ")[0], "40+ 12/15 8/10 4/5");
+  await p.evaluate(() => history.back()); await p.waitForTimeout(120);
+  isOk("back is the list at the same statistic and number", (await p.innerText('[data-ni="stat"][aria-pressed="true"]')) + " " + (await p.innerText('[data-ni="line"][aria-pressed="true"]')), "Rec yards 40+");
+  await goRoute(p, "#/picks"); await p.click('.duo a:has-text("Ideas")'); await p.waitForSelector(".ni-ladder");
+  isOk("and still is after Winners", await p.innerText('[data-ni="line"][aria-pressed="true"]'), "40+");
+  await p.fill('[data-ni-in="query"]', "ortiz");
+  ok("a man left off is found by the search, with the reason", !(await p.$(".ni-ladder")) && /Sam Ortiz.*1 game not settled/.test(await niPart(p, "list")));
+  ok("no price, chance of ours or BET in it, and nothing threw", !/odds of|edge|value|BET\b|probab/i.test(await p.innerText("#insightsRoot")) && !problems.length, problems[0]);
+  await p.context().close();
+
+  // --- each way on and off it, at its edge
+  const at = async (stat, edit, board) => {
+    const got = await openNfl(browser, base, {}, board, (now) => { now.nfl = nflLogs(edit); });
+    await nflGo(got.p); await got.p.waitForSelector('[data-ni-part="list"] :is(.ni-ladder, .tk-wait)'); if (await got.p.$(".ni-ladder")) await niTap(got.p, "stat", stat);
+    const out = [(await nlRanks(got.p)), await niPart(got.p, "list")];
+    await got.p.context().close();
+    return out;
+  };
+  const V = "00-0000001", L = "00-0000009", weeks = (n) => (d) => { d.players[L].g = d.players[L].g.slice(-n); };
+  const [eight, seven, five, six, out, doubt, old, off, gone, tie, post, none] = await Promise.all([
+    at("ryd", weeks(8)), at("ryd", weeks(7)),
+    at("ryd", (d) => { d.players[L].g.slice(-8).forEach((r, i) => { if (i < 3) r[9] = 7; }); }), at("ryd", (d) => { d.players[L].g.slice(-8).forEach((r, i) => { r[9] = i < 2 ? 7 : 8; }); }),
+    at("ryd", (d) => { d.players[L].s = "Out"; }), at("ryd", (d) => { d.players[L].s = "Doubtful"; }), at("ryd", (d) => { d.players[L].s = "Out"; d.teams.SUM.report = 16; }),
+    at("ryd", (d) => { d.players[L].a = 0; }), at("ryd", (d) => { d.games = d.games.filter((g) => !(g.w === 2 && g.h === "SUM")); Object.values(d.players).forEach((x) => { x.g = x.g.filter((r) => r[0] !== 2 || !/CAP|SUM/.test(r[1])); }); }),
+    at("wyd", (d) => { const a = JSON.parse(JSON.stringify(d.players[V])); a.n = "Tied Man"; d.players["00-0000099"] = a; d.players["00-0000098"] = Object.assign(JSON.parse(JSON.stringify(a)), { n: "Below Man", g: a.g.map((r) => r.slice(0, 13).concat(10)) }); }),
+    at("wyd", (d) => { d.games.push({ id: "2026_19_HBR_RVL", w: 19, a: "HBR", h: "RVL", p: 1, as: [60, 1, 1], hs: [60, 1, 1] }); d.players[V].g.push([19, "HBR", 90, 54, 0, 0, 0, 0, 0, 0, 0, 9, 8, 120]); }),
+    at("wyd", null, (d) => { d.insights.games = d.insights.games.filter((g) => g.sport !== "nfl"); }),
+  ]);
+  ok("8 games is enough, 7 is not", /Lund 8\/8/.test(eight[0]) && !/Lund/.test(seven[0]), eight[0] + " | " + seven[0]);
+  ok("8 carries in 6 of his last 8 is enough, in 5 is not", /Lund/.test(six[0]) && !/Lund/.test(five[0]), six[0] + " | " + five[0]);
+  ok("Out is left off and counted", !/Lund/.test(out[0]) && /1 listed Out/.test(out[1]), out[1]);
+  ok("Doubtful is under Check first", /CHECK.*Lund/.test(doubt[0].replace(/^/, "CHECK ")) && !/^\d+ Ivo/.test(doubt[0]), doubt[0]);
+  ok("last week's Out is not this week's: listed, saying there is no report yet", /1 Ivo Lund/.test(old[0]) && /No Week 17 injury report yet/.test(old[1]), old[0]);
+  ok("not on an active roster, not listed", !/Lund/.test(off[0]));
+  ok("a club's game that never arrived takes its men off", !/Lund/.test(gone[0]) && /not settled/.test(gone[1]), gone[0]);
+  ok("the same share of the same games is the same place, and the next place counts both", /^1 Theo Vance .*; 1 Tied Man .*; 3 /.test(tie[0]), tie[0]);
+  ok("a playoff game is beside his season and does not move it", /1 Theo Vance 10\/15 7\/10 4\/5/.test(post[0]) && /Playoffs, apart 1\/1/.test(post[1]), post[1]);
+  ok("no game to come, no list, and the search still there", !none[0] && /No NFL game still to come/.test(none[1]), none[1]);
+}
+
 async function nflLayoutChecks(browser, base) {
   for (const width of [320, 375, 390, 430]) {
     const { p, problems } = await openNfl(browser, base, { viewport: { width, height: 844 } });
@@ -7040,6 +7099,7 @@ const GROUPS = [
   ["nfl player", nflPlayerChecks],
   ["nfl edges", nflEdgeChecks],
   ["nfl ways", nflNavChecks],
+  ["nfl ranks", nflRankChecks],
   ["nfl layout", nflLayoutChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
