@@ -23,7 +23,7 @@
   var SP = window.SP || (window.SP = {});
   // THE SWITCH, with `LIVE` in nfl_player_logs.py (a test holds them together). Off, there is no address, no
   // choice of league and no request: Ideas is the NBA page it was. On only with Ryan's approval.
-  var ON = false;
+  var ON = true;
   var SCRIPT_URL = (document.currentScript && document.currentScript.src) || location.href;
 
   // `at` is the column in the file; `work` the statistic his chances come from.

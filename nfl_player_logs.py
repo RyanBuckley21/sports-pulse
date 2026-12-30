@@ -61,8 +61,8 @@ from fetchers import nfl
 
 #: THE SWITCH for the daily download. The page has its own (`ON` in web/insights/nfl-ideas.js), and
 #: test_nfl_player_logs holds the two together. Not in config.yaml: the forward test fingerprints it.
-#: Off until Ryan approves the release: the daily step then asks for nothing and writes nothing.
-LIVE = False
+#: Off, the daily step asks for nothing and writes nothing.
+LIVE = True
 
 OUT = os.path.join("data", "nfl_player_logs.json")
 BASE = "https://github.com/nflverse/nflverse-data/releases/download/"

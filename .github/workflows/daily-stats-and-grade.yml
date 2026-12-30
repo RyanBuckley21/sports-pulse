@@ -364,8 +364,7 @@ jobs:
       # One good set an Eastern day, asked for between 6 AM and noon: the 10:00 entry is 5 AM in
       # winter and asks for nothing, and a later one tries again only if no good set is in. Two
       # tries a file and 90 seconds for all five, inside this step's own 2 minutes.
-      # SWITCHED OFF IN THE SCRIPT (`LIVE`) until Ryan approves the release: until then this step
-      # asks for nothing and writes nothing. Here for the reasons the step above is.
+      # `LIVE` in the script switches it off. Here for the reasons the step above is.
       - name: Update the NFL player logs
         if: ${{ !cancelled() && steps.hold.outputs.hold != 'true' }}
         continue-on-error: true
