@@ -94,7 +94,7 @@ checked, not the suites.
 | `test_epl_grading`, `test_epl_coldstart`, `test_epl_fetch` | What a draw does; August; month windows, and no date ranges or oversized pages anywhere |
 | `test_nba`, `test_nba_live` | Which events are games; the site scores what the backtest measured |
 | `test_nba_player_logs` | The player pages' game logs: every row equals ESPN's, a night off is not a zero, an unread game is named and asked for again, no price gets in |
-| `test_nfl_player_logs` | The NFL half of Ideas' game logs, on an invented league: each part of the frozen rule at its edge, a game with no statistics row is kept, anything unreadable refuses the whole set, one good set a day, nothing asked for while switched off, and no price gets in |
+| `test_nfl_player_logs` | The NFL half of Ideas' game logs, on an invented league: each part of the frozen rule at its edge, a game with no statistics row is kept, anything unreadable refuses the whole set, each file cut at the end of a line costs nothing on record and leaves the same day free to try again, one good set a day, nothing asked for while switched off, and no price gets in |
 | `test_nba_leaderboards` | A night off is not a zero, stats by key, all or nothing |
 | `test_market_bands` | NBA hit rate against the no-vig market, latest run only |
 | `test_caution_notes` | The quarterback and early-read notes are display only |

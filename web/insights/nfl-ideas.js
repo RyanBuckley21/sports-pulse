@@ -14,7 +14,9 @@
 //   - on the field with nothing thrown to him is a real 0, and the statistics file has no row for it. The
 //     row here comes from the snaps, so the 0 is made in `value`;
 //   - a club game held out may have been his, so it is said, never passed over;
-//   - a man who is not listed "did not play" only where the club's list is whole.
+//   - a man who is not listed "did not play" only where the club's list is whole;
+//   - last season's games beside this season's schedule. A game to come counts only if it is of the season
+//     the file holds (`season`), and a season that is over says so.
 //
 // Its data is asked for by this page alone, and this page asks for nothing else: not the NBA's logs and not
 // ESPN's injury list.
@@ -44,7 +46,7 @@
   ORDER.TE = ORDER.WR;
   var WINDOWS = [[0, "Season"], [10, "Last 10"], [5, "Last 5"]];
   var LIMITED = 25, LOW = 30, MOVED = 15, NEEDS = 4;          // shares in points of the club's offensive snaps
-  var OLD_MS = 36 * 3600 * 1000, KEEP_MS = 10 * 60 * 1000, FOUND = 12;
+  var OLD_MS = 36 * 3600 * 1000, KEEP_MS = 10 * 60 * 1000, SKEW_MS = 5 * 60 * 1000, FOUND = 12;
   var LIST_GAMES = 8, LIST_REGULAR = 6, TOP = 10;             // on the list: 8 games, and 6 of his last 8 regular ones
   var REGULAR = 17, LAST_BYE = 14, REGULAR_WEEKS = 18;
   // For the search. The file has each club's code and no name.
@@ -57,20 +59,25 @@
 
   // ---------------------------------------------------------------- the season, read once
   function index(data) {
-    if (!data || !Array.isArray(data.games) || !data.games.length || !data.players || !data.teams || !Array.isArray(data.fields)) throw new Error("not an NFL log file");
+    if (!data || !Array.isArray(data.games) || !data.games.length || !data.players || !data.teams || !Array.isArray(data.fields) || data.season !== Math.floor(data.season)) throw new Error("not an NFL log file");
     var F = data.fields, clubs = {}, players = {}, passers = {};
     data.games.forEach(function (g) {
       [[g.a, g.h, g.as, false], [g.h, g.a, g.hs, true]].forEach(function (x) {
-        (clubs[x[0]] = clubs[x[0]] || {})[g.w] = { week: g.w, club: x[0], opp: x[1], home: x[3], playoff: !!g.p, usable: !!x[2][1], whole: !!x[2][2] };
+        clubs[x[0]] = clubs[x[0]] || {};
+        if (clubs[x[0]][g.w]) throw new Error("a club with two games in one week");
+        clubs[x[0]][g.w] = { week: g.w, club: x[0], opp: x[1], home: x[3], playoff: !!g.p, usable: !!x[2][1], whole: !!x[2][2] };
       });
     });
     Object.keys(data.players).forEach(function (id) {
-      var x = data.players[id], p = players[id] = { id: id, name: x.n, pos: x.p, club: x.c, active: !!x.a, status: x.s, practice: x.w, rows: {} };
+      var x = data.players[id], p = players[id] = { id: id, name: x.n, pos: x.p, club: x.c, active: !!x.a, status: x.s, practice: x.w, reported: x.i, dropped: !!x.d, rows: {} };
       x.g.forEach(function (r) {
         var g = (clubs[r[1]] || {})[r[0]];
         if (!g) throw new Error("a row with no game");
+        // Two games in one week cannot both be his, and the second must not quietly replace the first: the
+        // week keeps its place and neither game's numbers.
+        if (p.rows[r[0]]) { p.rows[r[0]] = { week: r[0], club: r[1], game: g, read: false }; return; }
         var row = p.rows[r[0]] = { week: r[0], club: r[1], game: g, read: r.length > 2 };
-        F.forEach(function (f, i) { if (i > 1) row[f] = r[i] == null ? 0 : r[i]; });        // played, credited with nothing: 0
+        F.forEach(function (f, i) { if (i > 1) row[f] = r[i] == null && f !== "share" ? 0 : r[i]; });        // played, credited with nothing: 0. A share nobody can read is not 0
         if (p.pos === "QB" && row.read) (passers[r[1] + r[0]] = passers[r[1] + r[0]] || []).push(row.off);
       });
     });
@@ -113,12 +120,12 @@
     p.playoffs = played.filter(function (r) { return r.game.playoff; });
     p.first = first;
     played.forEach(function (r) {
-      var rest = played.filter(function (x) { return x !== r; }).map(function (x) { return x.share; }), usual = rest.length >= 3 ? median(rest) : null, words = [];
+      var rest = played.filter(function (x) { return x !== r && x.share != null; }).map(function (x) { return x.share; }), usual = rest.length >= 3 ? median(rest) : null, words = [];
       if (!r.off) words.push(r.def ? "No offense" : "Special teams only");
       else {
         if (p.pos === "QB") { var most = Math.max.apply(null, passers[r.club + r.week]); if (r.off < most) words.push("Relief"); else if (passers[r.club + r.week].filter(function (n) { return n === most; }).length === 1) words.push("Most snaps"); }
-        if (r.share < LIMITED && words[0] !== "Relief") words.push("Limited");
-        if (usual != null && usual - r.share >= LOW) words.push("Low snaps for him, reason not known");
+        if (r.share != null && r.share < LIMITED && words[0] !== "Relief") words.push("Limited");
+        if (r.share != null && usual != null && usual - r.share >= LOW) words.push("Low snaps for him, reason not known");
       }
       r.words = words;
     });
@@ -138,13 +145,16 @@
     });
     return t;
   }
-  function average(rows, at) { return rows.length ? rows.reduce(function (n, r) { return n + r[at]; }, 0) / rows.length : null; }
+  function average(rows, at) {
+    var known = rows.filter(function (r) { return r[at] != null; });
+    return known.length ? known.reduce(function (n, r) { return n + r[at]; }, 0) / known.length : null;
+  }
   // His last 5 beside every earlier game this season. Both are always shown; `moved` only adds the note.
   function change(p, work) {
     var now = p.played.slice(0, 5), then = p.played.slice(5), w = WORK[work];
     if (then.length < NEEDS) return null;
     var a = average(now, w.at), b = average(then, w.at), s = average(now, "share"), t = average(then, "share"), by = Math.abs(a - b);
-    return { now: a, then: b, share: s, was: t, work: by >= w.by - 1e-9 && by >= 0.3 * b - 1e-9, snaps: Math.abs(s - t) >= MOVED - 1e-9, games: then.length };
+    return { now: a, then: b, share: s, was: t, work: by >= w.by - 1e-9 && by >= 0.3 * b - 1e-9, snaps: s != null && t != null && Math.abs(s - t) >= MOVED - 1e-9, games: then.length };
   }
 
   // ---------------------------------------------------------------- a number, as typed or nothing
@@ -167,10 +177,17 @@
   function setBoard(data) {
     var ins = (data && data.insights) || {};
     board = { failed: (ins.games_failed || []).indexOf("nfl") >= 0, games: (ins.games || []).filter(function (g) { return g && g.sport === "nfl" && g.home && g.away && /^\d{4}_\d\d_[A-Z]+_[A-Z]+$/.test(g.id) && !isNaN(Date.parse(g.start_utc)); }).map(function (g) {
-      return { id: g.id, week: Number(g.id.slice(5, 7)), start: g.start_utc, away: g.away.abbr, home: g.home.abbr };
+      return { id: g.id, season: Number(g.id.slice(0, 4)), week: Number(g.id.slice(5, 7)), start: g.start_utc, away: g.away.abbr, home: g.home.abbr };
     }).sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start) || (a.id < b.id ? -1 : 1); }) };
   }
-  function upcoming() { return board.games.filter(function (g) { return Date.parse(g.start) > Date.now(); }); }
+  // The id carries the season it belongs to, so a playoff game in January is still last year's. Week 1 of a new
+  // one beside last season's file once ranked everybody for it (review of PR 119, 2026-12-30).
+  function upcoming() { return board.games.filter(function (g) { return Date.parse(g.start) > Date.now() && (!model || g.season === model.data.season); }); }
+  // Over: the board has moved on to a later season, or it is March.
+  function over() {
+    var season = model.data.season;
+    return board.games.some(function (g) { return g.season > season; }) || Date.now() >= Date.UTC(season + 1, 2, 1, 5);
+  }
   function nextGame(club) { return upcoming().filter(function (g) { return g.home === club || g.away === club; })[0] || null; }
   function day(ms) { return new Date(ms).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }); }
   function clock(ms) { return new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(/\s/g, " "); }
@@ -180,25 +197,56 @@
   // club plays each week but one, and all have had their week off by Week 14, so after that the number of
   // games before a week is known. Before it, one short may be the week off.
   function behind(club) {
-    var g = nextGame(club), week = Math.min(g ? g.week : model.data.through, REGULAR_WEEKS + 1), have = Object.keys(model.clubs[club] || {}).filter(function (w) { return w < week; }).length;
-    return Math.max(0, (week > REGULAR_WEEKS ? REGULAR : week - 2) - have) || 0;
+    var g = nextGame(club), week = Math.min(g ? g.week : model.data.through, REGULAR_WEEKS + 1), have = model.clubs[club] || {}, n = 0, empty = [];
+    for (var w = 1; w < week; w++) { if (have[w]) n++; else empty.push(w); }
+    return { club: club, games: Math.max(0, (week > REGULAR_WEEKS ? REGULAR : week - 2) - n) || 0, empty: empty };
   }
+  // Those that may have been his: of a club he was on, in a week he has no game of his own for. A former
+  // club's game from after he left is nothing to him.
+  function missing(p) {
+    var clubs = {};
+    Object.keys(p.rows).forEach(function (w) { clubs[p.rows[w].club] = true; });
+    if (p.club) clubs[p.club] = true;
+    return Object.keys(clubs).map(behind).filter(function (x) {
+      x.weeks = x.empty.filter(function (w) { return !p.rows[w] && clubsAt(p, w).indexOf(x.club) >= 0; });
+      return x.games && x.weeks.length;
+    });
+  }
+  function unsettled(p) { return p.unsure.length + missing(p).reduce(function (n, x) { return n + Math.min(x.games, x.weeks.length); }, 0); }
 
   // ---------------------------------------------------------------- what is known about his next game
   function reportAge() {
     var t = Date.parse((model.data.files || {}).injuries || "");
-    return isNaN(t) ? { old: true, words: "The injury report file has no time on it, so nobody can say how old it is." }
-      : { old: Date.now() - t > OLD_MS, words: "Injury report file from " + day(t) + ", " + clock(t) + "." };
+    if (isNaN(t) || t > Date.now() + SKEW_MS) return { old: true, words: "The injury report file has no time that can be trusted, so nobody can say how old it is." };
+    return { old: Date.now() - t > OLD_MS, words: "Injury report file from " + day(t) + ", " + clock(t) + "." };
+  }
+  // Over everything that finds a player: the list, the search and a game. Not a word when the season is over.
+  function injuryNote() {
+    if (over()) return "";
+    var a = reportAge();
+    return a.old ? '<div class="tk-check" role="status" data-ni-injury="old"><p><b>Injury news here may be out of date.</b> ' + esc(a.words) + " Look for later news before you use any of this.</p></div>"
+      : '<p class="tk-note" data-ni-injury="new">' + esc(a.words) + " No mark does not mean he is playing.</p>";
+  }
+  // The daily read missed: what is here is good, and not today's. Mornings are left alone, because that is
+  // when it is read.
+  function readNote() {
+    var now = new Date(), zone = { timeZone: "America/New_York" }, today = now.toLocaleDateString("en-CA", zone), hour = Number(now.toLocaleTimeString("en-GB", zone).slice(0, 2)) % 24, days = Math.round((Date.parse(today) - Date.parse(model.data.read)) / 864e5);
+    if (over()) return '<div class="tk-check" role="status"><p><b>These are the ' + model.data.season + " season’s games, and that season is over.</b> Nothing here is about a game to come.</p></div>";
+    return days > 1 || days === 1 && hour >= 12 || isNaN(days) ? '<div class="tk-check" role="status"><p><b>These files were last read ' + (isNaN(days) ? "at an unknown time" : esc(day(Date.parse(model.data.read + "T12:00:00Z")))) + ".</b> A later game or correction is not in the counts.</p></div>" : "";
   }
   // {warn, short, text}. Not listed is never called healthy, and no report is not "not listed".
   function health(p) {
+    if (over()) return { warn: true, short: "", text: "From the " + model.data.season + " season, which is over. His club and his health now are not known here." };
+    if (!p.club) return { warn: true, short: "Club not known", text: "The roster file does not give him one club, so no next game is shown." };
     if (!p.active) return { warn: true, short: "Not on an active roster", text: "He is not on a club’s active roster now, so no next game is shown." };
-    var g = nextGame(p.club), report = (model.data.teams[p.club] || {}).report, practice = p.practice ? ({ Full: "full practice", Limited: "limited practice", None: "did not practice" })[p.practice] : "";
+    var g = nextGame(p.club), team = model.data.teams[p.club] || {}, listed = p.reported !== undefined ? p.reported : p.practice !== undefined ? team.report : null, practice = p.practice ? ({ Full: "full practice", Limited: "limited practice", None: "did not practice" })[p.practice] : "", early = p.dropped ? " Today’s file no longer lists him, and does not say why." : "", late = reportAge().old ? " That file may be out of date." : "";
     if (!g) return { warn: false, short: "", text: board.failed ? "NFL games did not load in this update, so his next one is not known here." : "His next game is not on our board yet." };
-    if (report !== g.week) return { warn: true, short: "", text: "No Week " + g.week + " injury report from " + p.club + " on file yet, so his status is not known." };
-    if (p.status) return { warn: true, short: p.status, text: "Listed " + p.status + " for Week " + g.week + (practice ? ", " + practice : "") + "." };
-    if (p.practice !== undefined) return { warn: true, short: practice ? "On the report, " + practice : "On the report", text: "On the Week " + g.week + " report" + (practice ? ", " + practice : "") + ". No game status given." };
-    return { warn: false, short: "", text: "Not listed on " + p.club + "’s Week " + g.week + " report. That does not confirm he is playing." };
+    // His own line for this week comes first, whichever club wrote it.
+    if (listed === g.week && p.status) return { warn: true, status: p.status, short: p.status, text: "Listed " + p.status + " for Week " + g.week + (practice ? ", " + practice : "") + "." + early + late };
+    if (listed === g.week) return { warn: true, doubt: p.dropped, short: practice ? "On the report, " + practice : "On the report", text: "On the Week " + g.week + " report" + (practice ? ", " + practice : "") + ". No game status given." + early + late };
+    if (team.report !== g.week) return { warn: true, short: "No Week " + g.week + " injury report yet", text: "No Week " + g.week + " injury report from " + p.club + " on file yet, so his status is not known." };
+    if (team.lost) return { warn: true, doubt: true, short: "Injury status not certain", text: plural(team.lost, "entry").replace("entrys", "entries") + " on " + p.club + "’s Week " + g.week + " report cannot be matched to a player, so he may be on it." + late };
+    return { warn: false, short: "", text: "Not listed on " + p.club + "’s Week " + g.week + " report. That does not confirm he is playing." + late };
   }
 
   // ---------------------------------------------------------------- who cleared it most often
@@ -208,24 +256,19 @@
   //
   // A man with any game that cannot be settled is left off, because it could be the one that puts him on or
   // moves him. He is still found by the search, with the reason.
-  function settled(p) {
-    var clubs = {};
-    Object.keys(p.rows).forEach(function (w) { clubs[p.rows[w].club] = true; });
-    clubs[p.club] = true;
-    return !p.unsure.length && !Object.keys(clubs).some(behind);
-  }
+  function settled(p) { return !unsettled(p); }
   function compare(a, b) { return b.season.hit * a.season.games - a.season.hit * b.season.games || b.season.games - a.season.games || (a.p.id < b.p.id ? -1 : 1); }
   function rank(m, line) {
     var out = { list: [], check: [], few: 0, unsettled: 0, out: 0 }, w = WORK[m.work];
     model.list.forEach(function (p) {
-      var g = p.active && nextGame(p.club);
+      var g = p.active && nextGame(p.club), h = health(p);
       if (!g) return;
-      var regular = p.played.slice(0, LIST_GAMES).filter(function (r) { return r[w.at] >= w.regular; }).length, now = (model.data.teams[p.club] || {}).report === g.week ? p.status : "";
+      var regular = p.played.slice(0, LIST_GAMES).filter(function (r) { return r[w.at] >= w.regular; }).length;
       if (!settled(p)) { out.unsettled++; return; }
       if (p.played.length < LIST_GAMES || regular < LIST_REGULAR) { out.few++; return; }
-      if (now === "Out") { out.out++; return; }
+      if (h.status === "Out") { out.out++; return; }
       var c = { p: p, game: g, season: tally(p.played, m, "atleast", line), l10: tally(last(p.played, 10), m, "atleast", line), l5: tally(last(p.played, 5), m, "atleast", line), post: tally(p.playoffs, m, "atleast", line), work: average(p.played, w.at), work5: average(last(p.played, 5), w.at) };
-      out[now === "Questionable" || now === "Doubtful" ? "check" : "list"].push(c);
+      out[h.status || h.doubt ? "check" : "list"].push(c);
     });
     out.list.sort(compare); out.check.sort(compare);
     // The same share of the same number of games is the same place.
@@ -260,26 +303,26 @@
       return words.every(function (w) { return hay.indexOf(" " + w) >= 0; });
     });
   }
-  function count(p) { return plural(p.played.length, "game") + (p.playoffs.length ? " and " + p.playoffs.length + " in the playoffs" : ""); }
+  function count(p) { return plural(p.played.length, "game") + (over() ? " in " + model.data.season : "") + (p.playoffs.length ? " and " + p.playoffs.length + " in the playoffs" : ""); }
   function foundRow(p) {
-    var g = p.active && nextGame(p.club), h = health(p);
+    var g = p.active && nextGame(p.club), h = health(p), open = unsettled(p);
     return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id) + '">' + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(p.pos + (p.club ? " · " + p.club : "")) + "</small></span>" +
-      '<span class="ni-sub">' + esc((g ? where(g) + " · " : "") + count(p)) + "</span>" + (h.warn && h.short ? '<span class="tk-i-why">' + esc(h.short) + "</span>" : "") + (p.unsure.length ? '<span class="tk-i-why">' + plural(p.unsure.length, "game") + " not settled</span>" : "") + "</span></button></li>";
+      '<span class="ni-sub">' + esc((g ? where(g) + " · " : "") + count(p)) + "</span>" + (h.warn && h.short ? '<span class="tk-i-why">' + esc(h.short) + "</span>" : "") + (open ? '<span class="tk-i-why">' + plural(open, "game") + " not settled</span>" : "") + "</span></button></li>";
   }
   function share(t) { return t.hit + "/" + t.games; }
   function rankRow(c, m) {
     var p = c.p, h = health(p), w = WORK[m.work];
     return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id + "|" + m.key + "|" + ui.line[m.key]) + '"><span class="tk-i-no">' + (c.place || "") + "</span>" + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(c.game)) + '</small></span><span class="tk-i-counts"><span><b>' + share(c.season) + "</b> season</span> <span><b>" + share(c.l10) + "</b> L10</span> <span><b>" + share(c.l5) + "</b> L5</span></span>" +
-      '<span class="ni-sub">' + esc(w.name + " " + one(c.work) + " a game, " + one(c.work5) + " in his last\u00a05" + (c.post.games ? " · Playoffs, apart " + share(c.post) : "")) + "</span>" + (h.warn ? '<span class="tk-i-why">' + esc(h.short || "No Week " + c.game.week + " injury report yet") + "</span>" : "") + "</span></button></li>";
+      '<span class="ni-sub">' + esc(w.name + " " + one(c.work) + " a game, " + one(c.work5) + " in his last\u00a05" + (c.post.games ? " · Playoffs, apart " + share(c.post) : "")) + "</span>" + (h.warn ? '<span class="tk-i-why">' + esc(h.short) + "</span>" : "") + "</span></button></li>";
   }
   function rankHtml() {
     if (!upcoming().length) return "";
     var m = market(ui.stat), line = ui.line[m.key] = ui.line[m.key] || m.open, r = rank(m, line), w = WORK[m.work], show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length;
     var left = [r.few ? r.few + " with too few games or too little of the ball" : "", r.unsettled ? r.unsettled + " with a game that is not settled" : "", r.out ? r.out + " listed Out" : ""].filter(Boolean);
     return '<h3 class="tk-h">Who cleared it most often</h3><div class="tk-i-chips" role="group" aria-label="Statistic">' + MARKETS.map(function (x) { return '<button type="button" data-ni="stat" data-arg="' + x.key + '" aria-pressed="' + (x === m) + '">' + x.chip + "</button>"; }).join("") + '</div><div class="ni-ladder" role="group" aria-label="Number, the same for everybody">' + m.ladder.map(function (x) { return '<button type="button" data-ni="line" data-arg="' + x + '" aria-pressed="' + (x === line) + '">' + x + "+</button>"; }).join("") + "</div>" +
-      (r.list.length ? '<p class="tk-note">Share of this season’s games with ' + line + "+ " + m.name.toLowerCase() + ', highest first. Past games. Not a chance for this game.</p><ol class="tk-i-list">' + show.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" + (show.length < r.list.length ? button("more", "Show " + (r.list.length - show.length) + " more", "tk-btn tk-i-more") : "")
+      (r.list.length ? '<p class="tk-note">Share of ' + model.data.season + ' regular season games with ' + line + "+ " + m.name.toLowerCase() + ', highest first. Past games. Not a chance for this game.</p><ol class="tk-i-list">' + show.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" + (show.length < r.list.length ? button("more", "Show " + (r.list.length - show.length) + " more", "tk-btn tk-i-more") : "")
         : '<p class="tk-wait">Nobody with a game to come can be listed for this statistic.</p>') +
-      (r.check.length ? '<h3 class="tk-h">Check first</h3><p class="tk-note">Listed Questionable or Doubtful, so they have no place above.</p><ol class="tk-i-list">' + r.check.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" : "") +
+      (r.check.length ? '<h3 class="tk-h">Check first</h3><p class="tk-note">Listed Questionable or Doubtful, or the report leaves a doubt about them, so they have no place above.</p><ol class="tk-i-list">' + r.check.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" : "") +
       '<p class="tk-note" data-ni-left>' + plural(n, "player") + " compared, each with " + LIST_GAMES + " or more games and " + w.regular + " or more " + w.name.toLowerCase() + " in at least " + LIST_REGULAR + " of his last " + LIST_GAMES + "." + (left.length ? " Left out: " + left.join(", ") + "." : "") + " Search finds anybody.</p>" +
       '<p class="tk-note">Over 16 games, luck alone can move a share by about 12 points either way, so places close together mean very little. These numbers are ours, not DraftKings’ lines.</p>';
   }
@@ -288,7 +331,7 @@
     if (!asking && !g) {
       return rankHtml() + (games.length ? '<h3 class="tk-h">Games to come</h3><ul class="tk-i-found">' + games.map(function (x) {
         return '<li><button type="button" class="tk-i-open ni-game" data-ni="game" data-arg="' + esc(x.id) + '">' + mark(x.away) + mark(x.home) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(x.away + " at " + x.home) + '</b></span><span class="ni-sub">' + esc(when(x.start)) + "</span></span></button></li>";
-      }).join("") + "</ul>" : '<p class="tk-wait">' + (board.failed ? "NFL games did not load in this update. There may still be some." : "No NFL game still to come on the current board.") + " You can still search anybody.</p>");
+      }).join("") + "</ul>" : '<p class="tk-wait">' + (board.failed ? "NFL games did not load in this update. There may still be some." : over() ? "No game of the " + model.data.season + " season is still to come." : "No NFL game still to come on the current board.") + " You can still search anybody.</p>");
     }
     var hits = search(ui.query, g ? [g.away, g.home] : null), all = ui.all || hits.length <= FOUND, head = g ? '<div class="tk-head"><h3>' + esc(where(g)) + "</h3>" + button("game", "All games", "tk-link", "") + "</div>" : "";
     return head + (hits.length ? '<p class="tk-note" role="status">' + plural(hits.length, "player") + ", most snaps on offense first.</p>" + '<ul class="tk-i-found">' + (all ? hits : hits.slice(0, FOUND)).map(foundRow).join("") + "</ul>" + (all ? "" : button("all", "Show " + (hits.length - FOUND) + " more", "tk-btn tk-i-more"))
@@ -297,7 +340,7 @@
   function footHtml() {
     var d = model.data, c = d.credit || {}, read = d.read === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
     function link(url, words) { return /^https:\/\/(github\.com|creativecommons\.org)\//.test(url || "") ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + words + "</a>" : words; }
-    return '<p class="tk-note">Games on file through Week ' + d.through + ". Files read " + (read ? "today" : esc(day(Date.parse(d.read + "T12:00:00Z")))) + '.</p><details class="tk-more ni-how"' + (ui.how ? " open" : "") + "><summary>What this counts</summary><dl>" + [
+    return '<p class="tk-note">The ' + d.season + " season, games on file through Week " + d.through + ". Files read " + (read ? "today" : esc(day(Date.parse(d.read + "T12:00:00Z")))) + '.</p><details class="tk-more ni-how"' + (ui.how ? " open" : "") + "><summary>What this counts</summary><dl>" + [
       ["A game", "is any one he was on the field for, special teams included. On the field with nothing to show for it counts as 0. Nothing is left out to change a count."],
       ["Left out", "a club’s game is held out for everybody on it when its snap counts, its players’ statistics and its totals do not agree. The page names it. This is a consistency check on one source, and a man listed for a snap or two too few could go unseen."],
       ["Not confirmed", "means his club’s special teams list looks short, so nobody can say he did not play."],
@@ -311,17 +354,20 @@
   // ---------------------------------------------------------------- one player
   function weeksOf(list) { return "Week" + (list.length > 1 ? "s " : " ") + list.map(function (r) { return r.week; }).sort(function (a, b) { return a - b; }).join(", "); }
   function warnings(p) {
-    var held = p.unsure.filter(function (r) { return r.kind === "held"; }), un = p.unsure.filter(function (r) { return r.kind === "unconfirmed"; }), out = [], short = p.active ? behind(p.club) : 0;
+    var held = p.unsure.filter(function (r) { return r.kind === "held"; }), un = p.unsure.filter(function (r) { return r.kind === "unconfirmed"; }), out = [];
     if (held.length) out.push(weeksOf(held) + (held.length > 1 ? " are" : " is") + " held out, because the files do not agree. The counts may be missing " + (held.length > 1 ? "them." : "it."));
     if (un.length) out.push(weeksOf(un) + ": not confirmed that he did not play, so the counts may be short.");
-    if (short) out.push(plural(short, "earlier game") + " of " + p.club + "’s " + (short > 1 ? "are" : "is") + " not on file yet.");
+    missing(p).forEach(function (x) {
+      out.push(plural(x.games, "game") + " of " + x.club + "’s" + (x.club !== p.club ? ", a former club," : "") + (x.games > 1 ? " are" : " is") + " not on file (Week " + x.weeks.join(" or ") + "), so his counts may be short.");
+    });
     return out.length ? '<div class="tk-check" role="status">' + out.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" : "";
   }
+  function pct(x) { return x == null ? "–" : Math.round(x) + "%"; }
   function one(x) { return x == null ? "–" : (Math.round(x * 10) / 10).toFixed(1); }
   function panelHtml() {
     var p = model.players[panel.id], m = market(panel.market), w = WORK[m.work], line = readLine(m, panel.form, panel.text), g = p.active && nextGame(p.club), h = health(p), age = reportAge();
     paint("head", '<button type="button" class="tk-link tk-i-back" data-ni="back">‹ All players</button><div class="tk-i-id">' + mark(p.club) + "<div><h2>" + esc(p.name) + "</h2><p>" + esc(p.pos + (p.club ? " · " + p.club : "") + (g ? " · " + where(g) : "")) + '</p></div></div><p class="tk-note' + (h.warn ? " is-warn" : "") + '">' + esc(h.text) + "</p>" +
-      (g ? '<p class="tk-note' + (age.old ? " is-warn" : "") + '">' + esc(age.words) + (age.old ? " It may be out of date." : "") + " Who is inactive on the day is not known here.</p>" : "") + warnings(p));
+      (!over() ? '<p class="tk-note' + (age.old ? " is-warn" : "") + '">' + esc(age.words) + (age.old ? " It may be out of date. Look for later news." : "") + " Who is inactive on the day is not known here.</p>" : "") + warnings(p));
     paint("set", '<div class="tk-i-chips" role="group" aria-label="Statistic">' + ORDER[p.pos].map(market).map(function (x) { return '<button type="button" data-ni="market" data-arg="' + x.key + '" aria-pressed="' + (x === m) + '">' + x.chip + "</button>"; }).join("") + '</div><div class="tk-edit"><div class="tk-seg" role="group" aria-label="Kind">' + [["atleast", "N+"], ["over", "Over"], ["under", "Under"]].map(function (f) {
       return '<button type="button" data-ni="form" data-arg="' + f[0] + '" aria-pressed="' + (panel.form === f[0]) + '">' + f[1] + "</button>";
     }).join("") + '</div><div class="tk-step"><button type="button" class="tk-btn" data-ni="step" data-arg="-1" aria-label="Lower by ' + m.step + '">−</button><input type="text" inputmode="decimal" autocomplete="off" data-ni-in="line" aria-label="' + m.name + '" aria-describedby="niWants"><button type="button" class="tk-btn" data-ni="step" data-arg="1" aria-label="Raise by ' + m.step + '">+</button></div></div><p class="tk-note is-warn" id="niWants" role="status"></p>',
@@ -338,17 +384,17 @@
     var after = p.playoffs.length ? '<p class="ni-post"><b>Playoffs, apart</b> ' + (line == null ? "–" : (function (t) { return esc(brief(panel.form, line)) + " in " + t.hit + " of " + t.games + (t.equal ? ", " + plural(t.equal, "push").replace("pushs", "pushes") : ""); })(tally(p.playoffs, m, panel.form, line))) + "</p>" : "";
     paint("counts", '<table class="tk-i-table"><thead><tr><th scope="col">' + m.name + "</th>" + WINDOWS.map(function (x) { return '<th scope="col">' + x[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
       tr(line == null ? "–" : brief(panel.form, line), counts ? counts.map(some) : ["–", "–", "–"], "is-on") + (push ? tr("Exactly " + line + " <small>push</small>", counts.map(function (t) { return t.games ? t.equal : "–"; }), "is-push") : "") +
-      tr(w.name + " <small>a game</small>", cells.map(function (r) { return one(average(r, w.at)); }), "ni-work") + tr("Offense snaps", cells.map(function (r) { return r.length ? Math.round(average(r, "share")) + "%" : "–"; }), "ni-work") + "</tbody></table>" + after +
-      '<p class="tk-note">' + (push ? "A push is neither over nor under, and it is in the number of games. " : "") + (p.playoffs.length ? "The table is the regular season. " : "") + "Past games. Not a chance for this game.</p>" +
-      (c ? '<div class="ni-change' + (c.work || c.snaps ? " is-moved" : "") + '">' + (c.work || c.snaps ? "<b>His " + (c.work && c.snaps ? "workload and snaps" : c.work ? "workload" : "snaps") + " changed</b>" : "") + "<span>" + w.name + " " + one(c.now) + " in his last 5, " + one(c.then) + " before.</span><span>Offense snaps " + Math.round(c.share) + "% in his last 5, " + Math.round(c.was) + "% before.</span></div>"
+      tr(w.name + " <small>a game</small>", cells.map(function (r) { return one(average(r, w.at)); }), "ni-work") + tr("Offense snaps", cells.map(function (r) { return pct(average(r, "share")); }), "ni-work") + "</tbody></table>" + after +
+      '<p class="tk-note">' + (push ? "A push is neither over nor under, and it is in the number of games. " : "") + (p.playoffs.length ? "The table is the regular season. " : "") + "Past games of the " + model.data.season + " season. Not a chance for this game.</p>" +
+      (c ? '<div class="ni-change' + (c.work || c.snaps ? " is-moved" : "") + '">' + (c.work || c.snaps ? "<b>His " + (c.work && c.snaps ? "workload and snaps" : c.work ? "workload" : "snaps") + " changed</b>" : "") + "<span>" + w.name + " " + one(c.now) + " in his last 5, " + one(c.then) + " before.</span><span>Offense snaps " + pct(c.share) + " in his last 5, " + pct(c.was) + " before.</span></div>"
         : p.played.length ? '<p class="tk-note">Too few games to compare his last 5 with the ones before.</p>' : ""));
 
     var both = m.work !== m.key;
-    paint("log", '<h3 class="tk-h">Game by game</h3><table class="ni-log"><thead><tr><th scope="col">Week</th><th scope="col">Game</th><th scope="col">' + m.chip + "</th>" + (both ? '<th scope="col">' + w.head + "</th>" : "") + '<th scope="col">Snaps</th></tr></thead><tbody>' + p.log.map(function (r) {
+    paint("log", '<h3 class="tk-h">' + model.data.season + ' season, game by game</h3><table class="ni-log"><thead><tr><th scope="col">Week</th><th scope="col">Game</th><th scope="col">' + m.chip + "</th>" + (both ? '<th scope="col">' + w.head + "</th>" : "") + '<th scope="col">Snaps</th></tr></thead><tbody>' + p.log.map(function (r) {
       var head = '<th scope="row">' + r.week + "</th><td>" + esc((r.game.home ? "vs " : "at ") + r.game.opp) + (r.club !== p.club ? " <small>for " + esc(r.club) + "</small>" : "") + "</td>", span = both ? 3 : 2;
       if (r.kind !== "played") return '<tr class="is-off">' + head + '<td colspan="' + span + '">' + { held: "Held out", unconfirmed: "Not confirmed", out: "Did not play" }[r.kind] + "</td></tr>";
       var v = value(r, m), t = line == null ? null : tally([r], m, panel.form, line), words = (r.game.playoff ? ["Playoffs"] : []).concat(r.words);
-      return "<tr" + (t && t.hit ? ' class="is-hit"' : "") + ">" + head + "<td><b>" + v + "</b>" + (t && t.hit ? '<span class="sr-only"> cleared</span>' : t && t.equal ? " <small>push</small>" : "") + "</td>" + (both ? "<td>" + r[w.at] + "</td>" : "") + "<td>" + r.share + "%</td></tr>" +
+      return "<tr" + (t && t.hit ? ' class="is-hit"' : "") + ">" + head + "<td><b>" + v + "</b>" + (t && t.hit ? '<span class="sr-only"> cleared</span>' : t && t.equal ? " <small>push</small>" : "") + "</td>" + (both ? "<td>" + r[w.at] + "</td>" : "") + "<td>" + pct(r.share) + "</td></tr>" +
         (words.length ? '<tr class="ni-words"><td></td><td colspan="' + (span + 1) + '">' + words.join(" · ") + "</td></tr>" : "");
     }).join("") + "</tbody></table>" + (p.first > 1 ? '<p class="tk-note">His first game on file is Week ' + p.first + ". Nothing is said here about the weeks before it.</p>" : "") + '<p class="tk-note">Bright means it cleared your number.</p>');
   }
@@ -361,6 +407,7 @@
     host.querySelector("[data-ni-one]").hidden = !ready || !panel;
     if (!ready) return;
     paint("foot", footHtml());
+    paint("note", readNote() + (panel ? "" : injuryNote()));
     if (panel) { panelHtml(); return; }
     paint("find", '<input type="search" class="tk-i-find" data-ni-in="query" placeholder="Search a player or a team" aria-label="Search a player or a team" autocomplete="off" autocorrect="off" spellcheck="false">', "find");
     var box = part("find").querySelector("input");
@@ -462,7 +509,7 @@
     coming = upcoming().map(function (g) { return g.id; }).join();
     painted = {};
     var nav = choice("nfl");
-    root.innerHTML = SP.picks.frame.heading("Ideas") + nav + '<div class="tk ni" data-ni-host><div data-ni-part="stop"></div><div data-ni-browse hidden><div data-ni-part="find"></div><div data-ni-part="list"></div></div><div data-ni-one hidden>' + ["head", "set", "counts", "log"].map(function (k) { return '<div data-ni-part="' + k + '"></div>'; }).join("") + '</div><div data-ni-part="foot"></div></div>';
+    root.innerHTML = SP.picks.frame.heading("Ideas") + nav + '<div class="tk ni" data-ni-host><div data-ni-part="stop"></div><div data-ni-part="note"></div><div data-ni-browse hidden><div data-ni-part="find"></div><div data-ni-part="list"></div></div><div data-ni-one hidden>' + ["head", "set", "counts", "log"].map(function (k) { return '<div data-ni-part="' + k + '"></div>'; }).join("") + '</div><div data-ni-part="foot"></div></div>';
     host = root.querySelector("[data-ni-host]");
     arrive();
     draw();

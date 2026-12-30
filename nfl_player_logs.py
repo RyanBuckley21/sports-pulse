@@ -37,6 +37,20 @@ SPECIAL TEAMS. Where a club's special-teams snaps are more than 2 below the oppo
 may be missing from its list. Everybody who IS listed still counts. Nobody else can be said not
 to have played (the second mark on the club's game; 4 club games of 2026 to Week 16).
 
+COMPLETE, OR NOT USED (review of PR 119, 2026-12-30). A file cut off at the end of a line is still a good
+CSV. Cut one source and the rule above holds its games out, honestly, and the season's history is gone all
+the same; cut the injury report and a man listed Out reads as "not listed". So:
+
+    * the bytes are held to the length and checksum the server names, where it names them;
+    * the snapshot is held to the one on record (`against`). More than a few (`narrow`) of anything lost that
+      was there before is a source failing, and the whole set is refused. The file on record stays, and the
+      next of the morning's runs asks again;
+    * a few is what a correction looks like. It is taken, named, and read once more that morning;
+    * with nothing on record to compare, the season's older weeks and each club's roster are held to
+      themselves (`alone`).
+
+What that cannot see: a report cut short the first time it is ever read, if the server names no length.
+
 THE ROW. [week, club, share of offense %, offense, defense, special teams snaps] and, when he has a
 statistics row, the eight counts in the order of FIELDS. Only games he played in are rows.
 
@@ -45,9 +59,11 @@ that game's. The club he is on now is the roster's, and only while the roster ca
 """
 
 import argparse
+import base64
 import csv
 import datetime
 import email.utils
+import hashlib
 import io
 import json
 import os
@@ -71,15 +87,15 @@ COUNTS = ["completions", "attempts", "passing_yards", "carries", "rushing_yards"
 #: name: (address, the columns it must have)
 FILES = {
     "stats": ("stats_player/stats_player_week_{}.csv",
-              ["player_id", "season_type", "week", "game_id", "team", "opponent_team"] + COUNTS),
+              ["season", "player_id", "season_type", "week", "game_id", "team", "opponent_team"] + COUNTS),
     "clubs": ("stats_team/stats_team_week_{}.csv",
-              ["season_type", "week", "game_id", "team", "opponent_team"] + COUNTS),
+              ["season", "season_type", "week", "game_id", "team", "opponent_team"] + COUNTS),
     "snaps": ("snap_counts/snap_counts_new_{}.csv",
-              ["game_id", "game_type", "week", "player", "gsis_id", "position", "team", "opponent",
+              ["season", "game_id", "game_type", "week", "player", "gsis_id", "position", "team", "opponent",
                "offense_snaps", "offense_pct", "defense_snaps", "st_snaps"]),
-    "roster": ("rosters/roster_{}.csv", ["gsis_id", "team", "position", "status", "full_name", "week"]),
+    "roster": ("rosters/roster_{}.csv", ["season", "gsis_id", "team", "position", "status", "full_name", "week"]),
     "injuries": ("injuries/injuries_{}.csv",
-                 ["gsis_id", "team", "week", "report_status", "practice_status"]),
+                 ["season", "gsis_id", "team", "week", "position", "report_status", "practice_status"]),
 }
 FIELDS = ["week", "club", "share", "off", "def", "st"] + COUNTS
 GROUP = {"QB": "QB", "RB": "RB", "HB": "RB", "FB": "RB", "WR": "WR", "TE": "TE"}
@@ -88,6 +104,17 @@ CREDIT = {"text": "Data: nflverse, CC BY 4.0, reduced and combined by Sports Pul
           "license": "https://creativecommons.org/licenses/by/4.0/"}
 SHORT = 2                  # snaps, in both checks
 WITHIN = 0.01
+#: The most of any one kind (club games, a man's games, men on the roster) a later set may lose and still be a
+#: correction: 2, or 1% where there are more, and never over 6. One game is two club games. A judgment, not a
+#: measurement: no two readings have been compared yet.
+NARROW, NARROW_SHARE, NARROW_MOST = 2, 0.01, 6
+#: Of the men on a week's report, how many may leave it before the report is called cut short. Loose, because
+#: each keeps the status he had (`d`) whichever it was.
+LEFT_REPORT = 0.25
+#: Points a man's share may differ from his own snaps over the club's. It was 2 at most in 6,309 rows of 2026.
+SHARE_OFF = 5
+BAD_SHARES = 10            # more shares than this that cannot be read is the file, not a slip
+ROSTER_GAP = 0.10          # of the men in a club's last game who may be missing from the roster
 #: Upstream finishes its morning build about 5 AM Eastern. One good set a day, asked for in the
 #: morning only, so the most a bad day can cost is TRIES a file in each of the morning's runs.
 FIRST_HOUR, LAST_HOUR = 6, 12
@@ -116,10 +143,12 @@ def fetch(session, season, clock=time.monotonic, sleep=time.sleep):
             if left <= 1:
                 raise BadSet("{}: out of time ({})".format(name, error or "not asked for"))
             try:
-                r = session.get(BASE + path.format(season), timeout=min(30, left))
+                # Uncompressed, so that the length the server names is the length that arrives.
+                r = session.get(BASE + path.format(season), timeout=min(30, left), headers={"Accept-Encoding": "identity"})
                 if r.status_code == 404 and name == "stats":
                     raise NoSeason("nflverse has no {} player statistics".format(season))
                 r.raise_for_status()
+                whole(r)
                 got = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
                 break
             except NoSeason:
@@ -146,14 +175,35 @@ def fetch(session, season, clock=time.monotonic, sleep=time.sleep):
     return rows, times
 
 
+def whole(reply):
+    """Raises when fewer (or other) bytes arrived than the server says it sent."""
+    size, digest = reply.headers.get("Content-Length"), reply.headers.get("Content-MD5")
+    if size and not reply.headers.get("Content-Encoding") and int(size) != len(reply.content):
+        raise IOError("{} bytes of {} arrived".format(len(reply.content), size))
+    if digest and base64.b64encode(hashlib.md5(reply.content).digest()).decode() != digest:
+        raise IOError("the bytes do not match the server's checksum")
+
+
 def number(row, key):
     try:
         value = float(row[key])
-    except ValueError:
-        raise BadSet("{} is {!r} in {}".format(key, row[key], row.get("game_id")))
-    if value != int(value):
-        raise BadSet("{} is {!r} in {}".format(key, row[key], row.get("game_id")))
-    return int(value)
+        if value == int(value) and (value >= 0 or "yards" in key):
+            return int(value)
+    except (ValueError, OverflowError):
+        pass
+    raise BadSet("{} is {!r} in {}".format(key, row[key], row.get("game_id") or row.get("team")))
+
+
+def share_of(line, club_snaps):
+    """His percentage of the club's offensive snaps, or None: blank, not a share, or not the one his own
+    snaps give. A blank one read as 0 made a regular a man who hardly played."""
+    try:
+        pct = 100 * float(line["pct"])
+    except (TypeError, ValueError):
+        return None
+    if not 0 <= pct <= 100 or not club_snaps or abs(pct - 100 * line["off"] / club_snaps) > SHARE_OFF:
+        return None
+    return round(pct)
 
 
 def held(key, opponent, snaps, stats, clubs):
@@ -162,12 +212,14 @@ def held(key, opponent, snaps, stats, clubs):
     mine, theirs = snaps.get(key), snaps.get((game, opponent))
     if not mine or not theirs:
         return "no snaps for {}".format(club if not mine else opponent)
-    if any(r["opponent"] != opponent for r in mine.values()):
+    if any(r["opponent"] != opponent for r in mine.values()) or any(r["opponent"] != club for r in theirs.values()):
         return "the snap file names another opponent"
     offense, defense = sum(r["off"] for r in mine.values()), sum(r["def"] for r in theirs.values())
     if offense < defense - SHORT or abs(offense - defense) > WITHIN * defense:
         return "{} offensive snaps against {} defensive".format(offense, defense)
     lines = stats.get(key, [])
+    if any(r["opponent"] != opponent for r in lines + ([clubs[key]] if key in clubs else [])):
+        return "the statistics name another opponent"
     absent = [r["player_id"] or "a line with no id" for r in lines
               if not r["player_id"] or not any(mine.get(r["player_id"], {}).get(k) for k in ("off", "def", "st"))]
     if absent:
@@ -184,6 +236,10 @@ def held(key, opponent, snaps, stats, clubs):
 def build(rows, times, season, read):
     """The file's contents, and [(game, club, why)] for what was held out. Raises BadSet."""
     snaps, stats, clubs, kind, twice = {}, {}, {}, {}, set()
+    for name, got in rows.items():
+        other = next((r["season"] for r in got if r["season"] != str(season)), None)
+        if other is not None:
+            raise BadSet("{} has a row of season {!r}".format(name, other))
 
     def sides(row, playoff):
         """Every game id names its own week and clubs: 2026_16_AWY_HOM. A row that disagrees with
@@ -214,13 +270,19 @@ def build(rows, times, season, read):
         if r["player_id"] and (key[0], r["player_id"]) in seen:
             raise BadSet("{} has two statistics rows in {}".format(r["player_id"], key[0]))
         seen.add((key[0], r["player_id"]))
-        stats.setdefault(key, []).append(dict({c: number(r, c) for c in COUNTS}, player_id=r["player_id"]))
+        stats.setdefault(key, []).append(dict({c: number(r, c) for c in COUNTS}, player_id=r["player_id"], opponent=r["opponent_team"]))
     for r in rows["clubs"]:
         key = sides(r, r["season_type"] != "REG")
         if key in clubs:
             raise BadSet("{} has two club rows in {}".format(key[1], key[0]))
-        clubs[key] = {c: number(r, c) for c in COUNTS}
+        clubs[key] = dict({c: number(r, c) for c in COUNTS}, opponent=r["opponent_team"])
 
+    weeks = {}
+    for gid in kind:
+        _, week, away, home = gid.split("_")
+        for club in (away, home):
+            if weeks.setdefault((club, int(week)), gid) != gid:
+                raise BadSet("{} has two games in week {}".format(club, int(week)))
     out, games, short = [], [], []
     for gid in sorted(kind, key=lambda g: (int(g.split("_")[1]), g)):
         _, week, away, home = gid.split("_")
@@ -243,25 +305,35 @@ def build(rows, times, season, read):
 
     return {
         "season": season, "through": max(g["w"] for g in games), "read": read, "files": times,
-        "credit": CREDIT, "fields": FIELDS, "teams": teams(games, rows["injuries"]),
+        "rows": {name: len(got) for name, got in rows.items()},
+        "credit": CREDIT, "fields": FIELDS, "teams": teams(games, rows),
         "players": people(rows, snaps, stats, {(g["id"], c): g[s][1] for g in games for s, c in (("as", g["a"]), ("hs", g["h"]))}),
         "games": games,
     }, out, short
 
 
-def teams(games, injuries):
-    """Each club's color, mark and the last week it has an injury report for. A week with no report
-    at all is not the same as a report that leaves a man off."""
-    report = {}
-    for r in injuries:
+def teams(games, rows):
+    """Each club's color, mark, the last week it has an injury report for, and `lost`: how many of our
+    positions on that report belong to nobody we can name. A week with no report at all is not the same as a
+    report that leaves a man off."""
+    report, lost, known = {}, {}, {r["gsis_id"] for name in ("roster", "snaps") for r in rows[name] if r["gsis_id"]}
+    for r in rows["injuries"]:
         report[r["team"]] = max(report.get(r["team"], 0), number(r, "week"))
-    return {k: {"color": (team_meta.get_team_meta("nfl", k) or {}).get("color"),
-                "logo": generate_stats.team_logo_path("nfl", k), "report": report.get(k, 0)}
-            for k in sorted({c for g in games for c in (g["a"], g["h"])})}
+    for r in rows["injuries"]:
+        if number(r, "week") == report[r["team"]] and r["gsis_id"] not in known and (r["position"] in GROUP or not r["position"]):
+            lost[r["team"]] = lost.get(r["team"], 0) + 1
+    out = {}
+    for k in sorted({c for g in games for c in (g["a"], g["h"])}):
+        out[k] = {"color": (team_meta.get_team_meta("nfl", k) or {}).get("color"),
+                  "logo": generate_stats.team_logo_path("nfl", k), "report": report.get(k, 0)}
+        if lost.get(k):
+            out[k]["lost"] = lost[k]
+    return out
 
 
 def people(rows, snaps, stats, usable):
-    """{id: {n: name, p: position, c: club now, a: 1 when active, s/w: status and practice, g: rows}}"""
+    """{id: {n: name, p: position, c: club now ("" when not known), a: 1 when active, s/w: status and
+    practice, i: the week they are for, g: rows}}"""
     roster, doubled = {}, set()
     for r in rows["roster"]:
         pid = r["gsis_id"]
@@ -269,22 +341,22 @@ def people(rows, snaps, stats, usable):
             doubled.add(pid)                              # two answers: no current club
         roster[pid] = r
     line = {(key, r["player_id"]): r for key, all_ in stats.items() for r in all_}
-    hurt, last = {}, {}
+    hurt = {}
     for r in rows["injuries"]:
         if r["report_status"] not in WORST:
             raise BadSet("injury status {!r} is new".format(r["report_status"]))
-        last[r["team"]] = max(last.get(r["team"], 0), number(r, "week"))
-    for r in rows["injuries"]:
-        if r["gsis_id"] and number(r, "week") == last[r["team"]]:
-            key = (r["gsis_id"], r["team"])
-            if key not in hurt or WORST[r["report_status"]] > WORST[hurt[key]["report_status"]]:
-                hurt[key] = r                             # two lines on one report: the worse one
-    played = {}
+        # His latest week, whichever club listed him: a man traded on a Tuesday can be on his old club's
+        # report. Two lines for one week: the worse one.
+        rank = (number(r, "week"), WORST[r["report_status"]])
+        if r["gsis_id"] and (r["gsis_id"] not in hurt or rank > hurt[r["gsis_id"]][0]):
+            hurt[r["gsis_id"]] = (rank, r)
+    total, played = {}, {}
     for (gid, club), listed in snaps.items():
+        total[(gid, club)] = round(sum(x["off"] for x in listed.values()) / 11)
         for pid, s in listed.items():
             if not pid.startswith("?") and (s["off"] or s["def"] or s["st"]):
                 played.setdefault(pid, []).append((int(gid.split("_")[1]), gid, club, s))
-    out = {}
+    out, bad = {}, 0
     for pid in sorted(played):
         his, now = sorted(played[pid], key=lambda x: x[:2]), roster.get(pid)
         position = GROUP.get(now["position"] if now else "") or GROUP.get(his[-1][3]["position"])
@@ -293,28 +365,116 @@ def people(rows, snaps, stats, usable):
         man = {"n": (now and now["full_name"]) or his[-1][3]["name"], "p": position,
                "c": now["team"] if now and pid not in doubled else "",
                "a": 1 if now and pid not in doubled and now["status"] == "ACT" else 0}
-        report = hurt.get((pid, man["c"]))
+        report = hurt.get(pid)
         if report:
-            man["s"] = report["report_status"]
-            man["w"] = PRACTICE.get(report["practice_status"], "")
-        man["g"] = []
+            man["s"], man["w"] = report[1]["report_status"], PRACTICE.get(report[1]["practice_status"], "")
+            man["i"] = report[0][0]
+        man["g"], weeks = [], [x[0] for x in his]
         for week, gid, club, s in his:
             r = line.get(((gid, club), pid))
-            share = round(100 * float(s["pct"] or 0))
-            # A held game keeps its place with no numbers: the page says it is held out.
-            man["g"].append([week, club] if not usable[(gid, club)] else
-                            [week, club, share, s["off"], s["def"], s["st"]] + ([r[c] for c in COUNTS] if r else []))
+            # A held game keeps its place with no numbers: the page says it is held out. So does a week in
+            # which two games list him: nobody can say which was his, and one must not replace the other.
+            if not usable[(gid, club)] or weeks.count(week) > 1:
+                if not man["g"] or man["g"][-1][0] != week:
+                    man["g"].append([week, club])
+                continue
+            share = share_of(s, total[(gid, club)])
+            bad += share is None
+            man["g"].append([week, club, share, s["off"], s["def"], s["st"]] + ([r[c] for c in COUNTS] if r else []))
         out[pid] = man
+    if bad > BAD_SHARES:
+        raise BadSet("{} offensive shares cannot be read".format(bad))
     return out
 
 
+def marks(data):
+    """{(game, club): [can be used, list is whole]}"""
+    return {(g["id"], g[c]): g[s][1:] for g in data["games"] for s, c in (("as", "a"), ("hs", "h"))}
+
+
+def narrow(of):
+    return min(max(NARROW, int(NARROW_SHARE * of)), NARROW_MOST)
+
+
+def alone(data):
+    """A set with nothing on record to hold it to: the first of a season."""
+    newest = data["through"]
+    old = sorted(k for k, m in marks(data).items() if not m[0] and int(k[0].split("_")[1]) < newest)
+    if len(old) > NARROW:
+        raise BadSet("{} club games before Week {} cannot be used, {} first".format(len(old), newest, " ".join(old[0])))
+
+
+def rostered(rows):
+    """The roster keeps a row for everybody who has been on a club this season, so a club whose last game's
+    backs, receivers and passers are not there has lost part of it. It needs nothing on record."""
+    known, last = {r["gsis_id"] for r in rows["roster"]}, {}
+    for r in rows["snaps"]:
+        last[r["team"]] = max(last.get(r["team"], ""), r["game_id"])
+    for club in sorted(last):
+        men = [r["gsis_id"] for r in rows["snaps"] if r["team"] == club and r["game_id"] == last[club] and r["gsis_id"] and r["position"] in GROUP]
+        gone = [m for m in men if m not in known]
+        if len(gone) > ROSTER_GAP * len(men):
+            raise BadSet("{} of {}'s last {} men are not on the roster file".format(len(gone), club, len(men)))
+
+
+def against(saved, data, rows):
+    """Holds a set to the one on record, same season. Returns what a correction took away, to be named and
+    read again; raises when it is more than that."""
+    for name, stamp in (saved.get("files") or {}).items():
+        if stamp and data["files"].get(name) and data["files"][name] < stamp:
+            raise BadSet("{} is older than the one on record".format(name))
+    was, now = marks(saved), marks(data)
+    gone = {k[0] for k in was} - {k[0] for k in now}
+    if gone:
+        raise BadSet("{} game(s) already on file are not in this set: {}".format(len(gone), ", ".join(sorted(gone)[:5])))
+    lost = {
+        "club games no longer usable": [" ".join(k) for k in sorted(was) if was[k][0] and not now[k][0]],
+        "club lists no longer whole": [" ".join(k) for k in sorted(was) if was[k][0] and was[k][1] and now[k][0] and not now[k][1]],
+        "men no longer on the roster": [], "games no longer a man's": [], "men no longer on a report": [],
+    }
+    listed = 0
+    roster, names, gids = {r["gsis_id"] for r in rows["roster"]}, data["players"], {}
+    for g in data["games"]:
+        gids[(g["w"], g["a"])] = gids[(g["w"], g["h"])] = g["id"]
+    for pid, man in saved["players"].items():
+        new = names.get(pid)
+        if man["c"] and pid not in roster:
+            lost["men no longer on the roster"].append(man["n"])
+        have = {(r[0], r[1]): len(r) > 2 for r in new["g"]} if new else {}
+        for r in man["g"]:
+            if len(r) > 2 and not have.get((r[0], r[1])) and now[(gids[(r[0], r[1])], r[1])][0]:
+                lost["games no longer a man's"].append("{} Week {}".format(man["n"], r[0]))
+        # Listed for this week and now not: his last status stays, marked, because no report ever says why.
+        # A later report of his own club's that leaves him off is a new week, and settles it.
+        week = man.get("i", (saved["teams"].get(man["c"]) or {}).get("report") if "s" in man else None)
+        listed += bool(week)
+        if new and week and new.get("i", 0) < week and (data["teams"].get(new["c"]) or {}).get("report", 0) <= week:
+            new.update({k: man[k] for k in ("s", "w") if k in man}, i=week, d=1)
+            if not man.get("d"):
+                lost["men no longer on a report"].append(man["n"])
+    for club, t in saved["teams"].items():
+        if (data["teams"].get(club) or {}).get("report", 0) < t["report"]:
+            raise BadSet("{}'s Week {} injury report is gone".format(club, t["report"]))
+    for name, had in (saved.get("rows") or {}).items():
+        if len(rows[name]) < had - max(NARROW, NARROW_SHARE * had):
+            raise BadSet("{} has {} rows, and had {}".format(name, len(rows[name]), had))
+    most = {"club games no longer usable": narrow(len(was)), "club lists no longer whole": narrow(len(was)),
+            "men no longer on the roster": narrow(len(saved["players"])),
+            "games no longer a man's": narrow(sum(len(m["g"]) for m in saved["players"].values())),
+            "men no longer on a report": max(NARROW, LEFT_REPORT * listed)}
+    for what, found in lost.items():
+        if len(found) > most[what]:
+            raise BadSet("{} {}: {}".format(len(found), what, ", ".join(found[:5])))
+    return [(what, x) for what, found in lost.items() for x in found]
+
+
 def update(saved, session, now):
-    """(new contents, held, short) or None when there is nothing to do. `now` is Eastern."""
+    """(new contents, held, short, lost) or None when there is nothing to do. `now` is Eastern."""
     season, read = nfl.season_for_date(now.date()), now.date().isoformat()
     if 3 <= now.month <= 8:
         return None                                       # no games: last season's stays
-    if saved.get("read") == read:
-        return None                                       # today's set is in
+    if saved.get("read") == read and not saved.get("again"):
+        return None                                       # today's set is in, with nothing newly missing
     try:
         rows, times = fetch(session, season)
     except NoSeason:
@@ -322,12 +482,18 @@ def update(saved, session, now):
             raise BadSet("the {} player statistics are gone".format(season))
         return None                                       # before the first game: keep last season's
     data, out, short = build(rows, times, season, read)
-    if saved.get("season") == season:
-        gone = {g["id"] for g in saved["games"]} - {g["id"] for g in data["games"]}
-        if gone:
-            raise BadSet("{} game(s) already on file are not in this set: {}".format(
-                len(gone), ", ".join(sorted(gone)[:5])))
-    return data, out, short
+    rostered(rows)
+    same = saved.get("season") == season
+    if not same:
+        alone(data)
+    lost = against(saved, data, rows) if same else []
+    # A game newly held out, or anything lost, may be put right within the hour: snaps can arrive after the
+    # statistics. The set is used, and the morning's next run reads once more. The run after that finds
+    # nothing NEW missing, so it ends there.
+    was = {k for k, m in marks(saved).items() if not m[0]} if same else set()
+    if lost or any((g, c) not in was for g, c, _ in out):
+        data["again"] = 1
+    return data, out, short, lost
 
 
 def load(path):
@@ -374,7 +540,7 @@ def main(argv=None, session=None, now=None):
     if result is None:
         print("nfl player logs: nothing to read; file left as it is")
         return 0
-    data, out, short = result
+    data, out, short, lost = result
     tmp = args.output + ".tmp"
     with open(tmp, "w") as f:
         f.write(dump(data))
@@ -384,6 +550,8 @@ def main(argv=None, session=None, now=None):
     for title, found in (("NFL club game held out", out), ("NFL special teams list short", short)):
         for gid, club, why in found:
             print("::warning title={}::{} {}: {}".format(title, gid, club, why))
+    for what, who in lost:
+        print("::warning title=NFL set lost something it had::{}: {}".format(what, who))
     return 0
 
 

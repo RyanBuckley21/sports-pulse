@@ -180,9 +180,16 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   Say "consistency check", never "independent" or "complete": both lists are from one game book.
 - **His games come from the snaps, not the statistics**: on the field with nothing credited is a real 0. "Did not play" needs a
   whole club list. A game held out or not confirmed is said on his page, and is in no count.
+- **A file can stop at the end of a line and read perfectly.** So a set is held to the one on record: more than a few
+  games, men or listings gone (`narrow`), or an older file, refuses all of it, the good file stays and the next morning run
+  asks again. A few gone is used, named in the log and read once more. A man dropped from a week's report keeps his status.
+- **How old the injury file is stands over the list, the search and every player**, and past 36 hours or with no time it warns.
+  An entry that fits no known man leaves every unlisted man of that club uncertain (`lost`).
+- **A game to come must be of the file's own season**, read from the game id, so January is still last year's. Season over: no next game, no status.
+- A missing game of any club he was on that could have been his is said (`missing`). A share nobody can read is a dash, never 0.
 - Playoffs are in no season count. A number is as typed or nothing. Not listed is never healthy, and no report is not "not listed".
 - **The ranked list holds everybody to one number the reader picks from a fixed row** (`ladder`), never a number chosen for each
-  man. A man with any game not settled is left off and counted. Questionable and Doubtful are apart, with no place. No bar, number
+  man. A man with any game not settled is left off and counted. Questionable, Doubtful and anybody the report leaves in doubt are apart, with no place. No bar, number
   or order here is ever tuned to how often things were cleared.
 - **Each half asks only for its own files.** `choice` and `home` are all the shared pages know of this one.
 - Its classes start with `ni-`; it borrows the ticket's looks and none of its code.
