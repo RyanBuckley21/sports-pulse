@@ -62,7 +62,7 @@ def make():
             gid = "2026_{:02d}_{}_{}".format(week, away, home)
             for club, other in ((away, home), (home, away)):
                 def snap(n, pos, off, dfn, st):
-                    rows["snaps"].append({"game_id": gid, "game_type": "REG", "week": week, "player": "{} Man {}".format(club, n),
+                    rows["snaps"].append({"season": SEASON, "game_id": gid, "game_type": "REG", "week": week, "player": "{} Man {}".format(club, n),
                                           "gsis_id": pid(club, n), "position": pos, "team": club, "opponent": other, "offense_snaps": off,
                                           "offense_pct": off / 60, "defense_snaps": dfn, "st_snaps": st})
                 snap(1, "QB", 60, 0, 0)
@@ -80,24 +80,24 @@ def make():
                         dict(ZERO, targets=30, receptions=20, receiving_yards=200 + week, player=3)]
                 for r in mine:
                     n = r.pop("player")
-                    rows["stats"].append(dict(r, player_id=pid(club, n), season_type="REG", week=week, game_id=gid,
+                    rows["stats"].append(dict(r, season=SEASON, player_id=pid(club, n), season_type="REG", week=week, game_id=gid,
                                               team=club, opponent_team=other, headshot_url="x", player_name="secret"))
-                rows["clubs"].append(dict({c: sum(r[c] for r in mine) for c in logs.COUNTS}, season_type="REG",
+                rows["clubs"].append(dict({c: sum(r[c] for r in mine) for c in logs.COUNTS}, season=SEASON, season_type="REG",
                                           week=week, game_id=gid, team=club, opponent_team=other))
     for club in CLUBS:
         for n, pos in ((1, "QB"), (2, "RB"), (3, "WR"), (4, "TE"), (5, "WR"), (6, "TE"), (10, "OL"), (99, "WR")):
-            rows["roster"].append({"gsis_id": pid(club, n), "team": club, "position": pos, "status": "ACT",
+            rows["roster"].append({"season": SEASON, "gsis_id": pid(club, n), "team": club, "position": pos, "status": "ACT",
                                    "full_name": "{} Full {}".format(club, n), "week": 5, "birth_date": "2000-01-01", "college": "Nowhere"})
-    rows["injuries"].append({"gsis_id": pid("HBR", 3), "team": "HBR", "week": 5, "report_status": "Out",
+    rows["injuries"].append({"season": SEASON, "position": "WR", "gsis_id": pid("HBR", 3), "team": "HBR", "week": 5, "report_status": "Out",
                              "practice_status": "Full Participation in Practice", "report_primary_injury": "Knee"})
-    rows["injuries"].append({"gsis_id": pid("HBR", 3), "team": "HBR", "week": 6, "report_status": "Questionable",
+    rows["injuries"].append({"season": SEASON, "position": "WR", "gsis_id": pid("HBR", 3), "team": "HBR", "week": 6, "report_status": "Questionable",
                              "practice_status": "Limited Participation in Practice", "report_primary_injury": "Knee"})
     return rows
 
 
 class Reply:
     def __init__(self, status, body=b""):
-        self.status_code, self.content, self.headers = status, body, {"Last-Modified": STAMP}
+        self.status_code, self.content, self.headers = status, body, {"Last-Modified": STAMP, "Content-Length": str(len(body))}
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -109,7 +109,7 @@ class Feed:
     def __init__(self, rows, down=None, status=503, cut=None):
         self.rows, self.down, self.status, self.cut, self.asked = rows, dict(down or {}), status, cut, []
 
-    def get(self, url, timeout=None):
+    def get(self, url, timeout=None, headers=None):
         name = [n for n, (p, _) in logs.FILES.items() if url == logs.BASE + p.format(SEASON)][0]
         self.asked.append(name)
         if self.down.get(name):
@@ -169,7 +169,7 @@ with tempfile.TemporaryDirectory() as tmp:
     logs.LIVE = was
 
 # --- a clean set
-data, out, short = built()
+data, out, short, lost = built()
 ok("a clean league: ten games, nothing held out", len(data["games"]) == 10 and not out and not short, (out, short))
 ok("on the field with nothing thrown to him: a game, with no counts of its own", row_of(data, "HBR", 4, 1) == [1, "HBR", 33, 20, 0, 5], row_of(data, "HBR", 4, 1))
 ok("special teams only: a game", row_of(data, "HBR", 5, 1) == [1, "HBR", 0, 0, 0, 25])
@@ -235,10 +235,10 @@ def st(by):
 
 
 ok("2 special-teams snaps short is within the rule", not built(edit=st(-2))[2])
-d, o, s = built(edit=st(-3))
+d, o, s, _ = built(edit=st(-3))
 g = [x for x in d["games"] if x["id"] == "2026_02_HBR_RVL"][0]
 ok("3 short: nobody listed loses the game, but the list is marked", not o and s[0][:2] == ("2026_02_HBR_RVL", "HBR") and g["as"][1:] == [1, 0] and len(row_of(d, "HBR", 3, 2)) == 14, (s, g))
-d, o, s = built(edit=lambda r: at(r, "snaps", "HBR", 2, 4)[0].update(gsis_id=""))
+d, o, s, _ = built(edit=lambda r: at(r, "snaps", "HBR", 2, 4)[0].update(gsis_id=""))
 ok("a tight end listed with no id is nobody's game, and marks the list", s and "no id" in s[0][2] and len(d["players"][pid("HBR", 4)]["g"]) == 4)
 
 # --- what refuses the whole set
@@ -260,17 +260,152 @@ ok("another season's games", refused(lambda r: r["snaps"][0].update(game_id="202
 ok("a game both regular season and playoffs", "both" in refused(lambda r: r["clubs"][0].update(season_type="POST")))
 ok("a game status nobody has seen before", "is new" in refused(lambda r: r["injuries"][0].update(report_status="Maybe")))
 ok("a set that has lost a game already on file", "already on file" in (raises(logs.BadSet, lambda: logs.update(
-    dict(copy.deepcopy(data), read="x", games=data["games"] + [{"id": "2026_06_HBR_CAP"}]), Feed(make()), NOW)) or ""))
+    dict(copy.deepcopy(data), read="x", games=data["games"] + [dict(data["games"][0], id="2026_06_HBR_CAP", w=6, a="HBR", h="CAP")]), Feed(make()), NOW)) or ""))
 slow = iter(range(0, 1000, 40))
 ok("90 seconds for all five", "out of time" in (raises(logs.BadSet, lambda: logs.fetch(Feed(make()), SEASON, clock=lambda: next(slow), sleep=no_sleep)) or ""))
 
 # --- who he plays for now
 ok("not active: his history stays, with no club to play for", built(edit=lambda r: [x.update(status="RES") for x in r["roster"] if x["gsis_id"] == pid("HBR", 3)])[0]["players"][pid("HBR", 3)]["a"] == 0)
 moved = built(edit=lambda r: [x.update(team="CAP") for x in r["roster"] if x["gsis_id"] == pid("HBR", 3)])[0]["players"][pid("HBR", 3)]
-ok("traded: his new club, his old games, and not his old club's injury report", moved["c"] == "CAP" and moved["g"][0][1] == "HBR" and "s" not in moved)
+ok("traded: his new club, his old games, and the week of the report he was last on", moved["c"] == "CAP" and moved["g"][0][1] == "HBR" and (moved["s"], moved["i"]) == ("Questionable", 6))
 two = built(edit=lambda r: r["roster"].append(dict(r["roster"][2], team="CAP")))[0]["players"][pid("HBR", 3)]
 ok("on two rosters: no current club", (two["c"], two["a"]) == ("", 0))
 ok("two lines on one report: the worse one", built(edit=lambda r: r["injuries"].append(dict(r["injuries"][1], report_status="Out")))[0]["players"][pid("HBR", 3)]["s"] == "Out")
+
+
+# --- THE REVIEW OF PR 119 (2026-12-30): a file cut at the end of a line, and what it must not cost
+SOURCES = ("stats", "clubs", "snaps", "roster", "injuries")
+TOMORROW = NOW + datetime.timedelta(days=1)
+
+
+def later(rows, saved=data, when=TOMORROW, **feed):
+    """(result, refusal) of a set read after `saved`."""
+    try:
+        return logs.update(copy.deepcopy(saved), Feed(rows, **feed), when), ""
+    except logs.BadSet as exc:
+        return None, str(exc)
+
+
+def listed(rows):
+    """Six men on Week 6 reports, so that a report can lose part of itself."""
+    for club in ("RVL", "CAP", "SUM"):
+        for n in (2, 3):
+            rows["injuries"].append({"season": SEASON, "position": "WR", "gsis_id": pid(club, n), "team": club, "week": 6, "report_status": "Out",
+                                     "practice_status": "Did Not Participate In Practice", "report_primary_injury": "Knee"})
+    return rows
+
+
+full = logs.update({}, Feed(listed(make())), NOW)[0]
+for name in SOURCES:
+    rows = listed(make())
+    rows[name] = rows[name][:len(rows[name]) // 2]
+    got, no = later(rows, full)
+    ok("half of {} and every line of it whole: refused, against the set on record".format(name), got is None and no, no)
+for name in ("stats", "clubs", "snaps", "roster"):
+    rows = make()
+    rows[name] = rows[name][:len(rows[name]) // 2]
+    ok("  and refused with nothing on record", later(rows, {})[1], later(rows, {}))
+rows = make()
+size = Feed(rows)
+size.get = (lambda real: lambda url, **k: (lambda r: (r.headers.update({"Content-Length": str(len(r.content) + 1)}), r)[1])(real(url, **k)))(size.get)
+ok("fewer bytes than the server says it sent: refused after two tries", "bytes of" in (raises(logs.BadSet, lambda: logs.update({}, size, NOW)) or "") and size.asked == ["stats", "stats"], size.asked)
+summed = Feed(make())
+summed.get = (lambda real: lambda url, **k: (lambda r: (r.headers.update({"Content-MD5": "AAAAAAAAAAAAAAAAAAAAAA=="}), r)[1])(real(url, **k)))(summed.get)
+ok("bytes that do not match the server's checksum: refused", "checksum" in (raises(logs.BadSet, lambda: logs.update({}, summed, NOW)) or ""))
+with tempfile.TemporaryDirectory() as tmp:
+    path, was, logs.LIVE = os.path.join(tmp, "x.json"), logs.LIVE, True
+    with contextlib.redirect_stdout(io.StringIO()):
+        logs.main(["--output", path], Feed(listed(make())), NOW)
+        good = open(path).read()
+        for name in SOURCES:
+            rows = listed(make())
+            rows[name] = rows[name][:len(rows[name]) // 2]
+            ok("{} cut at 7 AM: the file on record is untouched".format(name), raises(logs.BadSet, lambda: logs.main(["--output", path], Feed(rows), TOMORROW)) and open(path).read() == good)
+        clean = Feed(listed(make()))
+        logs.main(["--output", path], clean, TOMORROW.replace(hour=9))
+        ok("  and a clean set at 9 AM the same day is read and used", len(clean.asked) == 5 and json.load(open(path))["read"] == "2026-10-15")
+    logs.LIVE = was
+
+old = copy.deepcopy(full)
+[old.pop(k, None) for k in ("rows", "again")]
+[x.pop(k, None) for x in list(old["players"].values()) + list(old["teams"].values()) for k in ("i", "d", "lost")]
+ok("a file written before any of this is still one to be held to, and to be followed", later(listed(make()), old)[0] is not None)
+rows = listed(make())
+rows["snaps"] = rows["snaps"][:len(rows["snaps"]) // 2]
+ok("  and half a file is refused against it", later(rows, old)[1])
+
+# A few things lost is what a correction looks like. It is used, named, and read once more.
+rows = make()
+off(-3)(rows)
+(d, o, s, gone), no = later(rows)
+ok("one game corrected into not adding up: used, held out and named, and the good weeks kept", gone == [("club games no longer usable", "2026_01_HBR_RVL HBR")] and d["again"] == 1 and row_of(d, "HBR", 1, 2)[2] == 100, (gone, no))
+twice = Feed(rows)
+second = logs.update(copy.deepcopy(d), twice, TOMORROW.replace(hour=9))
+ok("  the next run that morning reads once more, and finding nothing newly missing is the last", len(twice.asked) == 5 and "again" not in second[0]
+   and logs.update(copy.deepcopy(second[0]), Feed(rows), TOMORROW.replace(hour=11)) is None)
+rows = make()
+for n, game in enumerate(sorted({r["game_id"] for r in rows["snaps"]})[:4]):
+    [r for r in rows["snaps"] if r["game_id"] == game and r["offense_snaps"]][0]["offense_snaps"] -= 3
+ok("four games at once is a source failing", "no longer usable" in later(rows)[1], later(rows)[1])
+fresh = make()
+fresh["snaps"] = [r for r in fresh["snaps"] if r["week"] < 5]
+early = logs.update({}, Feed({k: [r for r in v if k in ("roster", "injuries") or r["week"] < 5] for k, v in make().items()}), NOW)[0]
+(d, o, s, gone), no = later(fresh, early)
+ok("a new week whose snaps are not in yet: used, held out, nothing lost, and read again that morning", not gone and len(o) == 4 and d["again"] == 1 and row_of(d, "HBR", 1, 4)[2] == 100, (gone, o))
+stale = copy.deepcopy(data)
+stale["files"]["injuries"] = "2026-10-15T00:00:00Z"
+ok("a file older than the one on record is refused", "older" in later(make(), stale)[1])
+rows = make()
+rows["snaps"] = [r for r in rows["snaps"] if not (r["gsis_id"] in (pid("HBR", 5), pid("RVL", 5), pid("CAP", 5)) and r["week"] == 2)]
+(refusal := later(rows)[1])
+ok("men who lose games their clubs still have, three at once", "no longer" in refusal, refusal)
+rows = make()
+rows["roster"] = [r for r in rows["roster"] if r["gsis_id"] != pid("HBR", 99) and r["gsis_id"] != pid("HBR", 3)]
+ok("one man of six gone from a club's roster is more than a tenth of its last game", "not on the roster" in later(rows)[1])
+
+# Injuries: nobody who was listed becomes "not listed" because a line went missing.
+rows = listed(make())
+rows["injuries"] = [r for r in rows["injuries"] if r["gsis_id"] != pid("CAP", 3)]
+(d, o, s, gone), no = later(rows, full)
+him = d["players"][pid("CAP", 3)]
+ok("a man listed Out and now not there keeps it, marked, and the set is read again", (him["s"], him["i"], him.get("d")) == ("Out", 6, 1) and d["again"] == 1 and gone[0][0] == "men no longer on a report", (him, gone))
+(d2, _, _, gone), no = later(rows, d, TOMORROW + datetime.timedelta(days=1))
+ok("  the next day too, without being called new", d2["players"][pid("CAP", 3)].get("d") == 1 and not gone and "again" not in d2)
+rows["injuries"].append(dict(rows["injuries"][-1], gsis_id=pid("CAP", 2), team="CAP", week=7))
+(d3, _, _, gone), no = later(rows, d2, TOMORROW + datetime.timedelta(days=7))
+ok("  until his club reports on a new week", "d" not in d3["players"][pid("CAP", 3)] and d3["teams"]["CAP"]["report"] == 7, d3["players"][pid("CAP", 3)])
+rows = make()
+rows["injuries"].pop()
+ok("a club whose latest report has gone is a failure", "report is gone" in later(rows)[1], later(rows)[1])
+rows = make()
+rows["injuries"] += [dict(rows["injuries"][1], gsis_id=x, position=y) for x, y in (("", "WR"), ("00-9999999", ""), ("", "OL"), (pid("HBR", 99), "WR"))]
+ok("two entries for our positions that belong to nobody are counted; a lineman and a man on the roster are not", logs.update({}, Feed(rows), NOW)[0]["teams"]["HBR"].get("lost") == 2)
+
+# --- the review's other integrity points
+def share_for(value):
+    return row_of(built(edit=lambda r: at(r, "snaps", "HBR", 1, 3)[0].update(offense_pct=value))[0], "HBR", 3, 1)[2:4]
+
+
+ok("a share that is blank, no number, over 1, under 0 or not his snaps' is not known, and never 0", all(share_for(v) == [None, 60] for v in ("", "x", "nan", "inf", 7.5, -0.2, 0, 0.5)), [share_for(v) for v in ("", "x", "nan", 7.5, -0.2, 0, 0.5)])
+ok("a few points either way is the club's own rounding", share_for(0.97) == [97, 60])
+ok("the whole column blank is the file, not a slip", "shares cannot be read" in refused(lambda r: [x.update(offense_pct="") for x in r["snaps"]]))
+ok("snaps under zero are refused", "offense_snaps" in refused(lambda r: at(r, "snaps", "HBR", 1, 3)[0].update(offense_snaps=-1)))
+for name, key in (("stats", "opponent_team"), ("clubs", "opponent_team"), ("snaps", "opponent")):
+    for wrong in ("CAP", "HBR", ""):
+        ok("{} naming {!r} as the opponent holds the game out".format(name, wrong), "another opponent" in why(lambda r: at(r, name, "HBR", 1)[0].update({key: wrong}))[0][2])
+
+
+def two_games(rows):
+    for r in rows["snaps"]:
+        if r["gsis_id"] == pid("CAP", 5) and r["week"] == 3:
+            r["gsis_id"] = pid("HBR", 5)
+
+
+g = [x for x in built(edit=two_games)[0]["players"][pid("HBR", 5)]["g"] if x[0] == 3]
+ok("one man in two games of a week: one place, no numbers, neither game chosen", len(g) == 1 and len(g[0]) == 2, g)
+ok("a club with two games in a week", "two games in week" in refused(lambda r: [x.update(game_id="2026_01_HBR_SUM", team="SUM" if x["team"] == "RVL" else x["team"]) for x in r["clubs"][:2]]))
+for name in SOURCES:
+    ok("{} with a row of another season".format(name), "season" in refused(lambda r: r[name][0].update(season=2025)))
 
 
 # --- playoffs and the edges of a season

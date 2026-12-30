@@ -6913,8 +6913,8 @@ async function nflEdgeChecks(browser, base) {
 
   ({ p, problems } = await openNfl(browser, base, {}, null, (now) => { now.nfl = nflLogs((d) => { d.games = d.games.filter((g) => !(g.w === 16 && g.a === "HBR")); Object.values(d.players).forEach((x) => { x.g = x.g.filter((r) => r[0] !== 16 || !/HBR|RVL/.test(r[1])); }); delete d.files.injuries; }); }));
   await nflGo(p); await niOpen(p, "vance");
-  ok("a club game that never arrived is named", /1 earlier game of HBR’s is not on file yet/.test(await niPart(p, "head")), await niPart(p, "head"));
-  ok("a report with no time says nobody knows its age", /no time on it/.test(await niPart(p, "head")));
+  ok("a club game that never arrived is named", /1 game of HBR’s is not on file \(Week 7 or 16\)/.test(await niPart(p, "head")), await niPart(p, "head"));
+  ok("a report with no time says nobody knows its age", /no time that can be trusted/.test(await niPart(p, "head")));
   await p.context().close();
 
   // --- the file missing, broken, then there
@@ -6933,6 +6933,76 @@ async function nflEdgeChecks(browser, base) {
   await tkAt(p, "2026-12-30T01:16:00Z");
   ok("once his game has started it is no longer his next one", !/RVL at HBR/.test(await niPart(p, "head")) && /not on our board yet/.test(await niPart(p, "head")), await niPart(p, "head"));
   await p.context().close();
+}
+
+// The review of PR 119 (2026-12-30): how old the injury file is, whose season it is, a former club's missing
+// game, a share nobody can read, and one man twice in a week.
+async function nflReviewChecks(browser, base) {
+  const see = async (edit, board, look) => {
+    const { p, problems } = await openNfl(browser, base, {}, board, (now) => { now.nfl = nflLogs(edit); });
+    await nflGo(p); await look(p);
+    ok("  nothing threw", problems.length === 0, problems[0]);
+    await p.context().close();
+  };
+  const find = async (p, name) => { if (await p.isVisible("[data-ni-one]")) await niTap(p, "back"); await p.fill('[data-ni-in="query"]', name); return niPart(p, "list"); };
+  await see(null, null, async (p) => {
+    ok("a fresh injury file gives its time over the list, and no warning", /^Injury report file from Tue, Dec 29, 2:01 AM\. No mark does not mean he is playing\.$/.test(await niPart(p, "note")), await niPart(p, "note"));
+    await niOpen(p, "crane");
+    ok("and on a player, once", /from Tue, Dec 29, 2:01 AM/.test(await niPart(p, "head")) && !(await niPart(p, "note")));
+    await tkAt(p, "2026-12-30T19:06:00Z");
+    ok("36 hours on, with the page open, it warns", /may be out of date/.test(await niPart(p, "head")), await niPart(p, "head"));
+  });
+  for (const [what, time, says] of [["eight days old", "2026-12-21T07:01:17Z", /may be out of date.*from Mon, Dec 21/], ["with no time", null, /may be out of date.*no time that can be trusted/], ["from the future", "2027-01-20T07:00:00Z", /may be out of date.*no time that can be trusted/]]) {
+    await see((d) => { d.files.injuries = time; }, null, async (p) => {
+      const top = await niPart(p, "note"); await niTap(p, "game", "2026_17_RVL_HBR"); const game = await niPart(p, "note"); await niTap(p, "game", ""); await find(p, "vance");
+      ok("an injury file " + what + " is said over the list, a game and a search", says.test(top) && says.test(game) && says.test(await niPart(p, "note")) && !!(await p.$('[data-ni-injury="old"].tk-check')), top);
+      await niOpen(p, "vance");
+      ok("  and beside “not listed” on his page", /Not listed on HBR’s Week 17 report\. That does not confirm he is playing\. That file may be out of date\./.test(await niPart(p, "head")), await niPart(p, "head"));
+    });
+  }
+  await see((d) => {
+    d.teams.HBR.lost = 1; const x = d.players;
+    Object.assign(x["00-0000002"], { s: "Out", w: "None", i: 17, d: 1 }); Object.assign(x["00-0000005"], { i: 16 }); Object.assign(x["00-0000008"], { s: "Questionable", w: "Limited", i: 17 });
+    d.read = "2026-12-27";
+  }, null, async (p) => {
+    ok("a daily read that was missed is said", /last read Sun, Dec 27/.test(await niPart(p, "note")), await niPart(p, "note"));
+    ok("an entry that fits nobody: every unlisted man of that club is uncertain", /Injury status not certain/.test(await find(p, "vance")));
+    await niOpen(p, "vance"); ok("  with the reason", /1 entry on HBR’s Week 17 report cannot be matched to a player, so he may be on it/.test(await niPart(p, "head")), await niPart(p, "head"));
+    await niOpen(p, "brandt"); ok("listed Out and then dropped: still Out, and said", /Listed Out for Week 17, did not practice\. Today’s file no longer lists him/.test(await niPart(p, "head")), await niPart(p, "head"));
+    await niOpen(p, "crane"); ok("last week's listing is not this week's", /Not listed on RVL’s Week 17 report/.test(await niPart(p, "head")), await niPart(p, "head"));
+    await niOpen(p, "munro"); ok("a listing goes with the man, whichever club wrote it", /Listed Questionable for Week 17/.test(await niPart(p, "head")));
+  });
+
+  // --- seasons
+  const nextYear = (d) => { d.insights.games.filter((g) => g.sport === "nfl").forEach((g) => { g.id = g.id.replace("2026_17", "2027_01"); }); };
+  await see(null, nextYear, async (p) => {
+    ok("last season's file beside a new season's Week 1: no game, and it says that season is over", /2026 season’s games, and that season is over/.test(await niPart(p, "note")) && !/RVL at HBR/.test(await niPart(p, "list")) && /No game of the 2026 season/.test(await niPart(p, "list")), await niPart(p, "note") + (await niPart(p, "list")));
+    ok("  a man is found by his history, dated", /15 games in 2026/.test(await find(p, "vance")) && !/RVL at HBR/.test(await niPart(p, "list")), await niPart(p, "list"));
+    await niOpen(p, "crane");
+    ok("  with no next game and no status now", /From the 2026 season, which is over/.test(await niPart(p, "head")) && !/Questionable|Injury report|at HBR/.test(await niPart(p, "head")), await niPart(p, "head"));
+    ok("  and his games say whose they are", /2026 season, game by game/i.test(await niPart(p, "log")) && /Past games of the 2026 season/.test(await niPart(p, "counts")));
+  });
+  await see((d) => { Object.assign(d, { read: "2027-01-10" }); d.files.injuries = "2027-01-10T07:00:00Z"; d.teams.HBR.report = 19; }, (d) => { d.insights.games.push(...d.insights.games.filter((g) => g.id === "2026_17_RVL_HBR").map((g) => Object.assign({}, g, { id: "2026_19_RVL_HBR", start_utc: "2027-01-11T01:15:00Z" }))); }, async (p) => {
+    await tkAt(p, "2027-01-10T18:00:00Z");
+    ok("a playoff game in January is still the 2026 season's", /RVL at HBR/.test(await niPart(p, "list")) && !/is over/.test(await niPart(p, "note")), await niPart(p, "list"));
+  });
+
+  // --- a former club's missing game, shares, and two games in one week
+  const drop = (w, club) => (d) => { d.games = d.games.filter((g) => !(g.w === w && (g.a === club || g.h === club))); Object.values(d.players).forEach((x) => { x.g = x.g.filter((r) => !(r[0] === w && (club === "HBR" ? /HBR|RVL/ : /CAP|SUM/).test(r[1]))); }); };
+  await see(drop(5, "HBR"), null, async (p) => {
+    ok("a man traded since, whose old club has a game missing: found with the warning", /1 game not settled/.test(await find(p, "munro")), await niPart(p, "list"));
+    await niOpen(p, "munro");
+    ok("  and told which club and which weeks", /1 game of HBR’s, a former club, is not on file \(Week 5 or 7\), so his counts may be short/.test(await niPart(p, "head")), await niPart(p, "head"));
+  });
+  await see((d) => { drop(14, "HBR")(d); d.players["00-0000008"].g[5][1] = "SUM"; }, null, async (p) => { ok("a game his old club played after he left, before its week off, is nothing to him", !/not settled/.test(await find(p, "munro")) && /1 game not settled/.test(await find(p, "vance"))); });
+  await see((d) => { d.players["00-0000001"].g[14][2] = null; d.players["00-0000008"].g[7] = [10, "HBR", 70, 42, 0, 0]; d.players["00-0000008"].g.push([10, "SUM", 70, 42, 0, 0, 0, 0, 0, 0, 0, 6, 4, 99]); }, null, async (p) => {
+    await niOpen(p, "vance");
+    ok("a share nobody can read is a dash, not 0, out of the average, and the game still counts", /10 –$|10 – /.test((await niLog(p, 16)) + " ") || /9 –$/.test(await niLog(p, 16)), await niLog(p, 16));
+    ok("  80% either way", /Offense snaps 80% 80% 80%/.test(await niRows(p)) && (await niRows(p)).startsWith("50+ 10/15"), await niRows(p));
+    await niOpen(p, "munro");
+    ok("two games in one week: neither replaces the other, and it is held out", /Held out/.test(await niLog(p, 10)) && /Week 10 is held out/.test(await niPart(p, "head")), await niLog(p, 10));
+  });
+  await see((d) => { d.games.push(Object.assign({}, d.games[0], { id: "2026_01_HBR_SUM", h: "SUM" })); }, null, async (p) => { ok("a club with two games in one week: the file is not used", /did not load/.test(await niPart(p, "stop")), await niPart(p, "stop")); });
 }
 
 // From Winners, back and forward, and what the other half and the ticket keep through all of it.
@@ -7039,6 +7109,7 @@ const GROUPS = [
   ["nfl off", nflOffChecks],
   ["nfl player", nflPlayerChecks],
   ["nfl edges", nflEdgeChecks],
+  ["nfl review", nflReviewChecks],
   ["nfl ways", nflNavChecks],
   ["nfl layout", nflLayoutChecks],
   ["boards failed", boardsFailedChecks],
