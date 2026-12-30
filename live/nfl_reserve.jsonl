@@ -1086,3 +1086,14 @@
 {"event":"new","fact":{"player":"Jaylin Lane","position":"WR","status":"RES","team":"WAS","week":17},"key":"WAS|00-0040164","scope":"nfl","seen_at":"2026-12-29T20:14:56Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"Ale Kaho","position":"LB","status":"RES","team":"WAS","week":17},"key":"WAS|00-0040318","scope":"nfl","seen_at":"2026-12-29T20:14:56Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"Drew Stevens","position":"K","status":"RES","team":"WAS","week":17},"key":"WAS|00-0041182","scope":"nfl","seen_at":"2026-12-29T20:14:56Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Jared Harrison-Hunte","position":"DL","status":"RES","team":"ARI","week":17},"key":"ARI|00-0040283","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Billy Bowman Jr.","position":"DB","status":"RES","team":"ATL","week":17},"key":"ATL|00-0040156","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Jaylinn Hawkins","position":"DB","status":"RES","team":"BAL","week":17},"key":"BAL|00-0036302","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Maliek Collins","position":"DL","status":"RES","team":"CLE","week":17},"key":"CLE|00-0033131","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Dennis Gardeck","position":"LB","status":"RES","team":"JAX","week":17},"key":"JAX|00-0034473","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Malik Willis","position":"QB","status":"RES","team":"MIA","week":17},"key":"MIA|00-0038128","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Jaylin Simpson","position":"DB","status":"RES","team":"MIA","week":17},"key":"MIA|00-0039383","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Jeremiah Trotter Jr.","position":"LB","status":"RES","team":"PHI","week":17},"key":"PHI|00-0039826","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Alontae Taylor","position":"DB","status":"RES","team":"TEN","week":17},"key":"TEN|00-0038121","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"David Martin-Robinson","position":"TE","status":"RES","team":"TEN","week":17},"key":"TEN|00-0039648","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Deatrich Wise","position":"DL","status":"RES","team":"WAS","week":17},"key":"WAS|00-0033947","scope":"nfl","seen_at":"2026-12-30T13:07:40Z","source":"nflverse_rosters"}
