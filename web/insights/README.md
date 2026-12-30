@@ -22,6 +22,7 @@ routes inside it:
 | `#/picks` | Winners, where the app opens (`picks.js`) | `data.json` → `insights.picks`, every league |
 | `#/parlay` | Parlay, with the boost calculator inside it (`parlay.js`, `offers.js`). `#/bets` and `#/offer` open it too, from inside the app: a cold launch lands on Picks whatever its address (`shell.js`) | `insights.picks`; the calculator reads `insights.bets.legs` |
 | `#/ideas` | Ideas, beside Winners and Parlay (`ideas.js`). One page with `#/build`: going between them reads and redraws nothing | `insights.games` and `insights.picks` for today's NBA games, `nba_player_logs.json` for the counts, and ESPN's public injury list |
+| `#/ideas/nfl` | The NFL half of Ideas (`nfl-ideas.js`). **Switched off**: while `ON` there is false the address does not exist | `insights.games` for the next NFL games and `nfl_player_logs.json`. Nothing of the NBA's and nothing from ESPN |
 | `#/build` | Build your own, the other half of Parlay: the ticket and the bets logged from it (`build.js`, `ticket.js`, `ticket-journal.js`) | The same games; ESPN's injury list only with a player on the ticket; everything else is typed by the reader |
 | `#/record` | Track record (`bets.js`) | `insights.bets`, `roi.json` |
 | `#/games` | Today's Games | `data.json` → `insights.games` |
@@ -49,6 +50,8 @@ What is here:
   open, backup and restore. In the browser only, one key for each step.
 - `ideas.js` — the Ideas section, drawn inside `build.js`'s page: players in tonight's games by how often they cleared a number this
   season, any number typed instead, and ESPN's injury list read by the phone. Counts with `player-logs.js`.
+- `nfl-ideas.js`, `nfl-ideas.css` — the NFL half: search a player or a club, seven statistics, any number, workload, injuries and his
+  games. Its own page, counts and data file, sharing only the look (`.tk-`). Adds nothing to a ticket and stores nothing.
 - `bets.js` — the Track record page, and the odds rules and reference ticket search the
   others share.
 - `evidence.js` — draws the label that says what kind of number a figure is.

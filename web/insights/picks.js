@@ -346,7 +346,7 @@
 
   // ---------------------------------------------------------------- the frame the three sections share
   function heading(at) {
-    return '<nav class="duo" aria-label="Picks">' + [["#/picks", "Winners"], ["#/parlay", "Parlay"], ["#/ideas", "Ideas"]].map(function (x) {
+    return '<nav class="duo" aria-label="Picks">' + [["#/picks", "Winners"], ["#/parlay", "Parlay"], [SP.nflIdeas ? SP.nflIdeas.home() : "#/ideas", "Ideas"]].map(function (x) {
       return '<a href="' + x[0] + '"' + (x[1] === at ? ' aria-current="page"' : "") + ">" + x[1] + "</a>";
     }).join("") + "</nav>";
   }

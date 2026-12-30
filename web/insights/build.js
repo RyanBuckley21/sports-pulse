@@ -85,7 +85,7 @@
       "</ul>" + button("same", n === 1 ? "It is on my slip" : "All " + n + " are on my slip", "tk-btn is-sure", X().keyOf(list)) + '<p class="tk-note">If one is different, tap it above and type yours.</p></section>';
   }
   // Ideas has nothing under its own name. The ticket's two views are Parlay's.
-  function navPart() { return view === "ideas" ? SP.picks.frame.heading("Ideas") : SP.picks.frame.heading("Parlay") + switcher("Build your own"); }
+  function navPart() { return view === "ideas" ? SP.picks.frame.heading("Ideas") + (SP.nflIdeas ? SP.nflIdeas.choice("nba") : "") : SP.picks.frame.heading("Parlay") + switcher("Build your own"); }
   function viewsPart(d) {
     return view === "ideas" ? "" : '<div class="tk-views" role="group" aria-label="View">' + [["ticket", "Ticket" + (d.sels.length ? " " + d.sels.length : "")], ["bets", "Bets" + SP.tickets.openCount()]].map(function (v) { return button("view", v[1], "", v[0]).replace("<button", '<button aria-pressed="' + (view === v[0]) + '"'); }).join("") + "</div>";
   }

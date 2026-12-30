@@ -121,6 +121,16 @@
     },
   ];
 
+  // The NFL half of Ideas (insights/nfl-ideas.js). While it is switched off there is no such address. It
+  // has Ideas' own id, so everything drawn for that page's frame holds for this one.
+  if (SP.nflIdeas && SP.nflIdeas.on) {
+    ROUTES.push({
+      hash: "#/ideas/nfl", id: "ideas", label: "Ideas", tab: false, under: "picks",
+      section: "insights", view: "ideas-nfl",
+      title: "NFL Ideas",
+    });
+  }
+
   function match(hash) {
     // Tolerate a trailing slash. No hash at all is not "#/", which is Who's Hot: the caller
     // sends it to the default.

@@ -1,0 +1,418 @@
+// NFL Ideas (2026-12-30), the other half of Ideas, at #/ideas/nfl: search a quarterback, running back,
+// receiver or tight end, or a club, and count how often he cleared any number this season.
+//
+// IT COUNTS PAST GAMES AND SAYS NOTHING ABOUT THE NEXT ONE. No odds, projection, opponent rating or chance
+// is read or worked out here, nothing can be put on a ticket, and nothing is saved on the phone. The NBA
+// half (ideas.js), its ranking, the ticket and the journal are not touched by anything in this file.
+//
+// THE RULES WERE FIXED BEFORE THIS WAS BUILT (Ryan, 2026-12-30) and none came from hit rates. The numbers
+// below that are his to change: LIMIT, LOW, LIMITED, MOVED and NEEDS. nfl_player_logs.py holds the rule for
+// which club games can be used, and says why.
+//
+// THREE THINGS THAT WOULD BE WRONG WITHOUT LOOKING WRONG:
+//   - on the field with nothing thrown to him is a real 0, and the statistics file has no row for it. The
+//     row here comes from the snaps, so the 0 is made in `value`;
+//   - a club game held out may have been his, so it is said, never passed over;
+//   - a man who is not listed "did not play" only where the club's list is whole.
+//
+// Its data is asked for by this page alone, and this page asks for nothing else: not the NBA's logs and not
+// ESPN's injury list.
+(function () {
+  "use strict";
+  var SP = window.SP || (window.SP = {});
+  // THE SWITCH, with `LIVE` in nfl_player_logs.py (a test holds them together). Off, there is no address, no
+  // choice of league and no request: Ideas is the NBA page it was. On only with Ryan's approval.
+  var ON = false;
+  var SCRIPT_URL = (document.currentScript && document.currentScript.src) || location.href;
+
+  // `at` is the column in the file; `work` the statistic his chances come from.
+  var MARKETS = [
+    { key: "pyd", chip: "Pass yards", name: "Passing yards", at: "passing_yards", work: "att", open: 225, limit: 599.5, step: 5 },
+    { key: "att", chip: "Attempts", name: "Pass attempts", at: "attempts", work: "att", open: 30, limit: 99.5, step: 1 },
+    { key: "cmp", chip: "Completions", name: "Completions", at: "completions", work: "att", open: 20, limit: 99.5, step: 1 },
+    { key: "rec", chip: "Receptions", name: "Receptions", at: "receptions", work: "tgt", open: 4, limit: 49.5, step: 1 },
+    { key: "wyd", chip: "Rec yards", name: "Receiving yards", at: "receiving_yards", work: "tgt", open: 50, limit: 399.5, step: 5 },
+    { key: "ryd", chip: "Rush yards", name: "Rushing yards", at: "rushing_yards", work: "car", open: 50, limit: 399.5, step: 5 },
+    { key: "car", chip: "Carries", name: "Carries", at: "carries", work: "car", open: 12, limit: 49.5, step: 1 }
+  ];
+  // What a change in workload has to be, besides 30%: a game's worth of it.
+  var WORK = { att: { at: "attempts", name: "Pass attempts", head: "Att", by: 5 }, car: { at: "carries", name: "Carries", head: "Car", by: 3 }, tgt: { at: "targets", name: "Targets", head: "Tgt", by: 2 } };
+  // The order they are offered in, his own first: seven do not fit across a phone.
+  var ORDER = { QB: ["pyd", "att", "cmp", "ryd", "car", "rec", "wyd"], RB: ["ryd", "car", "rec", "wyd", "pyd", "att", "cmp"], WR: ["wyd", "rec", "ryd", "car", "pyd", "att", "cmp"] };
+  ORDER.TE = ORDER.WR;
+  var WINDOWS = [[0, "Season"], [10, "Last 10"], [5, "Last 5"]];
+  var LIMITED = 25, LOW = 30, MOVED = 15, NEEDS = 4;          // shares in points of the club's offensive snaps
+  var OLD_MS = 36 * 3600 * 1000, KEEP_MS = 10 * 60 * 1000, FOUND = 12;
+  var REGULAR = 17, LAST_BYE = 14, REGULAR_WEEKS = 18;
+  // For the search. The file has each club's code and no name.
+  var CLUBS = { ARI: "Arizona Cardinals", ATL: "Atlanta Falcons", BAL: "Baltimore Ravens", BUF: "Buffalo Bills", CAR: "Carolina Panthers", CHI: "Chicago Bears", CIN: "Cincinnati Bengals", CLE: "Cleveland Browns", DAL: "Dallas Cowboys", DEN: "Denver Broncos", DET: "Detroit Lions", GB: "Green Bay Packers", HOU: "Houston Texans", IND: "Indianapolis Colts", JAX: "Jacksonville Jaguars", KC: "Kansas City Chiefs", LA: "Los Angeles Rams LAR", LAC: "Los Angeles Chargers", LV: "Las Vegas Raiders", MIA: "Miami Dolphins", MIN: "Minnesota Vikings", NE: "New England Patriots", NO: "New Orleans Saints", NYG: "New York Giants", NYJ: "New York Jets", PHI: "Philadelphia Eagles", PIT: "Pittsburgh Steelers", SEA: "Seattle Seahawks", SF: "San Francisco 49ers", TB: "Tampa Bay Buccaneers", TEN: "Tennessee Titans", WAS: "Washington Commanders" };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function plural(n, one) { return n + " " + one + (n === 1 ? "" : "s"); }
+  function plain(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+  function market(key) { return MARKETS.filter(function (m) { return m.key === key; })[0]; }
+
+  // ---------------------------------------------------------------- the season, read once
+  function index(data) {
+    if (!data || !Array.isArray(data.games) || !data.games.length || !data.players || !data.teams || !Array.isArray(data.fields)) throw new Error("not an NFL log file");
+    var F = data.fields, clubs = {}, players = {}, passers = {};
+    data.games.forEach(function (g) {
+      [[g.a, g.h, g.as, false], [g.h, g.a, g.hs, true]].forEach(function (x) {
+        (clubs[x[0]] = clubs[x[0]] || {})[g.w] = { week: g.w, club: x[0], opp: x[1], home: x[3], playoff: !!g.p, usable: !!x[2][1], whole: !!x[2][2] };
+      });
+    });
+    Object.keys(data.players).forEach(function (id) {
+      var x = data.players[id], p = players[id] = { id: id, name: x.n, pos: x.p, club: x.c, active: !!x.a, status: x.s, practice: x.w, rows: {} };
+      x.g.forEach(function (r) {
+        var g = (clubs[r[1]] || {})[r[0]];
+        if (!g) throw new Error("a row with no game");
+        var row = p.rows[r[0]] = { week: r[0], club: r[1], game: g, read: r.length > 2 };
+        F.forEach(function (f, i) { if (i > 1) row[f] = r[i] == null ? 0 : r[i]; });        // played, credited with nothing: 0
+        if (p.pos === "QB" && row.read) (passers[r[1] + r[0]] = passers[r[1] + r[0]] || []).push(row.off);
+      });
+    });
+    Object.keys(players).forEach(function (id) { log(players[id], clubs, passers); });
+    var list = Object.keys(players).map(function (id) { return players[id]; });
+    list.forEach(function (p) { p.total = p.played.concat(p.playoffs).reduce(function (n, r) { return n + r.off; }, 0); });
+    list.sort(function (a, b) { return b.total - a.total || (a.id < b.id ? -1 : 1); });
+    return { data: data, clubs: clubs, players: players, list: list };
+  }
+  // Which clubs' games a week without him may have been his. Between two games for one club, that
+  // club's. Across a move, both. After his last, that club's and the one he is on now.
+  function clubsAt(p, week) {
+    var weeks = Object.keys(p.rows).map(Number).sort(function (a, b) { return a - b; }), before = weeks.filter(function (w) { return w < week; }).pop(), after = weeks.filter(function (w) { return w > week; })[0], out = {};
+    if (before != null) out[p.rows[before].club] = true;
+    if (after != null) out[p.rows[after].club] = true;
+    else if (p.club) out[p.club] = true;
+    return Object.keys(out);
+  }
+  // His season, newest first: played, held out, not confirmed, or did not play.
+  function log(p, clubs, passers) {
+    var weeks = {}, first = Math.min.apply(null, Object.keys(p.rows).map(Number));
+    p.unsure = [];
+    Object.keys(p.rows).concat(p.club || []).forEach(function (k) { Object.keys(clubs[p.rows[k] ? p.rows[k].club : k] || {}).forEach(function (w) { weeks[w] = true; }); });
+    p.log = [];
+    Object.keys(weeks).map(Number).sort(function (a, b) { return b - a; }).forEach(function (w) {
+      var r = p.rows[w];
+      if (r) {
+        r.kind = r.read ? "played" : "held";
+        p.log.push(r);
+        if (!r.read) p.unsure.push(r);
+        return;
+      }
+      var at = clubsAt(p, w), games = at.map(function (c) { return (clubs[c] || {})[w]; }).filter(Boolean), open = games.filter(function (g) { return !g.usable || !g.whole; })[0];
+      if (open) { var u = { week: w, club: open.club, game: open, kind: open.usable ? "unconfirmed" : "held" }; p.unsure.push(u); if (w > first) p.log.push(u); }
+      // Before his first game nobody can say whose he was, and across a move nobody can say when it was.
+      else if (w > first && at.length === 1 && games.length) p.log.push({ week: w, club: at[0], game: games[0], kind: "out" });
+    });
+    var played = p.log.filter(function (r) { return r.kind === "played"; });
+    p.played = played.filter(function (r) { return !r.game.playoff; });
+    p.playoffs = played.filter(function (r) { return r.game.playoff; });
+    p.first = first;
+    played.forEach(function (r) {
+      var rest = played.filter(function (x) { return x !== r; }).map(function (x) { return x.share; }), usual = rest.length >= 3 ? median(rest) : null, words = [];
+      if (!r.off) words.push(r.def ? "No offense" : "Special teams only");
+      else {
+        if (p.pos === "QB") { var most = Math.max.apply(null, passers[r.club + r.week]); if (r.off < most) words.push("Relief"); else if (passers[r.club + r.week].filter(function (n) { return n === most; }).length === 1) words.push("Most snaps"); }
+        if (r.share < LIMITED && words[0] !== "Relief") words.push("Limited");
+        if (usual != null && usual - r.share >= LOW) words.push("Low snaps for him, reason not known");
+      }
+      r.words = words;
+    });
+  }
+  function median(list) { var s = list.slice().sort(function (a, b) { return a - b; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+
+  // ---------------------------------------------------------------- the counts
+  function last(rows, n) { return n ? rows.slice(0, n) : rows; }
+  function value(r, m) { return r[m.at]; }
+  // A push is in the games and in neither side. N+ cannot push.
+  function tally(rows, m, form, line) {
+    var t = { hit: 0, equal: 0, games: rows.length };
+    rows.forEach(function (r) {
+      var v = value(r, m);
+      if (form !== "atleast" && v === line) t.equal++;
+      else if (form === "under" ? v < line : form === "over" ? v > line : v >= line) t.hit++;
+    });
+    return t;
+  }
+  function average(rows, at) { return rows.length ? rows.reduce(function (n, r) { return n + r[at]; }, 0) / rows.length : null; }
+  // His last 5 beside every earlier game this season. Both are always shown; `moved` only adds the note.
+  function change(p, work) {
+    var now = p.played.slice(0, 5), then = p.played.slice(5), w = WORK[work];
+    if (then.length < NEEDS) return null;
+    var a = average(now, w.at), b = average(then, w.at), s = average(now, "share"), t = average(then, "share"), by = Math.abs(a - b);
+    return { now: a, then: b, share: s, was: t, work: by >= w.by - 1e-9 && by >= 0.3 * b - 1e-9, snaps: Math.abs(s - t) >= MOVED - 1e-9, games: then.length };
+  }
+
+  // ---------------------------------------------------------------- a number, as typed or nothing
+  function good(m, form, line) {
+    return typeof line === "number" && line <= m.limit && (form === "atleast" ? line >= 1 && line % 1 === 0 : line >= 0.5 && (line * 2) % 1 === 0);
+  }
+  // Never rounded and never pulled back to the limit: 49.5 under N+ is not 50, and 700 is not 599.5.
+  function readLine(m, form, text) {
+    var s = String(text).trim().replace(",", ".");
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(s)) return null;
+    return good(m, form, Number(s)) ? Number(s) : null;
+  }
+  function wants(m, form) { return form === "atleast" ? "N+ takes a whole number, 1 to " + Math.floor(m.limit) + "." : "Over and Under take a whole or half number, 0.5 to " + m.limit + "."; }
+  // Between over and N+ it keeps the games it wins on: over 49.5 is 50+, over 50 is 51+.
+  function reform(line, from, to) { return to === "atleast" && from !== "atleast" ? Math.floor(line) + 1 : from === "atleast" && to !== "atleast" ? line - 0.5 : line; }
+  function brief(form, line) { return form === "atleast" ? line + "+" : (form === "over" ? "Over " : "Under ") + line; }
+
+  // ---------------------------------------------------------------- the games to come, off our own board
+  var board = { games: [], failed: false };
+  function setBoard(data) {
+    var ins = (data && data.insights) || {};
+    board = { failed: (ins.games_failed || []).indexOf("nfl") >= 0, games: (ins.games || []).filter(function (g) { return g && g.sport === "nfl" && g.home && g.away && /^\d{4}_\d\d_[A-Z]+_[A-Z]+$/.test(g.id) && !isNaN(Date.parse(g.start_utc)); }).map(function (g) {
+      return { id: g.id, week: Number(g.id.slice(5, 7)), start: g.start_utc, away: g.away.abbr, home: g.home.abbr };
+    }).sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start) || (a.id < b.id ? -1 : 1); }) };
+  }
+  function upcoming() { return board.games.filter(function (g) { return Date.parse(g.start) > Date.now(); }); }
+  function nextGame(club) { return upcoming().filter(function (g) { return g.home === club || g.away === club; })[0] || null; }
+  function day(ms) { return new Date(ms).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }); }
+  function clock(ms) { return new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(/\s/g, " "); }
+  function when(iso) { var t = Date.parse(iso); return (day(t) === day(Date.now()) ? "today" : day(t)) + ", " + clock(t); }
+  function where(g) { return g.away + " at " + g.home + " · " + when(g.start); }
+  // A CLUB'S GAME THAT NEVER ARRIVED looks like nothing at all: his counts are only one game short. Every
+  // club plays each week but one, and all have had their week off by Week 14, so after that the number of
+  // games before a week is known. Before it, one short may be the week off.
+  function behind(club) {
+    var g = nextGame(club), week = Math.min(g ? g.week : model.data.through, REGULAR_WEEKS + 1), have = Object.keys(model.clubs[club] || {}).filter(function (w) { return w < week; }).length;
+    return Math.max(0, (week > REGULAR_WEEKS ? REGULAR : week - 2) - have) || 0;
+  }
+
+  // ---------------------------------------------------------------- what is known about his next game
+  function reportAge() {
+    var t = Date.parse((model.data.files || {}).injuries || "");
+    return isNaN(t) ? { old: true, words: "The injury report file has no time on it, so nobody can say how old it is." }
+      : { old: Date.now() - t > OLD_MS, words: "Injury report file from " + day(t) + ", " + clock(t) + "." };
+  }
+  // {warn, short, text}. Not listed is never called healthy, and no report is not "not listed".
+  function health(p) {
+    if (!p.active) return { warn: true, short: "Not on an active roster", text: "He is not on a club’s active roster now, so no next game is shown." };
+    var g = nextGame(p.club), report = (model.data.teams[p.club] || {}).report, practice = p.practice ? ({ Full: "full practice", Limited: "limited practice", None: "did not practice" })[p.practice] : "";
+    if (!g) return { warn: false, short: "", text: board.failed ? "NFL games did not load in this update, so his next one is not known here." : "His next game is not on our board yet." };
+    if (report !== g.week) return { warn: true, short: "", text: "No Week " + g.week + " injury report from " + p.club + " on file yet, so his status is not known." };
+    if (p.status) return { warn: true, short: p.status, text: "Listed " + p.status + " for Week " + g.week + (practice ? ", " + practice : "") + "." };
+    if (p.practice !== undefined) return { warn: true, short: practice ? "On the report, " + practice : "On the report", text: "On the Week " + g.week + " report" + (practice ? ", " + practice : "") + ". No game status given." };
+    return { warn: false, short: "", text: "Not listed on " + p.club + "’s Week " + g.week + " report. That does not confirm he is playing." };
+  }
+
+  // ---------------------------------------------------------------- drawing
+  var model = null, failed = false, busy = false, at = 0, host = null, painted = {}, visits = [], panel = null, league = "nba", scroll = 0, coming = "";
+  var ui = { query: "", game: "", how: false, kept: {} };
+  function shown() { return !!(host && host.isConnected); }
+  function part(k) { return host.querySelector('[data-ni-part="' + k + '"]'); }
+  function paint(k, html, same) {
+    var el = part(k), sig = same == null ? html : same;
+    if (painted[k] === sig) return;
+    painted[k] = sig;
+    var chips = el.querySelector(".tk-i-chips"), left = chips ? chips.scrollLeft : 0;
+    el.innerHTML = html;
+    if ((chips = el.querySelector(".tk-i-chips"))) chips.scrollLeft = left;
+  }
+  function mark(club) {
+    var path = ((model && model.data.teams[club]) || {}).logo;
+    return /^assets\/logos\/nfl\/[\w.-]+\.png$/.test(path || "") ? '<img class="club-mark" alt="" loading="lazy" src="' + path + '">' : '<span class="tk-i-club">' + esc(club || "–") + "</span>";
+  }
+  function button(act, words, cls, arg) { return '<button type="button" class="' + cls + '" data-ni="' + act + '"' + (arg == null ? "" : ' data-arg="' + esc(arg) + '"') + ">" + words + "</button>"; }
+
+  function search(query, clubs) {
+    var words = plain(query).split(" ").filter(Boolean);
+    return model.list.filter(function (p) {
+      if (clubs && (clubs.indexOf(p.club) < 0 || !p.active)) return false;
+      var hay = " " + plain(p.name) + " " + plain(p.club + " " + (CLUBS[p.club] || ""));
+      return words.every(function (w) { return hay.indexOf(" " + w) >= 0; });
+    });
+  }
+  function count(p) { return plural(p.played.length, "game") + (p.playoffs.length ? " and " + p.playoffs.length + " in the playoffs" : ""); }
+  function foundRow(p) {
+    var g = p.active && nextGame(p.club), h = health(p);
+    return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id) + '">' + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(p.pos + (p.club ? " · " + p.club : "")) + "</small></span>" +
+      '<span class="ni-sub">' + esc((g ? where(g) + " · " : "") + count(p)) + "</span>" + (h.warn && h.short ? '<span class="tk-i-why">' + esc(h.short) + "</span>" : "") + (p.unsure.length ? '<span class="tk-i-why">' + plural(p.unsure.length, "game") + " not settled</span>" : "") + "</span></button></li>";
+  }
+  function findHtml() {
+    var games = upcoming(), g = games.filter(function (x) { return x.id === ui.game; })[0], asking = plain(ui.query);
+    if (!asking && !g) {
+      return games.length ? '<h3 class="tk-h">Games to come</h3><ul class="tk-i-found">' + games.map(function (x) {
+        return '<li><button type="button" class="tk-i-open ni-game" data-ni="game" data-arg="' + esc(x.id) + '">' + mark(x.away) + mark(x.home) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(x.away + " at " + x.home) + '</b></span><span class="ni-sub">' + esc(when(x.start)) + "</span></span></button></li>";
+      }).join("") + "</ul>" : '<p class="tk-wait">' + (board.failed ? "NFL games did not load in this update. There may still be some." : "No NFL game still to come on the current board.") + " You can still search anybody.</p>";
+    }
+    var hits = search(ui.query, g ? [g.away, g.home] : null), all = ui.all || hits.length <= FOUND, head = g ? '<div class="tk-head"><h3>' + esc(where(g)) + "</h3>" + button("game", "All games", "tk-link", "") + "</div>" : "";
+    return head + (hits.length ? '<p class="tk-note" role="status">' + plural(hits.length, "player") + ", most snaps on offense first.</p>" + '<ul class="tk-i-found">' + (all ? hits : hits.slice(0, FOUND)).map(foundRow).join("") + "</ul>" + (all ? "" : button("all", "Show " + (hits.length - FOUND) + " more", "tk-btn tk-i-more"))
+      : '<p class="tk-wait" role="status">Nobody matches “' + esc(ui.query) + "”" + (g ? " in this game" : "") + ". Only quarterbacks, running backs, receivers and tight ends with a game on file this season are here.</p>");
+  }
+  function footHtml() {
+    var d = model.data, c = d.credit || {}, read = d.read === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    function link(url, words) { return /^https:\/\/(github\.com|creativecommons\.org)\//.test(url || "") ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + words + "</a>" : words; }
+    return '<p class="tk-note">Games on file through Week ' + d.through + ". Files read " + (read ? "today" : esc(day(Date.parse(d.read + "T12:00:00Z")))) + '.</p><details class="tk-more ni-how"' + (ui.how ? " open" : "") + "><summary>What this counts</summary><dl>" + [
+      ["A game", "is any one he was on the field for, special teams included. On the field with nothing to show for it counts as 0. Nothing is left out to change a count."],
+      ["Left out", "a club’s game is held out for everybody on it when its snap counts, its players’ statistics and its totals do not agree. The page names it. This is a consistency check on one source, and a man listed for a snap or two too few could go unseen."],
+      ["Not confirmed", "means his club’s special teams list looks short, so nobody can say he did not play."],
+      ["Low snaps", "is 30 points or more under his usual share of the offense. The files do not say why, and they do not mark a man who left early."],
+      ["Playoffs", "are always apart from the season, and in no other count."],
+      ["Injuries", "come from the league’s report. It does not list who is inactive on game day, so check before you bet."],
+      ["What it is not", "a forecast, a chance or a reason to bet. There are no odds here."]
+    ].map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + '</dl></details><p class="tk-note">' + esc(c.text || "Data: nflverse") + ". " + link(c.source, "Source") + " · " + link(c.license, "License") + "</p>";
+  }
+
+  // ---------------------------------------------------------------- one player
+  function weeksOf(list) { return "Week" + (list.length > 1 ? "s " : " ") + list.map(function (r) { return r.week; }).sort(function (a, b) { return a - b; }).join(", "); }
+  function warnings(p) {
+    var held = p.unsure.filter(function (r) { return r.kind === "held"; }), un = p.unsure.filter(function (r) { return r.kind === "unconfirmed"; }), out = [], short = p.active ? behind(p.club) : 0;
+    if (held.length) out.push(weeksOf(held) + (held.length > 1 ? " are" : " is") + " held out, because the files do not agree. The counts may be missing " + (held.length > 1 ? "them." : "it."));
+    if (un.length) out.push(weeksOf(un) + ": not confirmed that he did not play, so the counts may be short.");
+    if (short) out.push(plural(short, "earlier game") + " of " + p.club + "’s " + (short > 1 ? "are" : "is") + " not on file yet.");
+    return out.length ? '<div class="tk-check" role="status">' + out.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" : "";
+  }
+  function one(x) { return x == null ? "–" : (Math.round(x * 10) / 10).toFixed(1); }
+  function panelHtml() {
+    var p = model.players[panel.id], m = market(panel.market), w = WORK[m.work], line = readLine(m, panel.form, panel.text), g = p.active && nextGame(p.club), h = health(p), age = reportAge();
+    paint("head", '<button type="button" class="tk-link tk-i-back" data-ni="back">‹ All players</button><div class="tk-i-id">' + mark(p.club) + "<div><h2>" + esc(p.name) + "</h2><p>" + esc(p.pos + (p.club ? " · " + p.club : "") + (g ? " · " + where(g) : "")) + '</p></div></div><p class="tk-note' + (h.warn ? " is-warn" : "") + '">' + esc(h.text) + "</p>" +
+      (g ? '<p class="tk-note' + (age.old ? " is-warn" : "") + '">' + esc(age.words) + (age.old ? " It may be out of date." : "") + " Who is inactive on the day is not known here.</p>" : "") + warnings(p));
+    paint("set", '<div class="tk-i-chips" role="group" aria-label="Statistic">' + ORDER[p.pos].map(market).map(function (x) { return '<button type="button" data-ni="market" data-arg="' + x.key + '" aria-pressed="' + (x === m) + '">' + x.chip + "</button>"; }).join("") + '</div><div class="tk-edit"><div class="tk-seg" role="group" aria-label="Kind">' + [["atleast", "N+"], ["over", "Over"], ["under", "Under"]].map(function (f) {
+      return '<button type="button" data-ni="form" data-arg="' + f[0] + '" aria-pressed="' + (panel.form === f[0]) + '">' + f[1] + "</button>";
+    }).join("") + '</div><div class="tk-step"><button type="button" class="tk-btn" data-ni="step" data-arg="-1" aria-label="Lower by ' + m.step + '">−</button><input type="text" inputmode="decimal" autocomplete="off" data-ni-in="line" aria-label="' + m.name + '" aria-describedby="niWants"><button type="button" class="tk-btn" data-ni="step" data-arg="1" aria-label="Raise by ' + m.step + '">+</button></div></div><p class="tk-note is-warn" id="niWants" role="status"></p>',
+      JSON.stringify([panel.id, panel.market, panel.form]));
+    var box = part("set").querySelector("input");
+    if (box.value !== panel.text) box.value = panel.text;
+    box.setAttribute("aria-invalid", String(line == null));
+    part("set").querySelector("#niWants").textContent = line == null ? "Nothing is counted. " + wants(m, panel.form) : "";
+    [].forEach.call(part("set").querySelectorAll('[data-ni="step"]'), function (b) { b.disabled = line == null || !good(m, panel.form, line + m.step * Number(b.getAttribute("data-arg"))); });
+
+    var cells = WINDOWS.map(function (x) { return last(p.played, x[0]); }), counts = line == null ? null : cells.map(function (r) { return tally(r, m, panel.form, line); }), push = counts && panel.form !== "atleast" && line % 1 === 0, c = change(p, m.work);
+    function tr(words, list, cls) { return "<tr" + (cls ? ' class="' + cls + '"' : "") + '><th scope="row">' + words + "</th>" + list.map(function (x) { return "<td>" + x + "</td>"; }).join("") + "</tr>"; }
+    function share(t) { return t.games ? t.hit + "/" + t.games : "–"; }
+    var after = p.playoffs.length ? '<p class="ni-post"><b>Playoffs, apart</b> ' + (line == null ? "–" : (function (t) { return esc(brief(panel.form, line)) + " in " + t.hit + " of " + t.games + (t.equal ? ", " + plural(t.equal, "push").replace("pushs", "pushes") : ""); })(tally(p.playoffs, m, panel.form, line))) + "</p>" : "";
+    paint("counts", '<table class="tk-i-table"><thead><tr><th scope="col">' + m.name + "</th>" + WINDOWS.map(function (x) { return '<th scope="col">' + x[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      tr(line == null ? "–" : brief(panel.form, line), counts ? counts.map(share) : ["–", "–", "–"], "is-on") + (push ? tr("Exactly " + line + " <small>push</small>", counts.map(function (t) { return t.games ? t.equal : "–"; }), "is-push") : "") +
+      tr(w.name + " <small>a game</small>", cells.map(function (r) { return one(average(r, w.at)); }), "ni-work") + tr("Offense snaps", cells.map(function (r) { return r.length ? Math.round(average(r, "share")) + "%" : "–"; }), "ni-work") + "</tbody></table>" + after +
+      '<p class="tk-note">' + (push ? "A push is neither over nor under, and it is in the number of games. " : "") + (p.playoffs.length ? "The table is the regular season. " : "") + "Past games. Not a chance for this game.</p>" +
+      (c ? '<div class="ni-change' + (c.work || c.snaps ? " is-moved" : "") + '">' + (c.work || c.snaps ? "<b>His " + (c.work && c.snaps ? "workload and snaps" : c.work ? "workload" : "snaps") + " changed</b>" : "") + "<span>" + w.name + " " + one(c.now) + " in his last 5, " + one(c.then) + " before.</span><span>Offense snaps " + Math.round(c.share) + "% in his last 5, " + Math.round(c.was) + "% before.</span></div>"
+        : p.played.length ? '<p class="tk-note">Too few games to compare his last 5 with the ones before.</p>' : ""));
+
+    var both = m.work !== m.key;
+    paint("log", '<h3 class="tk-h">Game by game</h3><table class="ni-log"><thead><tr><th scope="col">Week</th><th scope="col">Game</th><th scope="col">' + m.chip + "</th>" + (both ? '<th scope="col">' + w.head + "</th>" : "") + '<th scope="col">Snaps</th></tr></thead><tbody>' + p.log.map(function (r) {
+      var head = '<th scope="row">' + r.week + "</th><td>" + esc((r.game.home ? "vs " : "at ") + r.game.opp) + (r.club !== p.club ? " <small>for " + esc(r.club) + "</small>" : "") + "</td>", span = both ? 3 : 2;
+      if (r.kind !== "played") return '<tr class="is-off">' + head + '<td colspan="' + span + '">' + { held: "Held out", unconfirmed: "Not confirmed", out: "Did not play" }[r.kind] + "</td></tr>";
+      var v = value(r, m), t = line == null ? null : tally([r], m, panel.form, line), words = (r.game.playoff ? ["Playoffs"] : []).concat(r.words);
+      return "<tr" + (t && t.hit ? ' class="is-hit"' : "") + ">" + head + "<td><b>" + v + "</b>" + (t && t.hit ? '<span class="sr-only"> cleared</span>' : t && t.equal ? " <small>push</small>" : "") + "</td>" + (both ? "<td>" + r[w.at] + "</td>" : "") + "<td>" + r.share + "%</td></tr>" +
+        (words.length ? '<tr class="ni-words"><td></td><td colspan="' + (span + 1) + '">' + words.join(" · ") + "</td></tr>" : "");
+    }).join("") + "</tbody></table>" + (p.first > 1 ? '<p class="tk-note">His first game on file is Week ' + p.first + ". Nothing is said here about the weeks before it.</p>" : "") + '<p class="tk-note">Bright means it cleared your number.</p>');
+  }
+
+  function draw() {
+    if (!shown()) return;
+    var ready = !!model;
+    paint("stop", ready ? (failed ? '<p class="tk-note is-warn">The NFL games could not be read again. These are from the last time they were.</p>' : "") : failed ? '<div class="tk-check" role="status"><p><b>The NFL games did not load.</b> Nothing can be counted without them.</p>' + button("read", busy ? "Reading…" : "Try again", "tk-btn") + "</div>" : '<p class="tk-wait" role="status">Reading this season’s NFL games…</p>');
+    host.querySelector("[data-ni-browse]").hidden = !ready || !!panel;
+    host.querySelector("[data-ni-one]").hidden = !ready || !panel;
+    if (!ready) return;
+    paint("foot", footHtml());
+    if (panel) { panelHtml(); return; }
+    paint("find", '<input type="search" class="tk-i-find" data-ni-in="query" placeholder="Search a player or a team" aria-label="Search a player or a team" autocomplete="off" autocorrect="off" spellcheck="false">', "find");
+    var box = part("find").querySelector("input");
+    if (box.value !== ui.query) box.value = ui.query;
+    paint("list", findHtml());
+  }
+  function read(asked) {
+    if (busy || !asked && model && !failed && Date.now() - at < KEEP_MS) return;
+    busy = true;
+    fetch(new URL("../nfl_player_logs.json", SCRIPT_URL).href, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("nfl logs " + r.status); return r.json(); })
+      .then(function (d) { model = index(d); at = Date.now(); failed = false; if (panel && !model.players[panel.id]) panel = null; })
+      .catch(function () { failed = true; })
+      .then(function () { busy = false; painted = {}; draw(); });
+  }
+
+  // ---------------------------------------------------------------- places in the phone's history
+  // Each opening of a player is its own place, with its statistic and number, as in ideas.js: one found by
+  // the player gave an earlier visit a later one's number (review of PR 118).
+  function place() { return history.state && typeof history.state.nflIdea === "number" ? history.state.nflIdea : null; }
+  function arrive() { panel = visits[place()] || null; }
+  function open(id) {
+    var p = model.players[id], kept = ui.kept[p.pos] || { market: ORDER[p.pos][0], form: "atleast" };
+    panel = { id: id, market: kept.market, form: kept.form, text: kept.text || String(market(kept.market).open) };
+    scroll = window.scrollY;
+    history.pushState({ nflIdea: visits.push(panel) - 1 }, "", location.href);
+    draw(); window.scrollTo(0, 0);
+  }
+  // The same number for the next man at his position, so two can be compared.
+  function keep() { ui.kept[model.players[panel.id].pos] = { market: panel.market, form: panel.form, text: panel.text }; }
+  var ACT = {
+    read: function () { failed = false; read(true); },
+    open: open,
+    all: function () { ui.all = true; },
+    game: function (id) { ui.game = id; ui.all = false; window.scrollTo(0, 0); },
+    back: function () { if (place() != null) history.back(); else panel = null; },
+    market: function (k) { panel.market = k; panel.form = "atleast"; panel.text = String(market(k).open); keep(); },
+    form: function (f) {
+      var m = market(panel.market), line = readLine(m, panel.form, panel.text);
+      if (line != null && f !== panel.form) panel.text = String(reform(line, panel.form, f));
+      panel.form = f; keep();
+    },
+    step: function (by) {
+      var m = market(panel.market), line = readLine(m, panel.form, panel.text), to = line == null ? null : line + m.step * Number(by);
+      if (to != null && good(m, panel.form, to)) { panel.text = String(to); keep(); }
+    }
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ni]");
+    if (!b || b.disabled || !shown() || !host.contains(b)) return;
+    var act = b.getAttribute("data-ni"), arg = b.getAttribute("data-arg");
+    ACT[act](arg);
+    draw();
+    if (!b.isConnected && act !== "open") {                 // drawn again: leave him where he was
+      var next = [].filter.call(host.querySelectorAll('[data-ni="' + act + '"]'), function (x) { return x.getAttribute("data-arg") === arg; })[0];
+      if (next) next.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener("input", function (e) {
+    var k = shown() && host.contains(e.target) && e.target.getAttribute("data-ni-in");
+    if (k === "query") { ui.query = e.target.value; ui.all = false; }
+    else if (k === "line" && panel) { panel.text = e.target.value; keep(); }
+    else return;
+    draw();
+  });
+  document.addEventListener("toggle", function (e) { if (shown() && host.contains(e.target) && e.target.classList.contains("ni-how")) ui.how = e.target.open; }, true);
+  // "Ideas" over an open player goes back to the players. A link to where he already is does nothing by itself.
+  document.addEventListener("click", function (e) {
+    if (!panel || !shown() || !(e.target.closest && e.target.closest('.duo a[href="#/ideas/nfl"]'))) return;
+    e.preventDefault(); ACT.back(); draw();
+  });
+  window.addEventListener("popstate", function () {
+    if (!shown() || !model || location.hash !== "#/ideas/nfl") return;
+    var was = panel;
+    arrive();
+    if (panel === was) return;
+    draw(); window.scrollTo(0, panel ? 0 : scroll);
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && shown()) { read(); draw(); } });
+  // A game that starts while the page is open is no longer his next one.
+  setInterval(function () { if (!shown()) return; var now = upcoming().map(function (g) { return g.id; }).join(); if (now !== coming) { coming = now; draw(); } }, 30000);
+
+  // ---------------------------------------------------------------- the way in
+  // The choice is remembered until the app is closed, so "Ideas" goes back to the league he was on and
+  // reading about the NFL does not load the NBA's files each time.
+  function choice(now) {
+    if (!ON) return "";
+    league = now;
+    return '<nav class="ni-league" aria-label="League">' + [["#/ideas", "NBA", "nba"], ["#/ideas/nfl", "NFL", "nfl"]].map(function (x) { return '<a href="' + x[0] + '"' + (x[2] === now ? ' aria-current="page"' : "") + ">" + x[1] + "</a>"; }).join("") + "</nav>";
+  }
+  function render(data, root) {
+    setBoard(data);
+    coming = upcoming().map(function (g) { return g.id; }).join();
+    painted = {};
+    var nav = choice("nfl");
+    root.innerHTML = SP.picks.frame.heading("Ideas") + nav + '<div class="tk ni" data-ni-host><div data-ni-part="stop"></div><div data-ni-browse hidden><div data-ni-part="find"></div><div data-ni-part="list"></div></div><div data-ni-one hidden>' + ["head", "set", "counts", "log"].map(function (k) { return '<div data-ni-part="' + k + '"></div>'; }).join("") + '</div><div data-ni-part="foot"></div></div>';
+    host = root.querySelector("[data-ni-host]");
+    arrive();
+    draw();
+    read();
+  }
+
+  SP.nflIdeas = {
+    on: ON, render: render, choice: choice, home: function () { return ON && league === "nfl" ? "#/ideas/nfl" : "#/ideas"; },
+    math: { MARKETS: MARKETS, index: index, tally: tally, change: change, readLine: readLine, reform: reform, median: median }
+  };
+})();
