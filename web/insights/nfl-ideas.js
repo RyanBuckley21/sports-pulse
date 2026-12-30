@@ -290,8 +290,8 @@
   // ---------------------------------------------------------------- all props
   // EACH MAN'S OWN NUMBER, here and nowhere else (Ryan changed his rule for this view alone, 2026-12-30). One
   // common number a statistic cannot be used across seven: the easiest one wins, and the list fills with
-  // numbers nearly everybody clears. What it costs is said on the page: a number picked from a man's past
-  // makes that past look better than what usually follows, and shares close together mean very little.
+  // numbers nearly everybody clears. What it costs is said on the page: a number picked by past results can
+  // overstate how steady he will be, nothing here has been validated, and shares close together mean very little.
   //
   // THE ORDER IS THE SHARE ITSELF (Ryan's choice). Games cleared less games missed was turned down because
   // under half it prefers FEWER games: 3 of 10 (-4) came before 6 of 17 (-5). Known and accepted: 17 games
@@ -312,11 +312,22 @@
   function better(a, b) { return b.season.hit * a.season.games - a.season.hit * b.season.games || b.season.games - a.season.games || b.l10.hit - a.l10.hit || b.l5.hit - a.l5.hit; }
   // What to look at before anything else about him, or nothing. The files never say why a man sat out or
   // came off, and WEEK 18 GETS NO PASS: that a man was only rested cannot be known from them (Ryan).
+  //
+  // THE PLAYOFFS COUNT HERE AND NOWHERE ELSE (Ryan, 2026-12-30). `p.log` has them, so his club's latest game
+  // and the last one he played may be playoff games. `p.played` has not, and the number, the order, the
+  // windows, the workload bar and `change` all come from that.
+  //
+  // `seen` is the last game he played. With no snap on offense in it he is not ranked: one such game takes
+  // only 13 points off a 65% man's last 5, under MOVED, so nothing else said a word (review of PR 122). It is
+  // also what keeps a special teams outing from clearing a game missed the week before.
+  function weekOf(r) { return "Week " + r.week + (r.game.playoff ? " (playoffs)" : ""); }
   function doubts(c, h) {
-    var p = c.p, w = WORK[c.m.work], now = p.log[0], d = change(p, c.m.work), out = [], here = p.played.filter(function (r) { return r.club === p.club; }).length;
+    var p = c.p, w = WORK[c.m.work], now = p.log[0], seen = p.log.filter(function (r) { return r.kind === "played"; })[0], d = change(p, c.m.work), out = [], here = p.played.filter(function (r) { return r.club === p.club; }).length;
     if (h.status || h.doubt) out.push(h.short);
-    if (now.kind === "out") out.push("Did not play in " + p.club + "’s latest game, Week " + now.week + ". The files do not say why");
-    if (now.kind === "played" && p.pos === "QB" && (!now.off || now.words.indexOf("Relief") >= 0)) out.push("Another quarterback played more in his latest game, Week " + now.week + ". The files do not say why");
+    if (now.kind === "out") out.push("Did not play in " + p.club + "’s latest game, " + weekOf(now) + ". The files do not say why");
+    if (!seen.off) out.push("No offensive snaps in the last game he played, " + weekOf(seen) + ". The files do not say why");
+    // "Relief" is set only where another quarterback of his club has more snaps on file for that game.
+    else if (seen.words.indexOf("Relief") >= 0) out.push("Another quarterback played more in the last game he played, " + weekOf(seen) + ". The files do not say why");
     if (here < ALL_CLUB) out.push("Only " + plural(here, "game") + " for " + p.club);
     if (d && d.work && d.now < d.then) out.push(w.name + " down: " + one(d.now) + " in his last\u00a05, " + one(d.then) + " before");
     if (d && d.snaps && d.share < d.was) out.push("Offense snaps down: " + pct(d.share) + " in his last\u00a05, " + pct(d.was) + " before");
@@ -400,7 +411,7 @@
         : '<p class="tk-wait">Nobody with a game to come has a number he reached in ' + L.says + " of his games, with nothing to check first.</p>") +
       (r.check.length ? '<h3 class="tk-h">Check first</h3><p class="tk-note">The same rule, with something to look at before you use it. They have no place above.</p><ol class="tk-i-list">' + r.check.map(row).join("") + "</ol>" : "") +
       '<p class="tk-note" data-ni-left>' + plural(n, "player") + " compared, each with " + ALL_GAMES + " or more games and a regular share of the ball." + (left.length ? " Not listed: " + left.join(", ") + "." : "") + " Search finds anybody.</p>" +
-      '<p class="tk-note">Picking a number from a man’s past makes that past look better than what usually follows. Over 16 games, luck alone can move a share by about 12 points either way, so places close together mean very little. These numbers are ours, not DraftKings’ lines.</p>';
+      '<p class="tk-note">These thresholds were selected using past results, which can overstate future consistency. NFL performance has not been independently validated. Over 16 games, luck alone can move a share by about 12 points either way, so places close together mean very little. These numbers are ours, not DraftKings’ lines.</p>';
   }
   function rankHtml() {
     if (!upcoming().length) return "";
@@ -433,10 +444,10 @@
       ["Left out", "a club’s game is held out for everybody on it when its snap counts, its players’ statistics and its totals do not agree. The page names it. This is a consistency check on one source, and a man listed for a snap or two too few could go unseen."],
       ["Not confirmed", "means his club’s special teams list looks short, so nobody can say he did not play."],
       ["Low snaps", "is 30 points or more under his usual share of the offense. The files do not say why, and they do not mark a man who left early."],
-      ["All props", "gives each player one number of his own: the highest in our steps that he reached in the share of games you chose, if his last 10 reach the lower end of it too. Each step row’s smallest number is left out. The statistic with his highest share is his one row. Players in one game tend to rise and fall together. This has not been tried out on past NFL seasons."],
-      ["Check first, in All props", "is for an injury listing, less work or fewer snaps in his last 5, his club’s latest game missed, a quarterback who was not the one who played most in it, or fewer than " + ALL_CLUB + " games for his club."],
+      ["All props", "gives each player one number of his own: the highest in our steps that he reached in the share of games you chose, if his last 10 reach the lower end of it too. Each step row’s smallest number is left out. The statistic with his highest share is his one row. Players in one game tend to rise and fall together. The numbers were selected using past results, which can overstate future consistency, and NFL performance has not been independently validated."],
+      ["Check first, in All props", "is for an injury listing, less work or fewer snaps in his last 5, his club’s latest game missed, no snaps on offense in the last game he played, another quarterback with more snaps in it, or fewer than " + ALL_CLUB + " games for his club."],
       ["Week 18", "counts like any other week. Some clubs rest players then. The files do not say who was rested and who was hurt, so nobody is excused for it."],
-      ["Playoffs", "are always apart from the season, and in no other count."],
+      ["Playoffs", "are always apart from the season, and in no other count. All props looks at the latest one for Check first only: whether he played, and whether he was on offense. It never changes his number, his counts or his place."],
       ["Injuries", "come from the league’s report. It does not list who is inactive on game day, so check before you bet."],
       ["What it is not", "a forecast, a chance or a reason to bet. There are no odds here."]
     ].map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + '</dl></details><p class="tk-note">' + esc(c.text || "Data: nflverse") + ". " + link(c.source, "Source") + " · " + link(c.license, "License") + "</p>";

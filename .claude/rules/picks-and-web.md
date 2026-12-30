@@ -191,7 +191,8 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - **For one statistic the list holds everybody to one number the reader picks from a fixed row** (`ladder`), never a number chosen
   for each man. **All props is the one exception** (Ryan, 2026-12-30): each man's own, the highest step but the smallest that is inside
   the level, his last 10 must reach its floor, and no lower one is tried. Order: season share, more games, last 10, last 5, as whole
-  numbers. Less work, his club's latest game missed or a relief game is Check first there, Week 18 too: rest cannot be known. A man with any game not settled is left off and counted. Questionable, Doubtful and anybody the report leaves in doubt are apart, with no place. No bar, number
+  numbers. Less work, his club's latest game missed, a relief game or no offensive snaps in the last game he played is Check first there, Week 18 too: rest cannot be
+  known. A playoff game counts for those warnings only, never for his number, order, windows or workload. A man with any game not settled is left off and counted. Questionable, Doubtful and anybody the report leaves in doubt are apart, with no place. No bar, number
   or order here is ever tuned to how often things were cleared.
 - **Each half asks only for its own files.** `choice` and `home` are all the shared pages know of this one.
 - Its classes start with `ni-`; it borrows the ticket's looks and none of its code.

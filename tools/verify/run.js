@@ -7159,6 +7159,7 @@ const ALL_MEN = [
   ["Ian Wells", "TE", "CAP", SPAN(17, 5, 3, 3), allRec, { snaps: (k) => k < 5 ? 65 : 80 }],                        // snaps down exactly 15
   ["Vic Lowry", "WR", "SUM", SPAN(16, 4, 3, 3), allYds, { missed: 1 }],        // Week 18
   ["Hal Boone", "QB", "RVL", SPAN(17, 4, 3, 3), allAtt, { snaps: (k) => k === 0 ? 20 : 100 }],
+  ["Zed Marlow", "WR", "HBR", SPAN(17, 3, 3, 3), (h, k) => k ? allYds(h) : null, { snaps: (k) => k ? 65 : 0, st: 1 }],     // special teams only in Week 18: 52% in his last 5, 13 down
   ["Jed Cobb", "WR", "CAP", SPAN(17, 4, 3, 3), allYds, { from: "RVL", since: 4 }],
   // Off it altogether
   ["Dex Moran", "QB", "RVL", [true], () => nflPass(10, 20, 100), { snaps: () => 80 }],
@@ -7172,7 +7173,7 @@ function allLogs(edit) {
   ALL_MEN.forEach(([name, pos, club, hits, stats, more], j) => {
     const x = more || {}, end = n - (x.missed || 0), g = hits.map((hit, i) => {
       const k = hits.length - 1 - i, w = ALL_WEEKS[end - 1 - k], c = x.from && k >= x.since ? x.from : club, snaps = x.snaps ? x.snaps(k) : pos === "QB" ? 100 : 80;
-      return x.held === k ? [w, c] : [w, c, snaps, Math.round(0.6 * snaps), 0, 0].concat(stats(hit, k));
+      return x.held === k ? [w, c] : [w, c, snaps, Math.round(0.6 * snaps), 0, k ? 0 : x.st || 0].concat(stats(hit, k) || []);
     });
     // Ids run backwards, so that nothing in the wanted order can come from them by luck.
     d.players["00-00001" + String(99 - j)] = Object.assign({ n: name, p: pos, c: club, a: x.a == null ? 1 : x.a, g }, x.s ? { s: x.s, w: "Limited" } : {});
@@ -7186,9 +7187,9 @@ const ALL_BOARD = (d) => {
   const g = d.insights.games.filter((x) => x.sport === "nfl")[0], at = (id, start) => Object.assign({}, g, { id, start_utc: start, away: { abbr: id.split("_")[2] }, home: { abbr: id.split("_")[3] } });
   d.insights.games = d.insights.games.filter((x) => x.sport !== "nfl").concat(at("2026_19_RVL_HBR", "2027-01-09T21:30:00Z"), at("2026_19_SUM_CAP", "2027-01-10T18:00:00Z"));
 };
-const openAll = async (browser, base, opts, edit) => {
-  const got = await openNfl(browser, base, opts, ALL_BOARD, (now) => { now.nfl = allLogs(edit); });
-  await tkAt(got.p, "2027-01-08T18:00:00Z"); await nflGo(got.p); await got.p.waitForSelector('[data-ni="stat"]');
+const openAll = async (browser, base, opts, edit, board, time) => {
+  const got = await openNfl(browser, base, opts, board || ALL_BOARD, (now) => { now.nfl = allLogs(edit); });
+  await tkAt(got.p, time || "2027-01-08T18:00:00Z"); await nflGo(got.p); await got.p.waitForSelector('[data-ni="stat"]');
   return got;
 };
 const naRows = (p) => p.$$eval('[data-ni-part="list"] .tk-i-list', (x) => x.map((ol) => [].map.call(ol.children, (li) => [li.querySelector(".tk-i-no").textContent, li.querySelector("b").textContent, li.querySelector(".tk-i-num").textContent].concat([].map.call(li.querySelectorAll(".tk-i-counts b"), (b) => b.textContent)).join(" ").trim())));
@@ -7206,12 +7207,12 @@ async function nflAllChecks(browser, base) {
     "12 Sam Ortiz 40+ receiving yards 8/16 5/10 3/5", "13 Finn Doyle 40+ receiving yards 5/10 5/10 2/5"];
   want.forEach((w, i) => isOk("half " + (i + 1), half[0][i], w));
   isOk("nobody else is on it: 12/17 and 7/10 are not under 70%, and the rest have their reasons", half[0].length, want.length);
-  isOk("Check first, by the same order and with no place", half[1].join("; "), ["Bo Trask 40+ receiving yards 11/17 6/10 3/5", "Ned Alder 40+ receiving yards 11/17 6/10 3/5", "Ian Wells 4+ receptions 11/17 6/10 3/5", "Vic Lowry 40+ receiving yards 10/16 6/10 3/5", "Hal Boone 30+ pass attempts 10/17 6/10 3/5", "Jed Cobb 40+ receiving yards 10/17 6/10 3/5"].join("; "));
+  isOk("Check first, by the same order and with no place", half[1].join("; "), ["Bo Trask 40+ receiving yards 11/17 6/10 3/5", "Ned Alder 40+ receiving yards 11/17 6/10 3/5", "Ian Wells 4+ receptions 11/17 6/10 3/5", "Vic Lowry 40+ receiving yards 10/16 6/10 3/5", "Hal Boone 30+ pass attempts 10/17 6/10 3/5", "Jed Cobb 40+ receiving yards 10/17 6/10 3/5", "Zed Marlow 40+ receiving yards 9/17 6/10 3/5"].join("; "));
   for (const [name, why] of [["Ned Alder", "Questionable"], ["Bo Trask", "Targets down: 7.0 in his last 5, 10.0 before"], ["Ian Wells", "Offense snaps down: 65% in his last 5, 80% before"], ["Vic Lowry", "Did not play in SUM’s latest game, Week 18. The files do not say why"],
-    ["Hal Boone", "Another quarterback played more in his latest game, Week 18. The files do not say why. Offense snaps down: 84% in his last 5, 100% before"], ["Jed Cobb", "Only 4 games for CAP"], ["Eli Crane", ""], ["Abe Holt", ""]]) isOk("why, " + name, await naWhy(p, name), why);
+    ["Hal Boone", "Another quarterback played more in the last game he played, Week 18. The files do not say why. Offense snaps down: 84% in his last 5, 100% before"], ["Jed Cobb", "Only 4 games for CAP"], ["Zed Marlow", "No offensive snaps in the last game he played, Week 18. The files do not say why"], ["Eli Crane", ""], ["Abe Holt", ""]]) isOk("why, " + name, await naWhy(p, name), why);
   const text = await niPart(p, "list");
   ok("more work is a note and moves nobody", /Owen Pike[^·]*[^+]*\+ receiving yards 9\/17 season 6\/10 L10 3\/5 L5 Targets 5\.9 a game, 8\.0 in his last 5 Targets up: 5\.0 before his last 5 /.test(text), text.slice(text.indexOf("Owen Pike"), text.indexOf("Owen Pike") + 220));
-  ok("who was left out is counted", /28 players compared, each with 10 or more games.*Not listed: 3 with too few games or too little of the ball, 1 with a game that is not settled, 1 listed Out, 9 with no number/.test(text), await p.innerText("[data-ni-left]"));
+  ok("who was left out is counted", /29 players compared, each with 10 or more games.*Not listed: 3 with too few games or too little of the ball, 1 with a game that is not settled, 1 listed Out, 9 with no number/.test(text), await p.innerText("[data-ni-left]"));
   ok("the injury file's time is over it", /^Injury report file from Fri, Jan 8, 2:01 AM/.test(await niPart(p, "note")));
   ok("no word on Under until it is asked for", !(await p.$("[data-ni-under]")));
 
@@ -7236,6 +7237,33 @@ async function nflAllChecks(browser, base) {
   isOk("the level is kept", await on(), "All props, Under half");
   ok("no NBA or ESPN file, no price or chance, and nothing threw", asked.every((x) => x === "nfl_player_logs") && !/odds of|edge|value|BET\b|probab/i.test(await p.innerText("#insightsRoot")) && !problems.length, asked.join() + problems[0] + (/.{20}(odds of|edge|value|BET\b|probab).{20}/i.exec(await p.innerText("#insightsRoot")) || ""));
   await p.context().close();
+
+  ok("the wording Ryan chose, and no claim about what follows", /These thresholds were selected using past results, which can overstate future consistency\. NFL performance has not been independently validated\./.test(text) && !/usually follows/.test(NFL_SRC));
+
+  // --- after a playoff game, Week 19, with Week 20 to come: it can raise or settle a warning and touch nothing else
+  const EXTRA = { "Vic Lowry": [0, 1, null], "Cole Brandt": [0, 1, null], "Abe Holt": [0, 1, null], "Theo Vance": null };       // special teams only; Vance is not there at all
+  const post = await openAll(browser, base, {}, (d) => {
+    [["HBR", "RVL"], ["CAP", "SUM"]].forEach(([a, h]) => d.games.push({ id: "2026_19_" + a + "_" + h, w: 19, a, h, p: 1, as: [60, 1, 1], hs: [60, 1, 1] }));
+    const copy = Object.values(d.players).filter((x) => x.n === "Vic Lowry")[0]; d.players["00-0000001"] = Object.assign(JSON.parse(JSON.stringify(copy)), { n: "Lou Quinn" });
+    Object.values(d.players).forEach((x) => {
+      const [snaps, st, row] = x.n in EXTRA ? EXTRA[x.n] || [] : [80, 0, x.p === "QB" ? nflPass(40, 60, 500) : nflCatch(20, 20, 200)];
+      if (snaps != null) x.g.push([19, x.c, snaps, Math.round(0.6 * snaps), 0, st].concat(row || []));
+    });
+    Object.assign(d, { through: 19, read: "2027-01-15" }); d.files.injuries = "2027-01-15T07:01:17Z"; Object.values(d.teams).forEach((t) => { t.report = 20; });
+  }, (d) => { ALL_BOARD(d); d.insights.games.filter((g) => g.sport === "nfl").forEach((g) => { g.id = g.id.replace("_19_", "_20_"); g.start_utc = g.start_utc.replace("2027-01-09", "2027-01-16").replace("2027-01-10", "2027-01-17"); }); }, "2027-01-15T18:00:00Z");
+  if (await post.p.$('[data-ni="more"]')) await niTap(post.p, "more");
+  const after = await naRows(post.p), said = (n) => naWhy(post.p, n);
+  isOk("a missed Week 18, then special teams only in the playoffs: still Check first", await said("Vic Lowry"), "No offensive snaps in the last game he played, Week 19 (playoffs). The files do not say why");
+  isOk("  a missed Week 18, then back on offense: ranked, with the season he had", (after[0].find((x) => /Lou Quinn/.test(x)) || "absent").replace(/^\d+ /, ""), "Lou Quinn 40+ receiving yards 10/16 6/10 3/5");
+  isOk("  a missed playoff game", await said("Theo Vance"), "Did not play in HBR’s latest game, Week 19 (playoffs). The files do not say why");
+  isOk("  a quarterback with no snaps: only what is known, and nothing about another", await said("Cole Brandt"), "No offensive snaps in the last game he played, Week 19 (playoffs). The files do not say why");
+  isOk("  a regular last 5 is not touched by it", await said("Bo Trask"), "Targets down: 7.0 in his last 5, 10.0 before");
+  isOk("  a Week 18 on special teams, then offense, is settled", (after[0].find((x) => /Zed Marlow/.test(x)) || "absent").replace(/^\d+ /, ""), "Zed Marlow 40+ receiving yards 9/17 6/10 3/5");
+  const bare = (x) => x.replace(/^\d+ /, ""), everybody = half[0].concat(half[1]).map(bare).sort().join("; ");
+  isOk("  200 yards or 500 in the playoffs change nobody's number or counts", after[0].concat(after[1]).map(bare).filter((x) => !/Lou Quinn/.test(x)).sort().join("; "), everybody);
+  isOk("  nor the order of those still ranked", after[0].map(bare).filter((x) => want.some((w) => bare(w) === x)).join("; "), want.map(bare).filter((x) => !/Brandt|Vance|Holt/.test(x)).join("; "));
+  ok("  and they are shown apart", /Playoffs, apart 1\/1/.test(await niPart(post.p, "list")) && !post.problems.length, post.problems[0]);
+  await post.p.context().close();
 
   // --- a season too young, and a level with nobody
   const cut = (n) => (d) => { Object.values(d.players).forEach((x) => { x.g = x.g.slice(-n); }); };
