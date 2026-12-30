@@ -177,7 +177,7 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   looks at every size and names none, and only its `false` allows NO BET (or too few games, with every league
   in). Otherwise UNAVAILABLE: `league_failed`, `sport_not_covered`, `not_all_tried`, `legs_unverified`. BET is asked first.
 - A comparison past its `expires_at` caps nothing: the leg counts at the book's own chance less the allowance.
-  The search takes time, so every clock is read again when the answer is given, and parlay.js takes down one that ran out since.
+  The search takes time, so the clock is read once after it, for every end at once, and parlay.js takes down an answer that ran out since.
 - The ticket log is write-once per day, promo and kind, with one record per ticket rule, never pooled.
   A void leg is not a win. Tickets share legs, so judge them against the simulated range.
 - `bet_board` lists sort by Signal Score. A price never re-ranks them.

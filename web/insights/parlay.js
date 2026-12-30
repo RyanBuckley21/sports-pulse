@@ -368,8 +368,10 @@
     // GIVEN GOES AT ONCE: with the timer set only for a time still ahead, a BET that ended while
     // the page was being drawn stayed on it (the owner's reviewer, the same day). It cannot go
     // round: the next answer is asked after that time, so it never rests on it again.
+    // A browser's timer holds 24.8 days and fires at once past that: an offer ending in 30 drew
+    // the page a thousand times a second. So a longer wait is cut to that and set again after.
     clearTimeout(runsOut);
-    if (a && (a.lapsed || a.status !== "UNAVAILABLE") && isFinite(a.boost.until)) runsOut = setTimeout(function () { SP.offers.look(); draw(); }, Math.max(0, a.boost.until - Date.now()) + 20);
+    if (a && (a.lapsed || a.status !== "UNAVAILABLE") && isFinite(a.boost.until)) runsOut = setTimeout(function () { SP.offers.look(); draw(); }, Math.min(2147483647, Math.max(0, a.boost.until - Date.now()) + 20));
     // A price typed below can change the words above it. The field stays under his thumb.
     var by = typing ? box.getBoundingClientRect().top - was : 0;
     if (by) window.scrollBy(0, by);

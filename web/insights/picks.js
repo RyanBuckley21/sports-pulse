@@ -443,14 +443,14 @@
     var out = { status: "UNAVAILABLE", boost: b, name: function (l) { return all[l.sport + ":" + l.id + ":" + l.side].name + " " + odds(l.american); } };
     function say(status, code, line) { out.status = status; out.code = code; out.line = line; return out; }
     if (!b.entered) return say("UNAVAILABLE", "no_terms", "No boost entered. A boost’s value depends on its exact terms.");
-    if (offer.day !== day(Date.now())) return say("UNAVAILABLE", "old_terms", "These terms were not entered today. Confirm today’s.");
     // THE ANSWER IS FOR WHEN IT IS SAID, NOT WHEN IT WAS ASKED (the owner's reviewer, 2026-12-30).
     // The search above can take a second on a phone, and the offer or a price can run out in it:
-    // NO BET stood on a comparison already over. So every clock is read again from here down,
-    // nothing is worked out twice, and `lapsed` asks parlay.js to draw once more.
-    var ends = offer.t && offer.t.expires != null ? offer.t.expires : Infinity;
-    function over() { b.until = ends; out.lapsed = true; return say("UNAVAILABLE", "offer_ended", "The offer has ended."); }
-    if (!(ends > Date.now())) return over();
+    // NO BET stood on a comparison already over. So the clock is read here,
+    // after the search, ONCE: with a read for the price and another for the offer, a price that
+    // ran out between the two was still a BET. `lapsed` asks parlay.js to draw once more.
+    var now = Date.now(), ends = offer.t && offer.t.expires != null ? offer.t.expires : Infinity;
+    if (offer.day !== day(now)) return say("UNAVAILABLE", "old_terms", "These terms were not entered today. Confirm today’s.");
+    if (!(ends > now)) { b.until = ends; out.lapsed = true; return say("UNAVAILABLE", "offer_ended", "The offer has ended."); }
     if (b.ticket) {
       // A LIMIT ON WHAT THE OFFER PAYS IS NOT IN THE SEARCH ABOVE, or in Python's record of it.
       // So the ticket it names is priced again under the limits before anything is said of it,
@@ -461,14 +461,13 @@
         var paid = SP.offerMath.price(b.ticket.legs.reduce(function (d, l) { return d * l.decimal; }, 1), offer.t);
         b.ticket = paid && Object.assign({}, b.ticket, { ev: b.ticket.p * paid.payout / paid.stake - 1, pays: SP.bets.rules.toAmerican(paid.boosted), limited: !!paid.limit });
       }
-      if (!(b.until > Date.now())) return say("UNAVAILABLE", "expired", "The prices behind it have run out" + (isNaN(b.until) ? "" : " (" + clock(new Date(b.until).toISOString()) + ")") + ". It is a bet only if they are checked again.");
+      if (!(b.until > now)) return say("UNAVAILABLE", "expired", "The prices behind it have run out" + (isNaN(b.until) ? "" : " (" + clock(new Date(b.until).toISOString()) + ")") + ". It is a bet only if they are checked again.");
       // When the limits take what it is worth there is no answer, rather than a BET at a
       // price the slip will not show.
       if (!b.ticket || !(b.ticket.ev > 0)) return say("UNAVAILABLE", "limits", "The offer’s limit on winnings leaves it worth less than its stake, and no other ticket was tried under it.");
       // It is good for as long as the prices are AND THE OFFER IS. An offer ending at 5:10 AM
       // read "Good until 5:19 AM" (2026-12-24, the owner's reviewer).
       b.until = Math.min(b.until, ends);
-      if (!(ends > Date.now())) return over();
       return say("BET", "bet", "");
     }
     // GAMES NOBODY COULD LOOK AT ARE NOT GAMES THAT FAILED (2026-12-30). An NFL boost with the
@@ -487,8 +486,6 @@
       return say("NO BET", "too_few_games", cards.length + (cards.length === 1 ? " game is" : " games are") + " left on this page and these terms need " + b.need + " legs.");
     }
     var dark = cards.filter(function (c) { return b.games.indexOf(c.sport + ":" + c.id) < 0; }).length;
-    var now = Date.now();
-    if (!(ends > now)) return over();
     b.until = Math.min(b.until, ends);
     out.lapsed = b.until > b.began && !(b.until > now);
     if (!dark && b.none && b.until > now) {
