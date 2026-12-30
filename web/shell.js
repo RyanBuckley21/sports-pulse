@@ -47,8 +47,8 @@
   // the standalone insights pages each carried their own <h1> and note, and the
   // shell owns that now so insights.js stays purely a content renderer.
   //
-  // THE APP OPENS ON PICKS (owner, 2026-12-24), which has two halves with an address each,
-  // Winners and Parlay, both lit up as Picks. Before that it opened on Who's Hot, whose
+  // THE APP OPENS ON PICKS (owner, 2026-12-24), which has three sections with an address
+  // each, Winners, Parlay and Ideas, all lit up as Picks. Before that it opened on Who's Hot, whose
   // address is still "#/": a saved link keeps its meaning, and only a cold launch moved.
   //
   // NO ADDRESS WAS DROPPED, WHICH IS NOT THE SAME AS A BOOKMARK OPENING IT. Bets was a tab until
@@ -83,6 +83,12 @@
       hash: "#/parlay", id: "parlay", label: "Parlay", tab: false, under: "picks",
       section: "insights", view: "parlay",
       title: "Parlay",
+    },
+    // One tap from Winners (owner, 2026-12-30): it was two levels down, inside Build your own.
+    {
+      hash: "#/ideas", id: "ideas", label: "Ideas", tab: false, under: "picks",
+      section: "insights", view: "ideas",
+      title: "Ideas",
     },
     // The reader's own ticket, the other half of Parlay (build.js). Its own address, so that
     // none of the moneyline parlay or its journal runs beside it.
@@ -175,8 +181,8 @@
     // Token scope. On <body> rather than a descendant so `body { background }`
     // re-evaluates too -- see the header comment in insights.css.
     document.body.classList.toggle("insights-scope", route.section === "insights");
-    // Winners and Parlay head their page with their own two links, so app.css puts this
-    // page's title out of sight there (still read out) and the update time beside them.
+    // Winners, Parlay and Ideas head their page with their own three links, so app.css puts this
+    // page's title out of sight there (still read out) and the update time under them.
     document.body.setAttribute("data-route", route.id);
 
     // Symmetric [hidden] toggle (app.css:30). Both containers are permanent:

@@ -127,11 +127,11 @@
 .tk-need div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); }
 .tk-need dd { flex: none; margin: 0; font: 800 21px/1 var(--font-head); color: var(--text); }
 
-/* Ideas, the builder's other view (ideas.js). Bright is "cleared it", never green. */
+/* The ticket's two views, and Ideas (ideas.js). Bright is "cleared it", never green. */
 .tk-views { display: flex; gap: 22px; margin: 0 0 10px; border-bottom: 1px solid var(--hairline); }
 .tk-views button { min-height: 44px; padding: 0 3px; border: 0; border-radius: 0; background: none; color: var(--text-tertiary); font: 700 17px var(--font-head); }
 .tk-views [aria-pressed="true"] { color: var(--text); box-shadow: inset 0 -2px var(--accent); }
-.tk-i-find { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--border-chip); border-radius: var(--r-lg); background: var(--surface); color: var(--text); font: 500 16px var(--font-body); -webkit-appearance: none; appearance: none; }
+.tk-i-find { margin-top: 6px; width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--border-chip); border-radius: var(--r-lg); background: var(--surface); color: var(--text); font: 500 16px var(--font-body); -webkit-appearance: none; appearance: none; }
 .tk-i-find::placeholder { color: var(--text-tertiary); }
 .tk-i-chips { display: flex; gap: 6px; margin: 8px 0; padding: 1px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .tk-i-chips::-webkit-scrollbar { display: none; }

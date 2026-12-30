@@ -1,5 +1,6 @@
-// Parlay, "Build your own", the Ideas view (2026-12-29): NBA players with a game still to come, a
-// number each cleared often enough this season, and any number the reader would rather use.
+// Ideas (2026-12-29), a section of Picks at #/ideas and one page with the builder (build.js): NBA
+// players with a game still to come, a number each cleared often enough this season, and any number
+// the reader would rather use.
 //
 // IT COUNTS PAST GAMES AND SAYS NOTHING ABOUT TONIGHT. No odds, projection, minutes estimate,
 // chance or value is read or worked out here, nothing is picked for him, and no idea is saved.
@@ -372,12 +373,22 @@
     failed = false;
     SP.playerLogs.load().then(function (m) { if (panel && !m.players[panel.id]) panel = null; model = m; }, function () { failed = !model; }).then(function () { if (shown()) draw(); });
   }
-  // `h`: { mark(club), redraw(), injury(), stale(what), say(what), done(), view() } from build.js.
+  // NOTHING IS READ UNTIL IT IS NEEDED, and once a visit unless he asks. The logs wait for Ideas itself,
+  // and ESPN's list for Ideas or for a player on the ticket: an empty builder is only Parlay.
+  var begun = false, listed = false;
+  function readList() { if (!listed) { listed = true; readAgain(); } }
+  function open() { if (!begun) { begun = true; getLogs(); } readList(); }
+  function onTicket(sels) { return sels.some(function (s) { return s.kind === "prop"; }); }
+  function watch(sels) { if (onTicket(sels)) readList(); }
+  // The player this place in the phone's history was opened for, with the number he had typed.
+  var last = null;
+  function named() { var id = history.state && history.state.tkIdea; return id && last && last.id === id ? last : null; }
+  // `h`: { mark(club), redraw(), injury(), stale(what), say(what), done(), on() } from build.js.
   function attach(el, h) {
-    host = el; hooks = h; painted = {}; panel = null; ui.query = ""; ui.game = ""; ui.all = false;
+    host = el; hooks = h; painted = {}; panel = location.hash === "#/ideas" ? named() : null; begun = listed = false;
+    if (!panel) { ui.query = ""; ui.game = ""; ui.all = false; }
     host.innerHTML = '<div data-ti-part="stop"></div><div data-ti-browse hidden>' + ["find", "filters", "injury", "list", "how"].map(function (k) { return '<div data-ti-part="' + k + '"></div>'; }).join("") +
       '</div><div data-ti-panel hidden>' + ["head", "set", "counts", "act", "more"].map(function (k) { return '<div data-ti-part="' + k + '"></div>'; }).join("") + "</div>";
-    getLogs(); readAgain();
   }
   function close() { panel = null; draw(); window.scrollTo(0, scroll); }
 
@@ -403,12 +414,13 @@
       var x = a.split("|"), p = model.players[x[0]], g = p && live(x[3], p.club);
       if (!g) { hooks.say("That game has started or is no longer on the board."); return; }
       scroll = window.scrollY || 0;
-      panel = { id: x[0], game: g };
+      panel = last = { id: x[0], game: g };
       start(x[1] || (ui.stat === "all" ? "pts" : ui.stat), Number(x[2]) || 0);
       history.pushState({ tkIdea: x[0] }, "", location.href);        // so the phone's own back returns to the list
       draw(); window.scrollTo(0, 0);
     },
-    back: function () { close(); history.back(); },
+    // Come to from the ticket, this player has no place of his own in the history to go back from.
+    back: function () { var own = history.state && history.state.tkIdea; close(); if (own) history.back(); },
     pstat: function (a) { start(a); },
     // The same games it wins on, as on the ticket: 20+ is over 19.5. What cannot be read stays as typed.
     form: function (f) {
@@ -441,9 +453,21 @@
     draw();
   });
   document.addEventListener("toggle", function (e) { if (shown() && host.contains(e.target) && e.target.classList.contains("tk-i-how")) ui.how = e.target.open; }, true);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && shown()) readAgain(); });
-  window.addEventListener("popstate", function () { if (panel && shown()) { hooks.view(); close(); } });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && shown() && (hooks.on() || onTicket(T().current().sels))) readAgain(); });
+  // A link to where he already is does nothing by itself, so "Ideas" over an open player is All ideas.
+  document.addEventListener("click", function (e) {
+    if (!panel || !shown() || !hooks.on() || !(e.target.closest && e.target.closest('.duo a[href="#/ideas"]'))) return;
+    e.preventDefault(); ACT.back();
+  });
+  // Runs before shell.js hears of a new address, so `on` is where he was. Back from the ticket finds the
+  // player as he left him; back from the player is the list.
+  window.addEventListener("popstate", function () {
+    if (!shown() || location.hash !== "#/ideas") return;
+    var was = named();
+    if (was) { if (!panel) { panel = was; draw(); } }
+    else if (panel && hooks.on()) close();
+  });
 
-  SP.ideas = { attach: attach, draw: draw, ticket: ticketHtml,
+  SP.ideas = { attach: attach, open: open, watch: watch, draw: draw, ticket: ticketHtml,
                rule: { LADDER: LADDER, LEVELS: LEVELS, standing: standing, pick: pick, rank: rank, order: order, parse: parse, readInjuries: readInjuries } };
 })();

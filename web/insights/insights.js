@@ -1023,7 +1023,7 @@
   // components gallery is still the deferred mock -- it is a card showcase with
   // no live equivalent, and it is not in the tab bar (direct URL only).
   function sourceFor(view) {
-    var live = view === "players" || view === "games" || view === "teams" || view === "record" || view === "picks" || view === "parlay" || view === "offer" || view === "build";
+    var live = view === "players" || view === "games" || view === "teams" || view === "record" || view === "picks" || view === "parlay" || view === "offer" || view === "build" || view === "ideas";
     return new URL(live ? "../data.json" : "mock-insights.json", SCRIPT_URL).href;
   }
 
@@ -1056,11 +1056,17 @@
       });
   }
 
+  var onTicket = false;           // Ideas or the builder is what this section last drew
   function mount(view) {
     // See the note on renderGames below: every visit starts fully collapsed.
     // That holds only because mount() always re-renders -- caching the DOM and
     // re-showing it would silently keep a row open across navigations.
     window.scrollTo(0, 0);
+    // IDEAS AND THE BUILDER ARE ONE PAGE WITH TWO ADDRESSES (build.js). Between them nothing is read or
+    // drawn again, so an open player, a half-typed number and a half-settled bet stay as they were.
+    var ticket = view === "build" || view === "ideas";
+    if (ticket && onTicket) { currentView = view; SP.build.go(view); return Promise.resolve(); }
+    onTicket = false;
     return fetchSource(sourceFor(view))
       .then(function (data) { renderView(view, data, root); })
       .catch(function () {
@@ -1071,7 +1077,7 @@
   // Nothing to tear down: the open row lives in the DOM as .gr-item.is-open or
   // .pi-item.is-open and goes away with the next mount()'s re-render, and
   // gamesById / playersById / UI are all reassigned on every render.
-  function unmount() {}
+  function unmount() { onTicket = false; }
 
   SP.views = SP.views || {};
   SP.views.insights = { mount: mount, unmount: unmount };
@@ -1130,7 +1136,7 @@
     else if (view === "picks" && SP.picks) SP.picks.render(data, root);
     // "offer" is the Parlay section with its boost calculator already out.
     else if ((view === "parlay" || view === "offer") && SP.parlay) SP.parlay.render(data, root, view === "offer");
-    else if (view === "build" && SP.build) SP.build.render(data, root);
+    else if ((view === "build" || view === "ideas") && SP.build) { SP.build.render(data, root, view); onTicket = true; }
     else if (view === "components") root.innerHTML = renderGallery(data);
     else root.innerHTML = "";
   }
