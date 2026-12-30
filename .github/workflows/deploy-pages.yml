@@ -435,12 +435,14 @@ jobs:
           # daily-stats-and-grade.yml, so this build asks ESPN for none of it. The page
           # says search is off when the file is not there.
           cp data/nba_player_logs.json site/ || echo "::warning::NBA player logs unavailable"
+          # The same for the NFL half of Ideas (nfl_player_logs.py).
+          cp data/nfl_player_logs.json site/ || echo "::warning::NFL player logs unavailable"
           # Cache-bust every local stylesheet and script on each deploy: without
           # this, Safari (especially in "Add to Home Screen" standalone mode) can
           # keep serving a stale cached copy indefinitely even after a hard
           # refresh or app relaunch, since nothing about the URL ever changes
           # from one deploy to the next.
-          for ref in evidence.js roi.js roi.css app.css shell.css insights.css app.js shell.js insights.js bets.js picks.js offer-math.js offer-journal.js offers.js parlay.js player-logs.js player-logs.css ticket.js ticket-journal.js build.js ideas.js ticket.css sport-state.js freshness.js; do
+          for ref in evidence.js roi.js roi.css app.css shell.css insights.css app.js shell.js insights.js bets.js picks.js offer-math.js offer-journal.js offers.js parlay.js player-logs.js player-logs.css ticket.js ticket-journal.js build.js ideas.js nfl-ideas.js nfl-ideas.css ticket.css sport-state.js freshness.js; do
             sed -i "s|${ref}\"|${ref}?v=${GITHUB_SHA}\"|" site/index.html
           done
           # Fail the build rather than publish an app that cannot be busted. The

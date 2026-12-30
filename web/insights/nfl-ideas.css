@@ -1,0 +1,29 @@
+/* NFL Ideas (nfl-ideas.js). It borrows the ticket's fields and rows (ticket.css, .tk-); what is its own
+   begins with ni-. Bright is "cleared it", never green: green is a verified BET. */
+.ni-league { display: flex; margin: 4px 0 12px; padding: 3px; border-radius: var(--r-pill); background: #ffffff12; }
+.ni-league a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--r-pill); color: var(--text-secondary); font: 600 15px var(--font-body); text-decoration: none; }
+.ni-league a[aria-current="page"] { background: var(--text); color: var(--bg); }
+.ni-league a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ni [hidden] { display: none; }
+.ni .ni-sub { font-size: 13.5px; }
+.ni .tk-i-main .tk-i-who, .ni .tk-i-main .ni-sub { display: block; }
+.ni .ni-game { align-items: center; }
+.ni .ni-work :is(th, td) { font-size: 14px; color: var(--text-secondary); }
+.ni .ni-post { margin: 10px 0 4px; font-size: 14px; }
+.ni .ni-change { margin: 12px 0; padding: 10px 12px; border-radius: 14px; background: #ffffff0d; font-size: 14px; }
+.ni .ni-change span, .ni .ni-change b { display: block; }
+.ni .ni-change.is-moved { box-shadow: inset 0 0 0 1px #e7da5e55; }
+.ni .ni-change.is-moved b { color: var(--warning); }
+.ni .ni-log { font-size: 14px; }
+.ni .ni-log :is(th, td) { padding: 8px 0; color: var(--text-secondary); white-space: nowrap; }
+.ni .ni-log :is(th, td):nth-child(2) { padding-left: 12px; text-align: left; }
+.ni .ni-log thead th { padding: 4px 0; color: var(--text-tertiary); }
+.ni .ni-log td b { font-weight: 500; color: inherit; }
+.ni .ni-log .is-hit td b { font-weight: 700; color: var(--text); }
+.ni .ni-log .is-off td { color: var(--text-tertiary); }
+.ni .ni-log .ni-words td { padding: 0 0 8px; border: 0; font-size: 12.5px; color: var(--text-tertiary); white-space: normal; }
+.ni .ni-log .ni-words td:nth-child(2) { padding-left: 12px; }
+.ni a { color: var(--text-secondary); text-underline-offset: 3px; }
+@media (max-width: 355px) { .ni .ni-log { font-size: 13px; } }
+.ni .tk-i-table thead th { padding-left: 8px; }
+.ni .tk-i-table thead th:first-child { padding-left: 0; }

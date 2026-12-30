@@ -170,6 +170,27 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - A row, a search result and an open player are each for one game, by its id. Never look a club's game up again.
 - Its classes start with `tk-i-`. Tests never ask the real ESPN.
 
+## NFL Ideas (`nfl-ideas.js`, `nfl_player_logs.py`, route `#/ideas/nfl`)
+
+- **Two switches, held together by a test**: `ON` in the page and `LIVE` in the builder. Neither goes on without Ryan's
+  approval, and neither moves to `config.yaml`, which the forward test fingerprints.
+- **It counts past games.** No odds, projection, opponent rating or chance, nothing goes on a ticket and nothing is stored.
+  Never read nflverse's schedule for it (`get_schedule`, games.csv): that file carries betting lines. The next game is our board's.
+- **The rule for a usable club game, the labels and the limits are Ryan's, fixed 2026-12-30** (`held`, `LIMITED`, `LOW`, `MOVED`).
+  Say "consistency check", never "independent" or "complete": both lists are from one game book.
+- **His games come from the snaps, not the statistics**: on the field with nothing credited is a real 0. "Did not play" needs a
+  whole club list. A game held out or not confirmed is said on his page, and is in no count.
+- **A file can stop at the end of a line and read perfectly.** So a set is held to the one on record: more than a few
+  games, men or listings gone (`narrow`), or an older file, refuses all of it, the good file stays and the next morning run
+  asks again. A few gone is used, named in the log and read once more. A man dropped from a week's report keeps his status.
+- **How old the injury file is stands over the list, the search and every player**, and past 36 hours or with no time it warns.
+  An entry that fits no known man leaves every unlisted man of that club uncertain (`lost`).
+- **A game to come must be of the file's own season**, read from the game id, so January is still last year's. Season over: no next game, no status.
+- A missing game of any club he was on that could have been his is said (`missing`). A share nobody can read is a dash, never 0.
+- Playoffs are in no season count. A number is as typed or nothing. Not listed is never healthy, and no report is not "not listed".
+- **Each half asks only for its own files.** `choice` and `home` are all the shared pages know of this one.
+- Its classes start with `ni-`; it borrows the ticket's looks and none of its code.
+
 ## Boosts (`parlay_boost.py`, `bets.js`, `boost_log.py`)
 
 - **A boosted ticket is priced from the market, not the model.** The boost multiplies winnings, not the

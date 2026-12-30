@@ -218,6 +218,7 @@ Times are UTC. Each file's header gives the measured reason for its schedule.
 | `signal_report.py`, `*_grading.py`, `*_backtest.py` | Grading, the ledger and the measurements behind the weights |
 | `prediction_cards.py`, `bet_board.py`, `parlay_boost.py`, `boost_log.py`, `evidence.py` | Picks, Track record, boosts and the labels |
 | `nba_player_logs.py` | NBA game logs for the player pages, from public box scores. Nothing else reads them |
+| `nfl_player_logs.py` | NFL game logs for the NFL half of Ideas, from five public nflverse files (CC BY 4.0). Nothing else reads them. **Switched off until Ryan approves its release** |
 | `line_shop.py`, `price_checks.py`, `price_study.py`, `closing_prices.py`, `nba_price_capture.py` | Buying, checking and storing prices |
 | `decision_log.py`, `learning_report.py`, `learning/`, `reports/` | What was recommended, how it did, and rules on trial |
 | `roi_lab.py`, `*_challenger.py`, `tools/` | Offline replays, challengers and one-off studies |

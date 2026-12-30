@@ -4745,13 +4745,13 @@ async function openTicket(browser, base, opts, edit, first) {
   const tabs = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, opts));
   const p = await newPage(tabs), problems = collectProblems(p, base);
   await p.clock.setFixedTime(new Date(TICKET_NOW));
-  const now = { edit };
+  const now = { edit, tabs };
   await tabs.route("**/data.json*", (r) => r.fulfill({ contentType: "application/json", body: ticketData(now.edit) }));
   await tabs.route("**/nba_player_logs.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(now.logs) }));
   now.logs = ticketLogs(); now.hurt = ESPN_LIST([["Nobody Known", "999", "Out", "2026-12-29T20:00Z"]]);
   // ESPN's injury list, made up. Nothing here ever asks the real one.
   await tabs.route("**/site.api.espn.com/**", (r) => typeof now.hurt === "function" ? now.hurt(r) : r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: typeof now.hurt === "string" ? now.hurt : JSON.stringify(now.hurt) }));
-  if (first) first(now);
+  if (first) await first(now);
   await p.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(200);
   return { p, problems, now };
@@ -6729,6 +6729,336 @@ async function betLayoutChecks(browser, base) {
   ok("320, 390 and 430: no sideways scroll, nothing too small to tap, no field that zooms, no errors", !tight.length, tight.join("; "));
 }
 
+// ------------------------------------------------------------------- NFL ideas
+// The NFL half of Ideas (web/insights/nfl-ideas.js) on an invented league: four made-up clubs, fifteen games
+// each in Weeks 1 to 16 with Week 7 off. Every count in these checks was made by hand from the numbers below,
+// oldest first. The page ships switched off, so these groups turn its one switch on in the copy they serve, and
+// `nfl off` holds the page to showing nothing at all as it is on disk.
+const NFL_WEEKS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+const NFL_SRC = fs.readFileSync(path.join(WEB, "insights/nfl-ideas.js"), "utf8");
+const NFL_ON = (s) => s.replace(/^  var ON = (true|false);/m, "  var ON = true;"), NFL_OFF = (s) => s.replace(/^  var ON = (true|false);/m, "  var ON = false;");
+//        cmp att pyd  car ryd  tgt rec wyd
+const nflCatch = (t, r, y) => [0, 0, 0, 0, 0, t, r, y], nflRun = (c, y) => [0, 0, 0, c, y, 0, 0, 0], nflPass = (c, a, y) => [c, a, y, 2, -1, 0, 0, 0];
+const VANCE = [62, 50, 41, 88, 12, 50, 73, 49, 95, 20, 104, 51, 66, 38, 77];       // 50+: 10 of 15, last 10 7, last 5 4. Exactly 50 twice
+const VANCE_T = [5, 6, 5, 6, 4, 5, 6, 5, 6, 5, 9, 8, 10, 8, 9];                    // 8.8 in his last 5, 5.3 before
+const NFL_MEN = {
+  "00-0000001": ["Theo Vance", "WR", "HBR", (i) => [80, nflCatch(VANCE_T[i], 4, VANCE[i])]],
+  "00-0000002": ["Cole Brandt", "QB", "HBR", (i) => i === 9 ? [30, nflPass(5, 9, 60)] : [100, nflPass(20, 30, 210 + 5 * i)]],       // hurt in Week 11
+  "00-0000003": ["Ned Alder", "QB", "HBR", (i) => i === 9 ? [70, nflPass(10, 18, 120)] : null],
+  "00-0000004": ["Marcus Dell", "TE", "HBR", (i) => i % 3 === 0 ? [20, null] : i === 14 ? [0, null, 0, 12] : [60, nflCatch(4, 3, 31)]],     // Weeks 1, 4, 8, 11, 14: on the field, no row
+  "00-0000005": ["Eli Crane", "RB", "RVL", (i) => [65, nflRun(i < 10 ? 10 : 18, i === 3 ? -4 : 60)]],
+  "00-0000006": ["Sam Ortiz", "WR", "RVL", (i) => i === 4 || i === 7 ? null : [75, nflCatch(6, 5, 55)]],                             // Week 5 out, Week 9 not confirmed
+  "00-0000007": ["Abe Holt", "WR", "CAP", (i) => i === 3 ? "held" : [85, nflCatch(7, 5, 60)]],                                       // Week 4 held out
+  "00-0000008": ["Rex Munro", "WR", ["HBR", "SUM"], (i) => i > 5 && i < 8 ? null : [70, nflCatch(6, 4, 45)]],                         // moved after Week 6
+  "00-0000009": ["Ivo Lund", "RB", "SUM", (i) => [55, nflRun(12, 52)]],
+  "00-0000010": ["Jon O'Rell-Díaz", "TE", "SUM", (i) => [50, nflCatch(5, 4, 40)]],
+};
+function nflLogs(edit) {
+  const games = [], players = {}, pairs = [["HBR", "RVL"], ["CAP", "SUM"]];
+  NFL_WEEKS.forEach((w) => pairs.forEach(([a, h]) => games.push({ id: "2026_" + String(w).padStart(2, "0") + "_" + a + "_" + h, w, a, h, as: [60, a === "CAP" && w === 4 ? 0 : 1, a === "CAP" && w === 4 ? 0 : 1], hs: [60, 1, h === "RVL" && w === 9 ? 0 : 1] })));
+  Object.keys(NFL_MEN).forEach((id) => {
+    const [n, p, club, at] = NFL_MEN[id], two = Array.isArray(club), g = [];
+    NFL_WEEKS.forEach((w, i) => { const x = at(i), c = two ? club[i < 6 ? 0 : 1] : club; if (x) g.push(x === "held" ? [w, c] : [w, c, x[0], Math.round(0.6 * x[0]), 0, x[3] || 0].concat(x[1] || [])); });
+    players[id] = { n, p, c: two ? club[1] : club, a: 1, g };
+  });
+  Object.assign(players["00-0000005"], { s: "Questionable", w: "Limited" });
+  Object.assign(players["00-0000004"], { s: "", w: "Full" });
+  const d = { season: 2026, through: 16, read: "2026-12-29", files: { stats: "2026-12-29T10:03:10Z", clubs: "2026-12-29T10:03:10Z", snaps: "2026-12-29T10:03:39Z", roster: "2026-12-29T07:04:14Z", injuries: "2026-12-29T07:01:17Z" },
+    credit: { text: "Data: nflverse, CC BY 4.0, reduced and combined by Sports Pulse", source: "https://github.com/nflverse/nflverse-data", license: "https://creativecommons.org/licenses/by/4.0/" },
+    fields: ["week", "club", "share", "off", "def", "st", "completions", "attempts", "passing_yards", "carries", "rushing_yards", "targets", "receptions", "receiving_yards"],
+    teams: { HBR: { report: 17 }, RVL: { report: 17 }, CAP: { report: 16 }, SUM: { report: 17 } }, players, games };
+  if (edit) edit(d);
+  return d;
+}
+const NFL_BOARD = (d) => {
+  const g = (id, start) => ({ id, sport: "nfl", start_utc: start, away: { abbr: id.split("_")[2], name: id.split("_")[2] }, home: { abbr: id.split("_")[3], name: id.split("_")[3] } });
+  d.insights.games.push(g("2026_17_RVL_HBR", "2026-12-30T01:15:00Z"), g("2026_17_SUM_CAP", "2027-01-02T18:00:00Z"));
+};
+async function openNfl(browser, base, opts, edit, first) {
+  const asked = [], got = await openTicket(browser, base, opts, (d) => { NFL_BOARD(d); if (edit) edit(d); }, async (now) => {
+    now.nfl = nflLogs(); now.source = NFL_ON; now.logs = ideaLogs(); now.hurt = ESPN_LIST(IDEA_HURT);
+    if (first) first(now);
+    now.tabs.on("request", (r) => { const m = /nfl_player_logs|nba_player_logs|espn\.com/.exec(r.url()); if (m) asked.push(m[0]); });
+    await now.tabs.route("**/insights/nfl-ideas.js*", (r) => r.fulfill({ contentType: "text/javascript", body: now.source(NFL_SRC) }));
+    await now.tabs.route("**/nfl_player_logs.json*", (r) => typeof now.nfl === "function" ? now.nfl(r) : r.fulfill({ contentType: "application/json", body: JSON.stringify(now.nfl) }));
+  });
+  got.asked = asked;
+  return got;
+}
+const nflGo = async (p) => { await goRoute(p, "#/ideas/nfl"); await p.waitForSelector("[data-ni-host]"); };
+const niPart = (p, k) => p.$eval('[data-ni-part="' + k + '"]', (x) => x.innerText.replace(/\s+/g, " ").trim());
+const niTap = (p, act, arg) => p.click('[data-ni="' + act + '"]' + (arg == null ? "" : '[data-arg="' + arg + '"]'));
+const niType = (p, v) => p.fill('[data-ni-in="line"]', v);
+const niRows = (p) => p.$$eval('[data-ni-part="counts"] tbody tr', (x) => x.map((tr) => [].map.call(tr.children, (c) => c.textContent).join(" ")).join("; "));
+const niLog = (p, week) => p.$$eval(".ni-log tbody tr", (x, w) => { const i = x.findIndex((tr) => tr.querySelector("th") && tr.querySelector("th").textContent === String(w)); if (i < 0) return "absent"; const more = x[i + 1] && x[i + 1].className === "ni-words" ? " [" + x[i + 1].textContent + "]" : ""; return [].slice.call(x[i].children, 1).map((c) => c.textContent.replace(" cleared", "")).join(" ") + more; }, week);
+const niOpen = async (p, name) => { if (await p.isVisible("[data-ni-one]")) await niTap(p, "back"); await p.waitForSelector('[data-ni-in="query"]', { state: "visible" }); await p.fill('[data-ni-in="query"]', name); await p.click('[data-ni-part="list"] [data-ni="open"]'); };
+const niAt = (p) => p.evaluate(() => { const one = document.querySelector("[data-ni-one]"); return location.hash !== "#/ideas/nfl" ? location.hash : !one || one.hidden ? "list" : one.querySelector("h2").textContent + " " + one.querySelector('[data-ni="market"][aria-pressed="true"]').textContent + " " + one.querySelector('[data-ni="form"][aria-pressed="true"]').textContent + " " + one.querySelector('[data-ni-in="line"]').value; });
+const isOk = (name, got, want) => ok(name, got === want, got === want ? got : got + " WANTED " + want);
+
+// Off, as it ships: no choice of league, no address, no request, and Ideas is the page it was.
+async function nflOffChecks(browser, base) {
+  const { p, problems, asked } = await openNfl(browser, base, {}, null, (now) => { now.source = NFL_OFF; });
+  await goRoute(p, "#/ideas/nfl");
+  isOk("switched off there is no such address: it opens Winners", await p.evaluate(() => location.hash), "#/picks");
+  await toIdeas(p);
+  ok("nothing on Ideas names the NFL", !(await p.$(".ni-league, .ni")) && !/NFL/.test(await p.innerText("#insightsRoot")));
+  ok("the NFL file is never asked for", asked.indexOf("nfl_player_logs") < 0, asked.join());
+  ok("nothing threw", problems.length === 0, problems[0]);
+  await p.context().close();
+}
+
+async function nflPlayerChecks(browser, base) {
+  const { p, problems, asked } = await openNfl(browser, base);
+  await nflGo(p);
+  isOk("opened by its own address, it asks for its own file once and for nothing of the NBA's", asked.join(), "nfl_player_logs");
+  isOk("the league and the section are both marked", (await p.innerText('.duo [aria-current="page"]')) + " " + (await p.innerText('.ni-league [aria-current="page"]')), "Ideas NFL");
+  ok("the games to come, off our own board", /RVL at HBR.*today, 8:15 PM.*SUM at CAP.*Sat, Jan 2, 1:00 PM/s.test(await niPart(p, "list")), await niPart(p, "list"));
+  // --- finding somebody
+  await p.fill('[data-ni-in="query"]', "orell diaz");
+  ok("a name is found without its marks", /Jon O'Rell-Díaz/.test(await niPart(p, "list")));
+  await p.fill('[data-ni-in="query"]', "hbr");
+  isOk("a club finds everybody on it now, and not the man who left", (await p.$$eval('[data-ni-part="list"] b', (x) => x.map((b) => b.textContent).sort().join())), "Cole Brandt,Marcus Dell,Ned Alder,Theo Vance");
+  await p.fill('[data-ni-in="query"]', "nobody");
+  ok("nobody found is said", /Nobody matches “nobody”/.test(await niPart(p, "list")));
+  await p.fill('[data-ni-in="query"]', ""); await niTap(p, "game", "2026_17_SUM_CAP");
+  isOk("one game's players, both clubs", (await p.$$eval('[data-ni-part="list"] .tk-i-found b', (x) => x.map((b) => b.textContent).sort().join())), "Abe Holt,Ivo Lund,Jon O'Rell-Díaz,Rex Munro");
+  await niTap(p, "game", "");
+
+  // --- Vance: 62 50 41 88 12 50 73 49 95 20 104 51 66 38 77
+  await niOpen(p, "vance");
+  isOk("50+ receiving yards: season, last 10, last 5, by hand", (await niRows(p)).split("; ")[0], "50+ 10/15 7/10 4/5");
+  isOk("targets beside them", (await niRows(p)).split("; ")[1], "Targets a game 6.5 7.1 8.8");
+  await niTap(p, "form", "over");
+  isOk("Over keeps the games it wins on", (await niRows(p)).split("; ")[0], "Over 49.5 10/15 7/10 4/5");
+  await niType(p, "50");
+  isOk("over 50 wins on 8, and the two games of exactly 50 are pushes, apart", (await niRows(p)).split("; ").slice(0, 2).join("; "), "Over 50 8/15 6/10 4/5; Exactly 50 push 2 1 0");
+  await niTap(p, "form", "under");
+  isOk("under 50 wins on the other 5", (await niRows(p)).split("; ").slice(0, 2).join("; "), "Under 50 5/15 3/10 1/5; Exactly 50 push 2 1 0");
+  ok("a change in his workload gives both numbers and no reason", /workload changed Targets 8\.8 in his last 5, 5\.3 before\. Offense snaps 80% in his last 5, 80% before\./.test(await niPart(p, "counts")), await niPart(p, "counts"));
+
+  // --- what is typed
+  await niTap(p, "form", "atleast");
+  for (const [form, text, want] of [["atleast", "49.5", 0], ["atleast", "0", 0], ["atleast", "400", 0], ["atleast", "399", 1], ["atleast", "", 0], ["atleast", "-5", 0], ["atleast", "5e1", 0], ["over", "49.5", 1], ["over", "49.25", 0], ["over", "399.5", 1], ["over", "400", 0], ["over", "0", 0], ["under", "0.5", 1]]) {
+    await niTap(p, "form", form); await niType(p, text);
+    const head = (await niRows(p)).split("; ")[0], said = await p.innerText("#niWants");
+    ok((want ? "taken as typed: " : "refused, nothing counted, and left in the field: ") + form + " “" + text + "”", want ? !said && head.includes(text) : /Nothing is counted/.test(said) && head === "– – – –" && (await p.inputValue('[data-ni-in="line"]')) === text, head + " | " + said);
+  }
+  for (const [m, top, over] of [["pyd", "599.5", "600"], ["ryd", "399.5", "400"], ["att", "99.5", "100"], ["cmp", "99.5", "100"], ["car", "49.5", "50"], ["rec", "49.5", "50"]]) {
+    await niTap(p, "market", m); await niTap(p, "form", "over"); await niType(p, top);
+    const a = await p.innerText("#niWants"); await niType(p, over);
+    ok("the highest number for " + m + " is " + top, !a && /Nothing is counted/.test(await p.innerText("#niWants")));
+  }
+  await niTap(p, "market", "wyd"); await niTap(p, "step", "1");
+  isOk("yards step by 5", await p.inputValue('[data-ni-in="line"]'), "55");
+  await niTap(p, "market", "rec"); await niTap(p, "step", "-1");
+  isOk("receptions step by 1", await p.inputValue('[data-ni-in="line"]'), "3");
+
+  // --- on the field with nothing to show for it, and only on special teams
+  await niOpen(p, "dell");
+  isOk("games with no statistics row count, as zeros: 25+ in 9 of 15, and not 9 of 9", (await (niType(p, "25").then(() => niRows(p)))).split("; ")[0], "25+ 9/15 6/10 3/5");
+  isOk("such a game in his list", await niLog(p, 1), "at RVL 0 0 20% [Limited · Low snaps for him, reason not known]");
+  await niTap(p, "form", "under"); await niType(p, "0.5");
+  isOk("and it is an under", (await niRows(p)).split("; ")[0], "Under 0.5 6/15 4/10 2/5");
+  ok("on the report with no game status: said, and never “healthy”", /On the Week 17 report, full practice\. No game status given\./.test(await niPart(p, "head")) && !/healthy/i.test(await p.innerText("#insightsRoot")));
+
+  // --- a passer hurt in a game, and the man who came in
+  await niOpen(p, "brandt");
+  ok("the day he left early is a low one, for no reason given, and still counts", /60 9 30% \[Low snaps for him, reason not known\]|60 9 30% \[.*Low snaps/.test(await niLog(p, 11)) && (await niRows(p)).startsWith("225+ 11/15"), (await niLog(p, 11)) + " | " + (await niRows(p)));
+  isOk("another passer had more snaps that day", await niLog(p, 11), "at RVL 60 9 30% [Relief · Low snaps for him, reason not known]");
+  isOk("any other day he had the most", await niLog(p, 10), "at RVL 250 30 100% [Most snaps]");
+  await niOpen(p, "alder");
+  isOk("the other man had the most in it", await niLog(p, 11), "at RVL 120 18 70% [Most snaps]");
+  ok("nothing is said of the weeks before his first", /first game on file is Week 11/.test(await niPart(p, "log")) && (await niLog(p, 5)) === "absent");
+  isOk("after it, he did not play", await niLog(p, 12), "at RVL Did not play");
+
+  // --- what cannot be settled
+  await niOpen(p, "ortiz"); await niTap(p, "market", "wyd");
+  isOk("not listed on a whole list: did not play", await niLog(p, 5), "vs HBR Did not play");
+  isOk("not listed on a short one: not confirmed", await niLog(p, 9), "vs HBR Not confirmed");
+  ok("which is said over his counts, and is in no count", /Week 9: not confirmed that he did not play/.test(await niPart(p, "head")) && (await niRows(p)).startsWith("50+ 13/13"), await niRows(p));
+  await niOpen(p, "holt");
+  isOk("a club game held out has no numbers", await niLog(p, 4), "at SUM Held out");
+  ok("and is said over his counts", /Week 4 is held out/.test(await niPart(p, "head")) && (await niRows(p)).startsWith("50+ 14/14"));
+  ok("no report for this week is not “not listed”", /No Week 17 injury report from CAP on file yet/.test(await niPart(p, "head")));
+  await niOpen(p, "munro");
+  ok("a trade: each game is his club's of that day, and nothing is said of the weeks between", /for HBR/.test(await niLog(p, 6)) && !/for/.test(await niLog(p, 10)) && (await niLog(p, 8)) === "absent" && (await niRows(p)).startsWith("50+ 0/13"));
+  await niOpen(p, "crane");
+  ok("Questionable, for this week, with his practice", /Listed Questionable for Week 17, limited practice\./.test(await niPart(p, "head")));
+  isOk("yards can be under zero", await niLog(p, 4), "vs HBR -4 10 65%");
+  ok("the credit names the source and the license, with links", (await p.$$eval('[data-ni-part="foot"] a', (x) => x.map((a) => a.href).join())) === "https://github.com/nflverse/nflverse-data,https://creativecommons.org/licenses/by/4.0/");
+  ok("no price, chance of ours or green anywhere", !/DraftKings|odds of|edge|value bet|BET\b|probab/i.test(await p.innerText("#insightsRoot")));
+  ok("nothing is stored on the phone", (await p.evaluate(() => Object.keys(localStorage).filter((k) => /nfl/i.test(k)).join())) === "");
+  ok("nothing threw", problems.length === 0, problems[0]);
+  await p.context().close();
+}
+
+async function nflEdgeChecks(browser, base) {
+  // --- playoffs, a missing game, an old report, no report time, not active
+  let { p, problems, now } = await openNfl(browser, base, {}, null, (now) => {
+    now.nfl = nflLogs((d) => {
+      ["HBR", "CAP"].forEach((a, i) => d.games.push({ id: "2026_19_" + a + "_" + ["RVL", "SUM"][i], w: 19, a, h: ["RVL", "SUM"][i], p: 1, as: [60, 1, 1], hs: [60, 1, 1] }));
+      d.players["00-0000001"].g.push([19, "HBR", 90, 54, 0, 0, 0, 0, 0, 0, 0, 9, 8, 120]);
+      d.players["00-0000009"].a = 0;
+      d.files.injuries = "2026-12-28T07:01:17Z";
+    });
+  });
+  await nflGo(p); await niOpen(p, "vance");
+  ok("a playoff game is apart, and in none of the season's counts", (await niRows(p)).startsWith("50+ 10/15 7/10 4/5") && /Playoffs, apart 50\+ in 1 of 1/.test(await niPart(p, "counts")), await niPart(p, "counts"));
+  isOk("and marked in his list", await niLog(p, 19), "at RVL 120 9 90% [Playoffs]");
+  ok("a report over 36 hours old says so", /from Mon, Dec 28, 2:01 AM\. It may be out of date/.test(await niPart(p, "head")), await niPart(p, "head"));
+  await niOpen(p, "lund");
+  ok("not on an active roster: his history, and no next game", /not on a club’s active roster/.test(await niPart(p, "head")) && !/SUM at CAP/.test(await niPart(p, "head")) && (await niRows(p)).startsWith("50+ 15/15"));
+  ok("nothing threw", problems.length === 0, problems[0]);
+  await p.context().close();
+
+  ({ p, problems } = await openNfl(browser, base, {}, null, (now) => { now.nfl = nflLogs((d) => { d.games = d.games.filter((g) => !(g.w === 16 && g.a === "HBR")); Object.values(d.players).forEach((x) => { x.g = x.g.filter((r) => r[0] !== 16 || !/HBR|RVL/.test(r[1])); }); delete d.files.injuries; }); }));
+  await nflGo(p); await niOpen(p, "vance");
+  ok("a club game that never arrived is named", /1 game of HBR’s is not on file \(Week 7 or 16\)/.test(await niPart(p, "head")), await niPart(p, "head"));
+  ok("a report with no time says nobody knows its age", /no time that can be trusted/.test(await niPart(p, "head")));
+  await p.context().close();
+
+  // --- the file missing, broken, then there
+  ({ p, problems, now } = await openNfl(browser, base, {}, (d) => { d.insights.games = []; d.insights.games_failed = ["nfl"]; }, (now) => { now.nfl = (r) => r.fulfill({ status: 404, body: "" }); }));
+  await nflGo(p); await p.waitForSelector('[data-ni="read"]');
+  ok("no file: said, and nothing to search", /did not load/.test(await niPart(p, "stop")) && !(await p.isVisible("[data-ni-browse]")));
+  now.nfl = { games: [] }; await niTap(p, "read"); await p.waitForTimeout(100);
+  ok("an empty one is no better", /did not load/.test(await niPart(p, "stop")));
+  now.nfl = nflLogs(); await niTap(p, "read"); await p.waitForSelector('[data-ni-in="query"]', { state: "visible" });
+  ok("a board whose NFL games failed is not a week off", /NFL games did not load in this update/.test(await niPart(p, "list")));
+  await p.context().close();
+
+  // --- tipoff with the page open
+  ({ p } = await openNfl(browser, base));
+  await nflGo(p); await niOpen(p, "vance");
+  await tkAt(p, "2026-12-30T01:16:00Z");
+  ok("once his game has started it is no longer his next one", !/RVL at HBR/.test(await niPart(p, "head")) && /not on our board yet/.test(await niPart(p, "head")), await niPart(p, "head"));
+  await p.context().close();
+}
+
+// The review of PR 119 (2026-12-30): how old the injury file is, whose season it is, a former club's missing
+// game, a share nobody can read, and one man twice in a week.
+async function nflReviewChecks(browser, base) {
+  const see = async (edit, board, look) => {
+    const { p, problems } = await openNfl(browser, base, {}, board, (now) => { now.nfl = nflLogs(edit); });
+    await nflGo(p); await look(p);
+    ok("  nothing threw", problems.length === 0, problems[0]);
+    await p.context().close();
+  };
+  const find = async (p, name) => { if (await p.isVisible("[data-ni-one]")) await niTap(p, "back"); await p.fill('[data-ni-in="query"]', name); return niPart(p, "list"); };
+  await see(null, null, async (p) => {
+    ok("a fresh injury file gives its time over the list, and no warning", /^Injury report file from Tue, Dec 29, 2:01 AM\. No mark does not mean he is playing\.$/.test(await niPart(p, "note")), await niPart(p, "note"));
+    await niOpen(p, "crane");
+    ok("and on a player, once", /from Tue, Dec 29, 2:01 AM/.test(await niPart(p, "head")) && !(await niPart(p, "note")));
+    await tkAt(p, "2026-12-30T19:06:00Z");
+    ok("36 hours on, with the page open, it warns", /may be out of date/.test(await niPart(p, "head")), await niPart(p, "head"));
+  });
+  for (const [what, time, says] of [["eight days old", "2026-12-21T07:01:17Z", /may be out of date.*from Mon, Dec 21/], ["with no time", null, /may be out of date.*no time that can be trusted/], ["from the future", "2027-01-20T07:00:00Z", /may be out of date.*no time that can be trusted/]]) {
+    await see((d) => { d.files.injuries = time; }, null, async (p) => {
+      const top = await niPart(p, "note"); await niTap(p, "game", "2026_17_RVL_HBR"); const game = await niPart(p, "note"); await niTap(p, "game", ""); await find(p, "vance");
+      ok("an injury file " + what + " is said over the list, a game and a search", says.test(top) && says.test(game) && says.test(await niPart(p, "note")) && !!(await p.$('[data-ni-injury="old"].tk-check')), top);
+      await niOpen(p, "vance");
+      ok("  and beside “not listed” on his page", /Not listed on HBR’s Week 17 report\. That does not confirm he is playing\. That file may be out of date\./.test(await niPart(p, "head")), await niPart(p, "head"));
+    });
+  }
+  await see((d) => {
+    d.teams.HBR.lost = 1; const x = d.players;
+    Object.assign(x["00-0000002"], { s: "Out", w: "None", i: 17, d: 1 }); Object.assign(x["00-0000005"], { i: 16 }); Object.assign(x["00-0000008"], { s: "Questionable", w: "Limited", i: 17 });
+    d.read = "2026-12-27";
+  }, null, async (p) => {
+    ok("a daily read that was missed is said", /last read Sun, Dec 27/.test(await niPart(p, "note")), await niPart(p, "note"));
+    ok("an entry that fits nobody: every unlisted man of that club is uncertain", /Injury status not certain/.test(await find(p, "vance")));
+    await niOpen(p, "vance"); ok("  with the reason", /1 entry on HBR’s Week 17 report cannot be matched to a player, so he may be on it/.test(await niPart(p, "head")), await niPart(p, "head"));
+    await niOpen(p, "brandt"); ok("listed Out and then dropped: still Out, and said", /Listed Out for Week 17, did not practice\. Today’s file no longer lists him/.test(await niPart(p, "head")), await niPart(p, "head"));
+    await niOpen(p, "crane"); ok("last week's listing is not this week's", /Not listed on RVL’s Week 17 report/.test(await niPart(p, "head")), await niPart(p, "head"));
+    await niOpen(p, "munro"); ok("a listing goes with the man, whichever club wrote it", /Listed Questionable for Week 17/.test(await niPart(p, "head")));
+  });
+
+  // --- seasons
+  const nextYear = (d) => { d.insights.games.filter((g) => g.sport === "nfl").forEach((g) => { g.id = g.id.replace("2026_17", "2027_01"); }); };
+  await see(null, nextYear, async (p) => {
+    ok("last season's file beside a new season's Week 1: no game, and it says that season is over", /2026 season’s games, and that season is over/.test(await niPart(p, "note")) && !/RVL at HBR/.test(await niPart(p, "list")) && /No game of the 2026 season/.test(await niPart(p, "list")), await niPart(p, "note") + (await niPart(p, "list")));
+    ok("  a man is found by his history, dated", /15 games in 2026/.test(await find(p, "vance")) && !/RVL at HBR/.test(await niPart(p, "list")), await niPart(p, "list"));
+    await niOpen(p, "crane");
+    ok("  with no next game and no status now", /From the 2026 season, which is over/.test(await niPart(p, "head")) && !/Questionable|Injury report|at HBR/.test(await niPart(p, "head")), await niPart(p, "head"));
+    ok("  and his games say whose they are", /2026 season, game by game/i.test(await niPart(p, "log")) && /Past games of the 2026 season/.test(await niPart(p, "counts")));
+  });
+  await see((d) => { Object.assign(d, { read: "2027-01-10" }); d.files.injuries = "2027-01-10T07:00:00Z"; d.teams.HBR.report = 19; }, (d) => { d.insights.games.push(...d.insights.games.filter((g) => g.id === "2026_17_RVL_HBR").map((g) => Object.assign({}, g, { id: "2026_19_RVL_HBR", start_utc: "2027-01-11T01:15:00Z" }))); }, async (p) => {
+    await tkAt(p, "2027-01-10T18:00:00Z");
+    ok("a playoff game in January is still the 2026 season's", /RVL at HBR/.test(await niPart(p, "list")) && !/is over/.test(await niPart(p, "note")), await niPart(p, "list"));
+  });
+
+  // --- a former club's missing game, shares, and two games in one week
+  const drop = (w, club) => (d) => { d.games = d.games.filter((g) => !(g.w === w && (g.a === club || g.h === club))); Object.values(d.players).forEach((x) => { x.g = x.g.filter((r) => !(r[0] === w && (club === "HBR" ? /HBR|RVL/ : /CAP|SUM/).test(r[1]))); }); };
+  await see(drop(5, "HBR"), null, async (p) => {
+    ok("a man traded since, whose old club has a game missing: found with the warning", /1 game not settled/.test(await find(p, "munro")), await niPart(p, "list"));
+    await niOpen(p, "munro");
+    ok("  and told which club and which weeks", /1 game of HBR’s, a former club, is not on file \(Week 5 or 7\), so his counts may be short/.test(await niPart(p, "head")), await niPart(p, "head"));
+  });
+  await see((d) => { drop(14, "HBR")(d); d.players["00-0000008"].g[5][1] = "SUM"; }, null, async (p) => { ok("a game his old club played after he left, before its week off, is nothing to him", !/not settled/.test(await find(p, "munro")) && /1 game not settled/.test(await find(p, "vance"))); });
+  await see((d) => { d.players["00-0000001"].g[14][2] = null; d.players["00-0000008"].g[7] = [10, "HBR", 70, 42, 0, 0]; d.players["00-0000008"].g.push([10, "SUM", 70, 42, 0, 0, 0, 0, 0, 0, 0, 6, 4, 99]); }, null, async (p) => {
+    await niOpen(p, "vance");
+    ok("a share nobody can read is a dash, not 0, out of the average, and the game still counts", /10 –$|10 – /.test((await niLog(p, 16)) + " ") || /9 –$/.test(await niLog(p, 16)), await niLog(p, 16));
+    ok("  80% either way", /Offense snaps 80% 80% 80%/.test(await niRows(p)) && (await niRows(p)).startsWith("50+ 10/15"), await niRows(p));
+    await niOpen(p, "munro");
+    ok("two games in one week: neither replaces the other, and it is held out", /Held out/.test(await niLog(p, 10)) && /Week 10 is held out/.test(await niPart(p, "head")), await niLog(p, 10));
+  });
+  await see((d) => { d.games.push(Object.assign({}, d.games[0], { id: "2026_01_HBR_SUM", h: "SUM" })); }, null, async (p) => { ok("a club with two games in one week: the file is not used", /did not load/.test(await niPart(p, "stop")), await niPart(p, "stop")); });
+}
+
+// From Winners, back and forward, and what the other half and the ticket keep through all of it.
+async function nflNavChecks(browser, base) {
+  const { p, problems, asked, now } = await openNfl(browser, base);
+  const wait = () => p.waitForTimeout(120), go = async (n) => { await p.evaluate((k) => history.go(k), n); await wait(); }, store = () => p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+  // A ticket, a damaged bet and an offer journal, all made up. Parlay is not opened in between: opening it
+  // is what sets a damaged offer journal aside.
+  await tkFill(p); await goRoute(p, "#/build"); await tkType(p, "total", "410");
+  await p.evaluate(() => { localStorage.setItem("sp.offers.v1", '{"made":"up"}'); localStorage.setItem("sp.bet.x.y", "{broken"); });
+  await toIdeas(p); await tiTap(p, "stat", "ast"); await wait();
+  const before = await store(), list = await p.$eval(".tk", (x) => x.innerText), nba = asked.length;
+  await p.click('.ni-league a[href="#/ideas/nfl"]'); await p.waitForSelector("[data-ni-host]"); await wait();
+  isOk("one tap from the NBA list, and only the NFL file is asked for", asked.slice(nba).join(), "nfl_player_logs");
+  ok("the ticket stays over the tabs", await p.isVisible("#ticketBar"));
+  await niOpen(p, "vance"); await niType(p, "60"); await niOpen(p, "ortiz");
+  isOk("the next man at his position opens at the same number", await niAt(p), "Sam Ortiz Rec yards N+ 60");
+  await niTap(p, "market", "rec"); await niType(p, "6");
+  await go(-1); isOk("back is the list", await niAt(p), "list");
+  isOk("with what he searched for still in it", await p.inputValue('[data-ni-in="query"]'), "ortiz");
+  await go(1); isOk("forward is that player, his statistic and his number", await niAt(p), "Sam Ortiz Receptions N+ 6");
+  await p.click('.duo a[href="#/ideas/nfl"]'); await wait();
+  isOk("“Ideas” over an open player is the list", await niAt(p), "list");
+  const seen = asked.length;
+  await goRoute(p, "#/picks"); await p.click('.duo a:has-text("Ideas")'); await p.waitForSelector("[data-ni-host]"); await wait();
+  isOk("from Winners, Ideas goes back to the league he was on, and nothing is read again", (await niAt(p)) + " " + asked.slice(seen).join(), "list ");
+  await go(-1); isOk("and back from there is Winners", await niAt(p), "#/picks");
+  await go(1); await niOpen(p, "vance"); await goRoute(p, "#/games"); await go(-1); await p.waitForSelector("[data-ni-host]"); await wait();
+  isOk("back into an open player from another section", await niAt(p), "Theo Vance Receptions N+ 6");
+  isOk("nothing of the ticket, the offers or the journal has moved", await store(), before);
+  await p.click('.ni-league a[href="#/ideas"]'); await p.waitForSelector(".tk-i-list"); await wait();
+  isOk("the NBA list is as he left it, filter included", await p.$eval(".tk", (x) => x.innerText), list);
+  await p.click("#ticketBar"); await tkShows(p, "ticket");
+  ok("and so is the ticket, its total still typed", (await p.inputValue('[data-tk-in="total"]')) === "410" && /Marsh/.test(await tkSay(p, "ticket")));
+  // Tipoff on the NFL page: the ticket is rescued exactly as from any other section.
+  await p.click('.duo a:has-text("Ideas")'); await p.click('.ni-league a[href="#/ideas/nfl"]'); await p.waitForSelector("[data-ni-host]");
+  await tkAt(p, "2026-12-30T00:31:00Z"); await wait();
+  ok("a game that starts while he is here leaves the ticket's copy and its question, as anywhere", /Did you place it/.test(await p.innerText("#ticketBar")) && (await p.evaluate(() => Object.keys(localStorage).filter((k) => /^sp\.left\./.test(k)).length)) === 1, await p.innerText("#ticketBar"));
+  ok("nothing threw", problems.length === 0, problems[0]);
+  await p.context().close();
+}
+
+async function nflLayoutChecks(browser, base) {
+  for (const width of [320, 375, 390, 430]) {
+    const { p, problems } = await openNfl(browser, base, { viewport: { width, height: 844 } });
+    const wide = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth), small = () => p.$$eval(".ni button, .ni input, .ni-league a, .ni summary", (x) => x.filter((b) => b.offsetParent && b.getBoundingClientRect().height < (b.closest(".tk-seg") ? 40 : 44)).map((b) => b.textContent || b.getAttribute("aria-label")).join());
+    await nflGo(p);
+    const a = await wide(), b = await small();
+    await niOpen(p, "o'rell"); await niTap(p, "form", "over"); await niType(p, "399.5");
+    ok(width + "px: nothing runs off either page and everything tapped is big enough", a <= 0 && (await wide()) <= 0 && !b && !(await small()), a + " " + b + " " + (await wide()) + " " + (await small()));
+    const cut = await p.$$eval(".ni table", (x) => x.filter((t) => t.getBoundingClientRect().right > innerWidth - 8).length);
+    ok(width + "px: the tables fit, and the fields are 16px or the phone zooms", !cut && (await p.$$eval(".ni input", (x) => x.every((i) => parseFloat(getComputedStyle(i).fontSize) >= 16))) && !problems.length, problems[0]);
+    await p.context().close();
+  }
+}
+
 const GROUPS = [
   ["insights-scope-leak-check", scopeLeakCheck],
   ["re-entry", reEntryChecks],
@@ -6776,6 +7106,12 @@ const GROUPS = [
   ["bets draft", betDraftChecks],
   ["bets boost", betBoostChecks],
   ["bets layout", betLayoutChecks],
+  ["nfl off", nflOffChecks],
+  ["nfl player", nflPlayerChecks],
+  ["nfl edges", nflEdgeChecks],
+  ["nfl review", nflReviewChecks],
+  ["nfl ways", nflNavChecks],
+  ["nfl layout", nflLayoutChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
   ["nfl starters", nflStarterChecks],
