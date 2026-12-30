@@ -136,3 +136,5 @@
 {"event":"new","fact":{"game":"2026_17_WAS_JAX","player":"Jayden Daniels","player_id":"00-0039910","team":"WAS","week":17},"key":"2026_17_WAS_JAX|WAS","scope":"nfl","seen_at":"2026-12-29T06:57:25Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_NYG_DET","player":"Jared Goff","player_id":"00-0033106","team":"DET","week":16},"key":"2026_16_NYG_DET|DET","scope":"nfl","seen_at":"2026-12-29T06:57:25Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_16_NYG_DET","player":"J.J. McCarthy","player_id":"00-0039923","team":"NYG","week":16},"key":"2026_16_NYG_DET|NYG","scope":"nfl","seen_at":"2026-12-29T06:57:25Z","source":"nflverse_schedule"}
+{"event":"changed","fact":{"qb":["Matthew Stafford","Ty Simpson","Stetson Bennett IV","Matthew Caldwell"]},"key":"LAR","scope":"nfl","seen_at":"2026-12-30T21:38:00Z","source":"espn_depth"}
+{"event":"changed","fact":{"qb":["Spencer Rattler","Zach Wilson","Tyler Shough"]},"key":"NO","scope":"nfl","seen_at":"2026-12-30T21:38:00Z","source":"espn_depth"}
