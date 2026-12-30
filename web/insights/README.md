@@ -4,7 +4,7 @@ The part of Sports Pulse that shows today's games, teams, players, picks and rec
 The scores, published chances, single-game decisions and records come from the Python
 pipeline. The offer calculator, its journal, the ticket arithmetic and the answer to a boost
 run in the reader's browser (`offer-math.js`, `offer-journal.js`, `offers.js`, `parlay.js`,
-`bets.js`, `picks.js`), and so does the reader's own ticket (`ticket.js`, `build.js`, `ideas.js`). **The production
+`bets.js`, `picks.js`), and so does the reader's own ticket (`ticket.js`, `ticket-journal.js`, `build.js`, `ideas.js`). **The production
 pipeline makes no generative AI calls**: the AI summaries this section was first built
 around (July 2026, MLB only) are switched off in `config.yaml`, and the code that generated
 them was removed on 2026-08-04. The cards still have a slot for one (`Cards.aiSummary`),
@@ -44,6 +44,8 @@ What is here:
 - `ticket.js`, `build.js`, `ticket.css` — the reader's own NBA ticket: the draft, its arithmetic and
   the bar over the tabs, then the page. Kept in the browser, apart from the journal, and it never
   recommends anything.
+- `ticket-journal.js` — the bets he logs from that ticket: one tap to log and to settle, what came back, what is
+  open, backup and restore. In the browser only, one key for each step.
 - `ideas.js` — the builder's Ideas view: players in tonight's games by how often they cleared a number this
   season, any number typed instead, and ESPN's injury list read by the phone. Counts with `player-logs.js`.
 - `bets.js` — the Track record page, and the odds rules and reference ticket search the

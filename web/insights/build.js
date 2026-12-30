@@ -80,7 +80,7 @@
       "</ul>" + button("same", n === 1 ? "It is on my slip" : "All " + n + " are on my slip", "tk-btn is-sure", X().keyOf(list)) + '<p class="tk-note">If one is different, tap it above and type yours.</p></section>';
   }
   function viewsPart(d) {
-    return '<div class="tk-views" role="group" aria-label="View">' + [["ideas", "Ideas"], ["ticket", "Ticket" + (d.sels.length ? " " + d.sels.length : "")]].map(function (v) { return button("view", v[1], "", v[0]).replace("<button", '<button aria-pressed="' + (view === v[0]) + '"'); }).join("") + "</div>";
+    return '<div class="tk-views" role="group" aria-label="View">' + [["ideas", "Ideas"], ["ticket", "Ticket" + (d.sels.length ? " " + d.sels.length : "")], ["bets", "Bets" + SP.tickets.openCount()]].map(function (v) { return button("view", v[1], "", v[0]).replace("<button", '<button aria-pressed="' + (view === v[0]) + '"'); }).join("") + "</div>";
   }
   function issuesPart(k) {
     return k.issues.map(function (x) {
@@ -210,7 +210,7 @@
       ["The total", "comes from your slip. Odds inside one game cannot be multiplied, so this page never does."],
       ["Selections, groups and picks", "every selection counts once. A same-game group is one outer pick, and so is a selection alone in its game. Offers do not all count the same one."],
       ["Fifteen minutes", "is how long a typed total is used before you are asked to look again. Changing the ticket clears it."],
-      ["Where it is kept", "on this phone only, until you clear it or a game starts. It is not a record of a bet, and nothing here goes in your offer journal."]
+      ["Where it is kept", "on this phone only, until you log it, clear it or a game starts. A ticket is not a bet until you tap Placed. Then it is in Bets, and never in the boost calculator’s journal."]
     ].map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + "</dl></details>";
   }
 
@@ -290,25 +290,28 @@
     function fields(part, sig, s) { paint(part, JSON.stringify(sig), s); }
     plain("late", late ? '<div class="tk-late" role="alert"><p>' + esc(late) + "</p>" + button("ok", "OK", "tk-link") + "</div>" : "");
     plain("views", viewsPart(d));
-    plain("note", (T().trouble() ? '<p class="tk-note is-warn" role="status">' + esc(T().trouble()) + "</p>" : "") + (d.note ? '<p class="tk-note is-warn" role="status">' + esc(d.note) + "</p>" : ""));
+    plain("note", (T().trouble() ? '<p class="tk-note is-warn" role="status">' + esc(T().trouble()) + "</p>" : "") + (d.note && view !== "bets" ? '<p class="tk-note is-warn" role="status">' + esc(d.note) + "</p>" : ""));
     fields("ticket", [d.sels, open.edit, bad], ticketPart(d));
     // While a line is being typed the ticket still holds the old one, and no figure may stand beside it.
     var wait = bad ? "Put the number marked above right first." : unsaved() ? "Finish the number above first." : "";
     plain("add", addPart(d));
     plain("confirm", confirmPart(d));
+    plain("left", SP.tickets.leftPart());
     plain("injury", SP.ideas.ticket(d.sels));
     plain("issues", issuesPart(k));
     plain("counts", countsPart(k));
+    plain("riding", SP.tickets.ridingPart(d.sels));
     fields("total", [key], totalPart(d));
     fields("offer", [d.sels.length > 0 && key, d.offer.on, open.terms, d.offer.unit, d.offer.types, SP.offerMath.odds(d.offer.raw.floor) != null, d.sels.map(stalePrice), open.terms ? 0 : d.offer.raw.boost], offerPart(d));
     plain("results", wait ? '<p class="tk-wait">' + wait + "</p>" : results(k));
     html = slipAsk(k); fields("slip", [!html, key], html);
     plain("says", wait ? "" : slipSays(k));
     html = cmpAsk(k); fields("cmp", [!html, key, open.cmp, d.cmp.id], html);
+    plain("log", wait ? "" : SP.tickets.logPart(d));
     plain("two", wait ? "" : cmpSays(d));
     plain("how", howPart());
     [].forEach.call(host.querySelectorAll("[data-tk-view]"), function (x) { x.hidden = x.getAttribute("data-tk-view") !== view; });
-    SP.ideas.draw();
+    SP.ideas.draw(); SP.tickets.draw();
     // The payout clears itself when what it was read for changes. Its field has to follow.
     var paid = host.querySelector('[data-tk-in="paid"]');
     if (paid && paid !== document.activeElement && paid.value !== d.paid) paid.value = d.paid;
@@ -318,16 +321,17 @@
   function parts(list) { return list.map(function (p) { return '<div data-tk-part="' + p + '"></div>'; }).join(""); }
   // The list of ideas and the ticket are two views of one page and are never on screen together: a
   // count of past games beside a break-even rate reads as a comparison, and is not one.
-  function show(v) { view = v; T().onIdeas(v === "ideas"); }
+  function show(v) { view = v; T().onIdeas(v !== "ticket"); }
   function render(data, root) {
     host = root; logos = SP.sport ? SP.sport.teamMarks(data || {}) : logos;
-    root.innerHTML = '<div class="tk">' + SP.picks.frame.heading("Parlay") + switcher("Build your own") + parts(["late", "views", "note"]) + '<div data-tk-view="ideas"></div><div data-tk-view="ticket">' +
-      parts(["ticket", "add", "confirm", "injury", "issues", "counts", "total", "offer", "results", "slip", "says", "cmp", "two", "how"]) + "</div></div>";
+    root.innerHTML = '<div class="tk">' + SP.picks.frame.heading("Parlay") + switcher("Build your own") + parts(["late", "views", "note"]) + '<div data-tk-view="ideas"></div><div data-tk-view="bets"></div><div data-tk-view="ticket">' +
+      parts(["left", "ticket", "add", "confirm", "injury", "issues", "counts", "riding", "total", "offer", "results", "slip", "says", "log", "cmp", "two", "how"]) + "</div></div>";
     open.edit = ""; open.teams = false; open.terms = false; bad = null;
     var d = T().current();
     open.cmp = !!d.cmp.id;
     if (d.offer.on && !digits(d.offer.raw.boost)) open.terms = true;
-    late = ""; show(d.sels.length ? "ticket" : "ideas");
+    late = ""; show(d.sels.length || T().left().length ? "ticket" : "ideas");
+    SP.tickets.attach(host.querySelector('[data-tk-view="bets"]'), { redraw: function () { draw(); T().told(); }, view: function (v) { show(v); draw(); T().told(); window.scrollTo(0, 0); } });
     SP.ideas.attach(host.querySelector('[data-tk-view="ideas"]'), {
       mark: function (club) { return logos("nba", club); }, redraw: function () { draw(); }, stale: stale,
       // ESPN's answer comes when it comes. It draws its own line and never the ticket under his finger.
@@ -370,7 +374,12 @@
     remove: function (id) { T().remove(id); },
     clear: function () { T().clear(); open.cmp = false; },
     ok: function () {},
-    view: function (v) { show(v); window.scrollTo(0, 0); },
+    view: function (v) { show(v); SP.tickets.home(); window.scrollTo(0, 0); },
+    // The button carries exactly what it named. A line, a stake or a tab that moved since, and nothing is logged.
+    log: function (what) {
+      var why = bad ? notUsed() + " Nothing was logged." : SP.tickets.log(T().current(), what);
+      if (why) late = why; else { show("bets"); window.scrollTo(0, 0); }
+    },
     teams: function () { open.teams = !open.teams; },
     team: function (a) {
       var id = a.split("|"), g = T().game(id[0]);
@@ -416,7 +425,7 @@
     // Its own "OK" and the two views change nothing, so they are never refused.
     var anew = (act === "ok" || act === "view") && fresh();
     if (act === "ok" || act === "view") {}
-    else if (stale(act === "same" ? "Nothing was confirmed." : "Your tap was not used.")) return;
+    else if (stale(act === "log" ? "Nothing was logged." : act === "same" ? "Nothing was confirmed." : "Your tap was not used.")) return;
     if (!anew) saveLine(lineField());
     var at = spot(b);
     if (moved && act !== "same" && act !== "stillprice" && arg === moved.from) arg = moved.to;          // the line just typed gave it a new name
@@ -426,7 +435,7 @@
   });
   // The bar over the tabs leads to the ticket, and on this page that is the other view.
   document.addEventListener("click", function (e) {
-    if (!shown() || view !== "ideas" || !(e.target.closest && e.target.closest("#ticketBar"))) return;
+    if (!shown() || view === "ticket" || !(e.target.closest && e.target.closest("#ticketBar"))) return;
     e.preventDefault(); fresh(); show("ticket"); draw(); window.scrollTo(0, 0);
   });
   document.addEventListener("input", function (e) {

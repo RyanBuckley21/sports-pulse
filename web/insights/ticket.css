@@ -216,3 +216,48 @@ body.has-ticket .shell-main { padding-bottom: calc(148px + env(safe-area-inset-b
   .tk-i-levels button { font-size: 13px; }
   .tk-i-levels small { font-size: 11.5px; }
 }
+
+/* Bets he logged, and the one tap that logs them (ticket-journal.js). Never green: a win here is
+   his own word, not a verified bet. */
+.tk-b-placed { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.tk .tk-b-log { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; margin: 8px 0; padding: 8px 16px; border: 0; border-radius: 16px; background: var(--accent); color: #1c0c02; font-size: 16px; text-align: left; }
+.tk .tk-b-log.is-other { background: #ffffff1c; color: var(--text); }
+.tk .tk-b-log b { color: inherit; }
+.tk-b-log span { flex: none; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+.tk .tk-b-left .tk-b-log { padding: 8px 12px; font-size: 15px; }
+.tk .tk-odds input[data-tb-in] { width: 106px; }
+.tk [data-tk-view="bets"] h3 { margin-top: 20px; margin-bottom: 6px; }
+.tk [data-tk-view="bets"] h2 { margin-bottom: 8px; }
+.tk-b-left .tk-b-game p { color: var(--text); }
+.tk-b-left .tk-b-game .tk-note { color: var(--text-tertiary); }
+.tk-b-left > .tk-link { display: block; width: 100%; }
+.tk-b-game { padding: 8px 0; border-top: 1px solid var(--hairline); }
+.tk .tk-b-game p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.tk-b-riding { margin: 12px 0; padding: 10px 14px; border-radius: 14px; background: #ffffff0d; }
+.tk-b-riding ul, .tk-b-where, .tk-b-sum ul { margin: 6px 0; padding: 0; list-style: none; }
+.tk-b-riding li, .tk-b-where li, .tk-b-sum li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tk-b-riding li b, .tk-b-where li b { flex: none; font-weight: 600; }
+.tk-b-where + .tk-b-where { padding-top: 6px; border-top: 1px solid var(--hairline); }
+.tk-b-sum { margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: #ffffff0d; }
+.tk .tk-b-sum p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
+.tk-b-sum p b { font: 800 25px/1.2 var(--font-head); color: var(--text); font-variant-numeric: tabular-nums; }
+.tk-b-sum p + p, .tk-b-sum small + p, .tk-b-sum ul + p { margin-top: 10px; }
+.tk .tk-b-sum p:last-child:not(:first-child) { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+.tk-b-sum p:last-child:not(:first-child) b { font-size: 18px; }
+.tk-b-sum small { font-size: 13.5px; color: var(--text-secondary); }
+.tk-b-list { margin: 0 0 14px; padding: 0; list-style: none; }
+.tk .tk-b-bet { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; border-top: 1px solid var(--hairline); background: none; color: var(--text); text-align: left; }
+.tk-b-bet small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-secondary); overflow-wrap: anywhere; }
+.tk-b-bet > b { flex: none; max-width: 46%; font-size: 14.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.tk-b-bet .is-warn { color: var(--warning); }
+.tk .tk-b-said { margin: 6px 0 12px; padding: 10px 14px; border-radius: 14px; background: #ffffff14; color: var(--text); }
+.tk .tk-b-said:focus, .tk [role="alert"]:focus, .tk h2:focus { outline: 0; }
+.tk-b-as td { white-space: normal; }
+.tk-b-as small { display: block; font-size: 13px; color: var(--text-tertiary); }
+.tk-b-way { padding: 8px 0; border-top: 1px solid var(--hairline); }
+.tk .tk-b-way p { color: var(--text); }
+.tk-b-steps { margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary); }
+.tk-b-steps li { padding: 4px 0; }
+.tk-b-back { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.tk-b-file { position: relative; display: inline-flex; align-items: center; overflow: hidden; cursor: pointer; }
+.tk-b-file input { position: absolute; inset: 0; opacity: 0; font-size: 16px; }

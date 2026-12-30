@@ -81,7 +81,7 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   `split`, `misfit` or `SP.picks`. `price` lowers a stake over the offer's limit without a word, so `look`
   refuses that stake first.
 - **It never reads or writes the offer journal**: a read can move or rewrite a damaged one, and the journal
-  drops a leg without a price. A separate journal is approved in principle, not built.
+  drops a leg without a price. Its own journal is `ticket-journal.js`, below.
 - A total belongs to the exact selections it was typed for, for 15 minutes (`QUOTE_MS`). A changed line, a
   started game or an ended offer takes its figures away. Clear forgets them all.
 - "Each at -500 or longer" is held only to odds read off DraftKings and under 15 minutes old, each by its own
@@ -111,7 +111,28 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   put the readings together: one term at a time let 4 selections in 2 picks pass "exactly 3".
 - A comparison is the ticket against itself less exactly one selection, at one stake, both totals current.
   What the added one "has to do" is conditional on the rest winning. None is given if anything can push.
+- **A tipoff cuts the draft, so the whole ticket is copied first** (`rescue`, `sp.left.*`), in `tidy`, which every
+  reader goes through. If the copy cannot be saved the stored draft is not cut. It is a question: only his tap logs
+  it, and its odds never go back on the ticket.
 - Its classes start with `tk-`.
+
+## Bets he logged (`ticket-journal.js`, the builder's third view)
+
+- **One key for each step of a bet, written once, named by the hash of its text** (`sp.bet.<bet>.<hash>`). Tabs have no
+  lock on storage, so never read a record, change it and write it back. A new kind of change is a new step.
+- A bet's name is its ticket's `id`, which is what makes a double tap or two tabs one bet. The same ticket built
+  again has a new name, and the button says "again".
+- Each step names all it was made after. Two ends that differ, or a last step that cannot be read, put the bet in
+  **no total** until he picks. Never settle it by which is newer.
+- **Expected and paid are two things.** The first step (ticket, odds, terms, payout expected, time) is never touched.
+  Late means logged at or after its first tipoff, by that step alone. Late bets are in the total and on their own line.
+- No split between ticket and boost. A void or a new price leaves nobody able to say.
+- A stake counts once for a player and once for a game (`exposure`), and those lines are never added up.
+- The button may use a total over 15 minutes old, because it records a bet already made. Nothing else may.
+- What cannot be read is counted, kept and backed up. A restore only adds keys, the latest steps first.
+- **It does not record that a selection came from Ideas**: results by level would grade Ideas. `odds` on a selection
+  is the place for one price somebody read, with its time and source.
+- Its classes start with `tk-b-`. No real bet in a test, a commit or a log.
 
 ## Ideas (`ideas.js`, the builder's other view)
 

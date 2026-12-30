@@ -4,7 +4,8 @@
 // IT IS APART FROM THE MONEYLINE PARLAY ON PURPOSE. parlay.js, picks.js, offers.js and the
 // journal multiply independent games and record what they said. Results inside one game are
 // linked, so none of that arithmetic is true here. This file reads none of their state and
-// writes nothing but its own draft. It does not even ask the journal what is riding:
+// writes nothing but its own draft, and a copy of a ticket whose game started (`rescue`). It does not
+// even ask that journal what is riding:
 // offerJournal.load() can move an unreadable journal aside, which is a write.
 //
 // NO CHANCE, NO VALUE, NO BET. Odds are never multiplied and a count of past games is never
@@ -63,8 +64,21 @@
   // ---------------------------------------------------------------- the draft, in this browser
   function text(v, most) { return typeof v === "string" && v.length <= most ? v : ""; }
   function time(v) { return typeof v === "string" && !isNaN(Date.parse(v)) ? v : null; }
+  // One name for one text, the same in every tab: 53 bits, not a secret (cyrb53).
+  function hash(str) {
+    var a = 0xdeadbeef, b = 0x41c6ce57, i, c;
+    for (i = 0; i < str.length; i++) { c = str.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  function newId() { var r = window.crypto.getRandomValues(new Uint32Array(2)); return "t" + r[0].toString(36) + r[1].toString(36); }
+  function goodId(v) { return typeof v === "string" && /^[a-z0-9]{4,24}$/.test(v) ? v : ""; }
+  // `id` names THIS ticket until it is logged, cleared or cut short by a tipoff. The journal files a bet
+  // under it, so the same ticket logged from two tabs, or twice by one thumb, is one bet.
+  // `rest` is what a tipoff left behind, so that the leftovers are not asked about a second time.
   function blank() {
-    return { sels: [], quotes: [], typed: "", stake: "10", paid: "", offer: { on: false, unit: "", types: [], raw: {} }, cmp: { id: "", typed: "" }, note: "" };
+    return { id: "", rest: "", sels: [], quotes: [], typed: "", stake: "10", paid: "", offer: { on: false, unit: "", types: [], raw: {} }, cmp: { id: "", typed: "" }, note: "" };
   }
   function selection(s) {
     if (!s || typeof s !== "object" || !text(s.game, 40) || !time(s.start) || !text(s.club, 8)) return null;
@@ -90,6 +104,9 @@
     TERMS.forEach(function (k) { if (o.raw && text(o.raw[k], 24)) d.offer.raw[k] = o.raw[k]; });
     if (r.cmp) d.cmp = { id: text(r.cmp.id, 120), typed: text(r.cmp.typed, 14) };
     d.note = d.note || text(r.note, 300);
+    d.rest = text(r.rest, 4000);
+    // One saved before tickets had names is named by what it says: two tabs give it the same one.
+    if (d.sels.length) d.id = goodId(r.id) || "t" + hash(raw);
     return d;
   }
   // Storage is read again before every change, so a second tab's change is built on and not
@@ -107,6 +124,9 @@
     }
   }
   function save(d) {
+    if (!d.sels.length) d.id = ""; else if (!d.id) d.id = newId();
+    // The copy of a started ticket goes in first. Until it has, what is stored is not cut down.
+    if (!keepLeft()) { memory = d; trouble = "This browser would not keep the ticket whose game started. Answer below before you leave this page."; return; }
     try { window.localStorage.setItem(KEY, JSON.stringify(d)); memory = null; trouble = ""; }
     catch (err) { memory = d; trouble = "This browser did not save your last change. It is on this page only."; }
   }
@@ -149,17 +169,70 @@
   function rest(d) { return d.sels.filter(function (s) { return idOf(s) !== d.cmp.id; }); }
   function cmpTyped(d, now) { var q = d.cmp.id && quote(d, keyOf(rest(d))); return fresh(q, now) ? signed(q.american) : ""; }
 
+  // ---------------------------------------------------------------- a ticket whose game has started
+  // THE WHOLE TICKET IS KEPT BEFORE A TIPOFF CUTS IT (2026-12-29). Bet at 6:58 and back at 7:05, he found
+  // one selection of three and no total: nothing left to log. Every read of the draft goes through `tidy`,
+  // so the copy is made there, whoever is reading: a reload, another tab, the bar on another page.
+  // It is a question and nothing else. It never goes back on the ticket, its odds are never used for a
+  // payout to bet on, and only his tap logs it. Each has its own key, made once, so two tabs that see the
+  // same tipoff write the same thing.
+  var LEFT = "sp.left.", pending = [];
+  function keepLeft() {
+    pending = pending.filter(function (r) {
+      try { if (window.localStorage.getItem(LEFT + r.id) == null) window.localStorage.setItem(LEFT + r.id, JSON.stringify(r)); return window.localStorage.getItem(LEFT + r.id) == null; }
+      catch (err) { return true; }
+    });
+    return !pending.length;
+  }
+  function rescue(d, now) {
+    var key = keyOf(d.sels), q = quote(d, key);
+    if (!d.id || issues(d.sels).some(function (x) { return x.stop; }) || (d.rest === key && !q)) return;
+    if (pending.some(function (r) { return r.id === d.id; })) return;
+    pending.push(JSON.parse(JSON.stringify({ id: d.id, at: now, sels: d.sels, american: q ? q.american : null, typed_at: q ? q.at : null, stake: d.stake, paid: d.paid, offer: d.offer })));
+  }
+  function left(id) {
+    var out = pending.slice(), keys = [];
+    try { keys = Object.keys(window.localStorage); } catch (err) { /* `load` says so */ }
+    keys.forEach(function (k) {
+      if (k.indexOf(LEFT) !== 0 || out.some(function (r) { return LEFT + r.id === k; })) return;
+      var r = null;
+      try { r = JSON.parse(window.localStorage.getItem(k)); } catch (err) { /* said below */ }
+      var sels = r && Array.isArray(r.sels) ? r.sels.map(selection) : [];
+      out.push(sels.length && sels.every(Boolean) && goodId(r.id) && r.offer && r.offer.raw ? Object.assign({}, r, { sels: sels }) : { id: k.slice(LEFT.length), bad: true, at: 0 });
+    });
+    return out.filter(function (r) { return !id || r.id === id; }).filter(function (r) {
+      if (!SP.tickets || !SP.tickets.logged(r.id)) return true;
+      drop(r.id);                                                       // logged, and the page closed before this was put away
+      return false;
+    }).sort(function (a, b) { return a.at - b.at; });
+  }
+  function drop(id) {
+    pending = pending.filter(function (r) { return r.id !== id; });
+    try { window.localStorage.removeItem(LEFT + id); } catch (err) { /* nothing was stored */ }
+  }
+  // Logged: the ticket is finished, and so is the boost that went with it. The stake stays.
+  function finish(d, boosted) {
+    d.sels = []; d.quotes = []; d.typed = ""; d.paid = ""; d.cmp = { id: "", typed: "" }; d.note = ""; d.id = ""; d.rest = "";
+    if (boosted) d.offer = blank().offer;
+  }
+  function finished(id, boosted) { change(function (d) { if (d.id === id) finish(d, boosted); }); }
+
   // A GAME THAT HAS BEGUN TAKES ITS SELECTIONS OFF, and every total they were part of. Its
   // start is the board's when the board has the game, because tips move.
   function tidy(d, now) {
+    // Logged, and the page closed before the ticket was put away.
+    var done = d.sels.length && SP.tickets && SP.tickets.logged(d.id);
+    if (done) finish(d, done.boosted);
     var sels = keyOf(d.sels), was = basis(d), gone = [], games = {};
     d.sels.forEach(function (s) { var g = game(s.game); if (g) s.start = g.start; });
+    if (d.sels.some(function (s) { return Date.parse(s.start) <= now; })) rescue(d, now);
     d.sels = d.sels.filter(function (s) {
       if (Date.parse(s.start) > now) return true;
       gone.push(s.kind === "win" ? s.name + " to win" : s.name + " " + words(s).toLowerCase()); games[s.game] = true;
       return false;
     });
-    d.quotes = d.quotes.filter(function (q) { return now - q.at < 6 * 36e5 && !Object.keys(games).some(function (g) { return q.key.indexOf("|" + g + "|") >= 0; }); });
+    d.quotes = d.quotes.filter(function (q) { return (now - q.at < 6 * 36e5 || q.key === sels) && !Object.keys(games).some(function (g) { return q.key.indexOf("|" + g + "|") >= 0; }); });
+    if (gone.length) { d.rest = keyOf(d.sels); d.id = d.rest && "t" + hash(d.id + d.rest); }       // the same new name in every tab
     if (gone.length) d.note = M().listed(gone) + " came" + " off your ticket: the game has started.";
     settle(d, sels, was, now);
     return d;
@@ -481,7 +554,7 @@
   function remove(id) { change(function (d) { d.sels = d.sels.filter(function (s) { return idOf(s) !== id; }); d.note = ""; }); }
   // CLEAR IS MEANT. Taking one off and putting it back returns its total, which is what a
   // comparison leans on; a ticket he cleared must not come back with figures in it.
-  function clear() { change(function (d) { d.sels = []; d.quotes = []; d.typed = ""; d.paid = ""; d.cmp = { id: "", typed: "" }; d.note = ""; }); }
+  function clear() { change(function (d) { d.id = d.rest = ""; d.sels = []; d.quotes = []; d.typed = ""; d.paid = ""; d.cmp = { id: "", typed: "" }; d.note = ""; }); }
   // A line he has changed is his, and no longer our starting number.
   // `typed`: the number is for the new kind as well, and is not carried over from the old one.
   function edit(id, form, line, typed) {
@@ -557,11 +630,11 @@
   // Nothing is drawn while there is none.
   var onIdeas = false;                       // the builder's Ideas view covers the ticket, so the bar stays
   function bar() {
-    var el = document.getElementById("ticketBar"), n = SP.offerMath ? current().sels.length : 0, show = n > 0 && (onIdeas || document.body.getAttribute("data-route") !== "build"), check = show ? ours(current()).length : 0;
+    var el = document.getElementById("ticketBar"), n = SP.offerMath ? current().sels.length : 0, ask = left().length, show = (n > 0 || ask > 0) && (onIdeas || document.body.getAttribute("data-route") !== "build"), check = show ? ours(current()).length : 0;
     document.body.classList.toggle("has-ticket", show);
     if (!show) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement("a"); el.id = "ticketBar"; el.href = "#/build"; document.body.insertBefore(el, document.getElementById("tabbar")); }
-    var html = "<b>Your ticket</b><span>" + n + " selection" + (n === 1 ? "" : "s") + (check ? " · " + check + " to check" : "") + ' <i aria-hidden="true">›</i></span>';
+    var html = "<b>Your ticket</b><span>" + (ask ? "Game started. Did you place it?" : n + " selection" + (n === 1 ? "" : "s")) + (check && !ask ? " · " + check + " to check" : "") + ' <i aria-hidden="true">›</i></span>';
     if (el.innerHTML !== html) el.innerHTML = html;
   }
   function told(elsewhere) {
@@ -581,11 +654,12 @@
     var again = document.querySelector('[data-tk-add="' + form + '"]');
     if (again) again.focus({ preventScroll: true });
   });
-  window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) told(true); });
+  window.addEventListener("storage", function (e) { if (e.key === null || e.key === KEY || /^sp\.(left|bets?)\./.test(e.key)) told(true); });
   // shell.js marks the page with its route, on a move between tabs as on the first draw.
   new MutationObserver(bar).observe(document.body, { attributes: true, attributeFilter: ["data-route"] });
 
   SP.ticket = {
+    left: left, drop: drop, finished: finished, hash: hash, selection: selection, signed: signed,
     KEY: KEY, STATS: STATS, current: current, change: change, look: look, compare: compare, state: state, clear: clear, nextChange: nextChange, add: add, swap: swap, confirm: confirm, remove: remove, edit: edit, total: total, other: other, price: price, priceFresh: priceFresh, choose: choose,
     setBoard: setBoard, upcoming: upcoming, clubName: clubName, game: game, boardFailed: function () { return board.failed; }, playerBox: playerBox, told: told, onIdeas: function (v) { onIdeas = v; bar(); }, when: when, esc: esc, trouble: function () { return trouble; },
     math: { idOf: idOf, words: words, goodLine: goodLine, readLine: readLine, lineWants: lineWants, reform: reform, wins: wins, canPush: canPush, possible: possible, issues: issues, counts: counts, groups: groups, fit: fit, keyOf: keyOf, sums: sums }
