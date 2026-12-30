@@ -75,7 +75,8 @@ Each number is written out in bold and not as a Markdown list, which would count
 - **31.** **Teams says "No College Football team data in this update"** whether the league failed or was off.
 - **32.** **Deferred by the owner**: overlapping-ticket optimization, the chance that every ticket loses,
   reading offers automatically, bonus bets, same-game parlays in the calculator and its journal, other books. The reader's own
-  same-game ticket is `#/build`: it saves a draft and no bets, until its separate journal is built.
+  same-game ticket is `#/build`, with its own journal of bets logged from it (`ticket-journal.js`). Left out of that on
+  purpose: which selection lost, what a boost earned, bonus money, bets not built there, and a total with the other journal.
 - **33.** **Underdogs in boosts.** Two legs up to +200 were stated at +34.9% per $1 against +26.3% up to +100 (17
   mornings), but the 2-point allowance has never been measured past +100, and the no-vig method
   over-rates sides of +200 or longer. Measure that first.
