@@ -76,9 +76,10 @@
   function goodId(v) { return typeof v === "string" && /^[a-z0-9]{4,24}$/.test(v) ? v : ""; }
   // `id` names THIS ticket until it is logged, cleared or cut short by a tipoff. The journal files a bet
   // under it, so the same ticket logged from two tabs, or twice by one thumb, is one bet.
+  // `token` names the boost that is on it, so that one used on a logged bet comes off everywhere.
   // `rest` is what a tipoff left behind, so that the leftovers are not asked about a second time.
   function blank() {
-    return { id: "", rest: "", sels: [], quotes: [], typed: "", stake: "10", paid: "", offer: { on: false, unit: "", types: [], raw: {} }, cmp: { id: "", typed: "" }, note: "" };
+    return { id: "", rest: "", token: "", sels: [], quotes: [], typed: "", stake: "10", paid: "", offer: { on: false, unit: "", types: [], raw: {} }, cmp: { id: "", typed: "" }, note: "" };
   }
   function selection(s) {
     if (!s || typeof s !== "object" || !text(s.game, 40) || !time(s.start) || !text(s.club, 8)) return null;
@@ -87,15 +88,17 @@
     if (s.kind !== "prop" || !text(s.player, 20) || !STATS[s.stat] || FORMS.indexOf(s.form) < 0 || !goodLine(s.form, s.line)) return null;
     return Object.assign(out, { player: s.player, stat: s.stat, form: s.form, line: s.line, check: s.check === true, since: s.since > 0 ? Math.floor(s.since) : 0 });
   }
+  function goodQuotes(list) {
+    return (Array.isArray(list) ? list : []).filter(function (q) { return q && typeof q.key === "string" && M().odds(q.american) != null && q.at > 0; })
+      .map(function (q) { return { key: q.key, american: +q.american, at: +q.at }; });
+  }
   // Rebuilt field by field, like the journal: what storage holds is not trusted to be ours.
   function read(raw) {
     var d = blank(), r = JSON.parse(raw), seen = {};
     if (!r || typeof r !== "object" || !Array.isArray(r.sels)) throw new Error("not a ticket");
     r.sels.forEach(function (x) { var s = selection(x); if (s && !seen[idOf(s)]) { seen[idOf(s)] = true; d.sels.push(s); } });
     if (d.sels.length < r.sels.length) d.note = "Part of your saved ticket could not be read. Check it against your slip.";
-    (Array.isArray(r.quotes) ? r.quotes : []).forEach(function (q) {
-      if (q && typeof q.key === "string" && M().odds(q.american) != null && q.at > 0) d.quotes.push({ key: q.key, american: +q.american, at: +q.at });
-    });
+    d.quotes = goodQuotes(r.quotes);
     ["typed", "stake", "paid"].forEach(function (k) { if (typeof r[k] === "string") d[k] = text(r[k], 14); });
     var o = r.offer || {};
     d.offer.on = o.on === true;
@@ -107,6 +110,7 @@
     d.rest = text(r.rest, 4000);
     // One saved before tickets had names is named by what it says: two tabs give it the same one.
     if (d.sels.length) d.id = goodId(r.id) || "t" + hash(raw);
+    if (d.offer.on) d.token = goodId(r.token) || "t" + hash("boost" + raw);
     return d;
   }
   // Storage is read again before every change, so a second tab's change is built on and not
@@ -149,8 +153,10 @@
   // The ticket as a screen shows it. build.js holds what is typed or tapped to it.
   function state(d) { return JSON.stringify([basis(d), d.paid, d.cmp]); }
   function change(fn, now) {
-    var d = tidy(load(), now || Date.now()), sels = keyOf(d.sels), was = basis(d);
+    var d = tidy(load(), now || Date.now()), sels = keyOf(d.sels), was = basis(d), pct = d.offer.on && d.offer.raw.boost;
     fn(d);
+    // Taken off and added again, or another percentage: another boost. A limit put right is the same one.
+    if (!d.offer.on) d.token = ""; else if (!d.token || pct === false || d.offer.raw.boost !== pct) d.token = newId();
     settle(d, sels, was, now || Date.now());
     save(d);
     return d;
@@ -184,11 +190,13 @@
     });
     return !pending.length;
   }
+  function within(key, sels) { var ids = sels.map(idOf); return key.split(" & ").every(function (k) { return ids.indexOf(k) >= 0; }); }
   function rescue(d, now) {
     var key = keyOf(d.sels), q = quote(d, key);
     if (!d.id || issues(d.sels).some(function (x) { return x.stop; }) || (d.rest === key && !q)) return;
     if (pending.some(function (r) { return r.id === d.id; })) return;
-    pending.push(JSON.parse(JSON.stringify({ id: d.id, at: now, sels: d.sels, american: q ? q.american : null, typed_at: q ? q.at : null, stake: d.stake, paid: d.paid, offer: d.offer })));
+    pending.push(JSON.parse(JSON.stringify({ id: d.id, at: now, sels: d.sels, american: q ? q.american : null, typed_at: q ? q.at : null, stake: d.stake, paid: d.paid, offer: d.offer, token: d.token,
+      quotes: d.quotes.filter(function (x) { return x.key !== key && within(x.key, d.sels); }) })));     // what the offer's shortest odds were checked against
   }
   function left(id) {
     var out = pending.slice(), keys = [];
@@ -198,7 +206,7 @@
       var r = null;
       try { r = JSON.parse(window.localStorage.getItem(k)); } catch (err) { /* said below */ }
       var sels = r && Array.isArray(r.sels) ? r.sels.map(selection) : [];
-      out.push(sels.length && sels.every(Boolean) && goodId(r.id) && r.offer && r.offer.raw ? Object.assign({}, r, { sels: sels }) : { id: k.slice(LEFT.length), bad: true, at: 0 });
+      out.push(sels.length && sels.every(Boolean) && goodId(r.id) && r.offer && r.offer.raw ? Object.assign({}, r, { sels: sels, token: goodId(r.token), quotes: goodQuotes(r.quotes) }) : { id: k.slice(LEFT.length), bad: true, at: 0 });
     });
     return out.filter(function (r) { return !id || r.id === id; }).filter(function (r) {
       if (!SP.tickets || !SP.tickets.logged(r.id)) return true;
@@ -213,7 +221,7 @@
   // Logged: the ticket is finished, and so is the boost that went with it. The stake stays.
   function finish(d, boosted) {
     d.sels = []; d.quotes = []; d.typed = ""; d.paid = ""; d.cmp = { id: "", typed: "" }; d.note = ""; d.id = ""; d.rest = "";
-    if (boosted) d.offer = blank().offer;
+    if (boosted) { d.offer = blank().offer; d.token = ""; }
   }
   function finished(id, boosted) { change(function (d) { if (d.id === id) finish(d, boosted); }); }
 
@@ -223,6 +231,15 @@
     // Logged, and the page closed before the ticket was put away.
     var done = d.sels.length && SP.tickets && SP.tickets.logged(d.id);
     if (done) finish(d, done.boosted);
+    // ONE BOOST, ONE BET (review of PR 116, 2026-12-29). A ticket kept from before a tipoff was logged with
+    // its boost, and what was left on the draft still had it: +210 on $25 said 93.25, and pays 77.50. Known by
+    // its name, so a boost added since is not touched. Limits he has changed since are switched off, not wiped.
+    var spent = d.offer.on && SP.tickets && SP.tickets.spent(d.token);
+    if (spent) {
+      if (JSON.stringify(spent.raw) === JSON.stringify(d.offer.raw)) d.offer = blank().offer;
+      else { d.offer.on = false; d.note = "That boost went with the bet you logged, so it is off this ticket. If this is another one, add it again: what you typed is kept."; }
+      d.token = "";
+    }
     var sels = keyOf(d.sels), was = basis(d), gone = [], games = {};
     d.sels.forEach(function (s) { var g = game(s.game); if (g) s.start = g.start; });
     if (d.sels.some(function (s) { return Date.parse(s.start) <= now; })) rescue(d, now);
@@ -355,7 +372,7 @@
         return;
       }
       g.sels.forEach(function (s) {
-        var typed = M().odds(s.price), ticket = book.known(idOf(s)), old = typed != null && !priceFresh(s, book.now);
+        var typed = M().odds(s.price), ticket = book.known(idOf(s)), old = typed != null && !book.seen(s.priced || 0);
         if (old) typed = null;
         var got = [typed, ticket].filter(function (x) { return x != null; });
         if (!got.length) { (old ? out.old : out.blank).push(s.name); out.ask.push(idOf(s)); }
@@ -366,11 +383,12 @@
     out.state = out.bad.length ? "no" : out.ask.length || out.clash.length ? "check" : "yes";
     return out;
   }
-  function fit(sels, american, t, offer, unit, quotes, now) {
+  // `seen(at)`: do odds read at that time count? Fifteen minutes, unless the journal asks (see `look`).
+  function fit(sels, american, t, offer, unit, quotes, now, seen) {
     var c = counts(sels), rows = [], units = unit ? [unit] : ["sel", "picks"], least = !!String(offer.raw.min || "").trim();
     function row(label, state, why) { rows.push({ label: label, state: state, why: why || "" }); return state; }
     // The ticket's own total, and any other typed for exactly some of it and still current.
-    var all = keyOf(sels), book = { now: now, known: function (key) { var q = key === all ? null : quote({ quotes: quotes }, key); return key === all ? american : fresh(q, now) ? q.american : null; } };
+    var all = keyOf(sels), book = { seen: seen || function (at) { return fresh({ at: at }, now); }, known: function (key) { var q = key === all ? null : quote({ quotes: quotes }, key); return key === all ? american : q && book.seen(q.at) ? q.american : null; } };
     function are(names) { return M().listed(names) + (names.length > 1 ? " are" : " is"); }
     var legs = units.map(function (u) { var n = u === "sel" ? c.sel : c.picks; return (!least || n >= t.min) && (t.max == null || n <= t.max) ? "yes" : "no"; });
     if (least || t.max != null) {
@@ -409,7 +427,8 @@
   // it is over, and whether the ticket fits is `fit`'s to say, never theirs.
   function sums(american, stake, t) { return M().price(D(american), t || { boost: 0, stake: stake }, { stake: stake }); }
 
-  function look(d, now) {
+  // `seen`: which other odds count, for the journal, which looks back at when the total was typed.
+  function look(d, now, seen) {
     var out = { d: d, now: now, sels: d.sels, counts: counts(d.sels), issues: issues(d.sels), key: keyOf(d.sels), stop: "", errors: [] };
     out.quote = quote(d, out.key);
     out.stake = M().money(d.stake);
@@ -434,7 +453,7 @@
     out.plain = sums(out.american, out.stake);
     if (out.t && t.maxStake != null && out.stake > t.maxStake + EPS) out.tooMuch = t.maxStake;
     else if (out.t) {
-      out.fit = fit(d.sels, out.american, t, o, o.unit, d.quotes, now);
+      out.fit = fit(d.sels, out.american, t, o, o.unit, d.quotes, now, seen);
       if (out.fit.state !== "no" && !out.fit.clash) out.boosted = sums(out.american, out.stake, t);
     }
     if (!out.over) out.slip = slip(d, out);          // a payout read off a boost that has ended says nothing

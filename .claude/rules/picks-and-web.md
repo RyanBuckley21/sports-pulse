@@ -122,8 +122,14 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   lock on storage, so never read a record, change it and write it back. A new kind of change is a new step.
 - A bet's name is its ticket's `id`, which is what makes a double tap or two tabs one bet. The same ticket built
   again has a new name, and the button says "again".
-- Each step names all it was made after. Two ends that differ, or a last step that cannot be read, put the bet in
-  **no total** until he picks. Never settle it by which is newer.
+- Each step names all it was made after. Two ends that differ in amounts, in the ticket first logged or in before or
+  after tipoff, or a step that cannot be read, put the bet in **no total and no exposure** until he picks. Never settle
+  it by which is newer. The version he picks keeps its own original (`of`).
+- **Only a bet that can be read puts a draft away** (`logged`). A key under its name is not proof.
+- **A form is for the bet as it stood when it was opened** (`ui.sig`), never as it was last drawn.
+- **Nothing is written that could not be read back** (`write` runs `step` first).
+- The buttons never offer a boost the typed terms refuse on odds read around then (`options`), and a rescued ticket
+  keeps those odds. A boost has a name (`token`): on one bet, it comes off the draft and other kept tickets.
 - **Expected and paid are two things.** The first step (ticket, odds, terms, payout expected, time) is never touched.
   Late means logged at or after its first tipoff, by that step alone. Late bets are in the total and on their own line.
 - No split between ticket and boost. A void or a new price leaves nobody able to say.

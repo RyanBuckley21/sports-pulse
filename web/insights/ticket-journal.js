@@ -86,6 +86,9 @@
     out.bets.sort(function (a, b) { return a.placed.at < b.placed.at ? 1 : a.placed.at > b.placed.at ? -1 : a.id < b.id ? 1 : -1; });
     return out;
   }
+  // The first step a later one stands on. Two tabs can each have written one.
+  function origin(b, e) { return e.do === "placed" ? e : b.steps.filter(function (x) { return x.do === "placed" && x.id === e.of; })[0] || null; }
+  function lateAt(e) { return Date.parse(e.at) >= Math.min.apply(null, e.ticket.sels.map(function (s) { return Date.parse(s.start); })); }
   // Where a bet stands: the steps no other step came after. A step that cannot be read and that nothing
   // came after is an end too: it may have been the result.
   function made(b) {
@@ -96,43 +99,69 @@
     b.ends = b.steps.filter(function (e) { return !known[e.id]; });
     b.lost = b.broken.filter(function (id) { return !known[id]; });
     if (!first.length || !b.ends.length) return null;
-    var last = b.ends[b.ends.length - 1], ways = {};
-    b.ends.forEach(function (e) { ways[amounts(e.now)] = e; });
-    b.placed = first.filter(function (e) { return e.id === last.of; })[0] || first[0];
-    b.now = last.now;
+    // TWO VERSIONS AGREE WHEN THEIR AMOUNTS, THEIR TICKETS AND BEFORE OR AFTER TIPOFF DO. Amounts alone were
+    // compared at first, so another ticket for the same money went unseen, and a version he chose was shown
+    // with the other one's original (review of PR 116, 2026-12-29). The same ticket saved by two tabs in one
+    // moment is one bet, logged at the first of the two times.
+    var ways = {}, firm;
+    b.steps.forEach(function (e) { Object.defineProperty(e, "from", { value: origin(b, e) }); });
+    firm = b.ends.filter(function (e) { return e.from; });
+    b.adrift = firm.length < b.ends.length;                             // its own original cannot be read, and another's is not shown for it
+    if (!firm.length) firm = first;
+    firm.forEach(function (e) {
+      var k = amounts(e.now) + JSON.stringify(e.from.ticket) + lateAt(e.from), was = ways[k];
+      if (!was || e.from.at < was.from.at) ways[k] = e;
+    });
     b.ways = Object.keys(ways).map(function (k) { return ways[k]; });
-    b.review = b.ways.length > 1 || b.lost.length > 0;
+    b.review = b.ways.length > 1 || b.lost.length > 0 || b.adrift;
+    b.placed = b.ways[b.ways.length - 1].from;
+    b.now = b.ways[b.ways.length - 1].now;
+    b.apart = b.ways.some(function (e) { return e.from !== b.placed; });
     var starts = b.placed.ticket.sels.map(function (s) { return Date.parse(s.start); });
     b.starts = Math.min.apply(null, starts); b.lastStart = Math.max.apply(null, starts);
     // From the time it was logged and the tipoffs it was logged with. Neither can be changed later.
-    b.late = Date.parse(b.placed.at) >= b.starts;
+    b.late = lateAt(b.placed);
     b.sig = b.steps.map(function (e) { return e.id; }).concat(b.broken).sort().join(" ");
     return b;
   }
   function get(id) { return read().bets.filter(function (b) { return b.id === id; })[0] || null; }
-  // Is this ticket filed already? Asked at every look at the draft, so it only reads the names.
+  function named(id) {
+    try { return !!id && Object.keys(window.localStorage).some(function (k) { return k.indexOf(PRE + id + ".") === 0; }); } catch (err) { return false; }
+  }
+  function withBoost(e) { return e.from.ticket.boost === "on" || e.from.ticket.boost === "unclear"; }
+  // Is this ticket filed already? Asked at every look at the draft, so the names are looked at first.
+  // ONLY A BET THAT CAN BE READ PUTS A TICKET AWAY. A key under its name was enough at first, and a result
+  // whose bet had not been restored yet, or a damaged one, erased the draft (review of PR 116, 2026-12-29).
   function logged(id) {
-    var keys = [];
-    if (!id) return null;
-    try { keys = Object.keys(window.localStorage).filter(function (k) { return k.indexOf(PRE + id + ".") === 0; }); } catch (err) { /* said on Bets */ }
-    if (!keys.length) return null;
-    var b = get(id);
-    return { boosted: !!b && (b.placed.ticket.boost === "on" || b.placed.ticket.boost === "unclear") };
+    var b = named(id) ? get(id) : null;
+    return b && { boosted: b.ways.some(withBoost) };
+  }
+  // The terms of a boost that went with a bet on file, or null. The text is searched before anything is read.
+  function spent(token) {
+    var found = false;
+    if (!token) return null;
+    try { found = Object.keys(window.localStorage).some(function (k) { return k.indexOf(PRE) === 0 && window.localStorage.getItem(k).indexOf('"' + token + '"') >= 0; }); } catch (err) { /* said on Bets */ }
+    var e = found && read().bets.map(function (b) { return b.ways.filter(function (x) { return !x.now.gone && x.from.ticket.token === token && withBoost(x); })[0]; }).filter(Boolean)[0];
+    return e ? { raw: (e.from.ticket.offer || {}).raw || {} } : null;
   }
 
   // ---------------------------------------------------------------- writing one step
   // Whole or not at all: one key, one write, and read back before anybody is told it was saved.
   function write(bet, e) {
     var raw = JSON.stringify(Object.assign({ v: 1, bet: bet }, e)), key = PRE + bet + "." + T().hash(raw);
+    if (!step(raw, bet, T().hash(raw))) return false;                   // what could not be read back is not written
     try { window.localStorage.setItem(key, raw); return window.localStorage.getItem(key) === raw; } catch (err) { return false; }
   }
   var NOT_SAVED = "This browser would not save that, so nothing has changed. Its storage may be full or switched off.";
-  function act(id, sig, what, change, now) {
+  var MOVED = "This bet was changed somewhere else. This is how it stands now, and what you did here was not used.";
+  // `way`: the version he chose of two. It keeps the first step it stands on, and with it its own original.
+  function act(id, sig, what, change, now, way) {
     var b = get(id);
-    if (!b || b.sig !== sig) return "This bet was changed somewhere else. This is how it stands now, and your tap was not used.";
-    var next = Object.assign({}, b.now, change);
+    if (!b || b.sig !== sig) return MOVED;
+    if (b.review && !way) return "This bet needs a look first. Pick the version that is right.";
+    var next = Object.assign({}, (way || b).now, change);
     if (!goodNow(next)) return "Those amounts do not go together, so nothing was saved.";
-    return write(id, { do: what, at: iso(now), of: b.placed.id, after: b.steps.map(function (e) { return e.id; }).concat(b.broken), now: next }) ? "" : NOT_SAVED;
+    return write(id, { do: what, at: iso(now), of: way ? way.from.id : b.placed.id, after: b.steps.map(function (e) { return e.id; }).concat(b.broken), now: next }) ? "" : NOT_SAVED;
   }
   function settle(id, sig, as, back, now) {
     var b = get(id);
@@ -146,17 +175,25 @@
   // `d` is the draft, or a ticket kept from before a tipoff made to look like one. The sums are
   // ticket.js's own, AS OF WHEN THE TOTAL WAS TYPED: this records a bet already made, so fifteen
   // minutes do not matter to it, and what it works out is shown nowhere but on this button.
+  // THE OFFER'S SHORTEST ODDS ARE HELD TO ALL THAT WAS READ AROUND THEN: from fifteen minutes before the total
+  // to now. Looking only from that minute, it missed -600 typed 90 seconds later and offered a boost the
+  // calculator had just refused (review of PR 116, 2026-12-29). With the total copied off the bet afterwards
+  // nobody knows when it was read, so whatever is on file counts. His slip's payout can still say otherwise.
   function options(d, typedAt) {
     var q = d.quotes.filter(function (x) { return x.key === X().keyOf(d.sels); })[0];
     if (!q) return { why: "total", list: [] };
-    var k = T().look(d, q.at), s = k.slip, one = null, list;
+    var k = T().look(d, q.at, function (at) { return at > 0 && (!!typedAt || at > q.at - 9e5); }), s = k.slip, one = null, list;
     if (k.stop) return { why: k.stop, list: [] };
-    var plain = cents(k.plain.payout), boosted = k.boosted ? cents(k.boosted.payout) : null, has = d.offer.on;
+    var plain = cents(k.plain.payout), has = d.offer.on, gone = has && !!spent(d.token), boosted = k.boosted && !gone ? cents(k.boosted.payout) : null;
     if (s && s.bad) return { why: "paid", list: [] };
     if (s) one = { boost: s.says === "boosted" ? "on" : s.says === "plain" ? (has ? "off" : "none") : "unclear", by: "slip", pays: cents(s.paid) };
     list = one ? [one] : boosted != null ? [{ boost: "on", by: "you", pays: boosted }, { boost: "off", by: "you", pays: plain }] : [{ boost: has ? "off" : "none", by: has ? "terms" : null, pays: plain }];
-    var twins = read().bets.filter(function (b) { return !(b.now.gone && !b.review) && X().keyOf(b.placed.ticket.sels) === X().keyOf(d.sels); });
-    return { twins: twins, list: list.map(function (o) {
+    // In whole cents a small stake at short odds pays back only itself. Such a bet was once said to be logged
+    // and could not be read again (review of PR 116, 2026-12-29).
+    list = list.filter(function (o) { return cents(k.stake) >= 1 && o.pays > cents(k.stake); });
+    if (!list.length) return { why: "cents", list: [] };
+    var twins = read().bets.filter(function (b) { return !(b.now.gone && !b.review) && b.ways.some(function (e) { return X().keyOf(e.from.ticket.sels) === X().keyOf(d.sels); }); });
+    return { twins: twins, bare: has && !s && boosted == null, list: list.map(function (o) {
       var t = {
         sels: d.sels.map(function (x) {
           // Room for one selection's own price, whoever read it. Today only he can.
@@ -165,7 +202,7 @@
           return out;
         }),
         stake: cents(k.stake), american: q.american, typed_at: iso(typedAt || q.at), boost: o.boost, boost_by: o.by, pays: o.pays, pays_from: s ? "slip" : "worked out", slip: s ? cents(s.paid) : null,
-        plain: cents(T().math.sums(q.american, k.stake).payout), boosted: k.boosted && !(s && s.says === "boosted") ? boosted : k.boosted && k.t ? cents(T().math.sums(q.american, k.stake, k.t).payout) : null, offer: has ? JSON.parse(JSON.stringify(d.offer)) : null
+        plain: cents(T().math.sums(q.american, k.stake).payout), boosted: k.boosted && !(s && s.says === "boosted") ? boosted : k.boosted && k.t ? cents(T().math.sums(q.american, k.stake, k.t).payout) : null, offer: has ? JSON.parse(JSON.stringify(d.offer)) : null, token: has ? d.token || "" : ""
       };
       return { ticket: t, key: T().hash(JSON.stringify([d.id, t, twins.map(function (b) { return b.id; })])) };
     }) };
@@ -177,7 +214,9 @@
     if (logged(d.id)) return "That ticket is already in Bets. Nothing was logged twice.";
     if (!x || !d.id) return "Your ticket changed as you tapped. Nothing was logged.";
     t = Object.assign({}, x.ticket, extra);
-    if (!write(d.id, { do: "placed", at: iso(now), after: [], ticket: t, now: { stake: t.stake, american: t.american, pays: t.pays, as: null, back: null, gone: false } })) return "Not logged. This browser would not save it: its storage may be full or switched off. Your ticket is still here.";
+    var start = { stake: t.stake, american: t.american, pays: t.pays, as: null, back: null, gone: false };
+    if (!goodNow(start)) return "Those amounts do not go together, so nothing was logged.";
+    if (!write(d.id, { do: "placed", at: iso(now), after: [], ticket: t, now: start })) return "Not logged. This browser would not save it: its storage may be full or switched off. Your ticket is still here.";
     T().finished(d.id, t.boost === "on" || t.boost === "unclear");
     ui = fresh(); ui.open = d.id; ui.said = "Logged. If it is not right, fix or remove it below.";
     return "";
@@ -197,12 +236,16 @@
     var b = o.twins[0];
     return '<p class="tk-note is-warn">You already logged this same ticket' + (o.twins.length > 1 ? " " + o.twins.length + " times, last" : "") + ", " + esc(when(b.placed.at)) + ", for " + usd(b.placed.ticket.stake) + ". Tap only if you placed another.</p>";
   }
+  var CENTS = "In whole cents this pays back no more than the stake, so it is too small to log.";
+  function halfNote(id) { return named(id) && !logged(id) ? '<p class="tk-note is-warn">Part of a saved record for this ticket cannot be read, so it may be in Bets already. If a restore was cut off, finish it first.</p>' : ""; }
+  function bareNote(o) { return o.bare ? '<p class="tk-note">As you typed it, the boost does not fit this ticket or is already on a bet you logged, so this logs it without. If DraftKings pays it anyway, correct the payout after.</p>' : ""; }
   function logPart(d) {
     if (!d.sels.length) return "";
     var o = options(d);
+    if (o.why === "cents") return '<p class="tk-note">' + CENTS + "</p>";
     if (!o.list.length) return o.why === "total" || o.why === "stake" ? '<p class="tk-note">Placed it? Type its total and stake above, then log it here.</p>' : "";
     var t = o.list[0].ticket;
-    return '<section class="tk-b-placed"><h2>Placed it on DraftKings?</h2><p>' + usd(t.stake) + " at " + am(t.american) + ", typed " + esc(when(t.typed_at)) + ".</p>" + twinNote(o) + placedButtons(o, "data-tk") +
+    return '<section class="tk-b-placed"><h2>Placed it on DraftKings?</h2><p>' + usd(t.stake) + " at " + am(t.american) + ", typed " + esc(when(t.typed_at)) + ".</p>" + halfNote(d.id) + twinNote(o) + placedButtons(o, "data-tk") + bareNote(o) +
       '<p class="tk-note">' + (t.pays_from === "slip" ? "The payout is the one you typed off your slip. " : "The payout is worked out. ") + "Cash stakes only: bonus money would count as your own.</p></section>";
   }
 
@@ -213,34 +256,33 @@
   }
   // A ticket kept from before its game started, as a draft for `options`. Its own things only.
   function kept(r) {
-    var sure = ui.sure[r.id], d = { id: r.id, sels: r.sels.map(function (s) { return sure ? Object.assign({}, s, { check: false }) : s; }), quotes: [], stake: r.stake, paid: r.paid || "", offer: r.offer, cmp: { id: "", typed: "" }, typed: "" };
+    var sure = ui.sure[r.id], d = { id: r.id, token: r.token, sels: r.sels.map(function (s) { return sure ? Object.assign({}, s, { check: false }) : s; }), quotes: (r.quotes || []).slice(), stake: r.stake, paid: r.paid || "", offer: r.offer, cmp: { id: "", typed: "" }, typed: "" };
     var late = ui.asked[r.id], a = late ? late.american : r.american, at = late ? Math.min.apply(null, r.sels.map(function (s) { return Date.parse(s.start); })) - 6e4 : r.typed_at;
     if (late) { d.stake = late.stake; d.paid = ""; }
-    if (a != null) { d.typed = T().signed(a); d.quotes = [{ key: X().keyOf(d.sels), american: a, at: at }]; }
+    if (a != null) { d.typed = T().signed(a); d.quotes.push({ key: X().keyOf(d.sels), american: a, at: at }); }
     return { d: d, o: options(d, late && late.at) };
   }
   function leftPart() {
     return T().left().map(function (r) {
       if (r.bad) return '<section class="tk-check"><p>A ticket whose game started could not be read. If you placed it, it is not logged.</p>' + tap("drop", "Put it away", "tk-btn", r.id) + "</section>";
       var k = kept(r), o = k.o, ours = k.d.sels.filter(function (s) { return s.check; }), names = X().groups(r.sels).filter(function (g) { return Date.parse(g.start) <= r.at; }).map(function (g) { return g.away + " at " + g.home; });
-      var out = '<section class="tk-check tk-b-left" data-left="' + esc(r.id) + '"><p><b>' + esc(names.join(" and ")) + (names.length > 1 ? " have" : " has") + " started.</b> This was your ticket. Did you place it?</p>" + legs(r.sels);
+      var out = '<section class="tk-check tk-b-left" data-left="' + esc(r.id) + '"><p><b>' + esc(names.join(" and ")) + (names.length > 1 ? " have" : " has") + " started.</b> This was your ticket. Did you place it?</p>" + legs(r.sels) + halfNote(r.id);
       if (ours.length) out += '<p class="tk-note">We chose ' + (ours.length === 1 ? "this number" : "these numbers") + ": " + esc(ours.map(function (s) { return s.name + " " + X().words(s).toLowerCase(); }).join(", ")) + ". If one was different on your slip, do not log this.</p>" + tap("sure", ours.length === 1 ? "It was on my slip" : "They were on my slip", "tk-btn is-sure", r.id);
-      else if (o.list.length) out += '<p class="tk-note">' + usd(o.list[0].ticket.stake) + " at " + am(o.list[0].ticket.american) + ", typed " + esc(when(o.list[0].ticket.typed_at)) + ".</p>" + twinNote(o) + placedButtons(o, "data-tb", r.id);
-      else out += '<p class="tk-note">' + (o.why === "paid" ? "The payout you typed is not more than the stake." : "Its total or stake was never typed.") + " If you placed it, copy them off the bet.</p>" + oddsBox("left:" + r.id + ":american", "Total before any boost") + moneyBox("left:" + r.id + ":stake", "Stake", r.stake) + tap("ask", "Show what it pays", "tk-btn", r.id);
+      else if (o.list.length) out += '<p class="tk-note">' + usd(o.list[0].ticket.stake) + " at " + am(o.list[0].ticket.american) + ", typed " + esc(when(o.list[0].ticket.typed_at)) + ".</p>" + twinNote(o) + placedButtons(o, "data-tb", r.id) + bareNote(o);
+      else out += '<p class="tk-note">' + (o.why === "cents" ? CENTS : o.why === "paid" ? "The payout you typed is not more than the stake." : "Its total or stake was never typed.") + " If you placed it, copy them off the bet.</p>" + oddsBox("left:" + r.id + ":american", "Total before any boost") + moneyBox("left:" + r.id + ":stake", "Stake", r.stake) + tap("ask", "Show what it pays", "tk-btn", r.id);
       return out + tap("drop", "I did not place it", "tk-link", r.id) + (ui.bad && ui.at === r.id ? '<p class="tk-note is-warn" role="alert">' + esc(ui.bad) + "</p>" : "") + "</section>";
     }).join("");
   }
 
   // ---------------------------------------------------------------- what is open
   // A TICKET'S STAKE COUNTS ONCE for a player and once for a game, however many of its selections are his or
-  // there. One stake can stand under several names, so these are never added up.
-  function openEnds(b) { return (b.review ? b.ways : [b.ways[0]]).filter(function (e) { return !e.now.gone && e.now.as === null; }); }
+  // there. One stake can stand under several names, so these are never added up. A bet that needs a look is in
+  // none of them, as it is in no total: its stake, or even who it is on, is what is not settled.
   function exposure(bets) {
     var games = {}, players = {};
     bets.forEach(function (b) {
-      var ends = openEnds(b), seen = {};
-      if (!ends.length) return;
-      var stake = Math.max.apply(null, ends.map(function (e) { return e.now.stake; }));
+      var seen = {}, stake = b.now.stake;
+      if (b.review || b.now.gone || b.now.as !== null) return;
       function put(map, id, name) {
         var k = (map === games ? "g" : "p") + id, x = map[id] || (map[id] = { id: id, name: name, n: 0, stake: 0 });
         if (seen[k]) return;
@@ -253,11 +295,12 @@
   function row(x) { return "<li><span>" + esc(x.name) + "</span><b>" + plural(x.n, "bet") + ", " + usd(x.stake) + "</b></li>"; }
   function ridingPart(sels) {
     if (!sels.length) return "";
-    var e = exposure(read().bets), on = {}, out = "";
+    var bets = read().bets, e = exposure(bets), on = {}, out = "", ask = bets.filter(function (b) { return b.review; }).length;
+    ask = ask ? '<p class="tk-note is-warn">' + plural(ask, "bet") + (ask === 1 ? " needs" : " need") + " a look in Bets and " + (ask === 1 ? "is" : "are") + " not counted here.</p>" : "";
     sels.forEach(function (s) { if (s.kind === "prop" && e.players[s.player]) on["p" + s.player] = row(e.players[s.player]); });
     sels.forEach(function (s) { if (e.games[s.game]) on["g" + s.game] = row(e.games[s.game]); });
     out = Object.keys(on).map(function (k) { return on[k]; }).join("");
-    return out && '<section class="tk-b-riding"><b>Already on your open bets</b><ul>' + out + '</ul><p class="tk-note">Only bets logged here. The same stake can be in more than one line.</p></section>';
+    return !out ? ask : '<section class="tk-b-riding"><b>Already on your open bets</b><ul>' + out + "</ul>" + ask + '<p class="tk-note">Only bets logged here. The same stake can be in more than one line.</p></section>';
   }
 
   function sum(list) {
@@ -307,13 +350,18 @@
   }
   function wayWords(e) { var n = e.now; return (n.gone ? "Removed" : n.as === null ? "Open" : AS_WORDS[n.as] + ", " + usd(n.back) + " back") + ". " + usd(n.stake) + " at " + am(n.american) + ", expected " + usd(n.pays) + "."; }
   var DID = { placed: "Logged", fixed: "Corrected", settled: "Settled", reopened: "Settlement undone", removed: "Removed", back: "Put back", chosen: "Chosen from two versions" };
+  function asLogged(e) {
+    var t = e.ticket;
+    return '<table class="tk-b-as">' + line("Logged", esc(when(e.at)) + (lateAt(e) ? ", after tipoff" : ", before tipoff")) + line("Stake", usd(t.stake)) + line("DraftKings total", am(t.american) + "<small>typed " + esc(when(t.typed_at)) + "</small>") + line("Boost", esc(boostWords(t))) +
+      line("Expected payout", usd(t.pays) + "<small>" + (t.pays_from === "slip" ? "off your slip" : "worked out") + "</small>") + "</table>";
+  }
   function betHtml(b, now) {
     var t = b.placed.ticket, n = b.now, has = ' data-sig="' + esc(b.sig) + '" data-id="' + esc(b.id) + '"', out = tap("home", "‹ Bets", "tk-link");
     function a(act, words, cls, arg) { return tap(act, words, cls, arg, has); }
-    out += "<h2>" + usd(n.stake) + " at " + am(n.american) + "</h2>" + legs(t.sels);
+    out += b.apart ? "<h2>" + b.ways.length + " versions of one bet</h2>" : "<h2>" + usd(n.stake) + " at " + am(n.american) + "</h2>" + legs(t.sels);
     if (b.review) {
-      out += '<section class="tk-check"><p><b>Needs a look.</b> ' + (b.ways.length > 1 ? "This bet has " + b.ways.length + " versions that do not agree, saved in two places." : "A later step of this bet could not be read.") + " It is in no total until you pick what is right. Nothing is deleted.</p>" +
-        b.ways.map(function (e) { return '<div class="tk-b-way"><p>' + esc(wayWords(e)) + ' <small class="tk-note">Saved ' + esc(when(e.at)) + "</small></p>" + a("choose", "Use this one", "tk-btn", e.id) + "</div>"; }).join("") + "</section>";
+      out += '<section class="tk-check"><p><b>Needs a look.</b> ' + (b.ways.length > 1 ? "This bet has " + b.ways.length + " versions that do not agree, saved in two places." : b.adrift ? "What was first logged for the latest step could not be read." : "A later step of this bet could not be read.") + " It is in no total until you pick what is right. Nothing is deleted.</p>" +
+        b.ways.map(function (e) { return '<div class="tk-b-way">' + (b.apart ? legs(e.from.ticket.sels) : "") + "<p>" + esc(wayWords(e)) + ' <small class="tk-note">Saved ' + esc(when(e.at)) + "</small></p>" + (b.apart ? asLogged(e.from) : "") + a("choose", "Use this one", "tk-btn", e.id) + "</div>"; }).join("") + "</section>";
     } else if (n.gone) out += '<p class="tk-note">Removed, so it is in no total. Its history is kept.</p>' + a("putback", "Put it back");
     else if (n.as !== null) {
       out += '<section class="tk-b-sum"><p><span>' + AS_WORDS[n.as] + "</span><b>" + gain(n.back - n.stake) + "</b></p><small>" + usd(n.back) + " came back on " + usd(n.stake) + ". Expected if it won: " + usd(n.pays) + ".</small></section>" + a("undo", "Undo this result");
@@ -326,8 +374,7 @@
         '<p class="tk-note">Won uses ' + usd(n.pays) + ", which is " + (n.pays === t.pays ? (t.pays_from === "slip" ? "the payout you typed off your slip" : "worked out, not read off DraftKings") : "your corrected amount") + ". If DraftKings paid anything else, use Another amount.</p>";
     }
     if (ui.bad) out += '<p class="tk-note is-warn" role="alert">' + esc(ui.bad) + "</p>";
-    out += '<h3>As you logged it</h3><table class="tk-b-as">' + line("Logged", esc(when(b.placed.at)) + (b.late ? ", after tipoff" : ", before tipoff")) + line("Stake", usd(t.stake)) + line("DraftKings total", am(t.american) + "<small>typed " + esc(when(t.typed_at)) + "</small>") + line("Boost", esc(boostWords(t))) +
-      line("Expected payout", usd(t.pays) + "<small>" + (t.pays_from === "slip" ? "off your slip" : "worked out") + "</small>") + "</table>";
+    if (!b.apart) out += "<h3>As you logged it</h3>" + asLogged(b.placed);
     if (!b.review && !n.gone) out += '<div class="tk-row">' + (n.as === null && !ui.how ? a("how", "Correct the amounts", "tk-link", "fix") : "") + a("remove", "Remove this bet", "tk-link") + "</div>";
     return out + '<details class="tk-more" data-tb-more="steps"' + (ui.steps ? " open" : "") + '><summary>History</summary><ol class="tk-b-steps">' + b.steps.map(function (e) { return "<li>" + esc(when(e.at)) + ": " + DID[e.do] + ". " + esc(wayWords(e)) + "</li>"; }).join("") + (b.broken.length ? "<li>" + plural(b.broken.length, "step") + " could not be read.</li>" : "") + "</ol></details>";
   }
@@ -418,6 +465,9 @@
     if (!shown()) return;
     var now = Date.now(), all = read(), b = ui.open && all.bets.filter(function (x) { return x.id === ui.open; })[0], html;
     if (ui.open && !b) ui.open = "";
+    // A FORM IS FOR THE BET AS IT STOOD WHEN IT WAS OPENED. Drawn again after another tab's change, it kept his
+    // old figures under the new version's name and saved them over it (review of PR 116, 2026-12-29).
+    if (ui.how && (!b || b.sig !== ui.sig)) { ui.how = ""; ui.vals = {}; ui.bad = MOVED; }
     html = (ui.said ? '<p class="tk-b-said" role="status">' + esc(ui.said) + "</p>" : "") + (shut ? '<p class="tk-note is-warn">' + esc(shut) + "</p>" : b ? betHtml(b, now) : listHtml(all, now));
     if (painted.html !== html || painted.host !== host) { painted = { html: html, host: host }; host.innerHTML = html; }
     fill();
@@ -427,7 +477,7 @@
   var ACT = {
     open: function (id) { home(); ui.open = id; },
     home: home,
-    how: function (h) { ui.how = h; ui.vals = {}; if (h === "fix") { var b = get(ui.open); ui.vals["fix.american"] = b ? T().signed(b.now.american) : ""; } },
+    how: function (h) { var b = get(ui.open); ui.how = h; ui.vals = {}; ui.sig = b ? b.sig : ""; if (h === "fix") ui.vals["fix.american"] = b ? T().signed(b.now.american) : ""; },
     sign: function (a, b) { var f = b.parentNode.querySelector("input"); b.textContent = b.textContent === "+" ? "−" : "+"; keep(f); },
     settle: function (as, b) {
       var x = get(b.getAttribute("data-id")), n = x && x.now;
@@ -435,19 +485,19 @@
     },
     other: function (as, b) {
       var v = M().money(typed("back"));
-      did(v == null ? "Type what came back, in dollars. It can be 0." : settle(b.getAttribute("data-id"), b.getAttribute("data-sig"), as, cents(v), Date.now()), "Settled.");
+      did(v == null ? "Type what came back, in dollars. It can be 0." : settle(b.getAttribute("data-id"), ui.sig, as, cents(v), Date.now()), "Settled.");
     },
     fix: function (x, b) {
       var stake = M().money(typed("fix.stake")), pays = M().money(typed("fix.pays")), odds = M().odds(typed("fix.american"));
       did(!(stake > 0) ? "Type the stake in dollars." : odds == null ? "Type the total as DraftKings shows it, such as +410." : !(pays > stake) ? "What it pays back has to be more than the stake. It includes the stake." :
-        act(b.getAttribute("data-id"), b.getAttribute("data-sig"), "fixed", { stake: cents(stake), american: odds, pays: cents(pays) }, Date.now()), "Corrected. What you logged first is still below.");
+        act(b.getAttribute("data-id"), ui.sig, "fixed", { stake: cents(stake), american: odds, pays: cents(pays) }, Date.now()), "Corrected. What you logged first is still below.");
     },
     undo: function (x, b) { did(act(b.getAttribute("data-id"), b.getAttribute("data-sig"), "reopened", { as: null, back: null }, Date.now()), "Undone. This bet is open again."); },
     remove: function (x, b) { did(act(b.getAttribute("data-id"), b.getAttribute("data-sig"), "removed", { gone: true }, Date.now()), "Removed from every total. You can put it back."); },
     putback: function (x, b) { did(act(b.getAttribute("data-id"), b.getAttribute("data-sig"), "back", { gone: false }, Date.now()), "Put back."); },
     choose: function (id, b) {
       var x = get(b.getAttribute("data-id")), way = x && x.steps.filter(function (e) { return e.id === id; })[0];
-      did(way ? act(x.id, b.getAttribute("data-sig"), "chosen", way.now, Date.now()) : "That version is not here any more.", "Done. The other version stays in this bet’s history.");
+      did(way ? act(x.id, b.getAttribute("data-sig"), "chosen", {}, Date.now(), way) : "That version is not here any more.", "Done. The other version stays in this bet’s history.");
     },
     // The four answers to a ticket whose game started.
     sure: function (id) { ui.sure[id] = true; },
@@ -497,7 +547,7 @@
   document.addEventListener("toggle", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-tb-more"); if (k && shown() && host.contains(e.target)) ui[k] = e.target.open; }, true);
 
   SP.tickets = {
-    attach: function (el, h) { host = el; hooks = h; painted = {}; ui = fresh(); }, draw: draw, home: home, logged: logged, log: log, options: options, logPart: logPart, leftPart: leftPart, ridingPart: ridingPart, openCount: openCount,
+    attach: function (el, h) { host = el; hooks = h; painted = {}; ui = fresh(); }, draw: draw, home: home, logged: logged, spent: spent, log: log, options: options, logPart: logPart, leftPart: leftPart, ridingPart: ridingPart, openCount: openCount,
     read: read, get: get, act: act, settle: settle, totals: totals, exposure: exposure, file: file, restore: restore
   };
 })();

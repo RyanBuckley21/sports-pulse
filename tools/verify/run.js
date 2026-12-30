@@ -6152,6 +6152,183 @@ async function betRestoreChecks(browser, base) {
   ok("a name in a file is text", !(await i.$(".tk img[src=x], .tk-b-as i")));
 }
 
+// The independent review of PR 116 (2026-12-29): six findings, each reproduced here before it was mended.
+function betReviewTools(browser, base) {
+  const fresh = async () => (await openTicket(browser, base)).p, say = (p, part) => tkSay(p, part || "left");
+  const buttons = (p) => p.$$eval('[data-tb="log"]', (e) => e.map((x) => x.innerText.replace(/\s+/g, " ").trim()).join(" | "));
+  const floor = (p) => p.evaluate(() => SP.ticket.change((d) => { d.offer.raw.floor = "-500"; d.offer.unit = "sel"; }));
+  const add = (p, id, o) => p.evaluate(([id, o]) => { const raw = JSON.stringify(Object.assign({ v: 1, bet: id }, o)), h = SP.ticket.hash(raw); localStorage.setItem("sp.bet." + id + "." + h, raw); return h; }, [id, o]);
+  const totals = (p) => p.evaluate(() => { const r = SP.tickets.read(), t = SP.tickets.totals(r, Date.now()), e = SP.tickets.exposure(r.bets); return [t.done.n, t.open.n, t.open.stake, t.review, Object.keys(e.games).length, Object.keys(e.players).length].join(); });
+  const BOTH = "Placed, boost on pays $147.50 | Placed, no boost pays $127.50", PLAIN = "Placed pays $127.50";
+
+  return { fresh, say, buttons, floor, add, totals, BOTH, PLAIN, AFTER: "2026-12-30T00:36:00Z" };
+}
+async function betReviewChecks(browser, base) {
+  const { fresh, say, buttons, floor, add, totals, BOTH, PLAIN, AFTER } = betReviewTools(browser, base);
+
+  // 1. What the offer refuses, the journal does not offer.
+  let p = await fresh();
+  await tbTicket(p); await floor(p); await tbOpen(p);
+  ok("1. an offer with a floor and no odds known yet still gives both answers", (await tbLogs(p)).join(" | ") === BOTH);
+  await p.clock.setFixedTime(new Date("2026-12-29T23:01:30Z")); await tkType(p, "price:" + MARSH, "600");
+  ok("  -600 TYPED 90 SECONDS AFTER THE TOTAL: the calculator refuses the boost and so does the journal", !/If boosted/.test(await say(p, "results")) && (await tbLogs(p)).join(" | ") === PLAIN && /does not fit this ticket/.test(await say(p, "log")), (await tbLogs(p)).join(" | ") + " // " + await say(p, "results"));
+  await tkAt(p, "2026-12-29T23:50:00Z");
+  ok("  and still 50 minutes on", (await tbLogs(p)).join(" | ") === PLAIN, (await tbLogs(p)).join(" | "));
+  await p.evaluate(() => SP.ticket.change((d) => { d.paid = "147.50"; })); await tbOpen(p);
+  ok("  his slip can still say what DraftKings did: that payout, with the boost not clear", (await tbLogs(p)).join(" | ") === "Placed pays $147.50" && (await p.evaluate(() => SP.tickets.options(SP.ticket.current()).list[0].ticket.boost)) === "unclear", (await tbLogs(p)).join(" | "));
+  await p.context().close(); p = await fresh();
+  await tbTicket(p); await floor(p); await tbOpen(p); await p.clock.setFixedTime(new Date("2026-12-29T23:01:30Z")); await tkType(p, "price:" + MARSH, "400");
+  ok("  odds the offer takes leave both answers", (await tbLogs(p)).join(" | ") === BOTH, (await tbLogs(p)).join(" | "));
+  await p.context().close();
+  for (const total of ["+410", ""]) {
+    p = await fresh();
+    await tbTicket(p, { sels: ["cap"], total: "-600" }); await p.clock.setFixedTime(new Date("2026-12-29T23:05:00Z"));
+    await p.evaluate(([tip, total]) => { const T = SP.ticket, a = { kind: "prop", game: "901", start: tip, home: "RVL", away: "HBR", club: "HBR" }; T.add({ ...a, player: "1", name: "Theo Marsh", stat: "ast", form: "over", line: 5.5 }); T.add({ ...a, player: "2", name: "Ivo Lang", stat: "pts", form: "atleast", line: 20 }); T.change((d) => { d.offer.raw.floor = "-500"; }); if (total) T.total(total, Date.now()); }, [TICKET_TIP.a, total]);
+    await tbOpen(p);
+    if (total) ok("  -600 known as a ticket alone refuses it before tipoff", (await tbLogs(p)).join(" | ") === PLAIN, (await tbLogs(p)).join(" | "));
+    await tkAt(p, AFTER);
+    if (!total) { await p.click('.tk-b-left [data-signed]'); await p.keyboard.type("410"); await tbTap(p, "ask"); }
+    ok("  A RESCUED TICKET " + (total ? "KEEPS THAT EVIDENCE" : "with its total copied later keeps it too"), (await buttons(p)) === PLAIN && /does not fit this ticket/.test(await say(p)), await buttons(p));
+    await p.context().close();
+  }
+
+  // 2. A form belongs to the bet as it was when the form was opened.
+  p = await fresh();
+  await tbTicket(p, { boost: false }); await tbOpen(p); await tkTap(p, "log");
+  const id = (await tbRead(p))[0].id, q = await p.context().newPage();
+  await q.clock.setFixedTime(new Date(TICKET_NOW)); await q.goto(base + "/index.html", { waitUntil: "domcontentloaded" }); await q.waitForTimeout(150);
+  const both = async (x) => { await tbOpen(x, "bets"); await tbTap(x, "open", id); };
+  await both(p); await both(q);
+  await tbTap(q, "how", "fix"); await q.fill('[data-tb-in="fix.american"]', "420");
+  await tbTap(p, "how", "fix"); await p.fill('[data-tb-in="fix.stake"]', "50"); await p.fill('[data-tb-in="fix.pays"]', "255"); await tbTap(p, "fix"); await q.waitForTimeout(150);
+  const told = await tbSay(q);
+  if (await q.$('[data-tb="fix"]')) await tbTap(q, "fix");
+  let b = (await tbRead(p))[0];
+  ok("2. A CORRECTION BEGUN BEFORE ANOTHER TAB'S IS NOT SAVED OVER IT, and says so", b.now.stake === 5000 && b.now.pays === 25500 && b.did === "placed,fixed" && /changed somewhere else/.test(told), JSON.stringify(b.now) + b.did);
+  await tbTap(q, "how", "fix");
+  ok("  opened again, it starts from what the other tab saved", (await q.inputValue('[data-tb-in="fix.stake"]')) === "50.00" && (await q.inputValue('[data-tb-in="fix.pays"]')) === "255.00");
+  await q.fill('[data-tb-in="fix.stake"]', "9");
+  await q.evaluate((id) => { const b = SP.tickets.get(id); SP.tickets.act(id, b.sig, "fixed", { stake: 6000, pays: 30600 }, Date.now()); document.querySelector('[data-tb="fix"]').click(); }, id);
+  ok("  the same with no redraw between", (await tbRead(p))[0].now.stake === 6000 && /changed somewhere else/.test(await tbSay(q)), await tbSay(q));
+  await both(q); await tbTap(q, "how", "other"); await q.fill('[data-tb-in="back"]', "82");
+  await p.evaluate((id) => { const b = SP.tickets.get(id); SP.tickets.act(id, b.sig, "fixed", { stake: 7000, pays: 35700 }, Date.now()); }, id); await q.waitForTimeout(150);
+  if (await q.$('[data-tb="other"]')) await tbTap(q, "other", "cashed");
+  ok("  and the same for an amount that came back", (await tbRead(p))[0].now.as === null && /changed somewhere else/.test(await tbSay(q)));
+  await p.context().close();
+
+  // 3. Two first steps. Each version carries the ticket IT was logged with.
+  const two = async (edit) => {
+    const p = await fresh(); await tbTicket(p); await tbOpen(p);
+    const made = await p.evaluate(() => { const d = SP.ticket.current(), l = SP.tickets.options(d).list.map((x) => x.ticket); return { id: d.id, on: l[0], off: l[1] }; });
+    const now = (t) => ({ stake: t.stake, american: t.american, pays: t.pays, as: null, back: null, gone: false });
+    const x = { do: "placed", at: "2026-12-29T23:00:00.000Z", after: [], ticket: made.on, now: now(made.on) }, y = JSON.parse(JSON.stringify(x));
+    if (edit === "boost") { y.ticket = made.off; y.now = now(made.off); }
+    if (edit === "sels") y.ticket.sels = y.ticket.sels.slice(1);
+    if (edit === "late") y.at = "2026-12-30T00:40:00.000Z";
+    if (edit === "ms") y.at = "2026-12-29T23:00:00.004Z";
+    const hx = await add(p, made.id, x), hy = await add(p, made.id, y);
+    await tkAt(p, "2026-12-30T06:00:00Z"); await tbOpen(p, "bets"); await tbTap(p, "open", made.id);
+    return { p, id: made.id, hx, hy, x, y };
+  };
+  for (const [edit, name] of [["boost", "one boosted, one plain"], ["sels", "the same money on different selections"], ["late", "the same bet, one logged before tipoff and one after"]]) {
+    for (const which of ["hx", "hy"]) {
+      const t = await two(edit); let r = (await tbRead(t.p))[0], was = await totals(t.p), want = which === "hx" ? t.x : t.y, list = await tbSay(t.p);
+      const asks = r.review && was === "0,0,0,1,0,0" && /2 versions/.test(list);
+      if (asks) await tbTap(t.p, "choose", t[which]);
+      r = (await tbRead(t.p))[0]; const page = await tbSay(t.p);
+      ok("3. " + name + ", " + (which === "hx" ? "first" : "second") + " chosen: ITS OWN ORIGINAL IS WHAT SHOWS, and until then it is in no total or exposure", asks && !r.review && JSON.stringify(r.t) === JSON.stringify(want.ticket) && r.at === want.at && r.late === (edit === "late" && which === "hy") && r.now.pays === want.now.pays &&
+        page.includes("Expected payout $" + (want.now.pays / 100).toFixed(2)) && page.includes(want.ticket.boost === "on" ? "30% on, you said" : "30% off, you said") && /Theo Marsh/.test(page) === want.ticket.sels.some((s) => s.name === "Theo Marsh") && (await tbKeys(t.p)).length === 3, was + " " + JSON.stringify([asks, r.did, r.t.boost, r.at]) + page.slice(0, 300));
+      if (which === "hy" && !r.review && await t.p.$('[data-tb="settle"]')) {
+        await tbTap(t.p, "settle", "lost"); r = (await tbRead(t.p))[0];
+        ok("  and the next step keeps it", r.now.as === "lost" && JSON.stringify(r.t) === JSON.stringify(want.ticket) && r.at === want.at);
+      }
+      await t.p.context().close();
+    }
+  }
+  let t = await two("ms");
+  b = (await tbRead(t.p))[0];
+  ok("  the same ticket saved twice in one moment is not a disagreement, and the first time stands", !b.review && b.at === t.x.at && (await totals(t.p)).indexOf("0,1,2500,0,") === 0);
+  await t.p.context().close();
+  t = await two("boost"); if ((await tbRead(t.p))[0].review) await tbTap(t.p, "choose", t.hy);
+  await t.p.evaluate(([id, h]) => localStorage.setItem("sp.bet." + id + "." + h, "{cut"), [t.id, t.hy]); await tbOpen(t.p, "bets");
+  b = (await tbRead(t.p))[0];
+  ok("  the chosen original damaged: it asks again, and does not show the other one as if it were his", !!b && b.review && (await totals(t.p)).indexOf("0,0,0,1") === 0, JSON.stringify(b && [b.review, b.t.boost]));
+  await t.p.context().close();
+
+}
+
+async function betDraftChecks(browser, base) {
+  const { fresh, say, buttons, add, AFTER } = betReviewTools(browser, base);
+  let p;
+  // 4. Only a bet that can be read puts a ticket away.
+  for (const [name, junk] of [["a result with no bet", (p, id) => add(p, id, { do: "settled", at: "2026-12-29T23:00:00.000Z", of: "gone1", after: ["gone1"], now: { stake: 2500, american: 410, pays: 14750, as: "lost", back: 0, gone: false } })], ["a damaged bet", (p, id) => p.evaluate((id) => localStorage.setItem("sp.bet." + id + ".zzzz", '{"v":1,"do":"pla'), id)]]) {
+    p = await fresh(); await tbTicket(p); const mine = (await tkDraft(p)).id;
+    await junk(p, mine); await p.evaluate(() => SP.ticket.change(() => {})); await tbOpen(p);
+    ok("4. " + name + " under this ticket's name DOES NOT ERASE THE TICKET, and is said", (await tkDraft(p)).sels.length === 3 && (await tkDraft(p)).offer.on && /may be in Bets already/.test(await say(p, "log")), await say(p, "log"));
+    await tkAt(p, AFTER); await tbOpen(p);
+    ok("  and a tipoff still keeps the whole of it", /Theo Marsh.*Ivo Lang.*Capital/.test(await say(p)) && /may be in Bets already/.test(await say(p)) && (await tbKeys(p, "sp.left.")).length === 1, await say(p));
+    await p.context().close();
+  }
+  // A real one: logged and settled on one phone, whose draft is still on another, and the restore cut off.
+  p = await fresh(); await tbTicket(p); const draft = await p.evaluate(() => localStorage.getItem(SP.ticket.KEY)); await tbOpen(p); await tkTap(p, "log");
+  await p.evaluate(() => { const b = SP.tickets.read().bets[0]; SP.tickets.settle(b.id, b.sig, "refunded", 2500, Date.now()); });
+  const body = await p.evaluate(() => SP.tickets.file(Date.now()).body), other = await fresh();
+  await other.evaluate(([raw, body]) => { localStorage.setItem(SP.ticket.KEY, raw); const set = Storage.prototype.setItem; let left = 2; Storage.prototype.setItem = function (k, v) { if (left-- <= 0) throw new Error("full"); return set.call(this, k, v); }; SP.tickets.restore(body, Date.now()); Storage.prototype.setItem = set; SP.ticket.change(() => {}); }, [draft, body]);
+  const held = (await tkDraft(other)).sels.length;
+  await other.evaluate((body) => { SP.tickets.restore(body, Date.now()); SP.ticket.change(() => {}); }, body);
+  ok("  a restore cut off keeps the draft, and the finished one puts it away as one settled bet", held === 3 && !(await tkDraft(other)).sels.length && (await tbRead(other)).length === 1 && (await tbRead(other))[0].now.as === "refunded", String(held));
+  await p.context().close(); await other.context().close();
+
+  // 5. One boost, one bet.
+  const used = async (before) => { const p = await fresh(); await tbTicket(p); await tbOpen(p); await tkAt(p, AFTER); if (before) await before(p); await tbTap(p, "log"); await tbOpen(p); return p; };
+  const longer = (p) => p.evaluate((tip) => { SP.ticket.add({ kind: "prop", game: "902", start: tip, home: "SUM", away: "CAP", club: "SUM", player: "9", name: "Someone Else", stat: "pts", form: "atleast", line: 10 }); SP.ticket.total("+210", Date.now()); }, TICKET_TIP.b);
+  p = await used(); await longer(p); await tbOpen(p);
+  // 25 x 3.10 = 77.50, and a boost used twice said 93.25.
+  ok("5. A BOOST THAT WENT WITH THE RESCUED BET is off what is left of the ticket", !(await tkDraft(p)).offer.on && /\$77\.50/.test(await say(p, "results")) && !/93\.25/.test(await say(p, "results") + (await tbLogs(p)).join()) && (await tkDraft(p)).sels.length === 2, await say(p, "results"));
+  await p.context().close();
+  const again = async (p, pct) => { await tkTap(p, "drop"); await tkTap(p, "offer"); await tkType(p, "term:boost", pct); await tkType(p, "term:min", "2"); await p.click(".tk-terms details:not([open]) summary"); await tkType(p, "term:maxExtra", "20"); };
+  for (const [name, pct] of [["another boost", "50"], ["one with the very same terms", "30"]]) {
+    p = await used((p) => again(p, pct)); const o = (await tkDraft(p)).offer;
+    ok("  " + name + " added after tipoff is not touched", o.on && o.raw.boost === pct && o.raw.maxExtra === "20" && (await tbRead(p))[0].t.offer.raw.boost === "30", JSON.stringify(o));
+    await p.context().close();
+  }
+  p = await used(async (p) => { await tkTap(p, "terms"); await tkType(p, "term:boost", "50"); });
+  ok("  nor is one typed over the old one", (await tkDraft(p)).offer.on && (await tkDraft(p)).offer.raw.boost === "50");
+  await p.context().close();
+  p = await used(async (p) => { await tkTap(p, "terms"); await p.click(".tk-terms details:not([open]) summary"); await tkType(p, "term:maxExtra", "25"); });
+  ok("  the same boost with a limit corrected is switched off, not wiped, and it says so", !(await tkDraft(p)).offer.on && (await tkDraft(p)).offer.raw.maxExtra === "25" && /boost went with the bet you logged/.test(await say(p, "note")), JSON.stringify((await tkDraft(p)).offer) + await say(p, "note"));
+  await tkTap(p, "offer");
+  ok("  and one tap has it back", (await tkDraft(p)).offer.on && (await tkDraft(p)).offer.raw.maxExtra === "25");
+  await p.context().close();
+  p = await fresh(); await tbTicket(p); await tbOpen(p); await tkAt(p, AFTER);
+  await p.click('.tk-b-left .tk-b-log.is-other');
+  ok("  logged without the boost, the boost is still his to use", (await tbRead(p))[0].t.boost === "off" && (await tkDraft(p)).offer.on, JSON.stringify((await tkDraft(p)).offer));
+  await p.context().close();
+  p = await fresh(); await tbTicket(p); await tbOpen(p); await tkAt(p, AFTER);
+  await p.evaluate(() => { const was = Storage.prototype.setItem; let dead = false; Storage.prototype.setItem = function (k, v) { if (dead) return; was.call(this, k, v); if (/^sp\.bet\./.test(k)) dead = true; }; document.querySelector('[data-tb="log"]').click(); });
+  await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(200); await longer(p); await tbOpen(p);
+  ok("  cut off right after the bet was saved, it is off at the next look", !(await tkDraft(p)).offer.on && !/93\.25/.test(await say(p, "results")), await say(p, "results"));
+  await p.context().close();
+  // Two copies of one boost: the first game's tip, then the second's.
+  p = await fresh(); await tbTicket(p); await tbOpen(p); await tkAt(p, AFTER); await longer(p); await tkAt(p, "2026-12-30T03:05:00Z"); await tbOpen(p);
+  const n = (await p.$$(".tk-b-left")).length; await tbTap(p, "log"); await tbOpen(p);
+  ok("  two kept tickets with one boost: once the first is logged with it, the second is not offered it", n === 2 && (await buttons(p)) === "Placed pays $77.50" && !(await tkDraft(p)).offer.on, n + " " + await buttons(p));
+  await p.context().close();
+
+  // 6. Nothing is called logged that could not be read back.
+  p = await fresh();
+  await tbTicket(p, { sels: ["marsh", "cap"], stake: "0.01", total: "-1500", boost: false }); await tbOpen(p);
+  if (await p.$('[data-tk="log"]')) await tkTap(p, "log");
+  ok("6. A PAYOUT THAT ROUNDS TO THE STAKE is not logged, and the ticket stays", !(await tbKeys(p)).length && (await tkDraft(p)).sels.length === 2 && /too small to log/.test(await say(p, "log")), (await tbKeys(p)).length + " " + await say(p, "log"));
+  await tkAt(p, AFTER);
+  ok("  the same after tipoff, with a way to type it again", /too small to log/.test(await say(p)) && !!(await p.$('[data-tb="ask"]')) && !(await buttons(p)), await say(p));
+  await p.fill('.tk-b-left [data-tb-in$=":stake"]', "25"); await p.click('.tk-b-left [data-signed]'); await p.keyboard.type("410"); await tbTap(p, "ask"); await tbTap(p, "log");
+  ok("  and typed right it logs", (await tbRead(p)).length === 1 && (await tbRead(p))[0].now.pays === 12750);
+  const odd = await p.evaluate(() => { const out = []; [["0.01", -110], ["0.004", 400], ["0.01", 100], ["0.03", -9900], ["1", -10000], ["25", 100000]].forEach(([stake, am]) => { SP.ticket.clear(); SP.ticket.add({ kind: "win", game: "902", start: "2026-12-30T03:00:00Z", home: "SUM", away: "CAP", club: "CAP", name: "Capital" }); SP.ticket.change((d) => { d.stake = stake; }); SP.ticket.total(String(am), Date.now()); const d = SP.ticket.current(), o = SP.tickets.options(d), n = SP.tickets.read(); o.list.slice(0, 1).forEach((x) => { const why = SP.tickets.log(d, x.key), m = SP.tickets.read(); if (m.unread || (why === "") !== (m.bets.length === n.bets.length + 1)) out.push(stake + " at " + am); }); }); return out; });
+  ok("  whatever is said to be logged can be read", !odd.length, odd.join());
+  await p.context().close();
+}
+
 async function betLayoutChecks(browser, base) {
   const tight = [], dir = process.env.VERIFY_SHOTS;
   for (const w of [320, 390, 430]) {
@@ -6172,6 +6349,10 @@ async function betLayoutChecks(browser, base) {
     await tbTap(p, "open", all[2].id); await tbTap(p, "how", "fix"); await look("7-fix");
     await p.evaluate((id) => { const b = SP.tickets.get(id); const raw = JSON.stringify({ v: 1, bet: id, do: "settled", at: "2026-12-30T05:00:00.000Z", of: b.placed.id, after: [b.placed.id], now: Object.assign({}, b.now, { as: "lost", back: 0 }) }); SP.tickets.settle(id, b.sig, "refunded", b.now.stake, Date.now()); localStorage.setItem("sp.bet." + id + "." + SP.ticket.hash(raw), raw); }, all[2].id);
     await tbOpen(p, "bets"); await tbTap(p, "open", all[2].id); await look("8-look");
+    // Two originals that differ, each with its own ticket; and an offer the ticket does not fit.
+    await p.evaluate((id) => { const b = SP.tickets.get(id), e = b.placed, t = Object.assign({}, e.ticket, { sels: e.ticket.sels.slice(1) }), raw = JSON.stringify({ v: 1, bet: id, do: "placed", at: "2026-12-30T00:40:00.000Z", after: [], ticket: t, now: e.now }); localStorage.setItem("sp.bet." + id + "." + SP.ticket.hash(raw), raw); }, all[1].id);
+    await tbOpen(p, "bets"); await tbTap(p, "open", all[1].id); await look("9-apart");
+    await p.clock.setFixedTime(new Date(TICKET_NOW)); await tbTicket(p); await p.evaluate(() => SP.ticket.change((d) => { d.offer.raw.min = "5"; })); await tbOpen(p); await look("10-no-boost");
     tight.push(...problems); await p.context().close();
   }
   ok("320, 390 and 430: no sideways scroll, nothing too small to tap, no field that zooms, no errors", !tight.length, tight.join("; "));
@@ -6218,6 +6399,8 @@ const GROUPS = [
   ["bets tipoff", betTipoffChecks],
   ["bets settle", betSettleChecks],
   ["bets restore", betRestoreChecks],
+  ["bets review", betReviewChecks],
+  ["bets draft", betDraftChecks],
   ["bets layout", betLayoutChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
