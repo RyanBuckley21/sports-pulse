@@ -158,13 +158,20 @@
       out.why = out.kind === "old" ? "No current prices for both sides of these games." : "";
       return out;
     }
+    // A league that did not load may have games, so nothing here says it has none (2026-12-30).
+    var names = (data.insights.ui && data.insights.ui.sport_labels) || {}, lost = (data.insights.games_failed || []).filter(function (x) { return t.sports.length ? t.sports.indexOf(x) >= 0 : SPORTS.some(function (y) { return y[0] === x; }); });
     var known = all.map(function (g) { return g.sport; });
     out.kind = t.sports.length && !t.sports.some(function (x) { return known.indexOf(x) >= 0; }) && t.sports.indexOf("other") >= 0 ? "uncovered" : "none";
     out.why = out.kind === "uncovered" ? "This page has no prices for that sport."
+      : lost.length ? M.listed(lost.map(function (x) { return names[x] || x.toUpperCase(); })) + " games did not load in this update, and the offer covers them."
       : !mine.length ? "No game that fits is left to start."
       : s.skipped.length && !s.qualifying ? "Too many games to try every ticket. Choose one day or fewer sports."
+      : s.more ? "No ticket of up to " + s.tried[s.tried.length - 1] + " legs pays " + R().signed(t.total) + " or more. The offer allows more legs, and those were not checked."
       : s.eligible < t.min ? "The offer needs " + t.min + (t.min === 1 ? " leg" : " legs") + " and " + (s.eligible ? "only " + s.eligible : "no") + " side" + (s.eligible === 1 ? "" : "s") + " up to +100 " + (s.eligible === 1 ? "fits" : "fit") + "."
-      : "No combination of these games pays " + (t.total == null ? "enough" : R().signed(t.total) + " or more") + ".";
+      : "No combination of these games pays " + (t.total == null ? "enough" : R().signed(t.total) + " or more") + " with no leg longer than +100.";
+    // NOT EVERY TICKET WAS TRIED, so "no ticket fits" is more than this knows (2026-12-30):
+    // over "Too many games to try every ticket" it contradicted itself.
+    out.partial = out.kind === "none" && (lost.length > 0 || (mine.length > 0 && (s.skipped.length > 0 || s.more)));
     return out;
   }
   function ticket(legs, t, source, told) {
@@ -190,7 +197,7 @@
   // ticket to look up", which rests on old prices, is "nothing fits" of what he priced.
   function answer(r, tapped) {
     var ticket = r.kind === "ticket", none = tapped && !ticket;
-    return { kind: none ? "none" : r.kind, why: none ? "None of the " + plural(r.from, "game") + " you priced makes a ticket that fits." : r.why || null, source: none ? "dk" : r.source, by: tapped ? "done" : r.hand.length ? "preview" : "page",
+    return { kind: none ? "none" : r.kind, why: none && !r.partial ? "None of the " + plural(r.from, "game") + " you priced makes a ticket that fits." : r.why || null, source: none ? "dk" : r.source, by: tapped ? "done" : r.hand.length ? "preview" : "page",
              from: r.from, of: r.games.length, allowance: allowance(), best: ticket ? stored(r.best) : null, simpler: ticket ? stored(r.simpler) : null };
   }
 
@@ -399,8 +406,8 @@
 
   function resultsPart(r) {
     if (r.kind === "none" || r.kind === "uncovered") {
-      return '<h2>Most value for this boost</h2><article class="of-card" data-ticket="none">' + reading(null) + "<p><b>" + (r.kind === "none" ? "No ticket fits this offer." : "Not covered.") + "</b> " + esc(r.why) +
-        '</p><p class="of-note">The offer is in your journal' + (r.kind === "none" ? " as one with no ticket that fits" : "") + ". You can still work out a payout from the slip above.</p></article>";
+      return '<h2>Most value for this boost</h2><article class="of-card" data-ticket="none">' + reading(null) + "<p><b>" + (r.partial ? "Not every ticket was tried." : r.kind === "none" ? "No ticket fits this offer." : "Not covered.") + "</b> " + esc(r.why) +
+        '</p><p class="of-note">The offer is in your journal' + (r.partial ? " as one where no ticket was found" : r.kind === "none" ? " as one with no ticket that fits" : "") + ". You can still work out a payout from the slip above.</p></article>";
     }
     // NOT THE SUGGESTED PARLAY'S QUESTION: that names the likeliest ticket, this the one worth
     // most per dollar, which is nearly always a longer shot. It says so, because both are on
@@ -580,7 +587,7 @@
     if (!J.final(s) && e.began) {
       out += '<p data-unfinished><b>Not finished, so nothing is counted.</b> Prices were typed, the first at ' + esc(clock(Date.parse(e.began))) + ", and Done entering prices was " + (status === "open" ? "not tapped yet." : "never tapped.") + (seen ? " The last preview, " + last + ". It is not settled and is in no total." : "") + "</p>";
     } else if (!s) out += "<p>Nothing before the offer ended.</p>";
-    else if (s.kind !== "ticket") out += "<p>" + (s.kind === "old" ? "No estimate: no current prices were typed in." : esc((s.kind === "none" ? "No ticket fitted. " : "") + s.why)) + " (" + esc(clock(Date.parse(s.at))) + ")" + (s.by === "done" ? " This is the answer that counts." : "") + "</p>" + (seen ? '<p class="of-note" data-latest>Its last answer, from ' + last + ". Kept to look back at. It is not settled and is in no total.</p>" : "");
+    else if (s.kind !== "ticket") out += "<p>" + (s.kind === "old" ? "No estimate: no current prices were typed in." : esc((s.kind === "none" ? "No ticket found. " : "") + s.why)) + " (" + esc(clock(Date.parse(s.at))) + ")" + (s.by === "done" ? " This is the answer that counts." : "") + "</p>" + (seen ? '<p class="of-note" data-latest>Its last answer, from ' + last + ". Kept to look back at. It is not settled and is in no total.</p>" : "");
     else {
       out += '<p class="of-note">' + (s.by === "done" ? "Its answer when you tapped Done entering prices, at " : "Its first answer, from ") + esc(clock(Date.parse(s.at))) + ", before " + (e.terms.expires != null && Date.parse(s.lock) === e.terms.expires ? "the offer ended" : "its first game") + ", from " + whose(s) + (s.from ? " in " + s.from + " of " + plural(s.of, "game") : "") + ". This is the one that counts.</p>" +
         savedTicket(e, "Highest value among those checked", s.best) + (s.simpler ? savedTicket(e, "Simpler", s.simpler) : "");

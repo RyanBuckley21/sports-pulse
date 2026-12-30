@@ -363,9 +363,10 @@
     if (scroll && host.querySelector(".win-days")) host.querySelector(".win-days").scrollLeft = scroll;
     // A BET GOES WHEN IT RUNS OUT, not at the next tick of a page timer, which was up to half a
     // minute late for the offer and a minute for the prices. `look` first: with the offer over
-    // the calculator says so and the parlay loses its boost in the same breath.
+    // the calculator says so and the parlay loses its boost in the same breath. A NO BET goes
+    // too, when the first price it rests on does (2026-12-30).
     clearTimeout(runsOut);
-    if (a && a.status === "BET") runsOut = setTimeout(function () { SP.offers.look(); draw(); }, Math.max(0, a.boost.until - Date.now()) + 20);
+    if (a && a.status !== "UNAVAILABLE" && isFinite(a.boost.until) && a.boost.until > Date.now()) runsOut = setTimeout(function () { SP.offers.look(); draw(); }, a.boost.until - Date.now() + 20);
     // A price typed below can change the words above it. The field stays under his thumb.
     var by = typing ? box.getBoundingClientRect().top - was : 0;
     if (by) window.scrollBy(0, by);

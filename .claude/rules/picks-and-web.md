@@ -173,6 +173,10 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - **Compare a leg by its American price, never by the board's six-place decimal**, nor a product of
   those with a total (`shorter_than`, `own_price`; `shorterThan`, `ownPrice`). Keep the tolerance at 1e-9.
 - The Python and the JS copies must agree; `run.js` holds them together.
+- **NO BET on a boost is a proof, not an empty search.** `suggest` names the ticket from three sizes. `possible`
+  looks at every size and names none, and only its `false` allows NO BET (or too few games, with every league
+  in). Otherwise UNAVAILABLE: `league_failed`, `sport_not_covered`, `not_all_tried`, `legs_unverified`. BET is asked first.
+- A comparison past its `expires_at` caps nothing: the leg counts at the book's own chance less the allowance.
 - The ticket log is write-once per day, promo and kind, with one record per ticket rule, never pooled.
   A void leg is not a win. Tickets share legs, so judge them against the simulated range.
 - `bet_board` lists sort by Signal Score. A price never re-ranks them.

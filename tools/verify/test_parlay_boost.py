@@ -639,6 +639,40 @@ ok("ONLY WHO QUALIFIES CHANGED: what the ticket pays and is worth is still worke
    line == free and line["decimal"] == board_leg(-300)["decimal"] * board_leg(-200)["decimal"]
    and pb.evaluate([board_leg(-300), board_leg(-200)], dict(P2, min_total_american=100))["decimal"] == line["decimal"], (line, free))
 
+# ------------------------------------------------- is there any ticket at all? (possible)
+BOARDS = make_fixture._possible()
+
+
+def every_ticket(legs, promo):
+    """Whether any is worth its stake, by trying each one: no pruning, none of pb's search."""
+    dec = lambda a: 1 + (a / 100 if a > 0 else 100 / -a)
+    games = {}
+    for game, price, chance in legs:
+        if price <= 100 and (promo["leg_floor_american"] is None or dec(price) >= dec(promo["leg_floor_american"])):
+            games.setdefault(game, []).append((dec(price), chance))
+    for picked in itertools.product(*[[None] + g for g in games.values()]):
+        t = [x for x in picked if x]
+        if promo["min_legs"] <= len(t) <= (promo["max_legs"] or 99):
+            pays, chance = math.prod(x[0] for x in t), math.prod(x[1] for x in t)
+            if pays >= (dec(promo["min_total_american"]) if promo["min_total_american"] else 0) - 1e-9 \
+                    and chance * (1 + (pays - 1) * (1 + promo["boost_pct"] / 100)) > 1 + 1e-9:
+                return True
+    return False
+
+
+wrong = [r for r in BOARDS if r[2][0] is not every_ticket(r[0], r[1])]
+ok("POSSIBLE SAYS WHAT TRYING EVERY TICKET SAYS, on 300 made-up boards, both answers among them",
+   not wrong and {r[2][0] for r in BOARDS} == {True, False}, wrong[:1])
+as_legs = lambda b: [{"game": g, "american": a, "decimal": pb.american_to_decimal(a), "fair": f} for g, a, f in b]
+passed_over = sum(1 for r in BOARDS if r[2][0] and not (pb.suggest(as_legs(r[0]), r[1])["value"] or {"ev_boosted": 0})["ev_boosted"] > 0)
+ok("  the list has boards suggest finds nothing on and there is something: the false NO BET", passed_over > 0, passed_over)
+five = [{"game": str(i), "american": -150, "decimal": pb.american_to_decimal(-150), "fair": .565} for i in range(5)]
+P5 = {"boost_pct": 50, "min_legs": 2, "min_total_american": 800}
+ok("  five at -150 to +800: true, at five legs; and false once four is the most", pb.possible(five, P5) == (True, 5) and pb.possible(five, dict(P5, max_legs=4)) == (False, None))
+ok("OUT OF STEPS IS NOT KNOWN, never false", pb.possible(five, P5, steps=3) == (None, None))
+ok("  nor is a leg with no chance", pb.possible(five + [dict(five[0], game="9", fair=None)], P5) == (None, None))
+ok("  and a board with no legs has no ticket", pb.possible([], P5) == (False, None))
+
 print("parlay boost: {} checks pass".format(checks["pass"]) if not checks["fail"]
       else "parlay boost: {} PASS, {} FAIL".format(checks["pass"], checks["fail"]))
 for fl in failures:

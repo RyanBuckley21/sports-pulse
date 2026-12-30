@@ -122,7 +122,7 @@
     return '<span class="win-says" data-status="' + esc(b.status) + '" data-code="' + esc(b.code || "") + '">' + esc(word(b)) + "</span>";
   }
   // The same for a boost (`boostAnswer`), whose reasons are its own. The sentence is beside it.
-  var BOOST = { no_terms: "No boost entered", old_terms: "Confirm the terms", expired: "Comparison expired", limits: "Capped by the offer", legs_unverified: "Prices not checked",
+  var BOOST = { no_terms: "No boost entered", old_terms: "Confirm the terms", expired: "Comparison expired", limits: "Capped by the offer", legs_unverified: "Prices not checked", not_all_tried: "Not fully searched", league_failed: "Games missing", sport_not_covered: "Sport not covered",
                 typed_prices: "Odds changed", typed_slip: "Slip does not match", typed_payout: "Payout too low" };      // parlay.js, `withdrawn`
   function pill(status, code) {
     return '<span class="pick-pill" data-status="' + esc(status) + '">' + esc(status === "BET" ? "BET" : status === "NO BET" ? "No bet" : BOOST[code] || "Not checked") + "</span>";
@@ -437,6 +437,7 @@
       var s = sides[l.sport + ":" + l.id + ":" + l.side], shop = l.shop || {}, read = Date.parse(l.price_captured_at || "");
       var sure = !!s && s.american === l.american && typeof shop.fair === "number" && !!shop.expires_at;
       return { sure: sure, fair: (sure ? Math.min(s.market, shop.fair, l.fair) : l.fair) - block.allowance,
+               most: typeof l.fair === "number" ? l.fair - block.allowance : null,
                until: Math.min(read + QUOTE_MS, Date.parse(shop.expires_at)) };
     }, on, offer && offer.promo);
     var out = { status: "UNAVAILABLE", boost: b, name: function (l) { return all[l.sport + ":" + l.id + ":" + l.side].name + " " + odds(l.american); } };
@@ -463,13 +464,29 @@
       if (offer.t && offer.t.expires != null) b.until = Math.min(b.until, offer.t.expires);
       return say("BET", "bet", "");
     }
+    // GAMES NOBODY COULD LOOK AT ARE NOT GAMES THAT FAILED (2026-12-30). An NFL boost with the
+    // NFL's games missing read "No bet. 0 games are left", and so did a hockey boost. A BET
+    // on the games that did load is above this and stands. An offer that names no sport is
+    // answered for the games on this page, and says so.
+    var names = (data.insights.ui && data.insights.ui.sport_labels) || {}, lost = (data.insights.games_failed || []).filter(function (s) { return LEAGUES[s] && covers(s); });
+    if (((offer.sports) || []).some(function (s) { return !LEAGUES[s]; })) {
+      return say("UNAVAILABLE", "sport_not_covered", "The offer covers a sport this page has no prices for" + (cards.length ? ". Nothing was found in the games that are here" : "") + ".");
+    }
+    if (lost.length) {
+      return say("UNAVAILABLE", "league_failed", SP.offerMath.listed(lost.map(function (s) { return names[s] || LEAGUES[s]; })) + " games did not load in this update, and the offer covers them.");
+    }
     if (cards.length < b.need) {
-      return say("NO BET", "too_few_games", cards.length + (cards.length === 1 ? " game is" : " games are") + " left and these terms need " + b.need + " legs.");
+      return say("NO BET", "too_few_games", cards.length + (cards.length === 1 ? " game is" : " games are") + " left on this page and these terms need " + b.need + " legs.");
     }
-    if (b.games.length === cards.length && b.readUntil > Date.now() && !b.hope) {
-      return say("NO BET", "no_ticket_worth_it", "No ticket that fits is worth its stake" + (b.unsure ? ", even with the unchecked legs at their best." : "."));
+    var dark = cards.filter(function (c) { return b.games.indexOf(c.sport + ":" + c.id) < 0; }).length;
+    if (!dark && b.readUntil > Date.now() && b.none) {
+      return say("NO BET", "no_ticket_worth_it", "No ticket that fits is worth its stake" + (b.unsure ? ", even with the unchecked legs at their best" : "") + ". That is for the games on this page, with no leg longer than +100.");
     }
-    var dark = cards.length - b.games.length;
+    if (b.untried.answer !== false) {
+      var tried = b.need + SP.bets.rules.EXTRA_LEGS, size = b.untried.size;
+      return say("UNAVAILABLE", "not_all_tried", (size > tried ? "This page looks for tickets of " + b.need + " to " + tried + " legs. A longer one that fits could be worth its stake"
+        : size ? "There are too many " + size + "-leg tickets to compare here, and one could be worth its stake" : "There are too many tickets to check them all") + ", so this is not a no.");
+    }
     return say("UNAVAILABLE", "legs_unverified", (b.unsure ? b.unsure + " of " + b.legs + " legs have no current price from other books to compare with" +
       (dark ? ", and " + dark + (dark === 1 ? " game has" : " games have") + " no usable line" : "")
       : dark + (dark === 1 ? " game has" : " games have") + " no usable line") + ". The day’s one comparison comes about 5 AM ET.");

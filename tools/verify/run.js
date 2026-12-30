@@ -2138,8 +2138,30 @@ async function parlayChecks(browser, base) {
   ok("THE BOOST'S ANSWER IS THE SAME ON THE PAGE AND IN THE RECORD, all five kinds of it", differ.length === 0 &&
      Object.keys(codes).sort().join() === "BET bet,NO BET no_ticket_worth_it,NO BET too_few_games,UNAVAILABLE expired,UNAVAILABLE legs_unverified", differ.join(" | ") || Object.keys(codes).join());
   ok("  NO BET only when every price was read, or the terms cannot be met; otherwise it says what is missing",
-     /4 games are left and these terms need 5 legs/.test(codes["NO BET too_few_games"]) && /No ticket that fits is worth its stake, even with the unchecked legs at their best/.test(codes["NO BET no_ticket_worth_it"]) &&
+     /4 games are left on this page and these terms need 5 legs/.test(codes["NO BET too_few_games"]) && /No ticket that fits is worth its stake, even with the unchecked legs at their best/.test(codes["NO BET no_ticket_worth_it"]) &&
      /8 of 8 legs have no current price from other books/.test(codes["UNAVAILABLE legs_unverified"]), JSON.stringify(codes));
+
+  // ---- NO BET IS A PROOF, NOT AN EMPTY SEARCH (2026-12-30): make_fixture._boost_proofs.
+  const all = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8")), proof = all.verify_boost_proofs;
+  const terms = (x) => ({ boost: String(x.boost_pct), legs: String(x.min_legs), maxlegs: x.max_legs == null ? "" : String(x.max_legs), total: x.min_total_american ? "+" + x.min_total_american : "", floor: x.leg_floor_american == null ? "" : String(x.leg_floor_american) });
+  p = await open("morning", { at: new Date(new Date(proof.now).getTime() - 2 * 60e3) });      // `open` adds the two minutes back
+  const ruled = await p.evaluate(([boards, asks, day]) => asks.map((x) => {
+    const a = SP.picks.boost(JSON.parse(boards[x.board]), day, { day: day, sports: x.sports, t: {}, promo: x.terms });
+    return { status: a.status, code: a.code, line: a.line, legs: a.status === "BET" ? a.boost.ticket.legs.length : 0, value: a.status === "BET" ? a.boost.ticket.ev : null };
+  }), [proof.boards, proof.cases.map((x) => ({ board: x.board, sports: x.sports, terms: terms(x.promo) })), proof.day]);
+  const line = {}, off2 = proof.cases.filter((x, i) => {
+    const g = ruled[i], w = x.python || x.page; line[x.name] = g.line;
+    return g.status !== w[0] || g.code !== w[1] || (x.python && (g.legs !== x.legs || (g.value || 0).toFixed(9) !== (x.value || 0).toFixed(9)));
+  }).map((x) => x.name + ": page " + JSON.stringify(ruled[proof.cases.indexOf(x)]));
+  ok("NO BET IS SAID ONLY WHERE IT IS PROVEN, the same on the page and in the record, on 28 made-up pages: sizes, 47 games, a league missing, a sport not here, a comparison run out", off2.length === 0 && ruled.length === 28, off2.join(" | "));
+  ok("  and each says what it did not look at", /looks for tickets of 2 to 4 legs\. A longer one/.test(line["2 to 5 legs"]) && /too many 5-leg tickets/.test(line["47 games"]) &&
+     /NFL games did not load/.test(line["NFL offer, the NFL missing"]) && !/games are left/.test(line["NFL offer, the NFL missing"]) && /a sport this page has no prices for/.test(line["hockey offer"]) &&
+     /for the games on this page, with no leg longer than \+100/.test(line["nothing worth it"]), JSON.stringify(line));
+  const sided = JSON.parse(all.verify_possible).map(([legs, x, want]) => [legs.map(([g, a, f]) => ({ sport: "nba", id: g, american: a, decimal: 1 + (a > 0 ? a / 100 : 100 / -a), fair: f })), terms(x), want]);
+  const apart = await p.evaluate((rows) => rows.filter(([legs, x, want]) => { const a = SP.bets.possible(legs, x); return a.answer !== want[0] || a.size !== want[1]; }).length +
+    (rows.filter((r) => r[2][0]).slice(0, 1).every(([legs, x]) => SP.bets.possible(legs, x, 0.5).answer === null) ? 0 : 1000), sided);
+  ok("  ANY TICKET AT ALL? bets.js and parlay_boost say the same on 300 made-up boards, and out of steps is not a no", sided.length === 300 && apart === 0, apart + " apart");
+  await close(p);
 
   // ---- where the old addresses go, and what was saved before
   p = await open("morning", { route: "#/bets" });
@@ -3469,6 +3491,21 @@ async function offerChecks(browser, base) {
   await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await goRoute(p, "#/offer");
   ok("  and a reload then does not enter it again", (await book(p)).entries.length === 1 && /50% boost/.test(await say(p, "terms")));
   await close(p);
+
+  // ---- "NO TICKET FITS" ONLY WHERE EVERY TICKET WAS TRIED (2026-12-30). EDIT: one made-up
+  // game over and over, so nothing depends on the fixture's own prices.
+  const many = (n, home, away, lost) => ({ edit: (i) => {
+    const pair = fx.legs.filter((l) => l.id === fx.legs[0].id && l.sport === fx.legs[0].sport);
+    i.bets.legs = [].concat(...Array.from({ length: n }, (_, k) => pair.map((l, s) => Object.assign({}, l, { id: "m" + k, side: "ab"[s] + k, opponent: "ba"[s] + k, american: [home, away][s], decimal: 1 + (s ? away / 100 : 100 / -home), shop: null }))));
+    if (lost) i.games_failed = lost;
+  } });
+  const told = async (o, f) => { const q = await open(o); await enter(q, Object.assign({ boost: "50", stake: "25" }, f)); const x = { text: await say(q, "results"), kept: (await book(q)).entries[0].suggestion }; await close(q); return x; };
+  const [crowd, longer, truly, missing] = await Promise.all([told(many(47, -150, 135), { min: "5", max: "5" }), told(many(16, -2000, 1000), { min: "1", total: "+110" }),
+    told(many(3, -150, 135), { min: "2", max: "3", total: "+900" }), told(many(3, -150, 135, ["nba", "nfl", "nhl", "cfb"]), { min: "5" })]);
+  ok("TOO MANY TICKETS TO TRY IS NOT 'NO TICKET FITS', on the page and in the journal", /Not every ticket was tried\. Too many games to try every ticket/.test(crowd.text) && !/No ticket fits/.test(crowd.text) && crowd.kept.kind === "none", crowd.text);
+  ok("  nor is stopping short of the legs the offer allows", /Not every ticket was tried\. No ticket of up to \d+ legs pays \+110 or more\. The offer allows more legs, and those were not checked/.test(longer.text), longer.text);
+  ok("  nor is a league that did not load", /Not every ticket was tried\. .*did not load in this update, and the offer covers them/.test(missing.text), missing.text);
+  ok("  and where every one was, it still says so", /No ticket fits this offer\. No combination of these games pays \+900 or more with no leg longer than \+100\./.test(truly.text), truly.text);
 
   // ---- offers that fit nothing, or are over
   p = await open();

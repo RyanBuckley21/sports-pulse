@@ -424,21 +424,30 @@ def capture(data, existing, now, published_at=None, faults=None, paid=()):
 RANK = {"UNAVAILABLE": 0, "NO BET": 1, "BET": 2}
 
 
-def boost_answer(promo, legs, dark, games_on, published_at):
+def boost_answer(promo, legs, dark, games_on, published_at, failed=()):
     """(status, code, ticket, when its prices run out) for one promo. picks.js
     answers the same way for the reader's own terms, and a test holds them
     together.
 
     `legs`: every side on the board that day. `sure` marks one held to a single
     bet's standard, and `chance` is the lowest of its references less the
-    allowance. For a leg nobody could check it is the most the rule could ever
-    give it: the book's own no-vig chance, less the same allowance.
-    `dark`: games that day with no leg to read at all. `games_on`: all of them.
+    allowance. `most` is the most the rule could ever give it: the book's own no-vig
+    chance, less the same allowance. `dark`: games that day with no leg to read at all.
+    `games_on`: all of them. `failed`: leagues whose games did not load.
 
       BET          a ticket of checked legs is worth its stake
-      NO BET       too few games for the terms; or prices are current and even with
-                   the unchecked legs at their best nothing is worth its stake
-      UNAVAILABLE  otherwise: something that could change the answer is missing"""
+      NO BET       too few games for the terms; or prices are current and not one ticket
+                   the terms allow is worth its stake, the unchecked legs at their best
+      UNAVAILABLE  otherwise: something that could change the answer is missing
+
+    NO BET IS A PROOF, NOT AN EMPTY SEARCH (2026-12-30, parlay_boost.possible). The search
+    that names a BET looks at three sizes, so finding nothing there proves nothing.
+
+    A COMPARISON THAT HAS RUN OUT IS NO COMPARISON (the owner's reviewer, 2026-12-30). A leg
+    whose books agreed at 54% twenty minutes ago was still held to 54% here, and a NO BET
+    said "even at their best" where the best was worth +3.6%. So it is held to its lower
+    chance only while that is current for a reader, and to `most` after. A BET needed no
+    change: it already has to outlast its own legs."""
     def best(pool):
         ticket = parlay_boost.suggest([dict(l, fair=l["chance"]) for l in pool], promo)["value"]
         return ticket if ticket and ticket["ev_boosted"] > 0 else None
@@ -450,11 +459,17 @@ def boost_answer(promo, legs, dark, games_on, published_at):
     if ticket:
         ends = until(ticket["legs"], "until")
         return ("BET", "bet", ticket, ends) if offered(published_at, ends) else ("UNAVAILABLE", _unproven(published_at, ends), ticket, ends)
+    if failed:          # it may have games, and nobody knows. A BET on the ones that loaded stands
+        return "UNAVAILABLE", "league_failed", None, None
     if games_on < max(1, int(promo.get("min_legs") or 2)):
         return "NO BET", "too_few_games", None, None
+    held = [l for l in legs if l["sure"] and offered(published_at, l["until"])]
     ends = until(legs, "read_until")
-    if not dark and offered(published_at, ends) and not best(legs):
-        return "NO BET", "no_ticket_worth_it", None, ends
+    if not dark and offered(published_at, ends) and parlay_boost.possible(
+            [dict(l, fair=l["chance"] if l in held else l["most"]) for l in legs], promo)[0] is False:
+        return "NO BET", "no_ticket_worth_it", None, min([ends] + [l["until"] for l in held])
+    if parlay_boost.possible([dict(l, fair=l["chance"]) for l in held], promo)[0] is not False:
+        return "UNAVAILABLE", "not_all_tried", None, None       # more prices would not settle it
     return "UNAVAILABLE", "legs_unverified", None, None
 
 
@@ -486,12 +501,14 @@ def boosts(data, existing, now, published_at=None, broken=()):
         read_until = _iso(instant(read) + line_shop.QUOTE_TTL) if read else None
         legs.append(dict(leg, sure=sure, read=read, read_until=read_until,
                          until=min(read_until, _iso(instant(shop["expires_at"]))) if sure and read_until else None,
-                         chance=(min(side["market"], shop["fair"], leg["fair"]) if sure else leg["fair"]) - block["allowance"]))
+                         chance=(min(side["market"], shop["fair"], leg["fair"]) if sure else leg["fair"]) - block["allowance"],
+                         most=leg["fair"] - block["allowance"]))
     have = {(l["sport"], l["id"]) for l in legs}
     dark = [c for c in ahead if (c["sport"], str(c["id"])) not in have]
+    failed = [s for s in data["insights"].get("games_failed") or [] if s in prediction_cards.MARKET_HISTORY]
     out = []
     for promo_id, promo in boost_log.REFERENCE_PROMOS:
-        status, code, ticket, ends = boost_answer(promo, legs, dark, len(ahead), published_at)
+        status, code, ticket, ends = boost_answer(promo, legs, dark, len(ahead), published_at, failed)
         if done[day, promo_id] and RANK[status] <= max(RANK[s] for s in done[day, promo_id]):
             continue
         row = {"type": "boost", "schema": SCHEMA, "slate": day, "promo_id": promo_id, "promo": promo, "basis": "reference promo",

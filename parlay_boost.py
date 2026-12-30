@@ -531,3 +531,86 @@ def suggest(legs, promo, leg_max_american=SUGGEST_LEG_MAX_AMERICAN):
     if best_growth is None:
         out["why"] = "no qualifying ticket is worth its stake at this boost"
     return out
+
+
+# ---------------------------------------------------------------------------
+# IS THERE ANY TICKET WORTH ITS STAKE? (2026-12-30). suggest() names a ticket and
+# looks at three sizes, and at none with over SUGGEST_MAX_COMBOS. An empty answer
+# from it was read as "no ticket is worth it": five games at -150 with +800 to reach
+# said NO BET for "2 to 5 legs" and BET for "3 to 5", on the same five-leg ticket, and
+# a 47th game took a BET away. So NO BET rests on this instead, which looks at every
+# size the offer allows. It names no ticket and makes no BET.
+#
+# WHY A "NO" IS PROOF. A ticket of chance P and decimal odds D is worth
+#
+#     (1+b)*P*D - b*P        per $1, and is worth its stake when that is over 1.
+#
+# Every ticket is walked, a game at a time, and a branch is dropped only when nothing
+# below it can matter. P*D is a product of the legs' own p*d, so a branch with m legs
+# to come reaches at most (its P*D) times the m largest p*d left, and its P is at least
+# (its P) times the m smallest chances left. Both at once overstate every ticket below
+# it. If that is 1 or less, or the m longest prices left cannot make the minimum total,
+# the branch holds nothing. The cap on winnings an offer may have is not asked: it only
+# ever takes value away, so a "no" without it is a no with it.
+#
+# The work is bounded by POSSIBLE_STEPS, not by the size of the board. Past it the
+# answer is None: nobody knows. Of 10,800 made-up boards of up to 80 games one got there; boards built
+# to be hard can.
+# bets.js repeats this as `possible`, step for step.
+# ---------------------------------------------------------------------------
+POSSIBLE_STEPS = 200000
+
+
+def possible(legs, promo, steps=None):
+    """(answer, size): whether ANY ticket the terms allow is worth its stake, at the legs'
+    `fair` chances. False is proof that none is, True comes with the size of one that
+    is, and None is "not known": the search ran out of steps, or a leg has no chance."""
+    promo, steps = promo or {}, steps or POSSIBLE_STEPS
+    boost = float(promo.get("boost_pct") or 0) / 100.0
+    if any(leg.get("fair") is None for leg in legs):
+        return None, None
+    total = american_to_decimal(promo.get("min_total_american")) or 0.0
+    games = {}
+    for leg in eligible_legs(legs, promo):
+        p = max(0.0, leg["fair"])       # an allowance can take a long shot below nothing
+        games.setdefault(leg["game"], []).append((p * leg["decimal"], own_price(leg), p))
+    # The most a leg can add first, so the largest left are always the next ones.
+    order = sorted(games.items(), key=lambda g: (-max(s[0] for s in g[1]), g[0]))
+    sides = [g[1] for g in order]
+    n, best = len(sides), [max(s[0] for s in g) for g in sides]
+
+    def running(values):
+        out = [1.0]
+        for v in values:
+            out.append(out[-1] * v)
+        return out
+    longest = [running(sorted((max(s[1] for s in g) for g in sides[i:]), reverse=True)) for i in range(n + 1)]
+    least = [running(sorted(min(s[2] for s in g) for g in sides[i:])) for i in range(n + 1)]
+    used = 0
+
+    def walk(i, m, k, d, p):
+        nonlocal used
+        used += 1
+        if used > steps:
+            return None
+        if not m:
+            return d >= total - 1e-9 and (1 + boost) * k - boost * p > 1 + 1e-12
+        if n - i < m or d * longest[i][m] < total - 2e-9:
+            return False
+        most = k
+        for j in range(i, i + m):
+            most *= best[j]
+        if (1 + boost) * most - boost * p * least[i][m] <= 1 + 1e-12:
+            return False
+        for side in sides[i]:
+            found = walk(i + 1, m - 1, k * side[0], d * side[1], p * side[2])
+            if found is not False:
+                return found
+        return walk(i + 1, m, k, d, p)
+
+    low, high = max(1, int(promo.get("min_legs") or 2)), promo.get("max_legs")
+    for size in range(low, min(n, n if high is None else int(high)) + 1):
+        found = walk(0, size, 1.0, 1.0, 1.0)
+        if found is not False:
+            return found, size if found else None
+    return False, None
