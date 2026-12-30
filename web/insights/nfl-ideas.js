@@ -1,13 +1,15 @@
 // NFL Ideas (2026-12-30), the other half of Ideas, at #/ideas/nfl: search a quarterback, running back,
-// receiver or tight end, or a club, and count how often he cleared any number this season. Over that, who
-// cleared one number most often, the same number for everybody.
+// receiver or tight end, or a club, and count how often he cleared any number this season. Over that, All
+// props (each player's own number, across the seven statistics), and for one statistic who cleared one
+// number most often, the same number for everybody.
 //
 // IT COUNTS PAST GAMES AND SAYS NOTHING ABOUT THE NEXT ONE. No odds, projection, opponent rating or chance
 // is read or worked out here, nothing can be put on a ticket, and nothing is saved on the phone. The NBA
 // half (ideas.js), its ranking, the ticket and the journal are not touched by anything in this file.
 //
 // THE RULES WERE FIXED BEFORE THIS WAS BUILT (Ryan, 2026-12-30) and none came from hit rates. The numbers
-// below are his to change: `limit`, `ladder`, `by`, `regular`, LIMITED, LOW, MOVED, NEEDS and the LIST_ pair. nfl_player_logs.py holds the rule for
+// below are his to change: `limit`, `ladder`, `by`, `regular`, LIMITED, LOW, MOVED, NEEDS, the LIST_ pair,
+// LEVELS and the ALL_ pair. nfl_player_logs.py holds the rule for
 // which club games can be used, and says why.
 //
 // THREE THINGS THAT WOULD BE WRONG WITHOUT LOOKING WRONG:
@@ -48,6 +50,14 @@
   var LIMITED = 25, LOW = 30, MOVED = 15, NEEDS = 4;          // shares in points of the club's offensive snaps
   var OLD_MS = 36 * 3600 * 1000, KEEP_MS = 10 * 60 * 1000, SKEW_MS = 5 * 60 * 1000, FOUND = 12;
   var LIST_GAMES = 8, LIST_REGULAR = 6, TOP = 10;             // on the list: 8 games, and 6 of his last 8 regular ones
+  // ALL PROPS (Ryan, 2026-12-30). A share of this season's games, in percent. The floor is in the level; the
+  // ceiling only where `top` says so. 10 games, so that "last 10" is out of 10 for everybody on it.
+  var LEVELS = {
+    most: { name: "Most games", says: "70% to 85%", lo: 70, hi: 85, top: true },
+    half: { name: "Half or more", says: "50% to under 70%", lo: 50, hi: 70 },
+    under: { name: "Under half", says: "30% to under 50%", lo: 30, hi: 50 }
+  };
+  var ALL_GAMES = 10, ALL_CLUB = 5;                           // games on file, and games for the club he is on now
   var REGULAR = 17, LAST_BYE = 14, REGULAR_WEEKS = 18;
   // For the search. The file has each club's code and no name.
   var CLUBS = { ARI: "Arizona Cardinals", ATL: "Atlanta Falcons", BAL: "Baltimore Ravens", BUF: "Buffalo Bills", CAR: "Carolina Panthers", CHI: "Chicago Bears", CIN: "Cincinnati Bengals", CLE: "Cleveland Browns", DAL: "Dallas Cowboys", DEN: "Denver Broncos", DET: "Detroit Lions", GB: "Green Bay Packers", HOU: "Houston Texans", IND: "Indianapolis Colts", JAX: "Jacksonville Jaguars", KC: "Kansas City Chiefs", LA: "Los Angeles Rams LAR", LAC: "Los Angeles Chargers", LV: "Las Vegas Raiders", MIA: "Miami Dolphins", MIN: "Minnesota Vikings", NE: "New England Patriots", NO: "New Orleans Saints", NYG: "New York Giants", NYJ: "New York Jets", PHI: "Philadelphia Eagles", PIT: "Pittsburgh Steelers", SEA: "Seattle Seahawks", SF: "San Francisco 49ers", TB: "Tampa Bay Buccaneers", TEN: "Tennessee Titans", WAS: "Washington Commanders" };
@@ -250,8 +260,9 @@
   }
 
   // ---------------------------------------------------------------- who cleared it most often
-  // ONE NUMBER FOR EVERYBODY, CHOSEN BY THE READER from a short row fixed beforehand (`ladder`), never one
-  // picked for each man: that is what makes a share look high by choice. Neither the numbers, the bars nor the
+  // For one statistic, ONE NUMBER FOR EVERYBODY, CHOSEN BY THE READER from a short row fixed beforehand
+  // (`ladder`), never one picked for each man: that is what makes a share look high by choice. (All props,
+  // below, does pick one for each man, and is the only place that may.) Neither the numbers, the bars nor the
   // order came from how often anything was cleared (Ryan, 2026-12-30: no tuning against hit rates).
   //
   // A man with any game that cannot be settled is left off, because it could be the one that puts him on or
@@ -276,9 +287,68 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- all props
+  // EACH MAN'S OWN NUMBER, here and nowhere else (Ryan changed his rule for this view alone, 2026-12-30). One
+  // common number a statistic cannot be used across seven: the easiest one wins, and the list fills with
+  // numbers nearly everybody clears. What it costs is said on the page: a number picked from a man's past
+  // makes that past look better than what usually follows, and shares close together mean very little.
+  //
+  // THE ORDER IS THE SHARE ITSELF (Ryan's choice). Games cleared less games missed was turned down because
+  // under half it prefers FEWER games: 3 of 10 (-4) came before 6 of 17 (-5). Known and accepted: 17 games
+  // can show 11/17 under 70% and 13 can show 9/13, so a full season is often placed below a shorter one.
+  function reaches(t, lo) { return t.games > 0 && t.hit * 100 >= lo * t.games; }
+  function inLevel(t, L) { return reaches(t, L.lo) && (L.top ? t.hit * 100 <= L.hi * t.games : t.hit * 100 < L.hi * t.games); }
+  function regulars(p, m) { var w = WORK[m.work]; return p.played.slice(0, LIST_GAMES).filter(function (r) { return r[w.at] >= w.regular; }).length; }
+  // The highest number whose share of the season is inside the level, the row's smallest left out. His last
+  // 10 must then reach the level's floor, and a lower number is not tried when they do not.
+  function pick(p, m, L) {
+    var n = m.ladder.slice(1).filter(function (x) { return inLevel(tally(p.played, m, "atleast", x), L); }).pop();
+    if (n == null) return null;
+    var c = { p: p, m: m, line: n, season: tally(p.played, m, "atleast", n), l10: tally(last(p.played, 10), m, "atleast", n), l5: tally(last(p.played, 5), m, "atleast", n) };
+    return reaches(c.l10, L.lo) ? c : null;
+  }
+  // Season share, more games, last 10, last 5. As whole numbers, never as rounded shares. The last two
+  // are out of 10 and out of 5 for everybody here.
+  function better(a, b) { return b.season.hit * a.season.games - a.season.hit * b.season.games || b.season.games - a.season.games || b.l10.hit - a.l10.hit || b.l5.hit - a.l5.hit; }
+  // What to look at before anything else about him, or nothing. The files never say why a man sat out or
+  // came off, and WEEK 18 GETS NO PASS: that a man was only rested cannot be known from them (Ryan).
+  function doubts(c, h) {
+    var p = c.p, w = WORK[c.m.work], now = p.log[0], d = change(p, c.m.work), out = [], here = p.played.filter(function (r) { return r.club === p.club; }).length;
+    if (h.status || h.doubt) out.push(h.short);
+    if (now.kind === "out") out.push("Did not play in " + p.club + "’s latest game, Week " + now.week + ". The files do not say why");
+    if (now.kind === "played" && p.pos === "QB" && (!now.off || now.words.indexOf("Relief") >= 0)) out.push("Another quarterback played more in his latest game, Week " + now.week + ". The files do not say why");
+    if (here < ALL_CLUB) out.push("Only " + plural(here, "game") + " for " + p.club);
+    if (d && d.work && d.now < d.then) out.push(w.name + " down: " + one(d.now) + " in his last\u00a05, " + one(d.then) + " before");
+    if (d && d.snaps && d.share < d.was) out.push("Offense snaps down: " + pct(d.share) + " in his last\u00a05, " + pct(d.was) + " before");
+    return out;
+  }
+  // One row a man: his best by the same order, then the statistics' own order. `none` had no number at this level.
+  function rankAll(level) {
+    var L = LEVELS[level], out = { list: [], check: [], few: 0, unsettled: 0, out: 0, none: 0 };
+    model.list.forEach(function (p) {
+      var g = p.active && nextGame(p.club), h = health(p);
+      if (!g) return;
+      if (!settled(p)) { out.unsettled++; return; }
+      var able = p.played.length < ALL_GAMES ? [] : MARKETS.filter(function (m) { return regulars(p, m) >= LIST_REGULAR; });
+      if (!able.length) { out.few++; return; }
+      if (h.status === "Out") { out.out++; return; }
+      var c = able.map(function (m) { return pick(p, m, L); }).filter(Boolean).sort(function (a, b) { return better(a, b) || MARKETS.indexOf(a.m) - MARKETS.indexOf(b.m); })[0];
+      if (!c) { out.none++; return; }
+      var w = WORK[c.m.work];
+      Object.assign(c, { game: g, post: tally(p.playoffs, c.m, "atleast", c.line), work: average(p.played, w.at), work5: average(last(p.played, 5), w.at), why: doubts(c, h) });
+      out[c.why.length ? "check" : "list"].push(c);
+    });
+    function order(a, b) { return better(a, b) || Date.parse(a.game.start) - Date.parse(b.game.start) || (a.p.id < b.p.id ? -1 : 1); }
+    out.list.sort(order); out.check.sort(order);
+    out.list.forEach(function (c, i) { var up = out.list[i - 1]; c.place = up && !better(up, c) ? up.place : i + 1; });
+    return out;
+  }
+
   // ---------------------------------------------------------------- drawing
   var model = null, failed = false, busy = false, at = 0, host = null, painted = {}, visits = [], panel = null, league = "nba", scroll = 0, coming = "";
-  var ui = { query: "", game: "", how: false, kept: {}, stat: "pyd", line: {}, more: false };
+  var ui = { query: "", game: "", how: false, kept: {}, stat: "", level: "half", line: {}, more: false };
+  // It opens on All props. Before anybody has the games for that (about Week 11), on the first statistic.
+  function view() { return ui.stat || (model.list.some(function (p) { return p.played.length >= ALL_GAMES; }) ? "all" : MARKETS[0].key); }
   function shown() { return !!(host && host.isConnected); }
   function part(k) { return host.querySelector('[data-ni-part="' + k + '"]'); }
   function paint(k, html, same) {
@@ -311,16 +381,34 @@
   }
   function share(t) { return t.hit + "/" + t.games; }
   function rankRow(c, m) {
-    var p = c.p, h = health(p), w = WORK[m.work];
-    return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id + "|" + m.key + "|" + ui.line[m.key]) + '"><span class="tk-i-no">' + (c.place || "") + "</span>" + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(c.game)) + '</small></span><span class="tk-i-counts"><span><b>' + share(c.season) + "</b> season</span> <span><b>" + share(c.l10) + "</b> L10</span> <span><b>" + share(c.l5) + "</b> L5</span></span>" +
-      '<span class="ni-sub">' + esc(w.name + " " + one(c.work) + " a game, " + one(c.work5) + " in his last\u00a05" + (c.post.games ? " · Playoffs, apart " + share(c.post) : "")) + "</span>" + (h.warn ? '<span class="tk-i-why">' + esc(h.short) + "</span>" : "") + "</span></button></li>";
+    var p = c.p, h = health(p), w = WORK[m.work], n = c.line || ui.line[m.key], why = (h.warn && (!c.why || c.why.indexOf(h.short) < 0) ? [h.short] : []).concat(c.why || []).join(". "), d = c.why && change(p, m.work);
+    return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id + "|" + m.key + "|" + n) + '"><span class="tk-i-no">' + (c.place || "") + "</span>" + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(c.game)) + "</small></span>" + (c.line ? '<span class="tk-i-num">' + esc(n + "+ " + m.name.toLowerCase()) + "</span>" : "") + '<span class="tk-i-counts"><span><b>' + share(c.season) + "</b> season</span> <span><b>" + share(c.l10) + "</b> L10</span> <span><b>" + share(c.l5) + "</b> L5</span></span>" +
+      '<span class="ni-sub">' + esc(w.name + " " + one(c.work) + " a game, " + one(c.work5) + " in his last\u00a05" + (c.post.games ? " · Playoffs, apart " + share(c.post) : "")) + "</span>" +
+      (d && d.work && d.now > d.then ? '<span class="ni-sub">' + esc(w.name + " up: " + one(d.then) + " before his last\u00a05") + "</span>" : "") + (why ? '<span class="tk-i-why">' + esc(why) + "</span>" : "") + "</span></button></li>";
+  }
+  function chips(on) {
+    return '<div class="tk-i-chips" role="group" aria-label="Statistic">' + [{ key: "all", chip: "All props" }].concat(MARKETS).map(function (x) { return '<button type="button" data-ni="stat" data-arg="' + x.key + '" aria-pressed="' + (x.key === on) + '">' + x.chip + "</button>"; }).join("") + "</div>";
+  }
+  function moreHtml(list, show) { return show.length < list.length ? button("more", "Show " + (list.length - show.length) + " more", "tk-btn tk-i-more") : ""; }
+  function allHtml() {
+    var L = LEVELS[ui.level], r = rankAll(ui.level), show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length + r.none;
+    var left = [r.few ? r.few + " with too few games or too little of the ball" : "", r.unsettled ? r.unsettled + " with a game that is not settled" : "", r.out ? r.out + " listed Out" : "", r.none ? r.none + " with no number of ours at this level" : ""].filter(Boolean);
+    function row(c) { return rankRow(c, c.m); }
+    return '<h3 class="tk-h">All props</h3>' + chips("all") + '<p class="tk-i-lab" id="niLevel">How often he reached his number this season</p><div class="tk-i-levels" role="group" aria-labelledby="niLevel">' + Object.keys(LEVELS).map(function (k) { return '<button type="button" data-ni="level" data-arg="' + k + '" aria-pressed="' + (k === ui.level) + '">' + LEVELS[k].name + "<small>" + LEVELS[k].says + "</small></button>"; }).join("") + "</div>" +
+      (ui.level === "under" ? '<p class="tk-note" data-ni-under><b>Under half does not mean the Under.</b> Each number is still that many or more, and he reached it in fewer than half of his past games.</p>' : "") +
+      (r.list.length ? '<p class="tk-note">Each player’s own number, picked from his past games. Highest season share first. Not a chance for this game.</p><ol class="tk-i-list">' + show.map(row).join("") + "</ol>" + moreHtml(r.list, show)
+        : '<p class="tk-wait">Nobody with a game to come has a number he reached in ' + L.says + " of his games, with nothing to check first.</p>") +
+      (r.check.length ? '<h3 class="tk-h">Check first</h3><p class="tk-note">The same rule, with something to look at before you use it. They have no place above.</p><ol class="tk-i-list">' + r.check.map(row).join("") + "</ol>" : "") +
+      '<p class="tk-note" data-ni-left>' + plural(n, "player") + " compared, each with " + ALL_GAMES + " or more games and a regular share of the ball." + (left.length ? " Not listed: " + left.join(", ") + "." : "") + " Search finds anybody.</p>" +
+      '<p class="tk-note">Picking a number from a man’s past makes that past look better than what usually follows. Over 16 games, luck alone can move a share by about 12 points either way, so places close together mean very little. These numbers are ours, not DraftKings’ lines.</p>';
   }
   function rankHtml() {
     if (!upcoming().length) return "";
-    var m = market(ui.stat), line = ui.line[m.key] = ui.line[m.key] || m.open, r = rank(m, line), w = WORK[m.work], show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length;
+    if (view() === "all") return allHtml();
+    var m = market(view()), line = ui.line[m.key] = ui.line[m.key] || m.open, r = rank(m, line), w = WORK[m.work], show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length;
     var left = [r.few ? r.few + " with too few games or too little of the ball" : "", r.unsettled ? r.unsettled + " with a game that is not settled" : "", r.out ? r.out + " listed Out" : ""].filter(Boolean);
-    return '<h3 class="tk-h">Who cleared it most often</h3><div class="tk-i-chips" role="group" aria-label="Statistic">' + MARKETS.map(function (x) { return '<button type="button" data-ni="stat" data-arg="' + x.key + '" aria-pressed="' + (x === m) + '">' + x.chip + "</button>"; }).join("") + '</div><div class="ni-ladder" role="group" aria-label="Number, the same for everybody">' + m.ladder.map(function (x) { return '<button type="button" data-ni="line" data-arg="' + x + '" aria-pressed="' + (x === line) + '">' + x + "+</button>"; }).join("") + "</div>" +
-      (r.list.length ? '<p class="tk-note">Share of ' + model.data.season + ' regular season games with ' + line + "+ " + m.name.toLowerCase() + ', highest first. Past games. Not a chance for this game.</p><ol class="tk-i-list">' + show.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" + (show.length < r.list.length ? button("more", "Show " + (r.list.length - show.length) + " more", "tk-btn tk-i-more") : "")
+    return '<h3 class="tk-h">Who cleared it most often</h3>' + chips(m.key) + '<div class="ni-ladder" role="group" aria-label="Number, the same for everybody">' + m.ladder.map(function (x) { return '<button type="button" data-ni="line" data-arg="' + x + '" aria-pressed="' + (x === line) + '">' + x + "+</button>"; }).join("") + "</div>" +
+      (r.list.length ? '<p class="tk-note">Share of ' + model.data.season + ' regular season games with ' + line + "+ " + m.name.toLowerCase() + ', highest first. Past games. Not a chance for this game.</p><ol class="tk-i-list">' + show.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" + moreHtml(r.list, show)
         : '<p class="tk-wait">Nobody with a game to come can be listed for this statistic.</p>') +
       (r.check.length ? '<h3 class="tk-h">Check first</h3><p class="tk-note">Listed Questionable or Doubtful, or the report leaves a doubt about them, so they have no place above.</p><ol class="tk-i-list">' + r.check.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" : "") +
       '<p class="tk-note" data-ni-left>' + plural(n, "player") + " compared, each with " + LIST_GAMES + " or more games and " + w.regular + " or more " + w.name.toLowerCase() + " in at least " + LIST_REGULAR + " of his last " + LIST_GAMES + "." + (left.length ? " Left out: " + left.join(", ") + "." : "") + " Search finds anybody.</p>" +
@@ -345,6 +433,9 @@
       ["Left out", "a club’s game is held out for everybody on it when its snap counts, its players’ statistics and its totals do not agree. The page names it. This is a consistency check on one source, and a man listed for a snap or two too few could go unseen."],
       ["Not confirmed", "means his club’s special teams list looks short, so nobody can say he did not play."],
       ["Low snaps", "is 30 points or more under his usual share of the offense. The files do not say why, and they do not mark a man who left early."],
+      ["All props", "gives each player one number of his own: the highest in our steps that he reached in the share of games you chose, if his last 10 reach the lower end of it too. Each step row’s smallest number is left out. The statistic with his highest share is his one row. Players in one game tend to rise and fall together. This has not been tried out on past NFL seasons."],
+      ["Check first, in All props", "is for an injury listing, less work or fewer snaps in his last 5, his club’s latest game missed, a quarterback who was not the one who played most in it, or fewer than " + ALL_CLUB + " games for his club."],
+      ["Week 18", "counts like any other week. Some clubs rest players then. The files do not say who was rested and who was hurt, so nobody is excused for it."],
       ["Playoffs", "are always apart from the season, and in no other count."],
       ["Injuries", "come from the league’s report. It does not list who is inactive on game day, so check before you bet."],
       ["What it is not", "a forecast, a chance or a reason to bet. There are no odds here."]
@@ -446,7 +537,8 @@
     open: open,
     all: function () { ui.all = true; },
     stat: function (k) { ui.stat = k; ui.more = false; },
-    line: function (n) { ui.line[ui.stat] = Number(n); ui.more = false; },
+    level: function (k) { ui.level = k; ui.more = false; },
+    line: function (n) { ui.line[view()] = Number(n); ui.more = false; },
     more: function () { ui.more = true; },
     game: function (id) { ui.game = id; ui.all = false; window.scrollTo(0, 0); },
     back: function () { if (place() != null) history.back(); else panel = null; },
@@ -519,6 +611,6 @@
   SP.nflIdeas = {
     on: ON, render: render, choice: choice, home: function () { return ON && league === "nfl" ? "#/ideas/nfl" : "#/ideas"; },
     math: { MARKETS: MARKETS, index: index, tally: tally, change: change, readLine: readLine, reform: reform, median: median },
-    ranked: function (key, line) { return rank(market(key), line); }
+    ranked: function (key, line) { return rank(market(key), line); }, rankedAll: rankAll
   };
 })();
