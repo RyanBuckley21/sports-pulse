@@ -27,3 +27,8 @@
 @media (max-width: 355px) { .ni .ni-log { font-size: 13px; } }
 .ni .tk-i-table thead th { padding-left: 8px; }
 .ni .tk-i-table thead th:first-child { padding-left: 0; }
+/* The number everybody is held to. Six at most, so they share the width and none is off the edge. */
+.ni .ni-ladder { display: flex; gap: 6px; margin: 2px 0 8px; }
+.ni .ni-ladder button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 13px; background: #ffffff14; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+.ni .ni-ladder [aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.ni .tk-i-main .tk-i-counts { display: block; margin: 1px 0; }

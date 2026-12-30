@@ -188,6 +188,9 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
 - **A game to come must be of the file's own season**, read from the game id, so January is still last year's. Season over: no next game, no status.
 - A missing game of any club he was on that could have been his is said (`missing`). A share nobody can read is a dash, never 0.
 - Playoffs are in no season count. A number is as typed or nothing. Not listed is never healthy, and no report is not "not listed".
+- **The ranked list holds everybody to one number the reader picks from a fixed row** (`ladder`), never a number chosen for each
+  man. A man with any game not settled is left off and counted. Questionable, Doubtful and anybody the report leaves in doubt are apart, with no place. No bar, number
+  or order here is ever tuned to how often things were cleared.
 - **Each half asks only for its own files.** `choice` and `home` are all the shared pages know of this one.
 - Its classes start with `ni-`; it borrows the ticket's looks and none of its code.
 
