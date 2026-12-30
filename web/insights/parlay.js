@@ -364,9 +364,12 @@
     // A BET GOES WHEN IT RUNS OUT, not at the next tick of a page timer, which was up to half a
     // minute late for the offer and a minute for the prices. `look` first: with the offer over
     // the calculator says so and the parlay loses its boost in the same breath. A NO BET goes
-    // too, when the first price it rests on does (2026-12-30).
+    // too, when the first price it rests on does (2026-12-30). ONE THAT RAN OUT SINCE IT WAS
+    // GIVEN GOES AT ONCE: with the timer set only for a time still ahead, a BET that ended while
+    // the page was being drawn stayed on it (the owner's reviewer, the same day). It cannot go
+    // round: the next answer is asked after that time, so it never rests on it again.
     clearTimeout(runsOut);
-    if (a && a.status !== "UNAVAILABLE" && isFinite(a.boost.until) && a.boost.until > Date.now()) runsOut = setTimeout(function () { SP.offers.look(); draw(); }, a.boost.until - Date.now() + 20);
+    if (a && (a.lapsed || a.status !== "UNAVAILABLE") && isFinite(a.boost.until)) runsOut = setTimeout(function () { SP.offers.look(); draw(); }, Math.max(0, a.boost.until - Date.now()) + 20);
     // A price typed below can change the words above it. The field stays under his thumb.
     var by = typing ? box.getBoundingClientRect().top - was : 0;
     if (by) window.scrollBy(0, by);

@@ -135,12 +135,13 @@
   //   market  an independent book's     dk  DraftKings' own     old  nobody's: prices too
   //   old to use, and the ticket named is only one to look up
   function work(t, now) {
-    var all = games(now), mine = all.filter(function (g) { return inOffer(g, t); }), legs = [], out = { t: t, games: mine, all: all, at: now };
+    var all = games(now), mine = all.filter(function (g) { return inOffer(g, t); }), legs = [], dk = null, out = { t: t, games: mine, all: all, at: now };
     mine.forEach(function (g) { legs = legs.concat(legsOf(g, now)); });
     function by(k) { return M.search(legs.map(function (l) { return Object.assign({ p: l[k] }, l); }), t); }
     [["market", "market"], ["dk", "dk"], ["old", "last"]].some(function (s) {
       var r = by(s[1]);
       out.source = s[0]; out.search = r;
+      if (s[0] === "dk") dk = r;
       return !!r.best;
     });
     // WHO MADE THE BOARD. `hand` is the games whose prices were typed, `wait` those of them
@@ -156,22 +157,30 @@
       out.simpler = s.simpler ? ticket(s.simpler.legs, t, out.source) : null;
       out.kind = out.source === "old" ? "old" : "ticket";
       out.why = out.kind === "old" ? "No current prices for both sides of these games." : "";
+      out.partial = out.kind === "old" ? cut(dk) : "";
       return out;
+    }
+    // WHY A SEARCH DID NOT TRY EVERY TICKET, or "" when it did.
+    function cut(s) {
+      return s.skipped.length ? "Too many games to try every ticket. Choose one day or fewer sports."
+        : s.more ? "No ticket of up to " + s.tried[s.tried.length - 1] + " legs pays " + R().signed(t.total) + " or more. The offer allows more legs, and those were not checked." : "";
     }
     // A league that did not load may have games, so nothing here says it has none (2026-12-30).
     var names = (data.insights.ui && data.insights.ui.sport_labels) || {}, lost = (data.insights.games_failed || []).filter(function (x) { return t.sports.length ? t.sports.indexOf(x) >= 0 : SPORTS.some(function (y) { return y[0] === x; }); });
+    var missing = M.listed(lost.map(function (x) { return names[x] || x.toUpperCase(); })) + " games did not load in this update";
     var known = all.map(function (g) { return g.sport; });
     out.kind = t.sports.length && !t.sports.some(function (x) { return known.indexOf(x) >= 0; }) && t.sports.indexOf("other") >= 0 ? "uncovered" : "none";
-    out.why = out.kind === "uncovered" ? "This page has no prices for that sport."
-      : lost.length ? M.listed(lost.map(function (x) { return names[x] || x.toUpperCase(); })) + " games did not load in this update, and the offer covers them."
+    // NOT EVERY TICKET WAS TRIED, so "no ticket fits" is more than this knows (2026-12-30):
+    // over "Too many games to try every ticket" it contradicted itself. Nor were they where the
+    // offer covers another sport beside these.
+    out.partial = out.kind === "uncovered" ? "" : t.sports.indexOf("other") >= 0 ? "The offer also covers a sport this page has no prices for. No ticket was found in the games that are here."
+      : lost.length ? missing + ", and the offer covers them."
+      : mine.length ? cut(s) : "";
+    out.why = out.partial ? out.partial
+      : out.kind === "uncovered" ? (t.sports.length < 2 ? "This page has no prices for that sport." : (lost.length ? missing : "No game that fits is left to start here") + ", and this page has no prices for the other sport.")
       : !mine.length ? "No game that fits is left to start."
-      : s.skipped.length && !s.qualifying ? "Too many games to try every ticket. Choose one day or fewer sports."
-      : s.more ? "No ticket of up to " + s.tried[s.tried.length - 1] + " legs pays " + R().signed(t.total) + " or more. The offer allows more legs, and those were not checked."
       : s.eligible < t.min ? "The offer needs " + t.min + (t.min === 1 ? " leg" : " legs") + " and " + (s.eligible ? "only " + s.eligible : "no") + " side" + (s.eligible === 1 ? "" : "s") + " up to +100 " + (s.eligible === 1 ? "fits" : "fit") + "."
       : "No combination of these games pays " + (t.total == null ? "enough" : R().signed(t.total) + " or more") + " with no leg longer than +100.";
-    // NOT EVERY TICKET WAS TRIED, so "no ticket fits" is more than this knows (2026-12-30):
-    // over "Too many games to try every ticket" it contradicted itself.
-    out.partial = out.kind === "none" && (lost.length > 0 || (mine.length > 0 && (s.skipped.length > 0 || s.more)));
     return out;
   }
   function ticket(legs, t, source, told) {
@@ -197,7 +206,7 @@
   // ticket to look up", which rests on old prices, is "nothing fits" of what he priced.
   function answer(r, tapped) {
     var ticket = r.kind === "ticket", none = tapped && !ticket;
-    return { kind: none ? "none" : r.kind, why: none && !r.partial ? "None of the " + plural(r.from, "game") + " you priced makes a ticket that fits." : r.why || null, source: none ? "dk" : r.source, by: tapped ? "done" : r.hand.length ? "preview" : "page",
+    return { kind: none ? "none" : r.kind, why: none ? r.partial || "None of the " + plural(r.from, "game") + " you priced makes a ticket that fits." : r.why || null, source: none ? "dk" : r.source, by: tapped ? "done" : r.hand.length ? "preview" : "page",
              from: r.from, of: r.games.length, allowance: allowance(), best: ticket ? stored(r.best) : null, simpler: ticket ? stored(r.simpler) : null };
   }
 
@@ -637,7 +646,7 @@
       (s.exported_at ? "Last export: " + esc(clock(Date.parse(s.exported_at))) + "." : s.offers ? "<b>Never exported.</b>" : "") + "</p>";
     if (s.offers) {
       out += '<div class="of-sum"><p>' + plural(s.offers, "offer") + " you entered: " + c.used + " used, " + c.declined + " declined, " + c.expired + " expired, " + c.open + " open." +
-        (s.none ? " " + s.none + " had no ticket that fit." : "") + (s.old ? " " + s.old + " had no current prices." : "") + (s.unfinished ? " <b>" + s.unfinished + " with prices typed and Done never tapped</b>, so nothing is counted for " + (s.unfinished === 1 ? "it" : "them") + "." : "") + (s.uncovered ? " " + s.uncovered + " in a sport not covered here." : "") + (s.removed ? " " + s.removed + " removed." : "") +
+        (s.none ? " " + s.none + " ended with no ticket found." : "") + (s.old ? " " + s.old + " had no current prices." : "") + (s.unfinished ? " <b>" + s.unfinished + " with prices typed and Done never tapped</b>, so nothing is counted for " + (s.unfinished === 1 ? "it" : "them") + "." : "") + (s.uncovered ? " " + s.uncovered + " in a sport not covered here." : "") + (s.removed ? " " + s.removed + " removed." : "") +
         " Offers you got and did not enter are not in any number here.</p>" +
         money("", "yours", '<span class="ev" data-kind="yours">Your bets</span>', s.bets, (s.waiting ? " " + s.waiting + " waiting." : "") + (s.unconfirmed ? " " + s.unconfirmed + " used with amounts not confirmed, in no dollar figure here." : "") + (s.betSets && s.betSets < s.bets.n ? " They rest on " + plural(s.betSets, "separate set") + " of games." : "")) +
         money("First finished comparison of each offer","hypothetical", SP.evidence.tag("hypothetical"), s.paper, (s.unsettled ? " <b>" + s.unsettled + " not settled</b> and in no figure here" + (s.due ? ", " + s.due + " of them with a game that has started or passed and no result marked" : ", none of whose games has started") + "." : "") + (s.paperSets && s.paperSets < s.paper.n ? " They rest on " + plural(s.paperSets, "separate set") + " of games, because tickets that share a game win and lose together." : "") +
@@ -724,7 +733,7 @@
     if (!r.hand.length) return e.began ? '<p class="of-note" data-began>You typed prices for this offer, the first at ' + esc(clock(Date.parse(e.began))) + ", and did not finish. They are not kept: type what DraftKings shows now.</p>" : "";
     var names = r.wait.map(function (g) { return g.sides[0].side + " @ " + g.sides[1].side; });
     return '<button type="button" class="of-btn is-main" data-of="finish"' + (names.length ? " disabled" : "") + '>Done entering prices</button><p class="of-note">' + (names.length ? "First finish " + esc(names.join(", ")) + ": both sides, read in the last 15 minutes. " : "") +
-      "The answer below is a preview" + (r.from ? " from " + plural(r.from, "game") : "") + ". Your journal counts nothing for this offer until you tap this, and then keeps the first answer, even if nothing fits.</p>";
+      "The answer below is a preview" + (r.from ? " from " + plural(r.from, "game") : "") + ". Your journal counts nothing for this offer until you tap this, and then keeps the first answer, even if no ticket is found.</p>";
   }
   function refresh() {
     clearTimeout(timer); timer = null;
@@ -767,7 +776,7 @@
   function keptWords(e, r, now) {
     var s = e && e.suggestion;
     if (!J.final(s)) return "";
-    if (s.kind !== "ticket") return r.kind === "ticket" ? '<p class="of-note" data-first>Your journal counts your comparison at ' + esc(clock(Date.parse(s.at))) + ", when no ticket fitted. This newer answer is kept beside it and not counted.</p>" : "";
+    if (s.kind !== "ticket") return r.kind === "ticket" ? '<p class="of-note" data-first>Your journal counts your comparison at ' + esc(clock(Date.parse(s.at))) + ", when no ticket was found. This newer answer is kept beside it and not counted.</p>" : "";
     if (J.locked(e, now)) return '<p class="of-warn">A game in the first ticket named for this offer has begun, so your journal has stopped. This newer answer is not saved.</p>';
     return r.kind === "ticket" && !J.same(s, { kind: "ticket", source: r.source, best: stored(r.best), simpler: stored(r.simpler) })
       ? '<p class="of-note" data-first>Your journal counts the first finished comparison for this offer, at ' + esc(clock(Date.parse(s.at))) + " from " + whose(s) + ": " + esc(s.best.legs.map(function (l) { return l.side; }).join(" + ")) + ". This newer one is kept beside it and not counted.</p>" : "";

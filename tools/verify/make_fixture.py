@@ -555,7 +555,7 @@ def _boost_proofs():
     boards = {"five": page(five), "46": page([one] * 46), "47": page([one] * 47), "none": page([]), "three": page([one] * 3), "short": page([(-240, 200)] * 3),
               "five, no NFL": page(five, failed=["nfl"]), "none, no NFL": page([], failed=["nfl"]), "three, no NFL": page([one] * 3, failed=["nfl"]),
               "five, one checked": unshopped(page(five), 1), "short, one dark": dark(page([(-240, 200)] * 3)),
-              "current": reference(up + datetime.timedelta(minutes=2)), "lapsed": reference(up - datetime.timedelta(seconds=5)), "gone": reference(None)}
+              "current": reference(up + datetime.timedelta(seconds=70)), "lapsed": reference(up - datetime.timedelta(seconds=5)), "gone": reference(None)}
     big, one_leg = {"boost_pct": 50, "min_total_american": 800}, {"boost_pct": 25, "min_legs": 1, "max_legs": 1}
     small = {"boost_pct": 5, "min_legs": 2}
     cases = []

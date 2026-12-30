@@ -895,10 +895,12 @@
   //   ticket  the best ticket of checked legs, if it is worth its stake
   //   none    PROOF that no ticket the terms allow is, with every leg at the most it can be
   //           now: its checked chance while that is current, `most` once it is not
+  //   began   when it was asked. The work takes time and prices do not wait for it, so whatever
+  //           is said from this has to look at `until` again when it is said
   //   untried `possible`'s answer on the legs checked now: not false means more prices would
   //           not settle it, because the search for `ticket` did not look everywhere
   function boostAfter(board, judge, day, promo) {
-    var pct = promo ? num(promo.boost) : null, out = { entered: pct != null && pct > 0, ticket: null, least: null };
+    var pct = promo ? num(promo.boost) : null, out = { entered: pct != null && pct > 0, ticket: null, least: null, began: Date.now() };
     if (!out.entered) return out;
     var pool = sourceLegs(board).filter(function (l) {
       return live(l) && (!day || legDay(l) === day);
@@ -909,7 +911,7 @@
     out.need = Math.max(1, Math.floor(num(promo.legs) || 2));
     out.games = Object.keys(games);
     out.legs = pool.length;
-    var held = pool.filter(function (l) { return l.sure && l.until > Date.now(); });
+    var held = pool.filter(function (l) { return l.sure && l.until > out.began; });
     out.unsure = pool.length - held.length;
     out.ticket = best(pool.filter(function (l) { return l.sure; }));
     // When the first price read behind any leg runs out. NaN when one has no time.
