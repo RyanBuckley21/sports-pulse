@@ -2142,8 +2142,73 @@ async function parlayChecks(browser, base) {
   ok("THE BOOST'S ANSWER IS THE SAME ON THE PAGE AND IN THE RECORD, all five kinds of it", differ.length === 0 &&
      Object.keys(codes).sort().join() === "BET bet,NO BET no_ticket_worth_it,NO BET too_few_games,UNAVAILABLE expired,UNAVAILABLE legs_unverified", differ.join(" | ") || Object.keys(codes).join());
   ok("  NO BET only when every price was read, or the terms cannot be met; otherwise it says what is missing",
-     /4 games are left and these terms need 5 legs/.test(codes["NO BET too_few_games"]) && /No ticket that fits is worth its stake, even with the unchecked legs at their best/.test(codes["NO BET no_ticket_worth_it"]) &&
+     /4 games are left on this page and these terms need 5 legs/.test(codes["NO BET too_few_games"]) && /No ticket that fits is worth its stake, even with the unchecked legs at their best/.test(codes["NO BET no_ticket_worth_it"]) &&
      /8 of 8 legs have no current price from other books/.test(codes["UNAVAILABLE legs_unverified"]), JSON.stringify(codes));
+
+  // ---- NO BET IS A PROOF, NOT AN EMPTY SEARCH (2026-12-30): make_fixture._boost_proofs.
+  const all = JSON.parse(fs.readFileSync(path.join(WEB, "data.json"), "utf8")), proof = all.verify_boost_proofs;
+  const terms = (x) => ({ boost: String(x.boost_pct), legs: String(x.min_legs), maxlegs: x.max_legs == null ? "" : String(x.max_legs), total: x.min_total_american ? "+" + x.min_total_american : "", floor: x.leg_floor_american == null ? "" : String(x.leg_floor_american) });
+  p = await open("morning", { at: new Date(new Date(proof.now).getTime() - 2 * 60e3) });      // `open` adds the two minutes back
+  const ruled = await p.evaluate(([boards, asks, day]) => asks.map((x) => {
+    const a = SP.picks.boost(JSON.parse(boards[x.board]), day, { day: day, sports: x.sports, t: {}, promo: x.terms });
+    return { status: a.status, code: a.code, line: a.line, legs: a.status === "BET" ? a.boost.ticket.legs.length : 0, value: a.status === "BET" ? a.boost.ticket.ev : null };
+  }), [proof.boards, proof.cases.map((x) => ({ board: x.board, sports: x.sports, terms: terms(x.promo) })), proof.day]);
+  const line = {}, off2 = proof.cases.filter((x, i) => {
+    const g = ruled[i], w = x.python || x.page; line[x.name] = g.line;
+    return g.status !== w[0] || g.code !== w[1] || (x.python && (g.legs !== x.legs || (g.value || 0).toFixed(9) !== (x.value || 0).toFixed(9)));
+  }).map((x) => x.name + ": page " + JSON.stringify(ruled[proof.cases.indexOf(x)]));
+  ok("NO BET IS SAID ONLY WHERE IT IS PROVEN, the same on the page and in the record, on 28 made-up pages: sizes, 47 games, a league missing, a sport not here, a comparison run out", off2.length === 0 && ruled.length === 28, off2.join(" | "));
+  ok("  and each says what it did not look at", /looks for tickets of 2 to 4 legs\. A longer one/.test(line["2 to 5 legs"]) && /too many 5-leg tickets/.test(line["47 games"]) &&
+     /NFL games did not load/.test(line["NFL offer, the NFL missing"]) && !/games are left/.test(line["NFL offer, the NFL missing"]) && /a sport this page has no prices for/.test(line["hockey offer"]) &&
+     /for the games on this page, with no leg longer than \+100/.test(line["nothing worth it"]), JSON.stringify(line));
+  const sided = JSON.parse(all.verify_possible).map(([legs, x, want]) => [legs.map(([g, a, f]) => ({ sport: "nba", id: g, american: a, decimal: 1 + (a > 0 ? a / 100 : 100 / -a), fair: f })), terms(x), want]);
+  const apart = await p.evaluate((rows) => rows.filter(([legs, x, want]) => { const a = SP.bets.possible(legs, x); return a.answer !== want[0] || a.size !== want[1]; }).length +
+    (rows.filter((r) => r[2][0]).slice(0, 1).every(([legs, x]) => SP.bets.possible(legs, x, 0.5).answer === null) ? 0 : 1000), sided);
+  ok("  ANY TICKET AT ALL? bets.js and parlay_boost say the same on 300 made-up boards, and out of steps is not a no", sided.length === 300 && apart === 0, apart + " apart");
+  await close(p);
+
+  // ---- A CLOCK THAT RUNS WHILE THE ANSWER IS WORKED OUT OR DRAWN (the owner's reviewer,
+  // 2026-12-30). `late` moves time on by itself inside the work: on the page's Nth read of the
+  // clock, for every N it reads, the last one too: a BET was given on a price that had gone
+  // by the last read, and this left that read out (the reviewer's third look).
+  p = await open("morning", { at: new Date(new Date(proof.now).getTime() - 2 * 60e3) });
+  const raced = await p.evaluate(([boards, cases, day]) => {
+    const real = Date.now, t0 = real(), out = {};
+    cases.forEach((c) => {
+      const data = JSON.parse(boards[c.board]), seen = [];
+      let reads = 0;
+      const ask = (at) => { let n = 0, late = 0; Date.now = () => { if (++n === at) late = c.jump; return t0 + late; };
+        try { const a = SP.picks.boost(data, day, { day: day, sports: [], t: c.ends == null ? {} : { expires: t0 + c.ends }, promo: c.terms }); reads = Math.max(reads, n); return { a, n }; } finally { Date.now = real; } };
+      seen.push(ask(0).a.status + " " + ask(0).a.code);
+      for (let at = 1; at <= reads; at++) { const x = ask(at); if (x.n < at) continue;      // time never moved: this answer reads the clock less often
+        seen.push(x.a.status + " " + x.a.code + (x.a.lapsed ? " again" : "")); }
+      out[c.name] = { reads: reads, first: seen[0], after: seen.slice(1) };
+    });
+    return out;
+  }, [proof.boards, [["reference", "current", { boost_pct: 25, min_legs: 1, max_legs: 1 }, null, 90e3], ["bet", "five", { boost_pct: 50, min_legs: 3, max_legs: 5, min_total_american: 800 }, null, 15 * 60e3],
+    ["bet, offer over", "five", { boost_pct: 50, min_legs: 3, max_legs: 5, min_total_american: 800 }, 60e3, 2 * 60e3], ["no bet, offer over", "short", { boost_pct: 5, min_legs: 2 }, 60e3, 2 * 60e3],
+    ["too few, offer over", "three", { boost_pct: 50, min_legs: 5 }, 60e3, 2 * 60e3]].map(([name, board, x, ends, jump]) => ({ name, board, terms: terms(x), ends, jump })), proof.day]);
+  const wrongAt = Object.keys(raced).filter((k) => /UNAVAILABLE/.test(raced[k].first) || raced[k].reads < 3 || raced[k].after.some((x) => !/^UNAVAILABLE/.test(x)));
+  ok("NO ANSWER OUTLIVES WHAT IT RESTS ON WHILE IT IS WORKED OUT: a comparison, a price or the offer running out at any read of the clock", wrongAt.length === 0 && /legs_unverified again/.test(raced.reference.after.join()) && /offer_ended again/.test(raced["too few, offer over"].after.join()), JSON.stringify(raced));
+  await close(p);
+  // Drawn, on the real page: time runs out between the answer and the timer that takes it down.
+  const drawnLate = async (board, x, jump, days) => {
+    const at = new Date(proof.now).getTime(), q = await open("morning", { at: new Date(at - 2 * 60e3), edit: (i) => { const d = JSON.parse(proof.boards[board]).insights; Object.keys(i).forEach((k) => { if (!(k in d) && k !== "ui") delete i[k]; }); Object.assign(i, d); } });
+    await q.clock.pauseAt(new Date(at + 1000)); await goRoute(q, "#/parlay");
+    await q.evaluate(() => { const f = SP.picks.boost; window.asked = 0; window.shift = 0; const real = Date.now; Date.now = () => real() + window.shift; SP.picks.boost = function () { const a = f.apply(this, arguments); window.asked++; if (window.jump && a && a.status !== "UNAVAILABLE") { window.was = a.status; window.shift = window.jump; window.jump = 0; } return a; }; });
+    await q.evaluate((j) => { window.jump = j; const set = window.setTimeout; window.longest = 0; window.setTimeout = function (f, ms) { window.longest = Math.max(window.longest, ms || 0); return set.apply(window, arguments); }; }, jump);
+    if (days) x = Object.assign({ expires: await q.evaluate((d) => { const t = new Date(Date.now() + d * 864e5); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }, days) }, x);
+    await enterOffer(q, Object.assign({ stake: "10" }, x));
+    await q.clock.runFor(100); const asked = await q.evaluate(() => window.asked); await q.clock.runFor(2000);
+    const got = await q.evaluate((n) => ({ was: window.was, status: (document.querySelector(".pick-boost") || { dataset: {} }).dataset.status, code: (document.querySelector(".pick-boost") || { dataset: {} }).dataset.code, asked: n, more: window.asked - n, longest: window.longest }), asked);
+    await close(q); return got;
+  };
+  const [lateNo, lateBet] = await Promise.all([drawnLate("current", { boost: "25", min: "1", max: "1" }, 90e3), drawnLate("five", { boost: "50", min: "3", max: "5", total: "+800" }, 15 * 60e3)]);
+  ok("  AND NONE STAYS ON THE PAGE WHEN ITS TIME RAN OUT WHILE IT WAS DRAWN: gone within a tenth of a second, and not asked for over and over",
+     lateNo.was === "NO BET" && lateNo.code === "legs_unverified" && lateBet.was === "BET" && lateBet.code === "expired" && lateNo.asked <= 6 && lateBet.asked <= 6 && lateNo.more === 0 && lateBet.more === 0, JSON.stringify([lateNo, lateBet]));
+  // A browser's timer holds 24.8 days. Past that it fires at once, and drew the page over and over.
+  const month = await drawnLate("three", { boost: "50", min: "4" }, 0, 30);
+  ok("  an offer that ends in 30 days is not asked about again and again: no timer is longer than a browser can hold", month.status === "NO BET" && month.code === "too_few_games" && month.more === 0 && month.longest === 2147483647, JSON.stringify(month));
 
   // ---- where the old addresses go, and what was saved before
   p = await open("morning", { route: "#/bets" });
@@ -3475,6 +3540,31 @@ async function offerChecks(browser, base) {
   ok("  and a reload then does not enter it again", (await book(p)).entries.length === 1 && /50% boost/.test(await say(p, "terms")));
   await close(p);
 
+  // ---- "NO TICKET FITS" ONLY WHERE EVERY TICKET WAS TRIED (2026-12-30). EDIT: one made-up
+  // game over and over, so nothing depends on the fixture's own prices.
+  const many = (n, home, away, lost) => ({ edit: (i) => {
+    const pair = fx.legs.filter((l) => l.id === fx.legs[0].id && l.sport === fx.legs[0].sport);
+    i.bets.legs = [].concat(...Array.from({ length: n }, (_, k) => pair.map((l, s) => Object.assign({}, l, { id: "m" + k, side: "ab"[s] + k, opponent: "ba"[s] + k, american: [home, away][s], decimal: 1 + (s ? away / 100 : 100 / -home), shop: null }))));
+    if (lost) i.games_failed = lost;
+  } });
+  const told = async (o, f) => { const q = await open(o); await enter(q, Object.assign({ boost: "50", stake: "25" }, f)); const x = { text: await say(q, "results"), kept: (await book(q)).entries[0].suggestion }; await close(q); return x; };
+  const [crowd, longer, truly, missing] = await Promise.all([told(many(47, -150, 135), { min: "5", max: "5" }), told(many(16, -2000, 1000), { min: "1", total: "+110" }),
+    told(many(3, -150, 135), { min: "2", max: "3", total: "+900" }), told(many(3, -150, 135, ["nba", "nfl", "nhl", "cfb"]), { min: "5" })]);
+  ok("TOO MANY TICKETS TO TRY IS NOT 'NO TICKET FITS', on the page and in the journal", /Not every ticket was tried\. Too many games to try every ticket/.test(crowd.text) && !/No ticket fits/.test(crowd.text) && crowd.kept.kind === "none", crowd.text);
+  ok("  nor is stopping short of the legs the offer allows", /Not every ticket was tried\. No ticket of up to \d+ legs pays \+110 or more\. The offer allows more legs, and those were not checked/.test(longer.text), longer.text);
+  ok("  nor is a league that did not load", /Not every ticket was tried\. .*did not load in this update, and the offer covers them/.test(missing.text), missing.text);
+  // The owner's reviewer's two (2026-12-30): an offer for the NBA and another sport, and one of
+  // 13 legs or more, which tried no size at all. `both` still names a ticket when one is here.
+  const mixed = async (f) => { const q = await open(many(3, -150, 135)); await q.click('[data-of="day"][data-value="any"]').catch(() => {}); await q.click('[data-of="sport"][data-value="' + fx.legs[0].sport + '"]'); await q.click('[data-of="sport"][data-value="other"]');
+    await enter(q, Object.assign({ boost: "50", stake: "25", min: "2", max: "5" }, f)); const x = { text: await say(q, "results"), kept: (await book(q)).entries[0].suggestion }; await q.evaluate(() => { document.querySelector(".of-journal").open = true; }); x.journal = await say(q, "journal"); await close(q); return x; };
+  const [beside, both, thirteen, crowded] = await Promise.all([mixed({ total: "+800" }), mixed({}), told(many(13, -150, 135), { boost: "200", min: "13" }), told(many(24, -150, 135), { boost: "200", min: "13" })]);
+  ok("  NOR IS A SPORT THIS PAGE DOES NOT HAVE, beside one it does, in the journal too", /Not every ticket was tried\. The offer also covers a sport this page has no prices for/.test(beside.text) && !/No ticket fits/.test(beside.text) && beside.kept.kind === "none" &&
+     /1 open\. 1 counted as no ticket found\./.test(beside.journal) && !/no ticket that fit|fitted/.test(beside.journal), beside.text + " / " + beside.journal);
+  ok("  and a ticket from the games that are here is still named", /Highest estimated value among tickets checked/.test(both.text) && both.kept.kind === "ticket", both.text.slice(0, 200));
+  ok("  13 LEGS OR MORE IS LOOKED AT, one size and no more; with too many it says that", /Checked: tickets of 13 legs/.test(thirteen.text) && thirteen.kept.kind === "ticket" && thirteen.kept.best.legs.length === 13 &&
+     /Not every ticket was tried\. Too many games to try every ticket/.test(crowded.text) && !/No ticket fits/.test(crowded.text), [thirteen.text.slice(0, 160), crowded.text.slice(0, 200)].join(" / "));
+  ok("  and where every one was, it still says so", /No ticket fits this offer\. No combination of these games pays \+900 or more with no leg longer than \+100\./.test(truly.text), truly.text);
+
   // ---- offers that fit nothing, or are over
   p = await open();
   await enter(p, { boost: "50", stake: "25", min: "2", floor: "110", total: "900" });
@@ -3579,7 +3669,7 @@ async function offerJournalChecks(browser, base) {
   await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await goRoute(p, "#/offer");
   await p.evaluate(() => { document.querySelector(".of-journal").open = true; }); await p.waitForTimeout(80);
   let j = await say(p, "journal");
-  ok("the journal says these are the offers entered, not all that were received", /5 offers you entered: 2 used, 1 declined, 1 expired, 1 open\. 1 had no ticket that fit\. Offers you got and did not enter are not in any number here\./.test(j), j.slice(0, 500));
+  ok("the journal says these are the offers entered, not all that were received", /5 offers you entered: 2 used, 1 declined, 1 expired, 1 open\. 1 counted as no ticket found\. Offers you got and did not enter are not in any number here\./.test(j), j.slice(0, 500));
   ok("  in dollars and per $1, the bets and the hypothetical apart, each labelled", /Your bets 2 settled, \$30\.00 staked, \+\$44\.50, \+\$1\.48 per \$1\. From the tickets \+\$36\.00, from the boosts \+\$14\.00\. 1 could not be split\./.test(j) && /Hypothetical First finished comparison of each offer: 3 settled, \$75\.00 staked, \+\$125\.00, \+\$1\.67 per \$1\./.test(j) && /They rest on 2 separate sets of games/.test(j) && /1 repeat of a ticket already counted left out/.test(j), j.slice(250, 1100));
   const loose = await p.evaluate(() => { document.querySelectorAll(".offer details").forEach((d) => { d.open = true; }); return [].filter.call(document.querySelectorAll(".offer p,.offer dd,.offer td,.offer strong,.offer .of-sum > div"), (x) => /[+−]\$\d|per \$1/.test(x.textContent) && !x.closest("[data-evidence]") && !x.closest(".bet-help-list")).map((x) => x.textContent.slice(0, 80)); });
   ok("  no dollar result anywhere on the page is without a kind", loose.length === 0, loose.join(" | "));
@@ -4139,7 +4229,7 @@ async function offerCountChecks(browser, base) {
   });
   await step("NOTHING FITS IS AN ANSWER TOO: after Done it stays, and a ticket found later is not counted in its place", async () => {
     const p = await typed(["HOU", "LAL"], { total: "+180" }); const early = (await book(p)).entries[0].suggestion.kind; await finish(p); const a = (await book(p)).entries[0]; await same(p, "STAN"); await same(p, "LIB"); const b = (await book(p)).entries[0], t = await say(p, "results"), s = await p.evaluate(() => SP.offerJournal.summary(Date.now()));
-    return [early === "old" && a.suggestion.kind === "none" && a.suggestion.by === "done" && /None of the 2 games you priced/.test(a.suggestion.why) && alike(a.suggestion, b.suggestion) && names(b.latest) === "LIB+STAN" && /when no ticket fitted\. This newer answer is kept beside it and not counted\./.test(t) && s.none === 1 && s.unfinished === 0 && s.unsettled === 0, JSON.stringify([early, a.suggestion.kind, b.suggestion.kind, names(b.latest), s.none])];
+    return [early === "old" && a.suggestion.kind === "none" && a.suggestion.by === "done" && /None of the 2 games you priced/.test(a.suggestion.why) && alike(a.suggestion, b.suggestion) && names(b.latest) === "LIB+STAN" && /when no ticket was found\. This newer answer is kept beside it and not counted\./.test(t) && s.none === 1 && s.unfinished === 0 && s.unsettled === 0, JSON.stringify([early, a.suggestion.kind, b.suggestion.kind, names(b.latest), s.none])];
   });
   await step("THE MORNING'S INDEPENDENT ANSWER STILL COUNTS BY ITSELF, with no tap, and prices typed after it do not ask for one", async () => {
     const p = await at(); await enter(p, { boost: "50", stake: "25", min: "2", max: "2" }); const a = (await book(p)).entries[0].suggestion, quiet = !(await p.$(DONE)); await p.click('.of-game .of-same'); await p.waitForTimeout(80);

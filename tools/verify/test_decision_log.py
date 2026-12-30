@@ -38,8 +38,10 @@ import yaml
 import boost_log
 import decision_log as dl
 import nfl_winprob
+import parlay_boost
 import prediction_cards as pc
 import signal_report
+from tools.verify import make_fixture
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -651,6 +653,29 @@ ok("a ticket lasts as long as its first leg's comparison, not only its own price
 none_yet = [dict(r, status="UNAVAILABLE", code="legs_unverified", legs=[]) if r["type"] == "boost" else r for r in first]
 ok("a day that began unable to say is answered by the next page that can, NO BET included", {r["status"] for r in capture(page(change=dear, at=later(minutes=2)), none_yet,
    later(minutes=5), "2026-12-20T10:12:00Z")[0] if r["type"] == "boost"} == {"NO BET"})
+
+# NO BET IS A PROOF, NOT AN EMPTY SEARCH (2026-12-30). make_fixture._boost_proofs puts these
+# made-up boards through the real code, and run.js holds the page to the same answers.
+PROOFS = make_fixture._boost_proofs()
+said_ = {c["name"]: (tuple(c["python"]) + (c["legs"],)) for c in PROOFS["cases"] if "python" in c}
+NO, OUT, FEW, MANY, LOST, OPEN = (("NO BET", "no_ticket_worth_it", 0), ("BET", "bet", 5), ("NO BET", "too_few_games", 0),
+                                 ("UNAVAILABLE", "not_all_tried", 0), ("UNAVAILABLE", "league_failed", 0), ("UNAVAILABLE", "legs_unverified", 0))
+for why, want in (
+        ("THE SAME FIVE-LEG TICKET IS NOT A BET AT 3 TO 5 LEGS AND A PASS AT 2 TO 5", {"2 to 5 legs": MANY, "3 to 5 legs": OUT, "2 to 4 legs": NO, "2 legs, no most": MANY}),
+        ("ONE MORE GAME DOES NOT TURN A BET INTO A PASS, and a pass is still given where it is proven", {"46 games": OUT, "47 games": MANY, "47 games, a boost nothing is worth": NO}),
+        ("A LEAGUE THAT DID NOT LOAD IS NOT A LEAGUE WITH NO GAMES", {"a league missing, nothing here": LOST, "a league missing, too few here": LOST, "a league missing, nothing here worth it": LOST}),
+        ("...and takes no BET away from the games that did", {"a league missing, the games here worth it": OUT}),
+        ("too few games is still NO BET when every league loaded", {"too few": FEW, "no games": FEW}),
+        ("A COMPARISON THAT RAN OUT FIVE SECONDS AGO PROVES NOTHING: as if it were not there", {"the comparison current": NO, "the comparison out five seconds": OPEN, "no comparison": OPEN}),
+        ("a leg nobody checked, or a game with no price, is still the reason given when it is the reason", {"one leg of five checked": OPEN, "nothing worth it, one game with no price": OPEN, "nothing worth it": NO})):
+    ok(why, {k: said_[k] for k in want} == want, {k: said_[k] for k in want})
+steps, parlay_boost.POSSIBLE_STEPS = parlay_boost.POSSIBLE_STEPS, 1
+try:
+    cut = {c["name"]: tuple(c.get("python") or ()) for c in make_fixture._boost_proofs()["cases"]}
+finally:
+    parlay_boost.POSSIBLE_STEPS = steps
+ok("A CHECK THAT RAN OUT OF STEPS IS NOT A PASS, and a BET does not wait for one", cut["nothing worth it"] == ("UNAVAILABLE", "not_all_tried")
+   and cut["3 to 5 legs"] == ("BET", "bet") and ("NO BET", "no_ticket_worth_it") not in {v for k, v in cut.items() if "47" in k or k == "nothing worth it"}, cut)
 
 # ------------------------------------------------------- 11. the files and the feeds
 with tempfile.TemporaryDirectory() as tmp:

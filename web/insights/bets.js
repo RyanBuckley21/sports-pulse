@@ -845,15 +845,62 @@
   }
   document.addEventListener("click", onClick);
 
+  // IS ANY TICKET THE TERMS ALLOW WORTH ITS STAKE? A copy of parlay_boost.possible, step for
+  // step, where the proof is written. `suggest` looks at three sizes and names a ticket;
+  // this looks at every size and names none, so only this can say there is nothing.
+  //   answer  false is proof, true comes with a size, null is not known
+  var POSSIBLE_STEPS = 200000;
+  function possible(legs, promo, steps) {
+    var boost = (num(promo.boost) || 0) / 100, floor = num(promo.floor), total = toDecimal(num(promo.total)) || 0, by = {}, used = 0;
+    if (legs.some(function (l) { return typeof l.fair !== "number" || isNaN(l.fair); })) return { answer: null, size: null };
+    legs.forEach(function (l) {
+      if (typeof l.decimal !== "number" || l.decimal > LEG_MAX_DEC + 1e-9 || shorterThan(l, floor)) return;
+      var g = l.sport + ":" + l.id, p = Math.max(0, l.fair);
+      (by[g] = by[g] || []).push({ k: p * l.decimal, d: ownPrice(l), p: p });
+    });
+    function top(g, f) { return Math.max.apply(null, g.map(f)); }
+    var games = Object.keys(by).map(function (g) { return { key: g, sides: by[g], k: top(by[g], function (s) { return s.k; }), d: top(by[g], function (s) { return s.d; }), p: -top(by[g], function (s) { return -s.p; }) }; })
+      .sort(function (a, b) { return b.k - a.k || (a.key < b.key ? -1 : 1); });
+    var n = games.length, longest = [], least = [];
+    function running(list) { return list.reduce(function (out, v) { out.push(out[out.length - 1] * v); return out; }, [1]); }
+    for (var i = 0; i <= n; i++) {
+      longest.push(running(games.slice(i).map(function (g) { return g.d; }).sort(function (a, b) { return b - a; })));
+      least.push(running(games.slice(i).map(function (g) { return g.p; }).sort(function (a, b) { return a - b; })));
+    }
+    function walk(at, m, k, d, p) {
+      if (++used > (steps || POSSIBLE_STEPS)) return null;
+      if (!m) return d >= total - 1e-9 && (1 + boost) * k - boost * p > 1 + 1e-12;
+      if (n - at < m || d * longest[at][m] < total - 2e-9) return false;
+      for (var j = at, most = k; j < at + m; j++) most *= games[j].k;
+      if ((1 + boost) * most - boost * p * least[at][m] <= 1 + 1e-12) return false;
+      for (var s = 0; s < games[at].sides.length; s++) {
+        var side = games[at].sides[s], found = walk(at + 1, m - 1, k * side.k, d * side.d, p * side.p);
+        if (found !== false) return found;
+      }
+      return walk(at + 1, m, k, d, p);
+    }
+    var low = Math.max(1, Math.floor(num(promo.legs) || 2)), high = num(promo.maxlegs) == null ? n : Math.min(n, Math.floor(num(promo.maxlegs)));
+    for (var size = low; size <= high; size++) {
+      var said = walk(0, size, 1, 1, 1);
+      if (said !== false) return { answer: said, size: said ? size : null };
+    }
+    return { answer: false, size: null };
+  }
+
   // THE VERIFIED CHECK ON A BOOST, for picks.js: what an offer's terms can make of the day's
   // legs. `promo` is the terms as typed ({boost, legs, maxlegs, total, floor}); null is no
-  // offer. `judge(leg)` says {fair, sure, until}: the chance the betting rule allows it (for a
-  // leg nobody could check, the most it ever could), whether every input was checked, and
-  // when that runs out. Python's copy is decision_log.boost_answer.
+  // offer. `judge(leg)` says {fair, most, sure, until}: the chance the betting rule allows it,
+  // the most it ever could, whether every input was checked, and when that runs out.
+  // Python's copy is decision_log.boost_answer.
   //   ticket  the best ticket of checked legs, if it is worth its stake
-  //   hope    whether one would be with the unchecked legs at their best
+  //   none    PROOF that no ticket the terms allow is, with every leg at the most it can be
+  //           now: its checked chance while that is current, `most` once it is not
+  //   began   when it was asked. The work takes time and prices do not wait for it, so whatever
+  //           is said from this has to look at `until` again when it is said
+  //   untried `possible`'s answer on the legs checked now: not false means more prices would
+  //           not settle it, because the search for `ticket` did not look everywhere
   function boostAfter(board, judge, day, promo) {
-    var pct = promo ? num(promo.boost) : null, out = { entered: pct != null && pct > 0, ticket: null, least: null };
+    var pct = promo ? num(promo.boost) : null, out = { entered: pct != null && pct > 0, ticket: null, least: null, began: Date.now() };
     if (!out.entered) return out;
     var pool = sourceLegs(board).filter(function (l) {
       return live(l) && (!day || legDay(l) === day);
@@ -864,20 +911,24 @@
     out.need = Math.max(1, Math.floor(num(promo.legs) || 2));
     out.games = Object.keys(games);
     out.legs = pool.length;
-    out.unsure = pool.filter(function (l) { return !(l.sure && l.until > Date.now()); }).length;
+    var held = pool.filter(function (l) { return l.sure && l.until > out.began; });
+    out.unsure = pool.length - held.length;
     out.ticket = best(pool.filter(function (l) { return l.sure; }));
-    out.hope = !!best(pool);
     // When the first price read behind any leg runs out. NaN when one has no time.
     out.readUntil = Math.min.apply(null, pool.map(function (l) { return Date.parse(l.price_captured_at || "") + QUOTE_MS; }));
     if (out.ticket) {
       out.least = SP.offerMath.leastOdds(out.ticket.p);      // on the page only: Python records no such figure
       out.until = Math.min.apply(null, out.ticket.legs.map(function (l) { return l.until; }));
+      return out;
     }
+    out.none = possible(pool.map(function (l) { return held.indexOf(l) >= 0 ? l : Object.assign({}, l, { fair: l.most }); }), promo).answer === false;
+    out.untried = possible(held, promo);
+    out.until = Math.min.apply(null, held.map(function (l) { return l.until; }).concat(out.readUntil));
     return out;
   }
 
   // `rules` is for the offer calculator (offer-math.js, 2026-12-24): one reading of an
   // odds field, one +100 leg limit and one 15-minute limit on a price, not two.
-  SP.bets = { render: render, boost: boostAfter, suggest: suggest,
-              rules: { num: num, toDecimal: toDecimal, toAmerican: toAmerican, signed: signed, combos: combos, LEG_MAX_DEC: LEG_MAX_DEC, MAX_COMBOS: MAX_COMBOS, QUOTE_MS: QUOTE_MS } };
+  SP.bets = { render: render, boost: boostAfter, suggest: suggest, possible: possible,
+              rules: { num: num, toDecimal: toDecimal, toAmerican: toAmerican, signed: signed, combos: combos, LEG_MAX_DEC: LEG_MAX_DEC, EXTRA_LEGS: EXTRA_LEGS, MAX_COMBOS: MAX_COMBOS, QUOTE_MS: QUOTE_MS } };
 })();

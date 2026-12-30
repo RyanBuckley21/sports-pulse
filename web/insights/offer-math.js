@@ -285,7 +285,9 @@
         chosen.pop(); games[pool[i].game] = false;
       }
     }
-    var most = Math.min(pool.length, t.max == null ? 12 : t.max);
+    // Twelve legs is where an offer with no most stops, and never short of its fewest: "13 or
+    // more" tried no size at all, and the page said no ticket fits (2026-12-30).
+    var most = Math.min(pool.length, t.max == null ? Math.max(12, t.min) : t.max);
     for (var n = t.min; n <= most && (n <= t.min + EXTRA_SIZES || !out.qualifying); n++) {
       if (r.combos(pool.length, n) > r.MAX_COMBOS) { out.skipped.push(n); if (n > t.min + EXTRA_SIZES) break; continue; }
       out.tried.push(n);

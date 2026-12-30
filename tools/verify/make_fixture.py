@@ -489,6 +489,144 @@ def _total_minimum():
     return rows
 
 
+def _boost_proofs():
+    """WHEN "NO BET" ON A BOOST IS TRUE (2026-12-30): made-up NBA games on a made-up day, put
+    through the REAL bet_board, line_shop.attach, prediction_cards and decision_log, for
+    test_decision_log to hold to what each case must say and run.js to hold the page to.
+      boards  one page each, as JSON text. Every book has the same price, so a leg at -150 is worth
+              0.94 a dollar before a boost: five of them at +800 and 50% are worth it
+              (+8.2%), and no fewer reach +800
+      cases   [name, board, sports the offer names, terms, status, code, legs on the ticket]
+              with Python's answer. Its reference promos name no sport, so the page alone is
+              asked about those that do (`page` says what it must answer)
+      now     when the page went up, which is when both are asked"""
+    import copy
+    import yaml
+    import bet_board
+    import boost_log
+    import decision_log
+    import line_shop
+    import prediction_cards
+    with open(os.path.join(REPO, "config.yaml")) as fh:
+        config = yaml.safe_load(fh)
+    now = datetime.datetime(2030, 7, 10, 16, 0, tzinfo=datetime.timezone.utc)
+    up, iso = now + datetime.timedelta(minutes=1), decision_log._iso
+
+    def page(prices, minutes=1, failed=()):
+        read, entities, games, rows = iso(now - datetime.timedelta(minutes=minutes)), {}, [], []
+        for i, (h, a) in enumerate(prices):
+            gid, start = str(1000 + i), iso(now + datetime.timedelta(hours=6, minutes=i))
+            g = {"sport": "nba", "start": "6 PM", "start_utc": start, "odds": {"home_ml": h, "away_ml": a, "provider": "DraftKings", "captured_at": read},
+                 "home": {"abbr": "H%02d" % i, "name": "Home %02d" % i, "color": "#123456"}, "away": {"abbr": "A%02d" % i, "name": "Away %02d" % i, "color": "#654321"}}
+            games.append(dict(g, id=gid))
+            entities[gid] = dict(g, gamePk=gid)
+            rows.append({"type": "snapshot", "sport": "nba", "reference": "pinnacle", "captured_at": read, "capture_date": "2030-07-10",
+                         "game": {"id": gid, "home": "H%02d" % i, "away": "A%02d" % i, "start_utc": start, "game_date": "2030-07-10"}, "event": {"commence_time": start},
+                         "prices": {b: {"home": h, "away": a, "last_update": read, "title": t} for b, t in
+                                    (("draftkings", "DraftKings"), ("pinnacle", "Pinnacle"), ("fanduel", "FanDuel"), ("betmgm", "BetMGM"))}})
+        board = bet_board.build(entities, config, [])
+        line_shop.attach(board, rows, config, now)
+        data = {"generated_at": iso(now), "insights": {"games": games, "bets": {"legs": board["legs"]}, "games_failed": list(failed), "ui": {}}}
+        data["insights"]["picks"] = prediction_cards.build(data, rows, [], config, now)
+        return data
+
+    def reference(at):
+        """EDIT, the owner's reviewer's board: DraftKings' price 13 minutes old, the books' average
+        58% on the favorite, Pinnacle's 54%, and its comparison good until `at` (None: taken away)."""
+        data = page([(-150, 135)], minutes=12)
+        side = next(x for x in data["insights"]["picks"]["cards"][0]["sides"].values() if x["american"] == -150)
+        leg = next(l for l in data["insights"]["bets"]["legs"] if l["american"] == -150)
+        side["market"] = .58
+        leg["shop"] = dict(leg["shop"], fair=.54, expires_at=iso(at)) if at else None
+        data["insights"]["bets"]["legs"] = [leg]
+        return data
+
+    def unshopped(data, keep=0):
+        for l in data["insights"]["bets"]["legs"]:
+            if int(l["id"]) >= 1000 + keep:
+                l["shop"] = None
+        return data
+
+    def dark(data):
+        data["insights"]["bets"]["legs"] = [l for l in data["insights"]["bets"]["legs"] if l["id"] != "1000"]
+        return data
+
+    one, five = (-150, 135), [(-150, 135)] * 5
+    boards = {"five": page(five), "46": page([one] * 46), "47": page([one] * 47), "none": page([]), "three": page([one] * 3), "short": page([(-240, 200)] * 3),
+              "five, no NFL": page(five, failed=["nfl"]), "none, no NFL": page([], failed=["nfl"]), "three, no NFL": page([one] * 3, failed=["nfl"]),
+              "five, one checked": unshopped(page(five), 1), "short, one dark": dark(page([(-240, 200)] * 3)),
+              "current": reference(up + datetime.timedelta(seconds=70)), "lapsed": reference(up - datetime.timedelta(seconds=5)), "gone": reference(None)}
+    big, one_leg = {"boost_pct": 50, "min_total_american": 800}, {"boost_pct": 25, "min_legs": 1, "max_legs": 1}
+    small = {"boost_pct": 5, "min_legs": 2}
+    cases = []
+    for name, board, sports, promo, answer in (
+            ("2 to 5 legs", "five", [], dict(big, min_legs=2, max_legs=5), None),
+            ("3 to 5 legs", "five", [], dict(big, min_legs=3, max_legs=5), None),
+            ("2 to 4 legs", "five", [], dict(big, min_legs=2, max_legs=4), None),
+            ("2 legs, no most", "five", [], dict(big, min_legs=2), None),
+            ("46 games", "46", [], dict(big, min_legs=3, max_legs=5), None),
+            ("47 games", "47", [], dict(big, min_legs=3, max_legs=5), None),
+            ("47 games, a boost nothing is worth", "47", [], dict(small, max_legs=5), None),
+            ("a league missing, the games here worth it", "five, no NFL", [], dict(big, min_legs=3, max_legs=5), None),
+            ("a league missing, nothing here", "none, no NFL", [], dict(big, min_legs=3), None),
+            ("a league missing, too few here", "three, no NFL", [], dict(big, min_legs=5), None),
+            ("a league missing, nothing here worth it", "three, no NFL", [], small, None),
+            ("too few", "three", [], dict(big, min_legs=5), None),
+            ("no games", "none", [], dict(big, min_legs=3), None),
+            ("one leg of five checked", "five, one checked", [], dict(big, min_legs=5, max_legs=5), None),
+            ("nothing worth it", "short", [], small, None),
+            ("nothing worth it, one game with no price", "short, one dark", [], small, None),
+            ("the comparison current", "current", [], one_leg, None),
+            ("the comparison out five seconds", "lapsed", [], one_leg, None),
+            ("no comparison", "gone", [], one_leg, None),
+            ("NBA offer, the NFL missing: worth it", "five, no NFL", ["nba"], dict(big, min_legs=3, max_legs=5), ("BET", "bet")),
+            ("NBA offer, the NFL missing: not worth it", "three, no NFL", ["nba"], small, ("NO BET", "no_ticket_worth_it")),
+            ("NFL offer, the NFL missing", "five, no NFL", ["nfl"], dict(big, min_legs=3), ("UNAVAILABLE", "league_failed")),
+            ("NBA and NFL offer, the NFL missing: worth it", "five, no NFL", ["nba", "nfl"], dict(big, min_legs=3, max_legs=5), ("BET", "bet")),
+            ("NBA and NFL offer, the NFL missing: not", "three, no NFL", ["nba", "nfl"], small, ("UNAVAILABLE", "league_failed")),
+            ("NFL offer, the NFL in and off that day", "five", ["nfl"], dict(big, min_legs=3), ("NO BET", "too_few_games")),
+            ("hockey offer", "five", ["nhl"], dict(big, min_legs=3), ("UNAVAILABLE", "sport_not_covered")),
+            ("NBA and hockey offer: worth it", "five", ["nba", "nhl"], dict(big, min_legs=3, max_legs=5), ("BET", "bet")),
+            ("NBA and hockey offer: not", "short", ["nba", "nhl"], small, ("UNAVAILABLE", "sport_not_covered"))):
+        case = {"name": name, "board": board, "sports": sports, "promo": promo}
+        if answer:
+            case["page"] = answer
+        else:
+            promos, boost_log.REFERENCE_PROMOS = boost_log.REFERENCE_PROMOS, [("made-up", promo)]
+            try:
+                row = decision_log.boosts(copy.deepcopy(boards[board]), [], now, iso(up))[0]
+            finally:
+                boost_log.REFERENCE_PROMOS = promos
+            case.update(python=[row["status"], row["code"]], legs=len(row["legs"]), value=row.get("value"))
+        cases.append(case)
+    # Each page as one string: 47 games are long, and every other group loads this file too.
+    return {"now": iso(up), "day": "2030-07-10", "boards": {k: json.dumps(b, separators=(",", ":")) for k, b in boards.items()}, "cases": cases}
+
+
+def _possible():
+    """300 made-up boards small enough to try every ticket on, for parlay_boost.possible:
+      [[game, price, chance] ..., terms, [Python's answer, its size]]
+    test_parlay_boost tries every ticket of each, and run.js asks bets.js the same."""
+    import random
+    import parlay_boost
+    rnd, rows = random.Random(20261230), []
+
+    def american(p):
+        return -max(100, round(100 * p / (1 - p))) if p >= .5 else max(100, round(100 * (1 - p) / p))
+    for _ in range(300):
+        low, high = rnd.choice(((.5, .85), (.58, .88), (.7, .92)))
+        legs = []
+        for game in range(rnd.randint(2, 7)):
+            q = rnd.uniform(low, high)
+            pair = american(min(.97, q * 1.045)), american((1 - q) * 1.045)
+            for price, fair in zip(pair, parlay_boost.no_vig(*pair)):
+                legs.append([str(game), price, round(fair - .02 - rnd.choice((0, .02)) * rnd.random(), 9)])
+        promo = {"boost_pct": rnd.choice((20, 30, 50, 100)), "min_legs": rnd.choice((1, 2, 3)), "max_legs": rnd.choice((None, 4, 5)),
+                 "min_total_american": rnd.choice((None, 100, 300, 400, 800)), "leg_floor_american": rnd.choice((None, None, -200, -300))}
+        rows.append([legs, promo, list(parlay_boost.possible([{"game": g, "american": a, "decimal": parlay_boost.american_to_decimal(a), "fair": f} for g, a, f in legs], promo))])
+    return rows
+
+
 def player_logs():
     """web/nba_player_logs.json: the REAL nba_player_logs.py over the 117 captured games of
     nba_boxscores_fixture.json. run.js counts the same games again from the raw capture."""
@@ -549,6 +687,8 @@ def build():
         "verify_picks": picks,
         "verify_leg_minimum": _leg_minimum(picks["eve"]),
         "verify_total_minimum": _total_minimum(),
+        "verify_boost_proofs": _boost_proofs(),
+        "verify_possible": json.dumps(_possible(), separators=(",", ":")),
     }
 
     with open(OUT, "w") as fh:
