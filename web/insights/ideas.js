@@ -373,20 +373,35 @@
     failed = false;
     SP.playerLogs.load().then(function (m) { if (panel && !m.players[panel.id]) panel = null; model = m; }, function () { failed = !model; }).then(function () { if (shown()) draw(); });
   }
-  // NOTHING IS READ UNTIL IT IS NEEDED, and once a visit unless he asks. The logs wait for Ideas itself,
-  // and ESPN's list for Ideas or for a player on the ticket: an empty builder is only Parlay.
+  // NOTHING IS READ UNTIL IT IS NEEDED. The logs wait for Ideas itself, and ESPN's list for Ideas or for a
+  // player on the ticket: an empty builder is only Parlay. Going between the two asks for neither again.
+  // After that ESPN is asked again as it always was (`readAgain`): on coming from another section or back
+  // to the app, once 5 minutes have passed or at once if the last try failed, and whenever he taps for it.
   var begun = false, listed = false;
   function readList() { if (!listed) { listed = true; readAgain(); } }
-  function open() { if (!begun) { begun = true; getLogs(); } readList(); }
+  function open() { arrive(); if (!begun) { begun = true; getLogs(); } readList(); }
   function onTicket(sels) { return sels.some(function (s) { return s.kind === "prop"; }); }
   function watch(sels) { if (onTicket(sels)) readList(); }
-  // The player this place in the phone's history was opened for, with the number he had typed.
-  var last = null;
-  function named() { var id = history.state && history.state.tkIdea; return id && last && last.id === id ? last : null; }
+  // EACH TIME A PLAYER IS OPENED IS A PLACE OF ITS OWN in the phone's history, with its game, statistic and
+  // number. Places were told apart by the player alone, so going back to one game's 23+ gave the next
+  // game's 31+, and Add put that on the ticket (review of PR 118, 2026-12-30). `tkIdea` names the place: ""
+  // is the list. The names are this page load's own, so one from before it is the list and never another.
+  var visits = {}, mine = Math.random().toString(36).slice(2), count = 0;
+  function visit(p) { var key = mine + "." + ++count; visits[key] = p; return key; }
+  function place() { return history.state && typeof history.state.tkIdea === "string" ? history.state.tkIdea : null; }
+  function named() { var p = visits[place()]; return p && (!model || model.players[p.id]) ? p : null; }
+  // What this place shows. One he has not been to is the list, or the player he left open for the ticket:
+  // a copy, so a number changed here is not changed in the visit before the ticket.
+  function arrive() {
+    if (location.hash !== "#/ideas") return;
+    if (place() != null) panel = named();
+    else if (!panel) history.replaceState({ tkIdea: "" }, "", location.href);
+    else { panel = Object.assign({}, panel); history.replaceState({ tkIdea: visit(panel), tkKept: true }, "", location.href); }
+  }
   // `h`: { mark(club), redraw(), injury(), stale(what), say(what), done(), on() } from build.js.
   function attach(el, h) {
-    host = el; hooks = h; painted = {}; panel = location.hash === "#/ideas" ? named() : null; begun = listed = false;
-    if (!panel) { ui.query = ""; ui.game = ""; ui.all = false; }
+    host = el; hooks = h; painted = {}; panel = null; begun = listed = false;
+    if (location.hash !== "#/ideas" || !named()) { ui.query = ""; ui.game = ""; ui.all = false; }
     host.innerHTML = '<div data-ti-part="stop"></div><div data-ti-browse hidden>' + ["find", "filters", "injury", "list", "how"].map(function (k) { return '<div data-ti-part="' + k + '"></div>'; }).join("") +
       '</div><div data-ti-panel hidden>' + ["head", "set", "counts", "act", "more"].map(function (k) { return '<div data-ti-part="' + k + '"></div>'; }).join("") + "</div>";
   }
@@ -414,13 +429,16 @@
       var x = a.split("|"), p = model.players[x[0]], g = p && live(x[3], p.club);
       if (!g) { hooks.say("That game has started or is no longer on the board."); return; }
       scroll = window.scrollY || 0;
-      panel = last = { id: x[0], game: g };
+      panel = { id: x[0], game: g };
       start(x[1] || (ui.stat === "all" ? "pts" : ui.stat), Number(x[2]) || 0);
-      history.pushState({ tkIdea: x[0] }, "", location.href);        // so the phone's own back returns to the list
+      history.pushState({ tkIdea: visit(panel) }, "", location.href);        // so the phone's own back returns to the list
       draw(); window.scrollTo(0, 0);
     },
-    // Come to from the ticket, this player has no place of his own in the history to go back from.
-    back: function () { var own = history.state && history.state.tkIdea; close(); if (own) history.back(); },
+    // Come to from the ticket, the place before this player is the ticket and not the list.
+    back: function () {
+      if (place() && !history.state.tkKept) { close(); history.back(); return; }
+      history.replaceState({ tkIdea: "" }, "", location.href); close();
+    },
     pstat: function (a) { start(a); },
     // The same games it wins on, as on the ticket: 20+ is over 19.5. What cannot be read stays as typed.
     form: function (f) {
@@ -459,13 +477,13 @@
     if (!panel || !shown() || !hooks.on() || !(e.target.closest && e.target.closest('.duo a[href="#/ideas"]'))) return;
     e.preventDefault(); ACT.back();
   });
-  // Runs before shell.js hears of a new address, so `on` is where he was. Back from the ticket finds the
-  // player as he left him; back from the player is the list.
+  // Back and forward inside Ideas. From anywhere else shell.js hears of the new address, and `open` arrives.
   window.addEventListener("popstate", function () {
-    if (!shown() || location.hash !== "#/ideas") return;
-    var was = named();
-    if (was) { if (!panel) { panel = was; draw(); } }
-    else if (panel && hooks.on()) close();
+    if (!shown() || !hooks.on() || place() == null) return;
+    var was = panel;
+    arrive();
+    if (panel === was) return;
+    draw(); window.scrollTo(0, panel ? 0 : scroll);
   });
 
   SP.ideas = { attach: attach, open: open, watch: watch, draw: draw, ticket: ticketHtml,

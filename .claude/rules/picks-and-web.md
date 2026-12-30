@@ -148,8 +148,10 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   and `go` only changes what is shown, so nothing typed or open is lost and nothing is read again. `#/ideas` always
   opens Ideas, ticket or not; `#/build` always opens the ticket. The name stays "Ideas", with no sport in it.
 - **Winners, Parlay and an empty builder ask ESPN nothing.** The logs are read for Ideas alone, the injury list for
-  Ideas or a player on the ticket, each once a visit unless he asks.
-- An open player is a step in the phone's history (`tkIdea`): back from the ticket finds him with the number typed.
+  Ideas or a player on the ticket, and going between the two reads neither again. As before, ESPN is asked again on
+  coming from another section or back to the app (after 5 minutes, or at once if the last try failed) and on a tap.
+- **Each opening of a player is its own place in the phone's history** (`tkIdea`, `visits`), with its game, statistic
+  and number. Never find one by the player: back to one game's 23+ once gave the next game's 31+, Add included.
 
 - **It counts past games and says nothing about tonight**: no odds, projection, minutes estimate, chance, value,
   blended score or ticket made for him, and no idea is saved or graded.

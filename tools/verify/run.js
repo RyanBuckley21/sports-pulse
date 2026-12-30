@@ -63,6 +63,8 @@
  *                              time, kept through a reload, and no byte of the journal moved.
  *   ideas section              Ideas as a section of Picks: one tap from Winners, what is read and
  *                              when, back and forward, and nothing typed or open lost on the way.
+ *   ideas history              Each opening of a player is its own place in the history: back never
+ *                              gives one visit the game or the number of another.
  *   ticket review              A second tab, a tipoff or a changed offer under his thumb:
  *                              nothing typed for one ticket lands on another.
  *   ticket odds                Each one's own odds: known from a ticket of one, in conflict, or
@@ -5730,6 +5732,79 @@ async function ideasSectionChecks(browser, base) {
   ok("320, 375, 390 and 430: three names on one line, 44 tall, the update time under them on one", !tight.length, tight.join("; "));
 }
 
+// EACH TIME A PLAYER IS OPENED IS ITS OWN PLACE IN THE HISTORY (review of PR 118, 2026-12-30). Places were
+// told apart by the player alone, so going back to Game 1 at 23+ gave Game 2 at 31+, and Add put that on
+// the ticket. Failed on 1d94e0b first. HBR at RVL is on twice: 901 tonight, 903 tomorrow.
+async function ideasHistoryChecks(browser, base) {
+  const twice = (d) => d.insights.games.push({ id: "903", sport: "nba", start_utc: "2026-12-31T00:30:00Z", home: { abbr: "RVL" }, away: { abbr: "HBR" } });
+  const wait = (p) => p.waitForTimeout(90);
+  const go = async (p, n) => { await p.evaluate((k) => history.go(k), n); await wait(p); };
+  const winners = async (p) => { await goRoute(p, "#/picks"); await wait(p); };
+  const ideas = async (p) => { await p.click('.duo a[href="#/ideas"]'); await p.waitForSelector(".tk"); await wait(p); };
+  const visit = async (p, game, stat, form, n) => { await tiTap(p, "game", game); await p.click('.tk-i-row [data-ti="open"][data-arg^="101|"]'); await tiTap(p, "pstat", stat); await tiTap(p, "form", form); await tiType(p, n); };
+  // What stands on the screen, and what its button would add.
+  const at = (p) => p.evaluate(() => {
+    const e = document.querySelector("[data-ti-panel]"), box = e && e.querySelector('[data-ti-in="line"]'), b = e && e.querySelector('[data-ti="put"], [data-ti="swap"]');
+    if (location.hash !== "#/ideas") return location.hash;
+    return !e || e.hidden || !e.offsetParent ? "list" : e.querySelector(".tk-i-id p").textContent.replace(/^HBR at RVL · /, "") + " | " + box.value + " | " + (b ? b.getAttribute("data-arg") : "");
+  });
+  const G1 = "7:30 PM | 23 | prop|901|101|pts|atleast|23", G2 = "Tomorrow 7:30 PM | 31 | prop|903|101|pts|atleast|31";
+  const is = (name, got, want) => ok(name, got === want, got === want ? got : got + " WANTED " + want);
+  let p, problems;
+  const start = async () => { ({ p, problems } = await openIdeas(browser, base, {}, twice)); };
+
+  // --- the review's own steps
+  await start();
+  await visit(p, "901", "pts", "atleast", "23"); await winners(p); await ideas(p);
+  await visit(p, "903", "pts", "atleast", "31");
+  is("the second visit is the later game at 31+", await at(p), G2);
+  await go(p, -1); is("  back is the list", await at(p), "list");
+  await go(p, -2); is("BACK AT THE FIRST VISIT: the first game, 23+, and Add for exactly that", await at(p), G1);
+  await tiTap(p, "put");
+  is("  which is what goes on the ticket", (await tkDraft(p)).sels.map((s) => s.game + " " + s.form + " " + s.line).join("; "), "901 atleast 23");
+  await go(p, 3); is("  and forward the second is still itself", await at(p), G2);
+  await p.context().close();
+
+  // --- one game, two numbers, another statistic and kind
+  await start();
+  await visit(p, "901", "pts", "atleast", "23"); await tiTap(p, "back"); await wait(p);
+  await visit(p, "901", "reb", "under", "7.5"); await winners(p); await ideas(p);
+  await visit(p, "901", "pts", "atleast", "31");
+  await go(p, -3); is("the same game with another number: the statistic, kind and number of that visit", await at(p), "7:30 PM | 7.5 | prop|901|101|reb|under|7.5");
+  await go(p, 3); is("  and the later one unmoved", await at(p), "7:30 PM | 31 | prop|901|101|pts|atleast|31");
+  await tiType(p, "abc"); await winners(p); await go(p, -1);
+  is("  what is not a number comes back as typed, and offers nothing", await at(p), "7:30 PM | abc | ");
+  await p.context().close();
+
+  // --- by way of the ticket, where the open player is kept
+  await start(); await tiTap(p, "add", idea("102", "pts", "atleast", 15));
+  await visit(p, "901", "pts", "atleast", "23"); await toTicket(p); await toIdeas(p);
+  is("Ideas tapped on the ticket still returns to the open player", await at(p), G1);
+  await tiType(p, "25"); await go(p, -2);
+  is("  what he then changed there does not change the visit before the ticket", await at(p), G1);
+  await go(p, 2); is("  and is kept in its own", await at(p), "7:30 PM | 25 | prop|901|101|pts|atleast|25");
+  await tiTap(p, "back"); await wait(p); is("  All ideas is the list, still in Ideas", await at(p), "list");
+  await visit(p, "903", "pts", "atleast", "31"); await toTicket(p);
+  await go(p, -4); is("  several steps back at once, past the ticket: the first visit, not the last", await at(p), G1);
+  await go(p, -1); is("  one more is the list he started from", await at(p), "list");
+  await go(p, 5); is("  and all the way forward the ticket", await at(p), "#/build");
+  await go(p, -5); is("  from the ticket straight to that list: the list, and nobody opened", await at(p), "list");
+  await p.context().close();
+
+  // --- a game that has begun, and the page loaded again
+  await start();
+  await visit(p, "901", "pts", "atleast", "23"); await winners(p); await ideas(p); await visit(p, "903", "pts", "atleast", "31"); await winners(p);
+  await p.clock.setFixedTime(new Date(Date.parse(TICKET_TIP.a) + 1000)); await go(p, -4);
+  ok("the first game has started: his page says so and does not offer the second", (await at(p)) === "7:30 PM | 23 | " && /HBR at RVL has started, so he cannot be added/.test(await tiSay(p, "act")), (await at(p)) + " " + await tiSay(p, "act"));
+  await p.context().close();
+  await start();
+  await visit(p, "901", "pts", "atleast", "23"); await winners(p); await p.reload({ waitUntil: "domcontentloaded" }); await wait(p);
+  await ideas(p); await visit(p, "903", "pts", "atleast", "31"); await go(p, -3);
+  is("a visit from before the page was loaded again is the list, never a newer visit", await at(p), "list");
+  ok("no errors", !problems.length, problems.join("; ") || "clean");
+  await p.context().close();
+}
+
 async function ideasListChecks(browser, base) {
   let p;
   // 4. ESPN's list: whose entry it is, and when it is from.
@@ -6600,6 +6675,7 @@ const GROUPS = [
   ["ideas games", ideasGameChecks],
   ["ideas list", ideasListChecks],
   ["ideas section", ideasSectionChecks],
+  ["ideas history", ideasHistoryChecks],
   ["ticket late", ticketLateChecks],
   ["bets log", betLogChecks],
   ["bets twice", betTwiceChecks],
