@@ -22,7 +22,7 @@ routes inside it:
 | `#/picks` | Winners, where the app opens (`picks.js`) | `data.json` → `insights.picks`, every league |
 | `#/parlay` | Parlay, with the boost calculator inside it (`parlay.js`, `offers.js`). `#/bets` and `#/offer` open it too, from inside the app: a cold launch lands on Picks whatever its address (`shell.js`) | `insights.picks`; the calculator reads `insights.bets.legs` |
 | `#/ideas` | Ideas, beside Winners and Parlay (`ideas.js`). One page with `#/build`: going between them reads and redraws nothing | `insights.games` and `insights.picks` for today's NBA games, `nba_player_logs.json` for the counts, and ESPN's public injury list |
-| `#/ideas/nfl` | The NFL half of Ideas (`nfl-ideas.js`). **Switched off**: while `ON` there is false the address does not exist | `insights.games` for the next NFL games and `nfl_player_logs.json`. Nothing of the NBA's and nothing from ESPN |
+| `#/ideas/nfl` | The NFL half of Ideas (`nfl-ideas.js`). While `ON` there is false the address does not exist | `insights.games` for the next NFL games and `nfl_player_logs.json`. Nothing of the NBA's and nothing from ESPN |
 | `#/build` | Build your own, the other half of Parlay: the ticket and the bets logged from it (`build.js`, `ticket.js`, `ticket-journal.js`) | The same games; ESPN's injury list only with a player on the ticket; everything else is typed by the reader |
 | `#/record` | Track record (`bets.js`) | `insights.bets`, `roi.json` |
 | `#/games` | Today's Games | `data.json` → `insights.games` |
