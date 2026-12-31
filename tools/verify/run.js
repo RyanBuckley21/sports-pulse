@@ -7357,6 +7357,59 @@ async function nflGameChecks(browser, base) {
   await p.context().close();
 }
 
+// AN OPEN PLAYER STAYS WITH HIS GAME (review of PR 123, 2026-12-31). HBR has two on the board: Week 19, for which
+// Ned Alder is Out here, and Week 20. The page is left open while each one goes.
+async function nflIdentityChecks(browser, base) {
+  const A = ["2026_19_RVL_HBR", "2027-01-09T21:30:00Z"], B = ["2026_20_HBR_SUM", "2027-01-15T01:15:00Z"], C = ["2026_19_SUM_CAP", "2027-01-10T18:00:00Z"];
+  const { p, problems, asked } = await openAll(browser, base, {}, (d) => { Object.values(d.players).filter((x) => x.n === "Ned Alder")[0].s = "Out"; });
+  const put = (games, failed) => p.evaluate((e) => { SP.nflIdeas.render({ insights: { games: e.games.map((x) => ({ id: x[0], sport: "nfl", start_utc: x[1], away: { abbr: x[0].split("_")[2] }, home: { abbr: x[0].split("_")[3] } })), games_failed: e.failed ? ["nfl"] : [] } }, document.querySelector("#insightsRoot")); }, { games, failed });
+  const head = () => niPart(p, "head"), on = () => p.innerText('[data-ni="game"][aria-pressed="true"]');
+  const see = async (game) => { if (await p.isVisible("[data-ni-one]")) { await niTap(p, "back"); await p.waitForTimeout(120); } await niTap(p, "game", game); if (!(await p.$(".ni-all[open]"))) await p.click(".ni-all summary"); await p.click('.ni-all li:has-text("Ned Alder") button'); };
+  const counts = "40+ 11/17 6/10 3/5", NONE = /Questionable|Listed|Not listed|injury report|Injury report|\bOut\b/;
+  await put([A, B, C]);
+
+  // 1. Opened for the earlier game, which kicks off.
+  await see(A[0]); await niTap(p, "market", "wyd"); await niType(p, "40");
+  ok("1. open for the earlier game: that game, and its Out", /RVL at HBR/.test(await head()) && /Listed Out for Week 19/.test(await head()), await head());
+  await p.clock.setFixedTime(new Date("2027-01-09T21:30:20Z")); await niTap(p, "step", "1"); await niTap(p, "step", "-1");
+  ok("A LATE TAP AFTER KICKOFF, PAGE OPEN: it says that game has started and takes on no other", /RVL at HBR has started\. This page was opened for that game, so no injury status is shown\./.test(await head()) && !/Week 20/.test(await head()) && !NONE.test((await head()).replace("no injury status", "")), await head());
+  ok("   his counts and his games are still there, at the number he typed", (await niRows(p)).startsWith(counts) && (await niLog(p, 18)) !== "absent" && (await p.inputValue('[data-ni-in="line"]')) === "40", await niRows(p));
+  isOk("   the other game is offered, by name", await p.$$eval('[data-ni="other"]', (x) => x.map((b) => b.textContent).join()), "Open him for HBR at SUM · Thu, Jan 14, 8:15 PM");
+  const tight = [];
+  for (const width of [320, 390, 430]) { await p.setViewportSize({ width, height: 844 }); tight.push(...await p.evaluate((w) => (document.documentElement.scrollWidth > innerWidth ? [w + " runs off"] : []).concat([].filter.call(document.querySelectorAll('[data-ni-one] [data-ni="other"], [data-ni-one] [data-ni="back"]'), (b) => b.getBoundingClientRect().height < 44 || b.scrollWidth > b.clientWidth + 1).map((b) => w + " " + b.textContent)), width)); }
+  ok("   and it fits at 320, 390 and 430 px", !tight.length, tight.join());
+  await niTap(p, "back"); await p.waitForTimeout(120);
+  ok("   back is all games, and says why", (await on()) === "All games" && /RVL at HBR has started\. These are all the games to come\./.test(await niPart(p, "games")), await niPart(p, "games"));
+  await p.evaluate(() => history.forward()); await p.waitForTimeout(120);
+  ok("   forward is the same page, still for the game that started", /RVL at HBR has started/.test(await head()), await head());
+  await niTap(p, "other", B[0]);
+  ok("   and the other game comes only by a tap, with its own week", /HBR at SUM · Thu, Jan 14/.test(await head()) && /No Week 20 injury report/.test(await head()) && !/has started/.test(await head()) && (await niRows(p)).startsWith(counts), await head());
+  await niTap(p, "back"); await p.waitForTimeout(120); isOk("   from which back is the list", await niAt(p), "list");
+
+  // 2. Opened for the later game, which leaves the board while the earlier one is still to come.
+  await p.clock.setFixedTime(new Date("2027-01-08T18:00:00Z")); await put([A, B, C]); await see(B[0]);
+  ok("2. open for the later game: that game, with no report yet", /HBR at SUM/.test(await head()) && /No Week 20 injury report/.test(await head()), await head());
+  await put([A, C]);
+  ok("THE LATER GAME GONE, PAGE OPEN: said, and the earlier game's Out is not his here", /HBR at SUM is no longer on the board\./.test(await head()) && !NONE.test((await head()).replace("no injury status", "")) && !/Week 19/.test(await head()), await head());
+  ok("   his counts are still there, and the earlier game only by a tap", (await niRows(p)).startsWith(counts) && (await p.innerText('[data-ni="other"]')) === "Open him for RVL at HBR · Sat, Jan 9, 4:30 PM");
+  await put([A, B, C]); ok("   back on the board, it is his game again", /HBR at SUM · Thu/.test(await head()) && /No Week 20 injury report/.test(await head()) && !(await p.$("[data-ni-lost]")), await head());
+  await put([], true); ok("   a board that failed says only that, with no game to offer", /HBR at SUM is not in this update\./.test(await head()) && !(await p.$('[data-ni="other"]')), await head());
+  await put([A, [B[0], "2027-01-16T18:00:00Z"], C]); ok("   moved, it is the same game at its new time", /HBR at SUM · Sat, Jan 16, 1:00 PM/.test(await head()) && !(await p.$("[data-ni-lost]")), await head());
+  await put([A, C]); await p.clock.setFixedTime(new Date("2027-01-16T18:01:00Z")); await put([A, C]);
+  ok("   off the board, its old time going by is not a kickoff", /HBR at SUM is no longer on the board/.test(await head()), await head());
+  await niTap(p, "back"); await p.waitForTimeout(120); ok("   back is all games", (await niPart(p, "games")) === "HBR at SUM is no longer on the board.", await niPart(p, "games"));
+
+  // 3. A row, and then the button for the other game, each tapped in the seconds after its own kickoff.
+  await p.clock.setFixedTime(new Date("2027-01-08T18:00:00Z")); await put([A, B, C]); await niTap(p, "game", A[0]); if (!(await p.$(".ni-all[open]"))) await p.click(".ni-all summary");
+  await p.clock.setFixedTime(new Date("2027-01-09T21:30:20Z")); await p.click('.ni-all li:has-text("Ned Alder") button');
+  ok("3. a row tapped just after kickoff opens for the game it named", /RVL at HBR has started/.test(await head()) && !/Week 20/.test(await head()), await head());
+  await p.clock.setFixedTime(new Date("2027-01-15T01:15:20Z")); await niTap(p, "other", B[0]);
+  ok("   and so does the other game's button", /HBR at SUM has started/.test(await head()) && !(await p.$('[data-ni="other"]')), await head());
+  await niTap(p, "back"); await p.waitForTimeout(120);
+  ok("nothing else was asked for, and nothing threw", asked.every((x) => x === "nfl_player_logs") && !problems.length, asked.join() + " " + problems[0]);
+  await p.context().close();
+}
+
 async function nflLayoutChecks(browser, base) {
   for (const width of [320, 375, 390, 430]) {
     const { p, problems } = await openAll(browser, base, { viewport: { width, height: 844 } });
@@ -7436,6 +7489,7 @@ const GROUPS = [
   ["nfl ranks", nflRankChecks],
   ["nfl all", nflAllChecks],
   ["nfl games", nflGameChecks],
+  ["nfl game kept", nflIdentityChecks],
   ["nfl layout", nflLayoutChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],

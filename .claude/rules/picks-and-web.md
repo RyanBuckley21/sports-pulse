@@ -198,6 +198,8 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   counts and the ten. Never cut a finished list down to a game. Search looks at everybody whatever is picked. A game that
   kicked off or left the board goes back to all games and says so. A club can have two games on the board, so a row and
   its page carry the game's id, and a listing is read for that game's week (`gameFor`).
+- **An open player's page never changes its game by itself** (`panelGame`, review of PR 123). Its game started or gone, it
+  says so, keeps his counts, shows no injury status and offers his other game as a button. A moved game is the same one.
 - **Each half asks only for its own files.** `choice` and `home` are all the shared pages know of this one.
 - Its classes start with `ni-`; it borrows the ticket's looks and none of its code.
 

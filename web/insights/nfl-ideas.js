@@ -424,6 +424,13 @@
     var F = SP.picks.frame, d = F.day(Date.parse(g.start));
     return (d === F.day(Date.now()) ? "" : F.dayLabel(d) + " ") + clock(Date.parse(g.start)).replace(/ PM$/, "");
   }
+  // Why a game he picked or opened is no longer one to come. Once a game was seen to leave the board, its old
+  // time going by does not mean that it was played.
+  function whyGone(g) {
+    var here = board.games.some(function (x) { return x.id === g.id; }), past = Date.parse(g.start) <= Date.now();
+    if (!here && !past && !board.failed) g.off = true;
+    return match(g) + (!here && g.off ? " is no longer on the board." : past ? " has started." : board.failed ? " is not in this update." : " is no longer on the board.");
+  }
   // A PICKED GAME THAT HAS KICKED OFF OR LEFT THE BOARD goes back to all games, and says so: everybody under
   // it has just changed. One that was moved is the same game at its new time.
   function settleGame(games) {
@@ -432,7 +439,7 @@
     ui.game = games.filter(function (g) { return g.id === was.id; })[0] || null;
     if (ui.game) return;
     ui.more = ui.everybody = false;
-    ui.gone = match(was) + (Date.parse(was.start) <= Date.now() ? " has started." : board.failed ? " is not in this update." : " is no longer on the board.") + (games.length ? " These are all the games to come." : "");
+    ui.gone = whyGone(was) + (games.length ? " These are all the games to come." : "");
   }
   function gamesHtml(games) {
     return (games.length ? chips("Game", "game", [["", "All games"]].concat(games.map(function (g) { return [g.id, match(g) + " " + kickoff(g)]; })), ui.game ? ui.game.id : "") : "") +
@@ -514,10 +521,26 @@
   }
   function pct(x) { return x == null ? "–" : Math.round(x) + "%"; }
   function one(x) { return x == null ? "–" : (Math.round(x * 10) / 10).toFixed(1); }
+  // A PLAYER'S PAGE IS FOR THE GAME IT WAS OPENED FOR, UNTIL HE TAPS ANOTHER. It fell back to the club's next one
+  // by itself: at kickoff the page took on the later game's status, and when the later game left the board the
+  // earlier one's Out (review of PR 123, 2026-12-31). So a page whose game is gone says so and has no status at
+  // all. One that was moved is the same game. Opened with no game to come, it takes the first there is, once.
+  function panelGame(p) {
+    var games = upcoming(), was = panel.game;
+    if (!was) return (panel.game = gameFor(p));
+    var g = games.filter(function (x) { return x.id === was.id; })[0];
+    if (g) panel.game = g;
+    return g && plays(p, g) ? g : null;
+  }
+  function goneHtml(p) {
+    var was = panel.game, on = upcoming().some(function (g) { return g.id === was.id; }), others = upcoming().filter(function (g) { return g.id !== was.id && plays(p, g); });
+    return '<div class="tk-check" role="status" data-ni-lost><p><b>' + esc(on ? "He is no longer on the active roster of either club in " + match(was) + "." : whyGone(was)) + "</b> This page was opened for that game, so no injury status is shown. His past games are below.</p></div>" +
+      others.map(function (g) { return button("other", "Open him for " + esc(where(g)), "tk-btn ni-other", g.id); }).join("");
+  }
   function panelHtml() {
-    var p = model.players[panel.id], m = market(panel.market), w = WORK[m.work], line = readLine(m, panel.form, panel.text), g = gameFor(p, upcoming().filter(function (x) { return x.id === panel.game; })[0]), h = health(p, g), age = reportAge();
-    paint("head", '<button type="button" class="tk-link tk-i-back" data-ni="back">‹ All players</button><div class="tk-i-id">' + mark(p.club) + "<div><h2>" + esc(p.name) + "</h2><p>" + esc(p.pos + (p.club ? " · " + p.club : "") + (g ? " · " + where(g) : "")) + '</p></div></div><p class="tk-note' + (h.warn ? " is-warn" : "") + '">' + esc(h.text) + "</p>" +
-      (!over() ? '<p class="tk-note' + (age.old ? " is-warn" : "") + '">' + esc(age.words) + (age.old ? " It may be out of date. Look for later news." : "") + " Who is inactive on the day is not known here.</p>" : "") + warnings(p));
+    var p = model.players[panel.id], m = market(panel.market), w = WORK[m.work], line = readLine(m, panel.form, panel.text), g = panelGame(p), lost = !g && !!panel.game && !over(), h = health(p, g), age = reportAge();
+    paint("head", '<button type="button" class="tk-link tk-i-back" data-ni="back">‹ All players</button><div class="tk-i-id">' + mark(p.club) + "<div><h2>" + esc(p.name) + "</h2><p>" + esc(p.pos + (p.club ? " · " + p.club : "") + (g ? " · " + where(g) : "")) + "</p></div></div>" + (lost ? goneHtml(p) : '<p class="tk-note' + (h.warn ? " is-warn" : "") + '">' + esc(h.text) + "</p>" +
+      (!over() ? '<p class="tk-note' + (age.old ? " is-warn" : "") + '">' + esc(age.words) + (age.old ? " It may be out of date. Look for later news." : "") + " Who is inactive on the day is not known here.</p>" : "")) + warnings(p));
     paint("set", '<div class="tk-i-chips" role="group" aria-label="Statistic">' + ORDER[p.pos].map(market).map(function (x) { return '<button type="button" data-ni="market" data-arg="' + x.key + '" aria-pressed="' + (x === m) + '">' + x.chip + "</button>"; }).join("") + '</div><div class="tk-edit"><div class="tk-seg" role="group" aria-label="Kind">' + [["atleast", "N+"], ["over", "Over"], ["under", "Under"]].map(function (f) {
       return '<button type="button" data-ni="form" data-arg="' + f[0] + '" aria-pressed="' + (panel.form === f[0]) + '">' + f[1] + "</button>";
     }).join("") + '</div><div class="tk-step"><button type="button" class="tk-btn" data-ni="step" data-arg="-1" aria-label="Lower by ' + m.step + '">−</button><input type="text" inputmode="decimal" autocomplete="off" data-ni-in="line" aria-label="' + m.name + '" aria-describedby="niWants"><button type="button" class="tk-btn" data-ni="step" data-arg="1" aria-label="Raise by ' + m.step + '">+</button></div></div><p class="tk-note is-warn" id="niWants" role="status"></p>',
@@ -582,12 +605,15 @@
   // the player gave an earlier visit a later one's number (review of PR 118).
   function place() { return history.state && typeof history.state.nflIdea === "number" ? history.state.nflIdea : null; }
   function arrive() { panel = visits[place()] || null; }
+  // Off the whole board, not the games to come: one that kicked off since the button was drawn is still the game he
+  // tapped, and is said to have started.
+  function onBoard(id) { return board.games.filter(function (g) { return g.id === id; })[0] || null; }
   // From the list it opens at the list's own statistic, number and game.
   function open(arg) {
     var part = arg.split("|"), id = part[0], p = model.players[id];
     if (part[1]) ui.kept[p.pos] = { market: part[1], form: "atleast", text: part[2] };
     var kept = ui.kept[p.pos] || { market: ORDER[p.pos][0], form: "atleast" };
-    panel = { id: id, game: part[3] || "", market: kept.market, form: kept.form, text: kept.text || String(market(kept.market).open) };
+    panel = { id: id, game: onBoard(part[3]), market: kept.market, form: kept.form, text: kept.text || String(market(kept.market).open) };
     scroll = window.scrollY;
     history.pushState({ nflIdea: visits.push(panel) - 1 }, "", location.href);
     draw(); window.scrollTo(0, 0);
@@ -602,8 +628,9 @@
     level: function (k) { ui.level = k; ui.more = false; },
     line: function (n) { ui.line[view()] = Number(n); ui.more = false; },
     more: function () { ui.more = true; },
-    // One that kicked off since the chips were drawn is taken too: `settleGame` then says that it has started.
-    game: function (id) { ui.game = board.games.filter(function (g) { return g.id === id; })[0] || null; ui.gone = ""; ui.more = ui.everybody = false; },
+    game: function (id) { ui.game = onBoard(id); ui.gone = ""; ui.more = ui.everybody = false; },
+    // The same place in the phone's history, so back is still the list.
+    other: function (id) { panel.game = onBoard(id); window.scrollTo(0, 0); },
     back: function () { if (place() != null) history.back(); else panel = null; },
     market: function (k) { panel.market = k; panel.form = "atleast"; panel.text = String(market(k).open); keep(); },
     form: function (f) {

@@ -35,3 +35,4 @@
 .ni .ni-all summary { justify-content: space-between; margin: 14px 0 4px; padding: 0 16px; border-radius: var(--r-pill); background: #ffffff14; }
 .ni .ni-all summary::after { content: "+"; font-size: 20px; font-weight: 500; }
 .ni .ni-all[open] summary::after { content: "−"; }
+.ni .ni-other { width: 100%; margin: 0 0 8px; }
