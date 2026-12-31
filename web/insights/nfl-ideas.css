@@ -7,7 +7,6 @@
 .ni [hidden] { display: none; }
 .ni .ni-sub { font-size: 13.5px; }
 .ni .tk-i-main .tk-i-who, .ni .tk-i-main .ni-sub { display: block; }
-.ni .ni-game { align-items: center; }
 .ni .ni-work :is(th, td) { font-size: 14px; color: var(--text-secondary); }
 .ni .ni-post { margin: 10px 0 4px; font-size: 14px; }
 .ni .ni-change { margin: 12px 0; padding: 10px 12px; border-radius: 14px; background: #ffffff0d; font-size: 14px; }
@@ -32,3 +31,7 @@
 .ni .ni-ladder button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 13px; background: #ffffff14; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
 .ni .ni-ladder [aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .ni .tk-i-main .tk-i-counts { display: block; margin: 1px 0; }
+/* Everybody in the picked game, folded up at the end of its list. It has to look like something to tap. */
+.ni .ni-all summary { justify-content: space-between; margin: 14px 0 4px; padding: 0 16px; border-radius: var(--r-pill); background: #ffffff14; }
+.ni .ni-all summary::after { content: "+"; font-size: 20px; font-weight: 500; }
+.ni .ni-all[open] summary::after { content: "−"; }

@@ -1,7 +1,8 @@
 // NFL Ideas (2026-12-30), the other half of Ideas, at #/ideas/nfl: search a quarterback, running back,
 // receiver or tight end, or a club, and count how often he cleared any number this season. Over that, All
 // props (each player's own number, across the seven statistics), and for one statistic who cleared one
-// number most often, the same number for everybody.
+// number most often, the same number for everybody. A game can be picked over both (2026-12-31), and then only
+// that game's players are ranked.
 //
 // IT COUNTS PAST GAMES AND SAYS NOTHING ABOUT THE NEXT ONE. No odds, projection, opponent rating or chance
 // is read or worked out here, nothing can be put on a ticket, and nothing is saved on the phone. The NBA
@@ -199,6 +200,11 @@
     return board.games.some(function (g) { return g.season > season; }) || Date.now() >= Date.UTC(season + 1, 2, 1, 5);
   }
   function nextGame(club) { return upcoming().filter(function (g) { return g.home === club || g.away === club; })[0] || null; }
+  // THE GAME A MAN IS SHOWN FOR: the picked one where his club is in it, else his next. The board runs a week
+  // ahead, so on a Saturday a club can have both Sunday's game and Thursday's on it, and an Out for the first
+  // is not one for the second.
+  function plays(p, g) { return !!(g && p.active && p.club && (g.home === p.club || g.away === p.club)); }
+  function gameFor(p, g) { return plays(p, g) ? g : (p.active && nextGame(p.club)) || null; }
   function day(ms) { return new Date(ms).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }); }
   function clock(ms) { return new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(/\s/g, " "); }
   function when(iso) { var t = Date.parse(iso); return (day(t) === day(Date.now()) ? "today" : day(t)) + ", " + clock(t); }
@@ -244,12 +250,13 @@
     if (over()) return '<div class="tk-check" role="status"><p><b>These are the ' + model.data.season + " season’s games, and that season is over.</b> Nothing here is about a game to come.</p></div>";
     return days > 1 || days === 1 && hour >= 12 || isNaN(days) ? '<div class="tk-check" role="status"><p><b>These files were last read ' + (isNaN(days) ? "at an unknown time" : esc(day(Date.parse(model.data.read + "T12:00:00Z")))) + ".</b> A later game or correction is not in the counts.</p></div>" : "";
   }
-  // {warn, short, text}. Not listed is never called healthy, and no report is not "not listed".
-  function health(p) {
+  // {warn, short, text}, for his next game or the one given. Not listed is never called healthy, and no
+  // report is not "not listed".
+  function health(p, game) {
     if (over()) return { warn: true, short: "", text: "From the " + model.data.season + " season, which is over. His club and his health now are not known here." };
     if (!p.club) return { warn: true, short: "Club not known", text: "The roster file does not give him one club, so no next game is shown." };
     if (!p.active) return { warn: true, short: "Not on an active roster", text: "He is not on a club’s active roster now, so no next game is shown." };
-    var g = nextGame(p.club), team = model.data.teams[p.club] || {}, listed = p.reported !== undefined ? p.reported : p.practice !== undefined ? team.report : null, practice = p.practice ? ({ Full: "full practice", Limited: "limited practice", None: "did not practice" })[p.practice] : "", early = p.dropped ? " Today’s file no longer lists him, and does not say why." : "", late = reportAge().old ? " That file may be out of date." : "";
+    var g = gameFor(p, game), team = model.data.teams[p.club] || {}, listed = p.reported !== undefined ? p.reported : p.practice !== undefined ? team.report : null, practice = p.practice ? ({ Full: "full practice", Limited: "limited practice", None: "did not practice" })[p.practice] : "", early = p.dropped ? " Today’s file no longer lists him, and does not say why." : "", late = reportAge().old ? " That file may be out of date." : "";
     if (!g) return { warn: false, short: "", text: board.failed ? "NFL games did not load in this update, so his next one is not known here." : "His next game is not on our board yet." };
     // His own line for this week comes first, whichever club wrote it.
     if (listed === g.week && p.status) return { warn: true, status: p.status, short: p.status, text: "Listed " + p.status + " for Week " + g.week + (practice ? ", " + practice : "") + "." + early + late };
@@ -268,12 +275,13 @@
   // A man with any game that cannot be settled is left off, because it could be the one that puts him on or
   // moves him. He is still found by the search, with the reason.
   function settled(p) { return !unsettled(p); }
+  // With a `game`, only its two clubs are looked at, before anybody is counted, ordered or placed.
   function compare(a, b) { return b.season.hit * a.season.games - a.season.hit * b.season.games || b.season.games - a.season.games || (a.p.id < b.p.id ? -1 : 1); }
-  function rank(m, line) {
+  function rank(m, line, game) {
     var out = { list: [], check: [], few: 0, unsettled: 0, out: 0 }, w = WORK[m.work];
     model.list.forEach(function (p) {
-      var g = p.active && nextGame(p.club), h = health(p);
-      if (!g) return;
+      var g = gameFor(p, game), h = health(p, game);
+      if (!g || game && g !== game) return;
       var regular = p.played.slice(0, LIST_GAMES).filter(function (r) { return r[w.at] >= w.regular; }).length;
       if (!settled(p)) { out.unsettled++; return; }
       if (p.played.length < LIST_GAMES || regular < LIST_REGULAR) { out.few++; return; }
@@ -334,11 +342,11 @@
     return out;
   }
   // One row a man: his best by the same order, then the statistics' own order. `none` had no number at this level.
-  function rankAll(level) {
+  function rankAll(level, game) {
     var L = LEVELS[level], out = { list: [], check: [], few: 0, unsettled: 0, out: 0, none: 0 };
     model.list.forEach(function (p) {
-      var g = p.active && nextGame(p.club), h = health(p);
-      if (!g) return;
+      var g = gameFor(p, game), h = health(p, game);
+      if (!g || game && g !== game) return;
       if (!settled(p)) { out.unsettled++; return; }
       var able = p.played.length < ALL_GAMES ? [] : MARKETS.filter(function (m) { return regulars(p, m) >= LIST_REGULAR; });
       if (!able.length) { out.few++; return; }
@@ -357,7 +365,8 @@
 
   // ---------------------------------------------------------------- drawing
   var model = null, failed = false, busy = false, at = 0, host = null, painted = {}, visits = [], panel = null, league = "nba", scroll = 0, coming = "";
-  var ui = { query: "", game: "", how: false, kept: {}, stat: "", level: "half", line: {}, more: false };
+  // `game` is the picked game itself, or null for all of them. `gone` says why one was dropped.
+  var ui = { query: "", game: null, gone: "", everybody: false, how: false, kept: {}, stat: "", level: "half", line: {}, more: false };
   // It opens on All props. Before anybody has the games for that (about Week 11), on the first statistic.
   function view() { return ui.stat || (model.list.some(function (p) { return p.played.length >= ALL_GAMES; }) ? "all" : MARKETS[0].key); }
   function shown() { return !!(host && host.isConnected); }
@@ -366,10 +375,18 @@
     var el = part(k), sig = same == null ? html : same;
     if (painted[k] === sig) return;
     painted[k] = sig;
-    var chips = el.querySelector(".tk-i-chips"), left = chips ? chips.scrollLeft : 0;
+    var chips = el.querySelector(".tk-i-chips"), left = chips ? chips.scrollLeft : 0, was = chips && pressed(chips);
     el.innerHTML = html;
-    if ((chips = el.querySelector(".tk-i-chips"))) chips.scrollLeft = left;
+    if (!(chips = el.querySelector(".tk-i-chips"))) return;
+    chips.scrollLeft = left;
+    // A row drawn anew starts at its left edge, and 16 games do not fit: the one that is on must be seen.
+    var on = pressed(chips);
+    if (!on || was && was.getAttribute("data-arg") === on.getAttribute("data-arg")) return;
+    var a = chips.getBoundingClientRect(), b = on.getBoundingClientRect();
+    if (b.left < a.left) chips.scrollLeft -= a.left - b.left;
+    else if (b.right > a.right) chips.scrollLeft += Math.min(b.right - a.right + 24, b.left - a.left);
   }
+  function pressed(chips) { return chips.querySelector('[aria-pressed="true"]'); }
   function mark(club) {
     var path = ((model && model.data.teams[club]) || {}).logo;
     return /^assets\/logos\/nfl\/[\w.-]+\.png$/.test(path || "") ? '<img class="club-mark" alt="" loading="lazy" src="' + path + '">' : '<span class="tk-i-club">' + esc(club || "–") + "</span>";
@@ -386,55 +403,86 @@
   }
   function count(p) { return plural(p.played.length, "game") + (over() ? " in " + model.data.season : "") + (p.playoffs.length ? " and " + p.playoffs.length + " in the playoffs" : ""); }
   function foundRow(p) {
-    var g = p.active && nextGame(p.club), h = health(p), open = unsettled(p);
-    return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id) + '">' + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(p.pos + (p.club ? " · " + p.club : "")) + "</small></span>" +
+    var g = gameFor(p, ui.game), h = health(p, g), open = unsettled(p);
+    return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id + "|||" + (g ? g.id : "")) + '">' + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(p.pos + (p.club ? " · " + p.club : "")) + "</small></span>" +
       '<span class="ni-sub">' + esc((g ? where(g) + " · " : "") + count(p)) + "</span>" + (h.warn && h.short ? '<span class="tk-i-why">' + esc(h.short) + "</span>" : "") + (open ? '<span class="tk-i-why">' + plural(open, "game") + " not settled</span>" : "") + "</span></button></li>";
   }
   function share(t) { return t.hit + "/" + t.games; }
   function rankRow(c, m) {
-    var p = c.p, h = health(p), w = WORK[m.work], n = c.line || ui.line[m.key], why = (h.warn && (!c.why || c.why.indexOf(h.short) < 0) ? [h.short] : []).concat(c.why || []).join(". "), d = c.why && change(p, m.work);
-    return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id + "|" + m.key + "|" + n) + '"><span class="tk-i-no">' + (c.place || "") + "</span>" + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(c.game)) + "</small></span>" + (c.line ? '<span class="tk-i-num">' + esc(n + "+ " + m.name.toLowerCase()) + "</span>" : "") + '<span class="tk-i-counts"><span><b>' + share(c.season) + "</b> season</span> <span><b>" + share(c.l10) + "</b> L10</span> <span><b>" + share(c.l5) + "</b> L5</span></span>" +
+    var p = c.p, h = health(p, c.game), w = WORK[m.work], n = c.line || ui.line[m.key], why = (h.warn && (!c.why || c.why.indexOf(h.short) < 0) ? [h.short] : []).concat(c.why || []).join(". "), d = c.why && change(p, m.work);
+    return '<li><button type="button" class="tk-i-open" data-ni="open" data-arg="' + esc(p.id + "|" + m.key + "|" + n + "|" + c.game.id) + '"><span class="tk-i-no">' + (c.place || "") + "</span>" + mark(p.club) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(p.name) + "</b> <small>" + esc(where(c.game)) + "</small></span>" + (c.line ? '<span class="tk-i-num">' + esc(n + "+ " + m.name.toLowerCase()) + "</span>" : "") + '<span class="tk-i-counts"><span><b>' + share(c.season) + "</b> season</span> <span><b>" + share(c.l10) + "</b> L10</span> <span><b>" + share(c.l5) + "</b> L5</span></span>" +
       '<span class="ni-sub">' + esc(w.name + " " + one(c.work) + " a game, " + one(c.work5) + " in his last\u00a05" + (c.post.games ? " · Playoffs, apart " + share(c.post) : "")) + "</span>" +
       (d && d.work && d.now > d.then ? '<span class="ni-sub">' + esc(w.name + " up: " + one(d.then) + " before his last\u00a05") + "</span>" : "") + (why ? '<span class="tk-i-why">' + esc(why) + "</span>" : "") + "</span></button></li>";
   }
-  function chips(on) {
-    return '<div class="tk-i-chips" role="group" aria-label="Statistic">' + [{ key: "all", chip: "All props" }].concat(MARKETS).map(function (x) { return '<button type="button" data-ni="stat" data-arg="' + x.key + '" aria-pressed="' + (x.key === on) + '">' + x.chip + "</button>"; }).join("") + "</div>";
+  function chips(name, act, list, on) {
+    return '<div class="tk-i-chips" role="group" aria-label="' + name + '">' + list.map(function (x) { return '<button type="button" data-ni="' + act + '" data-arg="' + esc(x[0]) + '" aria-pressed="' + (x[0] === on) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>";
   }
+  function stats(on) { return chips("Statistic", "stat", [["all", "All props"]].concat(MARKETS.map(function (m) { return [m.key, m.chip]; })), on); }
+  function match(g) { return g.away + " at " + g.home; }
+  // As the NBA's chips say it: the day unless it is today, and the time. A morning game keeps its AM.
+  function kickoff(g) {
+    var F = SP.picks.frame, d = F.day(Date.parse(g.start));
+    return (d === F.day(Date.now()) ? "" : F.dayLabel(d) + " ") + clock(Date.parse(g.start)).replace(/ PM$/, "");
+  }
+  // A PICKED GAME THAT HAS KICKED OFF OR LEFT THE BOARD goes back to all games, and says so: everybody under
+  // it has just changed. One that was moved is the same game at its new time.
+  function settleGame(games) {
+    if (!ui.game) return;
+    var was = ui.game;
+    ui.game = games.filter(function (g) { return g.id === was.id; })[0] || null;
+    if (ui.game) return;
+    ui.more = ui.everybody = false;
+    ui.gone = match(was) + (Date.parse(was.start) <= Date.now() ? " has started." : board.failed ? " is not in this update." : " is no longer on the board.") + (games.length ? " These are all the games to come." : "");
+  }
+  function gamesHtml(games) {
+    return (games.length ? chips("Game", "game", [["", "All games"]].concat(games.map(function (g) { return [g.id, match(g) + " " + kickoff(g)]; })), ui.game ? ui.game.id : "") : "") +
+      (ui.gone ? '<p class="tk-note is-warn" role="status" data-ni-gone>' + esc(ui.gone) + "</p>" : "");
+  }
+  // Everybody on the two clubs, listed above or not, with the reason where one is known.
+  function everybodyHtml(g) {
+    var men = search("", [g.away, g.home]);
+    return '<details class="tk-more ni-all"' + (ui.everybody ? " open" : "") + "><summary>" + (men.length === 1 ? "The 1 player" : "All " + men.length + " players") + " in " + esc(match(g)) + '</summary><p class="tk-note">Listed above or not. Most snaps on offense first.</p><ul class="tk-i-found">' + men.map(foundRow).join("") + "</ul></details>";
+  }
+  function headHtml() { return ui.game ? '<h3 class="tk-h">' + esc(where(ui.game)) + "</h3>" : ""; }
+  function compared(n) { return plural(n, "player") + (ui.game ? " in this game" : "") + " compared, each with "; }
+  function restHtml() { return ui.game ? " Everybody in this game is at the end of this list." : " Search finds anybody."; }
   function moreHtml(list, show) { return show.length < list.length ? button("more", "Show " + (list.length - show.length) + " more", "tk-btn tk-i-more") : ""; }
   function allHtml() {
-    var L = LEVELS[ui.level], r = rankAll(ui.level), show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length + r.none;
+    var L = LEVELS[ui.level], r = rankAll(ui.level, ui.game), show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length + r.none;
     var left = [r.few ? r.few + " with too few games or too little of the ball" : "", r.unsettled ? r.unsettled + " with a game that is not settled" : "", r.out ? r.out + " listed Out" : "", r.none ? r.none + " with no number of ours at this level" : ""].filter(Boolean);
     function row(c) { return rankRow(c, c.m); }
-    return '<h3 class="tk-h">All props</h3>' + chips("all") + '<p class="tk-i-lab" id="niLevel">How often he reached his number this season</p><div class="tk-i-levels" role="group" aria-labelledby="niLevel">' + Object.keys(LEVELS).map(function (k) { return '<button type="button" data-ni="level" data-arg="' + k + '" aria-pressed="' + (k === ui.level) + '">' + LEVELS[k].name + "<small>" + LEVELS[k].says + "</small></button>"; }).join("") + "</div>" +
-      (ui.level === "under" ? '<p class="tk-note" data-ni-under><b>Under half does not mean the Under.</b> Each number is still that many or more, and he reached it in fewer than half of his past games.</p>' : "") +
+    return stats("all") + '<p class="tk-i-lab" id="niLevel">How often he reached his number this season</p><div class="tk-i-levels" role="group" aria-labelledby="niLevel">' + Object.keys(LEVELS).map(function (k) { return '<button type="button" data-ni="level" data-arg="' + k + '" aria-pressed="' + (k === ui.level) + '">' + LEVELS[k].name + "<small>" + LEVELS[k].says + "</small></button>"; }).join("") + "</div>" +
+      (ui.level === "under" ? '<p class="tk-note" data-ni-under><b>Under half does not mean the Under.</b> Each number is still that many or more, and he reached it in fewer than half of his past games.</p>' : "") + headHtml() +
       (r.list.length ? '<p class="tk-note">Each player’s own number, picked from his past games. Highest season share first. Not a chance for this game.</p><ol class="tk-i-list">' + show.map(row).join("") + "</ol>" + moreHtml(r.list, show)
-        : '<p class="tk-wait">Nobody with a game to come has a number he reached in ' + L.says + " of his games, with nothing to check first.</p>") +
+        : '<p class="tk-wait">Nobody ' + (ui.game ? "in this game" : "with a game to come") + ' has a number he reached in ' + L.says + " of his games, with nothing to check first.</p>") +
       (r.check.length ? '<h3 class="tk-h">Check first</h3><p class="tk-note">The same rule, with something to look at before you use it. They have no place above.</p><ol class="tk-i-list">' + r.check.map(row).join("") + "</ol>" : "") +
-      '<p class="tk-note" data-ni-left>' + plural(n, "player") + " compared, each with " + ALL_GAMES + " or more games and a regular share of the ball." + (left.length ? " Not listed: " + left.join(", ") + "." : "") + " Search finds anybody.</p>" +
+      '<p class="tk-note" data-ni-left>' + compared(n) + ALL_GAMES + " or more games and a regular share of the ball." + (left.length ? " Not listed: " + left.join(", ") + "." : "") + restHtml() + "</p>" +
       '<p class="tk-note">These thresholds were selected using past results, which can overstate future consistency. NFL performance has not been independently validated. Over 16 games, luck alone can move a share by about 12 points either way, so places close together mean very little. These numbers are ours, not DraftKings’ lines.</p>';
   }
   function rankHtml() {
     if (!upcoming().length) return "";
     if (view() === "all") return allHtml();
-    var m = market(view()), line = ui.line[m.key] = ui.line[m.key] || m.open, r = rank(m, line), w = WORK[m.work], show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length;
+    var m = market(view()), line = ui.line[m.key] = ui.line[m.key] || m.open, r = rank(m, line, ui.game), w = WORK[m.work], show = ui.more ? r.list : r.list.slice(0, TOP), n = r.list.length + r.check.length;
     var left = [r.few ? r.few + " with too few games or too little of the ball" : "", r.unsettled ? r.unsettled + " with a game that is not settled" : "", r.out ? r.out + " listed Out" : ""].filter(Boolean);
-    return '<h3 class="tk-h">Who cleared it most often</h3>' + chips(m.key) + '<div class="ni-ladder" role="group" aria-label="Number, the same for everybody">' + m.ladder.map(function (x) { return '<button type="button" data-ni="line" data-arg="' + x + '" aria-pressed="' + (x === line) + '">' + x + "+</button>"; }).join("") + "</div>" +
+    return stats(m.key) + '<div class="ni-ladder" role="group" aria-label="Number, the same for everybody">' + m.ladder.map(function (x) { return '<button type="button" data-ni="line" data-arg="' + x + '" aria-pressed="' + (x === line) + '">' + x + "+</button>"; }).join("") + "</div>" + headHtml() +
       (r.list.length ? '<p class="tk-note">Share of ' + model.data.season + ' regular season games with ' + line + "+ " + m.name.toLowerCase() + ', highest first. Past games. Not a chance for this game.</p><ol class="tk-i-list">' + show.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" + moreHtml(r.list, show)
-        : '<p class="tk-wait">Nobody with a game to come can be listed for this statistic.</p>') +
+        : '<p class="tk-wait">Nobody ' + (ui.game ? "in this game" : "with a game to come") + ' can be listed for this statistic.</p>') +
       (r.check.length ? '<h3 class="tk-h">Check first</h3><p class="tk-note">Listed Questionable or Doubtful, or the report leaves a doubt about them, so they have no place above.</p><ol class="tk-i-list">' + r.check.map(function (c) { return rankRow(c, m); }).join("") + "</ol>" : "") +
-      '<p class="tk-note" data-ni-left>' + plural(n, "player") + " compared, each with " + LIST_GAMES + " or more games and " + w.regular + " or more " + w.name.toLowerCase() + " in at least " + LIST_REGULAR + " of his last " + LIST_GAMES + "." + (left.length ? " Left out: " + left.join(", ") + "." : "") + " Search finds anybody.</p>" +
+      '<p class="tk-note" data-ni-left>' + compared(n) + LIST_GAMES + " or more games and " + w.regular + " or more " + w.name.toLowerCase() + " in at least " + LIST_REGULAR + " of his last " + LIST_GAMES + "." + (left.length ? " Left out: " + left.join(", ") + "." : "") + restHtml() + "</p>" +
       '<p class="tk-note">Over 16 games, luck alone can move a share by about 12 points either way, so places close together mean very little. These numbers are ours, not DraftKings’ lines.</p>';
   }
-  function findHtml() {
-    var games = upcoming(), g = games.filter(function (x) { return x.id === ui.game; })[0], asking = plain(ui.query);
-    if (!asking && !g) {
-      return rankHtml() + (games.length ? '<h3 class="tk-h">Games to come</h3><ul class="tk-i-found">' + games.map(function (x) {
-        return '<li><button type="button" class="tk-i-open ni-game" data-ni="game" data-arg="' + esc(x.id) + '">' + mark(x.away) + mark(x.home) + '<span class="tk-i-main"><span class="tk-i-who"><b>' + esc(x.away + " at " + x.home) + '</b></span><span class="ni-sub">' + esc(when(x.start)) + "</span></span></button></li>";
-      }).join("") + "</ul>" : '<p class="tk-wait">' + (board.failed ? "NFL games did not load in this update. There may still be some." : over() ? "No game of the " + model.data.season + " season is still to come." : "No NFL game still to come on the current board.") + " You can still search anybody.</p>");
+  // SEARCH LOOKS AT EVERYBODY, whatever game is picked, as on the NBA's page: held to one game it said "nobody
+  // matches" of a man who was two taps away. The picked game's own come first, and it is there again when the
+  // search is cleared.
+  function findHtml(games, asking) {
+    if (!asking) {
+      return rankHtml() + (ui.game ? everybodyHtml(ui.game) : games.length ? "" : '<p class="tk-wait">' + (board.failed ? "NFL games did not load in this update. There may still be some." : over() ? "No game of the " + model.data.season + " season is still to come." : "No NFL game still to come on the current board.") + " You can still search anybody.</p>");
     }
-    var hits = search(ui.query, g ? [g.away, g.home] : null), all = ui.all || hits.length <= FOUND, head = g ? '<div class="tk-head"><h3>' + esc(where(g)) + "</h3>" + button("game", "All games", "tk-link", "") + "</div>" : "";
-    return head + (hits.length ? '<p class="tk-note" role="status">' + plural(hits.length, "player") + ", most snaps on offense first.</p>" + '<ul class="tk-i-found">' + (all ? hits : hits.slice(0, FOUND)).map(foundRow).join("") + "</ul>" + (all ? "" : button("all", "Show " + (hits.length - FOUND) + " more", "tk-btn tk-i-more"))
-      : '<p class="tk-wait" role="status">Nobody matches “' + esc(ui.query) + "”" + (g ? " in this game" : "") + ". Only quarterbacks, running backs, receivers and tight ends with a game on file this season are here.</p>");
+    var g = ui.game, hits = search(ui.query), all = ui.all || hits.length <= FOUND, first = g ? hits.filter(function (p) { return plays(p, g); }) : [];
+    hits = first.concat(hits.filter(function (p) { return first.indexOf(p) < 0; }));
+    return (g ? '<p class="tk-note" data-ni-wide>Search looks at every game. Clear it to go back to ' + esc(match(g)) + ".</p>" : "") +
+      (hits.length ? '<p class="tk-note" role="status">' + plural(hits.length, "player") + (first.length && first.length < hits.length ? ", " + esc(match(g)) + " first, then most snaps on offense." : ", most snaps on offense first.") + '</p><ul class="tk-i-found">' + (all ? hits : hits.slice(0, FOUND)).map(foundRow).join("") + "</ul>" + (all ? "" : button("all", "Show " + (hits.length - FOUND) + " more", "tk-btn tk-i-more"))
+      : '<p class="tk-wait" role="status">Nobody matches “' + esc(ui.query) + "”. Only quarterbacks, running backs, receivers and tight ends with a game on file this season are here.</p>");
   }
   function footHtml() {
     var d = model.data, c = d.credit || {}, read = d.read === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
@@ -467,7 +515,7 @@
   function pct(x) { return x == null ? "–" : Math.round(x) + "%"; }
   function one(x) { return x == null ? "–" : (Math.round(x * 10) / 10).toFixed(1); }
   function panelHtml() {
-    var p = model.players[panel.id], m = market(panel.market), w = WORK[m.work], line = readLine(m, panel.form, panel.text), g = p.active && nextGame(p.club), h = health(p), age = reportAge();
+    var p = model.players[panel.id], m = market(panel.market), w = WORK[m.work], line = readLine(m, panel.form, panel.text), g = gameFor(p, upcoming().filter(function (x) { return x.id === panel.game; })[0]), h = health(p, g), age = reportAge();
     paint("head", '<button type="button" class="tk-link tk-i-back" data-ni="back">‹ All players</button><div class="tk-i-id">' + mark(p.club) + "<div><h2>" + esc(p.name) + "</h2><p>" + esc(p.pos + (p.club ? " · " + p.club : "") + (g ? " · " + where(g) : "")) + '</p></div></div><p class="tk-note' + (h.warn ? " is-warn" : "") + '">' + esc(h.text) + "</p>" +
       (!over() ? '<p class="tk-note' + (age.old ? " is-warn" : "") + '">' + esc(age.words) + (age.old ? " It may be out of date. Look for later news." : "") + " Who is inactive on the day is not known here.</p>" : "") + warnings(p));
     paint("set", '<div class="tk-i-chips" role="group" aria-label="Statistic">' + ORDER[p.pos].map(market).map(function (x) { return '<button type="button" data-ni="market" data-arg="' + x.key + '" aria-pressed="' + (x === m) + '">' + x.chip + "</button>"; }).join("") + '</div><div class="tk-edit"><div class="tk-seg" role="group" aria-label="Kind">' + [["atleast", "N+"], ["over", "Over"], ["under", "Under"]].map(function (f) {
@@ -514,7 +562,10 @@
     paint("find", '<input type="search" class="tk-i-find" data-ni-in="query" placeholder="Search a player or a team" aria-label="Search a player or a team" autocomplete="off" autocorrect="off" spellcheck="false">', "find");
     var box = part("find").querySelector("input");
     if (box.value !== ui.query) box.value = ui.query;
-    paint("list", findHtml());
+    var games = upcoming(), asking = !!plain(ui.query);
+    settleGame(games);
+    paint("games", asking ? "" : gamesHtml(games));
+    paint("list", findHtml(games, asking));
   }
   function read(asked) {
     if (busy || !asked && model && !failed && Date.now() - at < KEEP_MS) return;
@@ -531,12 +582,12 @@
   // the player gave an earlier visit a later one's number (review of PR 118).
   function place() { return history.state && typeof history.state.nflIdea === "number" ? history.state.nflIdea : null; }
   function arrive() { panel = visits[place()] || null; }
-  // From the list it opens at the list's own statistic and number.
+  // From the list it opens at the list's own statistic, number and game.
   function open(arg) {
     var part = arg.split("|"), id = part[0], p = model.players[id];
     if (part[1]) ui.kept[p.pos] = { market: part[1], form: "atleast", text: part[2] };
     var kept = ui.kept[p.pos] || { market: ORDER[p.pos][0], form: "atleast" };
-    panel = { id: id, market: kept.market, form: kept.form, text: kept.text || String(market(kept.market).open) };
+    panel = { id: id, game: part[3] || "", market: kept.market, form: kept.form, text: kept.text || String(market(kept.market).open) };
     scroll = window.scrollY;
     history.pushState({ nflIdea: visits.push(panel) - 1 }, "", location.href);
     draw(); window.scrollTo(0, 0);
@@ -551,7 +602,8 @@
     level: function (k) { ui.level = k; ui.more = false; },
     line: function (n) { ui.line[view()] = Number(n); ui.more = false; },
     more: function () { ui.more = true; },
-    game: function (id) { ui.game = id; ui.all = false; window.scrollTo(0, 0); },
+    // One that kicked off since the chips were drawn is taken too: `settleGame` then says that it has started.
+    game: function (id) { ui.game = board.games.filter(function (g) { return g.id === id; })[0] || null; ui.gone = ""; ui.more = ui.everybody = false; },
     back: function () { if (place() != null) history.back(); else panel = null; },
     market: function (k) { panel.market = k; panel.form = "atleast"; panel.text = String(market(k).open); keep(); },
     form: function (f) {
@@ -582,7 +634,11 @@
     else return;
     draw();
   });
-  document.addEventListener("toggle", function (e) { if (shown() && host.contains(e.target) && e.target.classList.contains("ni-how")) ui.how = e.target.open; }, true);
+  document.addEventListener("toggle", function (e) {
+    if (!shown() || !host.contains(e.target)) return;
+    if (e.target.classList.contains("ni-how")) ui.how = e.target.open;
+    else if (e.target.classList.contains("ni-all")) ui.everybody = e.target.open;
+  }, true);
   // "Ideas" over an open player goes back to the players. A link to where he already is does nothing by itself.
   document.addEventListener("click", function (e) {
     if (!panel || !shown() || !(e.target.closest && e.target.closest('.duo a[href="#/ideas/nfl"]'))) return;
@@ -610,9 +666,9 @@
   function render(data, root) {
     setBoard(data);
     coming = upcoming().map(function (g) { return g.id; }).join();
-    painted = {};
+    painted = {}; ui.gone = "";
     var nav = choice("nfl");
-    root.innerHTML = SP.picks.frame.heading("Ideas") + nav + '<div class="tk ni" data-ni-host><div data-ni-part="stop"></div><div data-ni-part="note"></div><div data-ni-browse hidden><div data-ni-part="find"></div><div data-ni-part="list"></div></div><div data-ni-one hidden>' + ["head", "set", "counts", "log"].map(function (k) { return '<div data-ni-part="' + k + '"></div>'; }).join("") + '</div><div data-ni-part="foot"></div></div>';
+    root.innerHTML = SP.picks.frame.heading("Ideas") + nav + '<div class="tk ni" data-ni-host><div data-ni-part="stop"></div><div data-ni-part="note"></div><div data-ni-browse hidden><div data-ni-part="find"></div><div data-ni-part="games"></div><div data-ni-part="list"></div></div><div data-ni-one hidden>' + ["head", "set", "counts", "log"].map(function (k) { return '<div data-ni-part="' + k + '"></div>'; }).join("") + '</div><div data-ni-part="foot"></div></div>';
     host = root.querySelector("[data-ni-host]");
     arrive();
     draw();

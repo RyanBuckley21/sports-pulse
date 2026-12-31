@@ -6812,7 +6812,7 @@ async function nflPlayerChecks(browser, base) {
   await nflGo(p);
   isOk("opened by its own address, it asks for its own file once and for nothing of the NBA's", asked.join(), "nfl_player_logs");
   isOk("the league and the section are both marked", (await p.innerText('.duo [aria-current="page"]')) + " " + (await p.innerText('.ni-league [aria-current="page"]')), "Ideas NFL");
-  ok("the games to come, off our own board", /RVL at HBR.*today, 8:15 PM.*SUM at CAP.*Sat, Jan 2, 1:00 PM/s.test(await niPart(p, "list")), await niPart(p, "list"));
+  ok("the games to come, off our own board", (await niPart(p, "games")) === "All games RVL at HBR 8:15 SUM at CAP Sat 1:00", await niPart(p, "games"));
   // --- finding somebody
   await p.fill('[data-ni-in="query"]', "orell diaz");
   ok("a name is found without its marks", /Jon O'Rell-Díaz/.test(await niPart(p, "list")));
@@ -6821,7 +6821,7 @@ async function nflPlayerChecks(browser, base) {
   await p.fill('[data-ni-in="query"]', "nobody");
   ok("nobody found is said", /Nobody matches “nobody”/.test(await niPart(p, "list")));
   await p.fill('[data-ni-in="query"]', ""); await niTap(p, "game", "2026_17_SUM_CAP");
-  isOk("one game's players, both clubs", (await p.$$eval('[data-ni-part="list"] .tk-i-found b', (x) => x.map((b) => b.textContent).sort().join())), "Abe Holt,Ivo Lund,Jon O'Rell-Díaz,Rex Munro");
+  isOk("one game's players, both clubs", (await p.$$eval('[data-ni-part="list"] .ni-all .tk-i-found b', (x) => x.map((b) => b.textContent).sort().join())), "Abe Holt,Ivo Lund,Jon O'Rell-Díaz,Rex Munro");
   await niTap(p, "game", "");
 
   // --- Vance: 62 50 41 88 12 50 73 49 95 20 104 51 66 38 77
@@ -6976,7 +6976,7 @@ async function nflReviewChecks(browser, base) {
   // --- seasons
   const nextYear = (d) => { d.insights.games.filter((g) => g.sport === "nfl").forEach((g) => { g.id = g.id.replace("2026_17", "2027_01"); }); };
   await see(null, nextYear, async (p) => {
-    ok("last season's file beside a new season's Week 1: no game, and it says that season is over", /2026 season’s games, and that season is over/.test(await niPart(p, "note")) && !/RVL at HBR/.test(await niPart(p, "list")) && /No game of the 2026 season/.test(await niPart(p, "list")), await niPart(p, "note") + (await niPart(p, "list")));
+    ok("last season's file beside a new season's Week 1: no game, and it says that season is over", /2026 season’s games, and that season is over/.test(await niPart(p, "note")) && !(await niPart(p, "games")) && !/RVL at HBR/.test(await niPart(p, "list")) && /No game of the 2026 season/.test(await niPart(p, "list")), await niPart(p, "note") + (await niPart(p, "list")));
     ok("  a man is found by his history, dated", /15 games in 2026/.test(await find(p, "vance")) && !/RVL at HBR/.test(await niPart(p, "list")), await niPart(p, "list"));
     await niOpen(p, "crane");
     ok("  with no next game and no status now", /From the 2026 season, which is over/.test(await niPart(p, "head")) && !/Questionable|Injury report|at HBR/.test(await niPart(p, "head")), await niPart(p, "head"));
@@ -6984,7 +6984,7 @@ async function nflReviewChecks(browser, base) {
   });
   await see((d) => { Object.assign(d, { read: "2027-01-10" }); d.files.injuries = "2027-01-10T07:00:00Z"; d.teams.HBR.report = 19; }, (d) => { d.insights.games.push(...d.insights.games.filter((g) => g.id === "2026_17_RVL_HBR").map((g) => Object.assign({}, g, { id: "2026_19_RVL_HBR", start_utc: "2027-01-11T01:15:00Z" }))); }, async (p) => {
     await tkAt(p, "2027-01-10T18:00:00Z");
-    ok("a playoff game in January is still the 2026 season's", /RVL at HBR/.test(await niPart(p, "list")) && !/is over/.test(await niPart(p, "note")), await niPart(p, "list"));
+    ok("a playoff game in January is still the 2026 season's", /RVL at HBR/.test(await niPart(p, "games")) && !/is over/.test(await niPart(p, "note")), await niPart(p, "games"));
   });
 
   // --- a former club's missing game, shares, and two games in one week
@@ -7197,7 +7197,7 @@ const naWhy = (p, name) => p.$$eval('[data-ni-part="list"] .tk-i-list li', (x, n
 async function nflAllChecks(browser, base) {
   const { p, problems, asked } = await openAll(browser, base);
   const on = () => p.$$eval('.ni [aria-pressed="true"]', (x) => x.filter((b) => b.offsetParent).map((b) => b.firstChild.textContent).join(", "));
-  isOk("it opens on All props, Half or more", await on(), "All props, Half or more");
+  isOk("it opens on All props, Half or more", await on(), "All games, All props, Half or more");
   isOk("ten, and the rest behind Show more", (await naRows(p))[0].length + " " + (await p.innerText('[data-ni="more"]')), "10 Show 3 more");
   await niTap(p, "more");
   const half = await naRows(p), want = ["1 Dane Voss 40+ receiving yards 9/13 7/10 3/5", "2 Milo Keane 40+ receiving yards 11/16 7/10 4/5", "3 Cole Brandt 30+ pass attempts 11/17 8/10 4/5",
@@ -7227,14 +7227,14 @@ async function nflAllChecks(browser, base) {
   isOk("a row opens him at its own statistic and number", await niAt(p), "Ty Beck Rec yards N+ 40");
   isOk("with the same counts", (await niRows(p)).split("; ")[0], "40+ 6/17 3/10 2/5");
   await p.evaluate(() => history.back()); await p.waitForTimeout(120);
-  isOk("back is the same list and level", (await on()) + " " + (await naRows(p))[0].length, "All props, Under half 2");
+  isOk("back is the same list and level", (await on()) + " " + (await naRows(p))[0].length, "All games, All props, Under half 2");
   await niTap(p, "stat", "wyd");
-  isOk("one statistic holds everybody to one number, with no levels and no number on the row", (await on()) + " " + (await p.$$(".ni .tk-i-levels, .ni .tk-i-num")).length, "Rec yards, 50+ 0");
+  isOk("one statistic holds everybody to one number, with no levels and no number on the row", (await on()) + " " + (await p.$$(".ni .tk-i-levels, .ni .tk-i-num")).length, "All games, Rec yards, 50+ 0");
   await niTap(p, "line", "40");
   ok("  where a drop in work or a missed Week 18 moves nobody, as before", /\d Bo Trask 11\/17/.test(await nlRanks(p)) && /\d Vic Lowry 10\/16/.test(await nlRanks(p)) && /CHECK Ned Alder/.test(await nlRanks(p)), (await nlRanks(p)).slice(0, 300));
   ok("  and nine games are enough", /Pat Ames/.test((await niTap(p, "more"), await nlRanks(p))));
   await niTap(p, "stat", "all");
-  isOk("the level is kept", await on(), "All props, Under half");
+  isOk("the level is kept", await on(), "All games, All props, Under half");
   ok("no NBA or ESPN file, no price or chance, and nothing threw", asked.every((x) => x === "nfl_player_logs") && !/odds of|edge|value|BET\b|probab/i.test(await p.innerText("#insightsRoot")) && !problems.length, asked.join() + problems[0] + (/.{20}(odds of|edge|value|BET\b|probab).{20}/i.exec(await p.innerText("#insightsRoot")) || ""));
   await p.context().close();
 
@@ -7268,18 +7268,101 @@ async function nflAllChecks(browser, base) {
   // --- a season too young, and a level with nobody
   const cut = (n) => (d) => { Object.values(d.players).forEach((x) => { x.g = x.g.slice(-n); }); };
   const young = await openAll(browser, base, {}, cut(9)), few = await openAll(browser, base, {}, (d) => { Object.keys(d.players).forEach((id) => { if (d.players[id].n !== "Gus Hale") delete d.players[id]; }); });
-  isOk("before anybody has 10 games it opens on one statistic", await young.p.$$eval('.ni [aria-pressed="true"]', (x) => x.map((b) => b.textContent).join(", ")), "Pass yards, 225+");
+  isOk("before anybody has 10 games it opens on one statistic", await young.p.$$eval('.ni [aria-pressed="true"]', (x) => x.map((b) => b.textContent).join(", ")), "All games, Pass yards, 225+");
   await niTap(young.p, "stat", "all");
   ok("  and All props says nobody, and why", /Nobody with a game to come.*0 players compared.*too few games/.test(await niPart(young.p, "list")), await niPart(young.p, "list"));
   ok("nobody at this level is said, and nothing is loosened to fill it", /Nobody with a game to come has a number he reached in 50% to under 70%/.test(await niPart(few.p, "list")) && !(await few.p.$(".tk-i-list")), await niPart(few.p, "list"));
   await young.p.context().close(); await few.p.context().close();
 }
 
+// ONE GAME PICKED, on the same men as `nfl all`. The filter comes before the order, the places and the ten: Holt and
+// Doyle are 11th and 13th of everybody, so off the ten, and 3rd and 4th of their own game.
+async function nflGameChecks(browser, base) {
+  const { p, problems, asked } = await openAll(browser, base), G = "2026_19_SUM_CAP", H = "2026_19_RVL_HBR";
+  const on = () => p.$$eval('.ni [data-ni-browse] [aria-pressed="true"]', (x) => x.map((b) => b.firstChild.textContent).join(", ")), list = async () => (await naRows(p)).map((x) => x.join("; ")).join(" CHECK ");
+  const again = (edit) => p.evaluate((e) => { const g = (id, at) => ({ id, sport: "nfl", start_utc: at, away: { abbr: id.split("_")[2] }, home: { abbr: id.split("_")[3] } }); SP.nflIdeas.render({ insights: { games: e.games.map((x) => g(x[0], x[1])), games_failed: e.failed ? ["nfl"] : [] } }, document.querySelector("#insightsRoot")); }, edit);
+  isOk("the games come first, on All games, with their kickoffs", (await niPart(p, "games")) + " | " + (await on()), "All games RVL at HBR Tomorrow 4:30 SUM at CAP Sun 1:00 | All games, All props, Half or more");
+  ok("  over the statistics, and nowhere else on the page", await p.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect().top; return y('[data-ni="game"]') < y('[data-ni="stat"]'); }) && !/Games to come/.test(await niPart(p, "list")));
+  const ten = (await list()).split(" CHECK ")[0];
+  ok("Holt and Doyle are off the ten of everybody", !/Holt|Doyle/.test(ten) && ten.split("; ").length === 10, ten);
+  await niTap(p, "more"); await niTap(p, "game", G);
+  const game = "1 Ivo Lund 4+ receptions 11/17 6/10 3/5; 2 Joel Marsh 40+ receiving yards 10/17 6/10 3/5; 3 Abe Holt 40+ receiving yards 9/17 6/10 3/5; 4 Finn Doyle 40+ receiving yards 5/10 5/10 2/5 CHECK Ian Wells 4+ receptions 11/17 6/10 3/5; Vic Lowry 40+ receiving yards 10/16 6/10 3/5; Jed Cobb 40+ receiving yards 10/17 6/10 3/5";
+  isOk("IN THEIR OWN GAME THEY ARE, with places of its own and its own Check first", await list(), game);
+  ok("  the counts are that game's", /11 players in this game compared, each with 10 or more games and a regular share of the ball\. Not listed: 1 with a game that is not settled, 1 listed Out, 4 with no number of ours at this level\./.test(await niPart(p, "list")), await p.innerText("[data-ni-left]"));
+  ok("  and the game and its kickoff are over the list", /SUM at CAP · Sun, Jan 10, 1:00 PM/.test(await p.innerText('[data-ni-part="list"] h3')));
+  isOk("everybody in it can be opened, listed above or not", (await p.innerText(".ni-all summary")) + ": " + (await p.$$eval(".ni-all b", (x) => x.map((b) => b.textContent).sort().join(", "))), "All 13 players in SUM at CAP: Abe Holt, Art Quill, Del Yates, Finn Doyle, Ian Wells, Ivo Lund, Jed Cobb, Joel Marsh, Jon O'Rell-Díaz, Lars Winn, Max Stroud, Rex Munro, Vic Lowry");
+  await p.click(".ni-all summary"); await p.click('.ni-all li:has-text("Art Quill") button'); await p.evaluate(() => history.back()); await p.waitForTimeout(120);
+  ok("  and it is still open on the way back from one of them", await p.isVisible('.ni-all li:has-text("Art Quill")'));
+
+  // Each statistic, against everybody's list with the other game's men taken out by hand.
+  const mine = await p.$$eval(".ni-all b", (x) => x.map((b) => b.textContent)), names = async () => { if (await p.$('[data-ni="more"]')) await niTap(p, "more"); return p.$$eval('[data-ni-part="list"] .tk-i-list', (x) => x.map((ol) => [].map.call(ol.children, (li) => [li.querySelector("b").textContent, li.querySelector(".tk-i-counts").textContent, li.querySelector(".tk-i-no").textContent])).flat()); };
+  for (const [stat, line] of [["all"], ["pyd", 175], ["att", 25], ["cmp", 15], ["rec", 4], ["wyd", 40], ["ryd", 25], ["car", 15]]) {
+    await niTap(p, "game", ""); await niTap(p, "stat", stat); if (line) await niTap(p, "line", line);
+    const all = await names(), want = all.filter((x) => mine.includes(x[0]));
+    await niTap(p, "game", G); const got = await names(), bare = (x) => x.map((r) => r.slice(0, 2).join(" ")).join("; "), places = got.map((x) => +x[2]).filter(Boolean);
+    ok("  " + stat + ": the same men, counts and order as in everybody's list, placed from 1", bare(got) === bare(want) && (!places.length || places[0] === 1) && (got.length > 0 || /Nobody in this game can be listed/.test(await niPart(p, "list"))) && all.length > got.length, all.length + " to " + got.length + ": " + bare(got).slice(0, 160));
+  }
+
+  await niTap(p, "game", H); await niTap(p, "stat", "att"); await niTap(p, "line", "30");
+  isOk("  attempts in the game that has the passers", await nlRanks(p), "1 Cole Brandt 11/17 8/10 4/5; 2 Hal Boone 10/17 6/10 3/5");
+  await niTap(p, "game", G);
+
+  // --- what is kept
+  await niTap(p, "stat", "wyd"); await niTap(p, "line", "60"); await niTap(p, "stat", "all"); await niTap(p, "level", "most");
+  isOk("kept through a statistic, a number and a level", (await on()) + " | " + (await list()), "SUM at CAP Sun 1:00, All props, Most games | 1 Rex Munro 15+ carries 14/17 8/10 4/5; 2 Jon O'Rell-Díaz 4+ receptions 12/17 7/10 3/5");
+  await p.click('.tk-i-list li:nth-child(2) [data-ni="open"]'); await niType(p, "5"); await niTap(p, "back"); await p.waitForTimeout(120);
+  isOk("  a player's page and back", await on(), "SUM at CAP Sun 1:00, All props, Most games");
+  await goRoute(p, "#/picks"); await p.click('.duo a:has-text("Ideas")'); await p.waitForSelector('[data-ni="game"]');
+  isOk("  and Winners and back", await on(), "SUM at CAP Sun 1:00, All props, Most games");
+  await p.fill('[data-ni-in="query"]', "o");
+  const hits = await p.$$eval('[data-ni-part="list"] .tk-i-found b', (x) => x.map((b) => b.textContent)), away = hits.findIndex((n) => !mine.includes(n));
+  ok("search looks at everybody, this game's own first, and says so", away > 0 && hits.slice(away).every((n) => !mine.includes(n)) && /Search looks at every game\. Clear it to go back to SUM at CAP\./.test(await niPart(p, "list")) && !(await niPart(p, "games")), hits.join(", "));
+  await p.fill('[data-ni-in="query"]', "keane");
+  ok("  a man of another game is found, where he was once “nobody”", /Milo Keane.*RVL at HBR/.test(await niPart(p, "list")));
+  await p.fill('[data-ni-in="query"]', "");
+  isOk("  cleared, the game is back", await on(), "SUM at CAP Sun 1:00, All props, Most games");
+
+  // --- games that go
+  await niTap(p, "level", "half"); await niTap(p, "game", H); await niTap(p, "game", G);
+  isOk("from one game to the other and back, it is the same list", await list(), game);
+  await again({ games: [[H, "2027-01-09T21:30:00Z"], [G, "2027-01-11T01:15:00Z"]] });
+  ok("a game moved is still picked, at its new time", (await on()).startsWith("SUM at CAP") && /SUM at CAP Sun 8:15/.test(await niPart(p, "games")) && /Jan 10, 8:15 PM/.test(await niPart(p, "list")), await niPart(p, "games"));
+  await again({ games: [[H, "2027-01-09T21:30:00Z"]] });
+  ok("one that left the board: all games, said, and nobody of its clubs", (await on()).startsWith("All games") && /SUM at CAP is no longer on the board\. These are all the games to come\./.test(await niPart(p, "games")) && !/Lund|Holt/.test(await list()), await niPart(p, "games"));
+  await niTap(p, "game", H); ok("  and the note goes when a game is picked", !(await p.$("[data-ni-gone]")));
+  await again({ games: [], failed: true });
+  ok("a board that failed says that, and not that the game is off", /RVL at HBR is not in this update\.$/.test(await niPart(p, "games")) && /did not load in this update/.test(await niPart(p, "list")), await niPart(p, "games"));
+  // A club with two games on the board: a listing is for one of them, and so is his page.
+  const two = "2026_20_HBR_SUM"; await again({ games: [[H, "2027-01-09T21:30:00Z"], [G, "2027-01-10T18:00:00Z"], [two, "2027-01-15T01:15:00Z"]] });
+  await niTap(p, "game", two); await names();
+  ok("the later of a club's two games: this week's Questionable and Out are not next week's", /No Week 20 injury report yet/.test(await niPart(p, "list")) && !/listed Out/.test(await p.innerText("[data-ni-left]")) && /^\d+ Ned Alder/m.test((await naRows(p))[0].join("\n")) && /^\d+ Art Quill/m.test((await naRows(p))[0].join("\n")), (await naRows(p))[0].join("; "));
+  await p.click('.tk-i-list li:has-text("Ned Alder") [data-ni="open"]');
+  ok("  and his page is for that game", /HBR at SUM/.test(await niPart(p, "head")) && !/Questionable/.test(await niPart(p, "head")), await niPart(p, "head"));
+  await niTap(p, "back"); await p.waitForTimeout(120);
+  await niTap(p, "game", H); await p.click('.tk-i-list li:has-text("Ned Alder") [data-ni="open"]');
+  ok("  from the first game's list, for the first", /RVL at HBR/.test(await niPart(p, "head")) && /Listed Questionable for Week 19/.test(await niPart(p, "head")), await niPart(p, "head"));
+  // Kickoff while he is on the player, then with the list open and a chip that is already old.
+  await tkAt(p, "2027-01-09T21:31:00Z"); await niTap(p, "back"); await p.waitForTimeout(120);
+  ok("kickoff while he was reading a player: all games, and why", (await on()).startsWith("All games") && /RVL at HBR has started\. These are all the games to come\./.test(await niPart(p, "games")) && !(await p.$('[data-ni="game"][data-arg="' + H + '"]')), await niPart(p, "games"));
+  await p.clock.setFixedTime(new Date("2027-01-10T18:00:30Z")); await niTap(p, "game", G);
+  ok("a chip tapped in the seconds after its kickoff picks nothing", (await on()).startsWith("All games") && /SUM at CAP has started/.test(await niPart(p, "games")), await niPart(p, "games"));
+  // A full week of games: the one picked is on the screen when the row is drawn again.
+  await p.setViewportSize({ width: 390, height: 844 });
+  await again({ games: "ABCDEFGHIJKLMN".split("").map((c, i) => ["2026_20_" + c + "Y_" + c + "Z", "2027-01-17T" + (10 + Math.floor(i / 2)) + ":00:00Z"]).concat([[two, "2027-01-17T23:00:00Z"], ["2026_20_RVL_CAP", "2027-01-18T01:15:00Z"]]) });
+  const seen = () => p.$eval('[data-ni="game"][aria-pressed="true"]', (b) => { const r = b.getBoundingClientRect(); return b.textContent + " " + (r.left >= 0 && r.right <= innerWidth); });
+  isOk("sixteen games: it opens at the left", await seen(), "All games true");
+  await niTap(p, "game", two); await p.fill('[data-ni-in="query"]', "x"); await p.fill('[data-ni-in="query"]', "");
+  isOk("  and with the fifteenth picked, a row drawn again shows it", await seen(), "HBR at SUM Jan 17 6:00 true");
+  ok("one file asked for, no price or chance, and nothing threw", asked.every((x) => x === "nfl_player_logs") && !/odds of|edge|value|BET\b|probab/i.test(await p.innerText("#insightsRoot")) && !problems.length, asked.join() + " " + problems[0]);
+  await p.context().close();
+}
+
 async function nflLayoutChecks(browser, base) {
   for (const width of [320, 375, 390, 430]) {
     const { p, problems } = await openAll(browser, base, { viewport: { width, height: 844 } });
-    for (const level of ["half", "most", "under"]) {
-      await niTap(p, "level", level);
+    for (const level of ["half", "most", "under", "one game"]) {
+      if (level === "one game") { await niTap(p, "level", "half"); await niTap(p, "game", "2026_19_SUM_CAP"); await p.click(".ni-all summary"); }
+      else await niTap(p, "level", level);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), out = await p.$$eval(".ni .tk-i-levels button, .ni .tk-i-main > span", (x) => x.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > innerWidth).map((b) => b.textContent).join()), low = await p.$$eval(".ni button", (x) => x.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
       ok(width + "px: All props, " + level + ": nothing is cut off and everything tapped is big enough", over <= 0 && !out && !low && !problems.length, over + " " + out + " " + low);
     }
@@ -7352,6 +7435,7 @@ const GROUPS = [
   ["nfl ways", nflNavChecks],
   ["nfl ranks", nflRankChecks],
   ["nfl all", nflAllChecks],
+  ["nfl games", nflGameChecks],
   ["nfl layout", nflLayoutChecks],
   ["boards failed", boardsFailedChecks],
   ["games failed", gamesFailedChecks],
