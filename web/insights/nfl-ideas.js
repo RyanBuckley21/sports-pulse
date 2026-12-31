@@ -535,7 +535,7 @@
   function goneHtml(p) {
     var was = panel.game, on = upcoming().some(function (g) { return g.id === was.id; }), others = upcoming().filter(function (g) { return g.id !== was.id && plays(p, g); });
     return '<div class="tk-check" role="status" data-ni-lost><p><b>' + esc(on ? "He is no longer on the active roster of either club in " + match(was) + "." : whyGone(was)) + "</b> This page was opened for that game, so no injury status is shown. His past games are below.</p></div>" +
-      others.map(function (g) { return button("other", "Open him for " + esc(where(g)), "tk-btn ni-other", g.id); }).join("");
+      others.map(function (g) { return button("other", "Open " + esc(where(g)), "tk-btn ni-other", g.id); }).join("");
   }
   function panelHtml() {
     var p = model.players[panel.id], m = market(panel.market), w = WORK[m.work], line = readLine(m, panel.form, panel.text), g = panelGame(p), lost = !g && !!panel.game && !over(), h = health(p, g), age = reportAge();

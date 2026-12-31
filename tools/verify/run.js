@@ -7374,7 +7374,7 @@ async function nflIdentityChecks(browser, base) {
   await p.clock.setFixedTime(new Date("2027-01-09T21:30:20Z")); await niTap(p, "step", "1"); await niTap(p, "step", "-1");
   ok("A LATE TAP AFTER KICKOFF, PAGE OPEN: it says that game has started and takes on no other", /RVL at HBR has started\. This page was opened for that game, so no injury status is shown\./.test(await head()) && !/Week 20/.test(await head()) && !NONE.test((await head()).replace("no injury status", "")), await head());
   ok("   his counts and his games are still there, at the number he typed", (await niRows(p)).startsWith(counts) && (await niLog(p, 18)) !== "absent" && (await p.inputValue('[data-ni-in="line"]')) === "40", await niRows(p));
-  isOk("   the other game is offered, by name", await p.$$eval('[data-ni="other"]', (x) => x.map((b) => b.textContent).join()), "Open him for HBR at SUM · Thu, Jan 14, 8:15 PM");
+  isOk("   the other game is offered, by name", await p.$$eval('[data-ni="other"]', (x) => x.map((b) => b.textContent).join()), "Open HBR at SUM · Thu, Jan 14, 8:15 PM");
   const tight = [];
   for (const width of [320, 390, 430]) { await p.setViewportSize({ width, height: 844 }); tight.push(...await p.evaluate((w) => (document.documentElement.scrollWidth > innerWidth ? [w + " runs off"] : []).concat([].filter.call(document.querySelectorAll('[data-ni-one] [data-ni="other"], [data-ni-one] [data-ni="back"]'), (b) => b.getBoundingClientRect().height < 44 || b.scrollWidth > b.clientWidth + 1).map((b) => w + " " + b.textContent)), width)); }
   ok("   and it fits at 320, 390 and 430 px", !tight.length, tight.join());
@@ -7391,7 +7391,7 @@ async function nflIdentityChecks(browser, base) {
   ok("2. open for the later game: that game, with no report yet", /HBR at SUM/.test(await head()) && /No Week 20 injury report/.test(await head()), await head());
   await put([A, C]);
   ok("THE LATER GAME GONE, PAGE OPEN: said, and the earlier game's Out is not his here", /HBR at SUM is no longer on the board\./.test(await head()) && !NONE.test((await head()).replace("no injury status", "")) && !/Week 19/.test(await head()), await head());
-  ok("   his counts are still there, and the earlier game only by a tap", (await niRows(p)).startsWith(counts) && (await p.innerText('[data-ni="other"]')) === "Open him for RVL at HBR · Sat, Jan 9, 4:30 PM");
+  ok("   his counts are still there, and the earlier game only by a tap", (await niRows(p)).startsWith(counts) && (await p.innerText('[data-ni="other"]')) === "Open RVL at HBR · Sat, Jan 9, 4:30 PM");
   await put([A, B, C]); ok("   back on the board, it is his game again", /HBR at SUM · Thu/.test(await head()) && /No Week 20 injury report/.test(await head()) && !(await p.$("[data-ni-lost]")), await head());
   await put([], true); ok("   a board that failed says only that, with no game to offer", /HBR at SUM is not in this update\./.test(await head()) && !(await p.$('[data-ni="other"]')), await head());
   await put([A, [B[0], "2027-01-16T18:00:00Z"], C]); ok("   moved, it is the same game at its new time", /HBR at SUM · Sat, Jan 16, 1:00 PM/.test(await head()) && !(await p.$("[data-ni-lost]")), await head());
