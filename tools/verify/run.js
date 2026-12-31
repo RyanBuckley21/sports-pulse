@@ -6931,7 +6931,7 @@ async function nflEdgeChecks(browser, base) {
   ({ p } = await openNfl(browser, base));
   await nflGo(p); await niOpen(p, "vance");
   await tkAt(p, "2026-12-30T01:16:00Z");
-  ok("once his game has started it is no longer his next one", !/RVL at HBR/.test(await niPart(p, "head")) && /not on our board yet/.test(await niPart(p, "head")), await niPart(p, "head"));
+  ok("once his game has started it is no longer his next one", /RVL at HBR has started\./.test(await niPart(p, "head")) && !/8:15 PM|Week 17/.test(await niPart(p, "head")), await niPart(p, "head"));
   await p.context().close();
 }
 
@@ -6949,7 +6949,7 @@ async function nflReviewChecks(browser, base) {
     ok("a fresh injury file gives its time over the list, and no warning", /^Injury report file from Tue, Dec 29, 2:01 AM\. No mark does not mean he is playing\.$/.test(await niPart(p, "note")), await niPart(p, "note"));
     await niOpen(p, "crane");
     ok("and on a player, once", /from Tue, Dec 29, 2:01 AM/.test(await niPart(p, "head")) && !(await niPart(p, "note")));
-    await tkAt(p, "2026-12-30T19:06:00Z");
+    await niOpen(p, "lund"); await tkAt(p, "2026-12-30T19:06:00Z");          // his game is on Saturday
     ok("36 hours on, with the page open, it warns", /may be out of date/.test(await niPart(p, "head")), await niPart(p, "head"));
   });
   for (const [what, time, says] of [["eight days old", "2026-12-21T07:01:17Z", /may be out of date.*from Mon, Dec 21/], ["with no time", null, /may be out of date.*no time that can be trusted/], ["from the future", "2027-01-20T07:00:00Z", /may be out of date.*no time that can be trusted/]]) {
