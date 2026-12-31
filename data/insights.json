@@ -2,7 +2,7 @@
   "alex sarr|wsh": {
     "entity": "Alex Sarr",
     "generated_at": "2026-12-26T10:03:18.598226+00:00",
-    "last_game_date": "2026-12-27",
+    "last_game_date": "2026-12-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -13,7 +13,7 @@
   "alperen sengun|hou": {
     "entity": "Alperen Sengun",
     "generated_at": "2026-12-30T10:04:28.491389+00:00",
-    "last_game_date": "2026-12-29",
+    "last_game_date": "2026-12-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -109,21 +109,10 @@
     "team": "CAR",
     "template_version": "v2"
   },
-  "collin gillespie|phx": {
-    "entity": "Collin Gillespie",
-    "generated_at": "2026-12-30T10:04:28.491389+00:00",
-    "last_game_date": "2026-12-28",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "PHX",
-    "template_version": "v2"
-  },
   "collin murray-boyles|tor": {
     "entity": "Collin Murray-Boyles",
     "generated_at": "2026-12-21T10:04:46.940312+00:00",
-    "last_game_date": "2026-12-28",
+    "last_game_date": "2026-12-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -167,7 +156,7 @@
   "devin booker|phx": {
     "entity": "Devin Booker",
     "generated_at": "2026-12-21T10:04:46.940312+00:00",
-    "last_game_date": "2026-12-28",
+    "last_game_date": "2026-12-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -266,7 +255,7 @@
   "karl-anthony towns|ny": {
     "entity": "Karl-Anthony Towns",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-27",
+    "last_game_date": "2026-12-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -277,7 +266,7 @@
   "keyonte george|utah": {
     "entity": "Keyonte George",
     "generated_at": "2026-12-28T10:05:00.608364+00:00",
-    "last_game_date": "2026-12-27",
+    "last_game_date": "2026-12-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -321,7 +310,7 @@
   "lauri markkanen|utah": {
     "entity": "Lauri Markkanen",
     "generated_at": "2026-12-30T10:04:28.491389+00:00",
-    "last_game_date": "2026-12-27",
+    "last_game_date": "2026-12-30",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -393,6 +382,17 @@
     "summary": null,
     "takeaways": [],
     "team": "MIN",
+    "template_version": "v2"
+  },
+  "sam merrill|cle": {
+    "entity": "Sam Merrill",
+    "generated_at": "2026-12-31T10:03:51.061255+00:00",
+    "last_game_date": "2026-12-28",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "CLE",
     "template_version": "v2"
   },
   "stephen curry|gs": {
