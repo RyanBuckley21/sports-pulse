@@ -384,15 +384,15 @@
     "team": "MIN",
     "template_version": "v2"
   },
-  "sam merrill|cle": {
-    "entity": "Sam Merrill",
-    "generated_at": "2026-12-31T10:03:51.061255+00:00",
-    "last_game_date": "2026-12-28",
+  "shai gilgeous-alexander|okc": {
+    "entity": "Shai Gilgeous-Alexander",
+    "generated_at": "2026-12-31T20:41:38.771645+00:00",
+    "last_game_date": "2026-12-29",
     "matchup_note": null,
     "story": null,
     "summary": null,
     "takeaways": [],
-    "team": "CLE",
+    "team": "OKC",
     "template_version": "v2"
   },
   "stephen curry|gs": {
@@ -420,7 +420,7 @@
   "victor wembanyama|sa": {
     "entity": "Victor Wembanyama",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-29",
+    "last_game_date": "2026-12-31",
     "matchup_note": null,
     "story": null,
     "summary": null,
