@@ -1108,3 +1108,8 @@
 {"event":"new","fact":{"player":"Antoine Winfield Jr.","position":"DB","status":"RES","team":"TB","week":17},"key":"TB|00-0036411","scope":"nfl","seen_at":"2026-12-31T13:10:11Z","source":"nflverse_rosters"}
 {"event":"new","fact":{"player":"Josiah Trotter","position":"LB","status":"RES","team":"TB","week":17},"key":"TB|00-0041502","scope":"nfl","seen_at":"2026-12-31T13:10:11Z","source":"nflverse_rosters"}
 {"event":"cleared","fact":{"player":"Collin Oliver","position":"LB","status":"RES","team":"GB","week":17},"key":"GB|00-0040012","scope":"nfl","seen_at":"2026-12-31T13:10:11Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Luke Schoonmaker","position":"TE","status":"RES","team":"DAL","week":17},"key":"DAL|00-0038547","scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Jonathan Mingo","position":"WR","status":"RES","team":"DAL","week":17},"key":"DAL|00-0039062","scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Shavon Revel Jr.","position":"DB","status":"RES","team":"DAL","week":17},"key":"DAL|00-0040008","scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Bernhard Raimann","position":"OL","status":"RES","team":"IND","week":17},"key":"IND|00-0037757","scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_rosters"}
+{"event":"new","fact":{"player":"Marcus Epps","position":"DB","status":"RES","team":"PHI","week":17},"key":"PHI|00-0034993","scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_rosters"}

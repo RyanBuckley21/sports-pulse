@@ -1370,3 +1370,17 @@
 {"changed":0,"error":null,"listed":0,"ok":true,"scope":"nba","seen_at":"2027-01-01T13:08:45Z","source":"espn_core_odds","source_updated":null}
 {"changed":0,"error":null,"listed":0,"ok":true,"scope":"nfl","seen_at":"2027-01-01T13:08:45Z","source":"espn_core_odds","source_updated":null}
 {"changed":0,"error":null,"listed":0,"ok":true,"scope":"cfb","seen_at":"2027-01-01T13:08:45Z","source":"espn_core_odds","source_updated":null}
+{"changed":19,"error":null,"listed":130,"ok":true,"scope":"nba","seen_at":"2027-01-01T20:12:55Z","source":"espn_injuries","source_updated":null}
+{"changed":46,"error":null,"listed":268,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"espn_injuries","source_updated":null}
+{"changed":0,"error":null,"listed":30,"ok":true,"scope":"nba","seen_at":"2027-01-01T20:12:55Z","source":"espn_depth","source_updated":null}
+{"changed":0,"error":null,"listed":30,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_schedule","source_updated":null}
+{"changed":5,"error":null,"listed":371,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_injuries","source_updated":"2027-01-01T17:01:15Z"}
+{"changed":5,"error":null,"listed":381,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_rosters","source_updated":"2027-01-01T17:04:00Z"}
+{"changed":0,"error":null,"listed":482,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"nflverse_player_stats","source_updated":"2027-01-01T14:55:12Z"}
+{"changed":0,"error":null,"listed":32,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"espn_depth","source_updated":null}
+{"changed":15,"error":null,"listed":32,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"espn_odds","source_updated":null}
+{"changed":4,"error":null,"listed":33,"ok":true,"scope":"cfb","seen_at":"2027-01-01T20:12:55Z","source":"espn_odds","source_updated":null}
+{"changed":0,"error":null,"listed":22,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"espn_game_roster","source_updated":null}
+{"changed":0,"error":null,"listed":0,"ok":true,"scope":"nba","seen_at":"2027-01-01T20:12:55Z","source":"espn_core_odds","source_updated":null}
+{"changed":0,"error":null,"listed":0,"ok":true,"scope":"nfl","seen_at":"2027-01-01T20:12:55Z","source":"espn_core_odds","source_updated":null}
+{"changed":0,"error":null,"listed":0,"ok":true,"scope":"cfb","seen_at":"2027-01-01T20:12:55Z","source":"espn_core_odds","source_updated":null}
