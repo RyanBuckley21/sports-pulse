@@ -500,3 +500,5 @@
 {"event":"new","fact":{"game":"2026_16_JAX_DAL","statistics":"complete","team":"JAX","week":16},"key":"2026_16_JAX_DAL|JAX","scope":"nfl","seen_at":"2026-12-28T06:07:10Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_NYG_DET","statistics":"complete","team":"DET","week":16},"key":"2026_16_NYG_DET|DET","scope":"nfl","seen_at":"2026-12-29T06:57:25Z","source":"nflverse_player_stats"}
 {"event":"new","fact":{"game":"2026_16_NYG_DET","statistics":"complete","team":"NYG","week":16},"key":"2026_16_NYG_DET|NYG","scope":"nfl","seen_at":"2026-12-29T06:57:25Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_17_BAL_CIN","statistics":"complete","team":"BAL","week":17},"key":"2026_17_BAL_CIN|BAL","scope":"nfl","seen_at":"2027-01-01T06:39:33Z","source":"nflverse_player_stats"}
+{"event":"new","fact":{"game":"2026_17_BAL_CIN","statistics":"complete","team":"CIN","week":17},"key":"2026_17_BAL_CIN|CIN","scope":"nfl","seen_at":"2027-01-01T06:39:33Z","source":"nflverse_player_stats"}

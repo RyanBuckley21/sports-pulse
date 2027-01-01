@@ -139,3 +139,5 @@
 {"event":"changed","fact":{"qb":["Matthew Stafford","Ty Simpson","Stetson Bennett IV","Matthew Caldwell"]},"key":"LAR","scope":"nfl","seen_at":"2026-12-30T21:38:00Z","source":"espn_depth"}
 {"event":"changed","fact":{"qb":["Spencer Rattler","Zach Wilson","Tyler Shough"]},"key":"NO","scope":"nfl","seen_at":"2026-12-30T21:38:00Z","source":"espn_depth"}
 {"event":"changed","fact":{"qb":["Kirk Cousins","Kyler Murray","Max Brosmer"]},"key":"MIN","scope":"nfl","seen_at":"2026-12-31T20:14:17Z","source":"espn_depth"}
+{"event":"cleared","fact":{"game":"2026_17_BAL_CIN","player":"Jacoby Brissett","player_id":"00-0033119","team":"BAL","week":17},"key":"2026_17_BAL_CIN|BAL","scope":"nfl","seen_at":"2027-01-01T06:39:33Z","source":"nflverse_schedule"}
+{"event":"cleared","fact":{"game":"2026_17_BAL_CIN","player":"Joe Burrow","player_id":"00-0036442","team":"CIN","week":17},"key":"2026_17_BAL_CIN|CIN","scope":"nfl","seen_at":"2027-01-01T06:39:33Z","source":"nflverse_schedule"}
