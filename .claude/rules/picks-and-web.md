@@ -194,6 +194,12 @@ Evidence, and the review behind each rule: `docs/history/picks-and-offers.md` an
   numbers. Less work, his club's latest game missed, a relief game or no offensive snaps in the last game he played is Check first there, Week 18 too: rest cannot be
   known. A playoff game counts for those warnings only, never for his number, order, windows or workload. A man with any game not settled is left off and counted. Questionable, Doubtful and anybody the report leaves in doubt are apart, with no place. No bar, number
   or order here is ever tuned to how often things were cleared.
+- **A picked game comes before everything** (Ryan, 2026-12-31): the two clubs, then the order, the places, Check first, the
+  counts and the ten. Never cut a finished list down to a game. Search looks at everybody whatever is picked. A game that
+  kicked off or left the board goes back to all games and says so. A club can have two games on the board, so a row and
+  its page carry the game's id, and a listing is read for that game's week (`gameFor`).
+- **An open player's page never changes its game by itself** (`panelGame`, review of PR 123). Its game started or gone, it
+  says so, keeps his counts, shows no injury status and offers his other game as a button. A moved game is the same one.
 - **Each half asks only for its own files.** `choice` and `home` are all the shared pages know of this one.
 - Its classes start with `ni-`; it borrows the ticket's looks and none of its code.
 
