@@ -1,207 +1,5 @@
 {
   "cfb": {
-    "401874320": {
-      "away": {
-        "abbr": "IOWA",
-        "color": "#8C8C8C",
-        "name": "Iowa"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 64,
-          "side": "ND"
-        }
-      },
-      "generated_at": "2026-12-25T10:02:33.396491+00:00",
-      "home": {
-        "abbr": "ND",
-        "color": "#6688B3",
-        "name": "Notre Dame"
-      },
-      "odds": {
-        "away_ml": 320,
-        "away_ml_open": 300,
-        "captured_at": "2027-01-01T15:45:24Z",
-        "details": "ND -10.5",
-        "home_ml": -410,
-        "home_ml_open": -380,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -10.5,
-        "spread_close": -10.5,
-        "spread_open": -10.0,
-        "total": 44.5
-      },
-      "odds_first_seen": {
-        "away_ml": 300,
-        "captured_at": "2026-12-25T10:02:33.396491+00:00",
-        "home_ml": -380,
-        "side": "ND"
-      },
-      "probables": null,
-      "pulse": null,
-      "reliability": null,
-      "signals": [
-        {
-          "label": "ND Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.27"
-        },
-        {
-          "label": "IOWA Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "-0.02"
-        }
-      ],
-      "slate_date": "2027-01-01",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 64,
-        "side": "ND"
-      },
-      "start": "Fri Jan 1 \u00b7 12:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "AT&T Stadium",
-      "win_prob": null
-    },
-    "401874321": {
-      "away": {
-        "abbr": "TEX",
-        "color": "#E58433",
-        "name": "Texas"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 34,
-          "side": "No clear lean"
-        }
-      },
-      "generated_at": "2026-12-25T10:02:33.396491+00:00",
-      "home": {
-        "abbr": "WAKE",
-        "color": "#CEB888",
-        "name": "Wake Forest"
-      },
-      "odds": {
-        "away_ml": -170,
-        "away_ml_open": -166,
-        "captured_at": "2027-01-01T21:48:36Z",
-        "details": "TEX -3.5",
-        "home_ml": 142,
-        "home_ml_open": 140,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 3.5,
-        "spread_close": 3.5,
-        "spread_open": 3.5,
-        "total": 49.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "reliability": null,
-      "signals": [
-        {
-          "label": "WAKE Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.27"
-        },
-        {
-          "label": "WAKE Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.02"
-        }
-      ],
-      "slate_date": "2027-01-01",
-      "standout": null,
-      "start": "Fri Jan 1 \u00b7 8:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Rose Bowl",
-      "win_prob": null
-    },
-    "401874342": {
-      "away": {
-        "abbr": "BYU",
-        "color": "#3B77DE",
-        "name": "BYU"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 67,
-          "side": "UGA"
-        }
-      },
-      "generated_at": "2026-12-25T10:02:33.396491+00:00",
-      "home": {
-        "abbr": "UGA",
-        "color": "#DC3C5C",
-        "name": "Georgia"
-      },
-      "odds": {
-        "away_ml": 750,
-        "away_ml_open": 575,
-        "captured_at": "2027-01-01T21:00:39Z",
-        "details": "UGA -18.5",
-        "home_ml": -1200,
-        "home_ml_open": -850,
-        "moneyline_off": false,
-        "provider": "Draft Kings",
-        "spread": -18.5,
-        "spread_close": -18.5,
-        "spread_open": -16.5,
-        "total": 48.5
-      },
-      "odds_first_seen": {
-        "away_ml": 600,
-        "captured_at": "2026-12-25T10:02:33.396491+00:00",
-        "home_ml": -900,
-        "side": "UGA"
-      },
-      "probables": null,
-      "pulse": null,
-      "reliability": null,
-      "signals": [
-        {
-          "label": "UGA Off PPA/play, opp-adj",
-          "tone": "pos",
-          "value": "+0.28"
-        },
-        {
-          "label": "BYU Def PPA/play allowed, opp-adj",
-          "tone": "neg",
-          "value": "+0.04"
-        }
-      ],
-      "slate_date": "2027-01-01",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 67,
-        "side": "UGA"
-      },
-      "start": "Fri Jan 1 \u00b7 4:00 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Mercedes-Benz Stadium",
-      "win_prob": null
-    },
     "401874395": {
       "away": {
         "abbr": "ISU",
@@ -223,18 +21,18 @@
         "name": "LSU"
       },
       "odds": {
-        "away_ml": 225,
+        "away_ml": 210,
         "away_ml_open": 200,
-        "captured_at": "2027-01-01T21:48:36Z",
-        "details": "LSU -7",
-        "home_ml": -278,
+        "captured_at": "2027-01-02T10:03:23Z",
+        "details": "LSU -6.5",
+        "home_ml": -258,
         "home_ml_open": -245,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": -7.0,
-        "spread_close": -7.0,
+        "spread": -6.5,
+        "spread_close": -6.5,
         "spread_open": -6.5,
-        "total": 52.5
+        "total": 53.5
       },
       "odds_first_seen": {
         "away_ml": 225,
@@ -257,7 +55,7 @@
           "value": "+0.14"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": {
         "bet_type": "moneyline",
         "flags": [],
@@ -294,18 +92,18 @@
         "name": "Wisconsin"
       },
       "odds": {
-        "away_ml": -130,
+        "away_ml": -115,
         "away_ml_open": -225,
-        "captured_at": "2027-01-01T21:48:36Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "OU -1.5",
-        "home_ml": 110,
+        "home_ml": -105,
         "home_ml_open": 185,
         "moneyline_off": false,
         "provider": "DraftKings",
         "spread": 1.5,
         "spread_close": 1.5,
         "spread_open": 5.5,
-        "total": 37.5
+        "total": 38.5
       },
       "odds_first_seen": null,
       "probables": null,
@@ -323,7 +121,7 @@
           "value": "-0.03"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sat Jan 2 \u00b7 12:00 PM ET",
       "status": "Preview",
@@ -354,16 +152,16 @@
         "name": "Louisiana Tech"
       },
       "odds": {
-        "away_ml": -440,
+        "away_ml": -500,
         "away_ml_open": 114,
-        "captured_at": "2027-01-01T21:48:36Z",
-        "details": "MEM -11.5",
-        "home_ml": 340,
+        "captured_at": "2027-01-02T10:03:23Z",
+        "details": "MEM -13.5",
+        "home_ml": 380,
         "home_ml_open": -135,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": 11.5,
-        "spread_close": 11.5,
+        "spread": 13.5,
+        "spread_close": 13.5,
         "spread_open": -2.5,
         "total": 54.5
       },
@@ -383,7 +181,7 @@
           "value": "+0.12"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sat Jan 2 \u00b7 3:30 PM ET",
       "status": "Preview",
@@ -414,18 +212,18 @@
         "name": "North Dakota State"
       },
       "odds": {
-        "away_ml": 310,
+        "away_ml": 320,
         "away_ml_open": 320,
-        "captured_at": "2027-01-01T21:48:36Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "NDSU -10",
-        "home_ml": -395,
+        "home_ml": -410,
         "home_ml_open": -410,
         "moneyline_off": false,
         "provider": "DraftKings",
         "spread": -10.0,
         "spread_close": -10.0,
         "spread_open": -10.0,
-        "total": 44.5
+        "total": 43.5
       },
       "odds_first_seen": null,
       "probables": null,
@@ -443,7 +241,7 @@
           "value": "+0.14"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sat Jan 2 \u00b7 4:30 PM ET",
       "status": "Preview",
@@ -1307,40 +1105,40 @@
     }
   },
   "nba": {
-    "401910235": {
+    "401910241": {
       "away": {
-        "abbr": "SA",
-        "color": "#8C8C8C",
-        "name": "SA"
+        "abbr": "CLE",
+        "color": "#D54380",
+        "name": "CLE"
       },
       "betting_note": null,
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 94,
-          "side": "SA",
+          "score": 4,
+          "side": "No clear lean",
           "tier": "season_margin"
         }
       },
-      "generated_at": "2027-01-01T10:04:12.138935+00:00",
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
       "home": {
-        "abbr": "WSH",
-        "color": "#E23651",
-        "name": "WSH"
+        "abbr": "CHA",
+        "color": "#3AC3DF",
+        "name": "CHA"
       },
       "odds": {
-        "away_ml": -567,
-        "away_ml_open": -940,
-        "captured_at": "2027-01-01T21:48:37Z",
-        "details": "SA -11.5",
-        "home_ml": 424,
-        "home_ml_open": 630,
+        "away_ml": -147,
+        "away_ml_open": -142,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "CLE -3.5",
+        "home_ml": 124,
+        "home_ml_open": 120,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": 11.5,
-        "spread_close": 11.5,
-        "spread_open": 13.5,
-        "total": 215.5
+        "spread": 3.5,
+        "spread_close": 3.5,
+        "spread_open": 2.5,
+        "total": 217.5
       },
       "odds_first_seen": null,
       "probables": null,
@@ -1350,176 +1148,109 @@
         {
           "label": "Points margin / game",
           "tone": "neg",
-          "value": "WSH -6.3 \u00b7 SA +11.0"
+          "value": "CHA -3.1 \u00b7 CLE -0.9"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
+      "standout": null,
+      "start": "1:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Spectrum Center",
+      "win_prob": null
+    },
+    "401910242": {
+      "away": {
+        "abbr": "NY",
+        "color": "#577BC2",
+        "name": "NY"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 34,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
+      "home": {
+        "abbr": "DEN",
+        "color": "#6885B1",
+        "name": "DEN"
+      },
+      "odds": {
+        "away_ml": 160,
+        "away_ml_open": 147,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "DEN -4.5",
+        "home_ml": -191,
+        "home_ml_open": -176,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -4.5,
+        "spread_close": -4.5,
+        "spread_open": -4.5,
+        "total": 225.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "reliability": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "pos",
+          "value": "DEN +2.0 \u00b7 NY +1.5"
+        }
+      ],
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "5:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Capital One Arena",
+      "venue": "Ball Arena",
       "win_prob": null
     },
-    "401910236": {
+    "401910243": {
       "away": {
-        "abbr": "ORL",
-        "color": "#3782E2",
-        "name": "ORL"
+        "abbr": "MIN",
+        "color": "#5990BF",
+        "name": "MIN"
       },
       "betting_note": null,
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 52,
+          "score": 43,
           "side": "No clear lean",
           "tier": "season_margin"
         }
       },
-      "generated_at": "2027-01-01T10:04:12.138935+00:00",
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
       "home": {
-        "abbr": "DET",
-        "color": "#577BC2",
-        "name": "DET"
+        "abbr": "IND",
+        "color": "#6688B3",
+        "name": "IND"
       },
       "odds": {
-        "away_ml": 212,
-        "away_ml_open": 214,
-        "captured_at": "2027-01-01T21:48:37Z",
-        "details": "DET -6.5",
-        "home_ml": -259,
-        "home_ml_open": -260,
+        "away_ml": -147,
+        "away_ml_open": -131,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "MIN -3.5",
+        "home_ml": 124,
+        "home_ml_open": 111,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": -6.5,
-        "spread_close": -6.5,
-        "spread_open": -7.5,
-        "total": 213.5
-      },
-      "odds_first_seen": null,
-      "probables": null,
-      "pulse": null,
-      "reliability": null,
-      "signals": [
-        {
-          "label": "Points margin / game",
-          "tone": "pos",
-          "value": "DET +3.7 \u00b7 ORL +1.3"
-        }
-      ],
-      "slate_date": "2027-01-01",
-      "standout": null,
-      "start": "7:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Little Caesars Arena",
-      "win_prob": null
-    },
-    "401910237": {
-      "away": {
-        "abbr": "LAC",
-        "color": "#6C73AC",
-        "name": "LAC"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 81,
-          "side": "TOR",
-          "tier": "season_margin"
-        }
-      },
-      "generated_at": "2027-01-01T10:04:12.138935+00:00",
-      "home": {
-        "abbr": "TOR",
-        "color": "#E23661",
-        "name": "TOR"
-      },
-      "odds": {
-        "away_ml": 302,
-        "away_ml_open": 270,
-        "captured_at": "2027-01-01T21:48:37Z",
-        "details": "TOR -9.5",
-        "home_ml": -382,
-        "home_ml_open": -336,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": -9.5,
-        "spread_close": -9.5,
-        "spread_open": -7.5,
-        "total": 217.5
-      },
-      "odds_first_seen": {
-        "away_ml": 262,
-        "captured_at": "2027-01-01T10:04:12.138935+00:00",
-        "home_ml": -326,
-        "side": "TOR"
-      },
-      "probables": null,
-      "pulse": null,
-      "reliability": null,
-      "signals": [
-        {
-          "label": "Points margin / game",
-          "tone": "pos",
-          "value": "TOR -0.5 \u00b7 LAC -7.7"
-        }
-      ],
-      "slate_date": "2027-01-01",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 81,
-        "side": "TOR"
-      },
-      "start": "7:30 PM ET",
-      "status": "Preview",
-      "story": null,
-      "summary": null,
-      "template_version": "v3",
-      "venue": "Scotiabank Arena",
-      "win_prob": null
-    },
-    "401910238": {
-      "away": {
-        "abbr": "PHI",
-        "color": "#577BC2",
-        "name": "PHI"
-      },
-      "betting_note": null,
-      "betting_signals": {
-        "moneyline": {
-          "flags": [],
-          "score": 77,
-          "side": "PHI",
-          "tier": "season_margin"
-        }
-      },
-      "generated_at": "2027-01-01T10:04:12.138935+00:00",
-      "home": {
-        "abbr": "MIL",
-        "color": "#55C37F",
-        "name": "MIL"
-      },
-      "odds": {
-        "away_ml": -545,
-        "away_ml_open": -610,
-        "captured_at": "2027-01-01T21:48:37Z",
-        "details": "PHI -12.5",
-        "home_ml": 411,
-        "home_ml_open": 447,
-        "moneyline_off": false,
-        "provider": "DraftKings",
-        "spread": 12.5,
-        "spread_close": 12.5,
-        "spread_open": 11.5,
-        "total": 229.5
+        "spread": 3.5,
+        "spread_close": 3.5,
+        "spread_open": 2.5,
+        "total": 226.5
       },
       "odds_first_seen": null,
       "probables": null,
@@ -1529,20 +1260,76 @@
         {
           "label": "Points margin / game",
           "tone": "neg",
-          "value": "MIL -11.2 \u00b7 PHI -0.1"
+          "value": "IND -0.3 \u00b7 MIN +6.1"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
-      "start": "8:00 PM ET",
+      "start": "7:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Fiserv Forum",
+      "venue": "Gainbridge Fieldhouse",
       "win_prob": null
     },
-    "401910239": {
+    "401910244": {
+      "away": {
+        "abbr": "MIA",
+        "color": "#DA3E6D",
+        "name": "MIA"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 39,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
+      "home": {
+        "abbr": "NO",
+        "color": "#6488B5",
+        "name": "NO"
+      },
+      "odds": {
+        "away_ml": -249,
+        "away_ml_open": -230,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "MIA -6.5",
+        "home_ml": 205,
+        "home_ml_open": 190,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": 6.5,
+        "spread_close": 6.5,
+        "spread_open": 5.5,
+        "total": 230.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "reliability": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "neg",
+          "value": "NO -6.7 \u00b7 MIA -0.6"
+        }
+      ],
+      "slate_date": "2027-01-02",
+      "standout": null,
+      "start": "7:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Smoothie King Center",
+      "win_prob": null
+    },
+    "401910245": {
       "away": {
         "abbr": "DAL",
         "color": "#3797E1",
@@ -1552,30 +1339,142 @@
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 66,
+          "score": 11,
           "side": "No clear lean",
           "tier": "season_margin"
         }
       },
-      "generated_at": "2027-01-01T10:04:12.138935+00:00",
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
       "home": {
-        "abbr": "HOU",
-        "color": "#E13753",
-        "name": "HOU"
+        "abbr": "ATL",
+        "color": "#DE3A55",
+        "name": "ATL"
       },
       "odds": {
-        "away_ml": 510,
-        "away_ml_open": 740,
-        "captured_at": "2027-01-01T21:48:37Z",
-        "details": "HOU -13.5",
-        "home_ml": -710,
-        "home_ml_open": -1180,
+        "away_ml": 196,
+        "away_ml_open": 196,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "ATL -6.5",
+        "home_ml": -237,
+        "home_ml_open": -237,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": -13.5,
-        "spread_close": -13.5,
-        "spread_open": -16.5,
-        "total": 219.5
+        "spread": -6.5,
+        "spread_close": -6.5,
+        "spread_open": -6.5,
+        "total": 224.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "reliability": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "neg",
+          "value": "ATL +1.8 \u00b7 DAL +3.3"
+        }
+      ],
+      "slate_date": "2027-01-02",
+      "standout": null,
+      "start": "7:30 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "State Farm Arena",
+      "win_prob": null
+    },
+    "401910246": {
+      "away": {
+        "abbr": "LAL",
+        "color": "#8D5EBA",
+        "name": "LAL"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 57,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
+      "home": {
+        "abbr": "CHI",
+        "color": "#E03963",
+        "name": "CHI"
+      },
+      "odds": {
+        "away_ml": -283,
+        "away_ml_open": -315,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "LAL -7.5",
+        "home_ml": 231,
+        "home_ml_open": 255,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": 7.5,
+        "spread_close": 7.5,
+        "spread_open": 6.5,
+        "total": 233.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "reliability": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "neg",
+          "value": "CHI -3.5 \u00b7 LAL +4.6"
+        }
+      ],
+      "slate_date": "2027-01-02",
+      "standout": null,
+      "start": "8:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "United Center",
+      "win_prob": null
+    },
+    "401910247": {
+      "away": {
+        "abbr": "UTAH",
+        "color": "#9441D7",
+        "name": "UTAH"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 88,
+          "side": "OKC",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
+      "home": {
+        "abbr": "OKC",
+        "color": "#33A4E6",
+        "name": "OKC"
+      },
+      "odds": {
+        "away_ml": 453,
+        "away_ml_open": 427,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "OKC -11.5",
+        "home_ml": -620,
+        "home_ml_open": -571,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -11.5,
+        "spread_close": -11.5,
+        "spread_open": -11.5,
+        "total": 230.5
       },
       "odds_first_seen": null,
       "probables": null,
@@ -1585,20 +1484,132 @@
         {
           "label": "Points margin / game",
           "tone": "pos",
-          "value": "HOU +7.3 \u00b7 DAL +3.1"
+          "value": "OKC +3.3 \u00b7 UTAH -5.8"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
+      "standout": null,
+      "start": "8:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Paycom Center",
+      "win_prob": null
+    },
+    "401910248": {
+      "away": {
+        "abbr": "BKN",
+        "color": "#8C8C8C",
+        "name": "BKN"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 57,
+          "side": "No clear lean",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
+      "home": {
+        "abbr": "GS",
+        "color": "#FDB927",
+        "name": "GS"
+      },
+      "odds": {
+        "away_ml": 268,
+        "away_ml_open": 278,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "GS -8.5",
+        "home_ml": -334,
+        "home_ml_open": -347,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -8.5,
+        "spread_close": -8.5,
+        "spread_open": -8.5,
+        "total": 225.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "reliability": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "pos",
+          "value": "GS -0.7 \u00b7 BKN -3.7"
+        }
+      ],
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "8:30 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Toyota Center (Houston)",
+      "venue": "Chase Center",
       "win_prob": null
     },
-    "401910240": {
+    "401910249": {
+      "away": {
+        "abbr": "SAC",
+        "color": "#8F64B5",
+        "name": "SAC"
+      },
+      "betting_note": null,
+      "betting_signals": {
+        "moneyline": {
+          "flags": [],
+          "score": 94,
+          "side": "PHX",
+          "tier": "season_margin"
+        }
+      },
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
+      "home": {
+        "abbr": "PHX",
+        "color": "#6D55C4",
+        "name": "PHX"
+      },
+      "odds": {
+        "away_ml": 483,
+        "away_ml_open": 519,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "PHX -13.5",
+        "home_ml": -670,
+        "home_ml_open": -730,
+        "moneyline_off": false,
+        "provider": "DraftKings",
+        "spread": -13.5,
+        "spread_close": -13.5,
+        "spread_open": -12.5,
+        "total": 225.5
+      },
+      "odds_first_seen": null,
+      "probables": null,
+      "pulse": null,
+      "reliability": null,
+      "signals": [
+        {
+          "label": "Points margin / game",
+          "tone": "pos",
+          "value": "PHX -0.8 \u00b7 SAC -13.1"
+        }
+      ],
+      "slate_date": "2027-01-02",
+      "standout": null,
+      "start": "9:00 PM ET",
+      "status": "Preview",
+      "story": null,
+      "summary": null,
+      "template_version": "v3",
+      "venue": "Mortgage Matchup Center",
+      "win_prob": null
+    },
+    "401910250": {
       "away": {
         "abbr": "BOS",
         "color": "#44D493",
@@ -1608,37 +1619,32 @@
       "betting_signals": {
         "moneyline": {
           "flags": [],
-          "score": 92,
-          "side": "BOS",
+          "score": 60,
+          "side": "No clear lean",
           "tier": "season_margin"
         }
       },
-      "generated_at": "2027-01-01T10:04:12.138935+00:00",
+      "generated_at": "2027-01-02T10:03:22.798799+00:00",
       "home": {
-        "abbr": "UTAH",
-        "color": "#9441D7",
-        "name": "UTAH"
+        "abbr": "POR",
+        "color": "#E03A3E",
+        "name": "POR"
       },
       "odds": {
-        "away_ml": -298,
-        "away_ml_open": -290,
-        "captured_at": "2027-01-01T21:48:37Z",
-        "details": "BOS -8.5",
-        "home_ml": 242,
-        "home_ml_open": 236,
+        "away_ml": -124,
+        "away_ml_open": -143,
+        "captured_at": "2027-01-02T10:03:24Z",
+        "details": "BOS -1.5",
+        "home_ml": 104,
+        "home_ml_open": 120,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": 8.5,
-        "spread_close": 8.5,
-        "spread_open": 7.5,
-        "total": 224.5
+        "spread": 1.5,
+        "spread_close": 1.5,
+        "spread_open": 2.5,
+        "total": 221.5
       },
-      "odds_first_seen": {
-        "away_ml": -336,
-        "captured_at": "2027-01-01T10:04:12.138935+00:00",
-        "home_ml": 270,
-        "side": "BOS"
-      },
+      "odds_first_seen": null,
       "probables": null,
       "pulse": null,
       "reliability": null,
@@ -1646,23 +1652,17 @@
         {
           "label": "Points margin / game",
           "tone": "neg",
-          "value": "UTAH -5.5 \u00b7 BOS +10.5"
+          "value": "POR +2.2 \u00b7 BOS +10.6"
         }
       ],
-      "slate_date": "2027-01-01",
-      "standout": {
-        "bet_type": "moneyline",
-        "flags": [],
-        "market": "Moneyline",
-        "score": 92,
-        "side": "BOS"
-      },
-      "start": "9:30 PM ET",
+      "slate_date": "2027-01-02",
+      "standout": null,
+      "start": "10:00 PM ET",
       "status": "Preview",
       "story": null,
       "summary": null,
       "template_version": "v3",
-      "venue": "Delta Center",
+      "venue": "Moda Center",
       "win_prob": null
     }
   },
@@ -1690,16 +1690,16 @@
         "name": "MIA"
       },
       "odds": {
-        "away_ml": -1760,
+        "away_ml": -1740,
         "away_ml_open": -355,
-        "captured_at": "2027-01-01T21:48:35Z",
-        "details": "BUF -16.5",
-        "home_ml": 960,
+        "captured_at": "2027-01-02T10:03:23Z",
+        "details": "BUF -15.5",
+        "home_ml": 950,
         "home_ml_open": 280,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": 16.5,
-        "spread_close": 16.5,
+        "spread": 15.5,
+        "spread_close": 15.5,
         "spread_open": 7.5,
         "total": 44.5
       },
@@ -1728,7 +1728,7 @@
           "value": "+0.07"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -1777,7 +1777,7 @@
       "odds": {
         "away_ml": -148,
         "away_ml_open": 114,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "DEN -2.5",
         "home_ml": 125,
         "home_ml_open": -135,
@@ -1818,7 +1818,7 @@
           "value": "+0.03"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": {
         "bet_type": "moneyline",
         "flags": [
@@ -1871,16 +1871,16 @@
         "name": "CHI"
       },
       "odds": {
-        "away_ml": 185,
+        "away_ml": 194,
         "away_ml_open": 105,
-        "captured_at": "2027-01-01T21:48:35Z",
-        "details": "CHI -5.5",
-        "home_ml": -222,
+        "captured_at": "2027-01-02T10:03:23Z",
+        "details": "CHI -6",
+        "home_ml": -233,
         "home_ml_open": -125,
         "moneyline_off": false,
         "provider": "DraftKings",
-        "spread": -5.5,
-        "spread_close": -5.5,
+        "spread": -6.0,
+        "spread_close": -6.0,
         "spread_open": -1.5,
         "total": 49.5
       },
@@ -1909,7 +1909,7 @@
           "value": "+0.02"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 4:25 PM ET",
       "status": "Preview",
@@ -1954,11 +1954,11 @@
         "name": "GB"
       },
       "odds": {
-        "away_ml": 151,
+        "away_ml": 147,
         "away_ml_open": 114,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "GB -3.5",
-        "home_ml": -180,
+        "home_ml": -175,
         "home_ml_open": -135,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -1992,7 +1992,7 @@
           "value": "-0.01"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Mon Jan 4 \u00b7 8:15 PM ET",
       "status": "Preview",
@@ -2041,7 +2041,7 @@
       "odds": {
         "away_ml": 238,
         "away_ml_open": -122,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "CLE -6.5",
         "home_ml": -291,
         "home_ml_open": 102,
@@ -2077,7 +2077,7 @@
           "value": "+0.03"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -2122,11 +2122,11 @@
         "name": "LAC"
       },
       "odds": {
-        "away_ml": -392,
+        "away_ml": -375,
         "away_ml_open": 105,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "KC -7",
-        "home_ml": 311,
+        "home_ml": 299,
         "home_ml_open": -125,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2165,7 +2165,7 @@
           "value": "+0.03"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": {
         "bet_type": "moneyline",
         "flags": [],
@@ -2216,11 +2216,11 @@
         "name": "TB"
       },
       "odds": {
-        "away_ml": -192,
+        "away_ml": -189,
         "away_ml_open": -185,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "LAR -3.5",
-        "home_ml": 161,
+        "home_ml": 159,
         "home_ml_open": 154,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2254,7 +2254,7 @@
           "value": "-0.04"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -2299,11 +2299,11 @@
         "name": "ARI"
       },
       "odds": {
-        "away_ml": -234,
+        "away_ml": -235,
         "away_ml_open": -125,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "LV -4.5",
-        "home_ml": 194,
+        "home_ml": 195,
         "home_ml_open": 105,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2337,7 +2337,7 @@
           "value": "+0.10"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 4:05 PM ET",
       "status": "Preview",
@@ -2382,11 +2382,11 @@
         "name": "NYJ"
       },
       "odds": {
-        "away_ml": -190,
+        "away_ml": -184,
         "away_ml_open": -185,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "MIN -3.5",
-        "home_ml": 159,
+        "home_ml": 154,
         "home_ml_open": 154,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2420,7 +2420,7 @@
           "value": "+0.01"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -2470,7 +2470,7 @@
       "odds": {
         "away_ml": -131,
         "away_ml_open": 105,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "NO -2.5",
         "home_ml": 111,
         "home_ml_open": -125,
@@ -2506,7 +2506,7 @@
           "value": "+0.05"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -2539,8 +2539,10 @@
       "betting_note": null,
       "betting_signals": {
         "moneyline": {
-          "flags": [],
-          "score": 46,
+          "flags": [
+            "away_qb_out"
+          ],
+          "score": 24,
           "side": "No clear lean"
         }
       },
@@ -2551,9 +2553,9 @@
         "name": "DAL"
       },
       "odds": {
-        "away_ml": 133,
+        "away_ml": 134,
         "away_ml_open": 180,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "DAL -3",
         "home_ml": -158,
         "home_ml_open": -218,
@@ -2567,8 +2569,8 @@
       "odds_first_seen": null,
       "probables": {
         "away": {
-          "name": "J.J. McCarthy",
-          "status": "projected"
+          "name": null,
+          "status": "unknown"
         },
         "home": {
           "name": "Dak Prescott",
@@ -2589,7 +2591,7 @@
           "value": "+0.13"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -2598,19 +2600,19 @@
       "template_version": "v3",
       "venue": "AT&T Stadium",
       "win_prob": {
-        "away": 0.3716,
+        "away": 0.2586,
         "features": {
           "deff": 0.11640000000000002,
           "margin": 0.3999999999999999,
           "neutral": false,
           "off": 0.12380000000000001,
           "prior": 1.0589999999999997,
-          "qb": 0,
+          "qb": 1,
           "rest": 1.0,
           "to": -0.5334
         },
         "fitted_at": "2026-12-29",
-        "home": 0.6284
+        "home": 0.7414
       }
     },
     "2026_17_PHI_SF": {
@@ -2634,11 +2636,11 @@
         "name": "SF"
       },
       "odds": {
-        "away_ml": 850,
+        "away_ml": 920,
         "away_ml_open": 105,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "SF -15.5",
-        "home_ml": -1440,
+        "home_ml": -1640,
         "home_ml_open": -125,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2672,7 +2674,7 @@
           "value": "+0.07"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 4:25 PM ET",
       "status": "Preview",
@@ -2717,11 +2719,11 @@
         "name": "TEN"
       },
       "odds": {
-        "away_ml": -145,
+        "away_ml": -147,
         "away_ml_open": -125,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "PIT -2.5",
-        "home_ml": 123,
+        "home_ml": 125,
         "home_ml_open": 105,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2755,7 +2757,7 @@
           "value": "+0.10"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -2800,11 +2802,11 @@
         "name": "CAR"
       },
       "odds": {
-        "away_ml": -200,
+        "away_ml": -198,
         "away_ml_open": -245,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "SEA -3.5",
-        "home_ml": 167,
+        "home_ml": 166,
         "home_ml_open": 200,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2838,7 +2840,7 @@
           "value": "+0.02"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sun Jan 3 \u00b7 1:00 PM ET",
       "status": "Preview",
@@ -2883,11 +2885,11 @@
         "name": "JAX"
       },
       "odds": {
-        "away_ml": 254,
+        "away_ml": 251,
         "away_ml_open": 160,
-        "captured_at": "2027-01-01T21:48:35Z",
+        "captured_at": "2027-01-02T10:03:23Z",
         "details": "JAX -6.5",
-        "home_ml": -313,
+        "home_ml": -309,
         "home_ml_open": -192,
         "moneyline_off": false,
         "provider": "DraftKings",
@@ -2921,7 +2923,7 @@
           "value": "+0.03"
         }
       ],
-      "slate_date": "2027-01-01",
+      "slate_date": "2027-01-02",
       "standout": null,
       "start": "Sat Jan 2 \u00b7 4:30 PM ET",
       "status": "Preview",

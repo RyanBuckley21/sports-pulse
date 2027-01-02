@@ -2,29 +2,7 @@
   "alex sarr|wsh": {
     "entity": "Alex Sarr",
     "generated_at": "2026-12-26T10:03:18.598226+00:00",
-    "last_game_date": "2026-12-30",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "WSH",
-    "template_version": "v2"
-  },
-  "alperen sengun|hou": {
-    "entity": "Alperen Sengun",
-    "generated_at": "2026-12-30T10:04:28.491389+00:00",
-    "last_game_date": "2026-12-30",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "HOU",
-    "template_version": "v2"
-  },
-  "anthony davis|wsh": {
-    "entity": "Anthony Davis",
-    "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-27",
+    "last_game_date": "2027-01-01",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -101,7 +79,7 @@
   "collin murray-boyles|tor": {
     "entity": "Collin Murray-Boyles",
     "generated_at": "2026-12-21T10:04:46.940312+00:00",
-    "last_game_date": "2026-12-30",
+    "last_game_date": "2027-01-01",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -252,6 +230,17 @@
     "team": "BUF",
     "template_version": "v2"
   },
+  "josh giddey|chi": {
+    "entity": "Josh Giddey",
+    "generated_at": "2027-01-02T10:03:22.798799+00:00",
+    "last_game_date": "2026-12-30",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "CHI",
+    "template_version": "v2"
+  },
   "justin jefferson|min": {
     "entity": "Justin Jefferson",
     "generated_at": "2026-12-27T12:05:30.204805+00:00",
@@ -274,10 +263,21 @@
     "team": "NY",
     "template_version": "v2"
   },
+  "kel'el ware|mil": {
+    "entity": "Kel'el Ware",
+    "generated_at": "2027-01-02T10:03:22.798799+00:00",
+    "last_game_date": "2027-01-01",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "MIL",
+    "template_version": "v2"
+  },
   "keyonte george|utah": {
     "entity": "Keyonte George",
     "generated_at": "2026-12-28T10:05:00.608364+00:00",
-    "last_game_date": "2026-12-30",
+    "last_game_date": "2027-01-01",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -310,7 +310,7 @@
   "lauri markkanen|utah": {
     "entity": "Lauri Markkanen",
     "generated_at": "2026-12-30T10:04:28.491389+00:00",
-    "last_game_date": "2026-12-30",
+    "last_game_date": "2027-01-01",
     "matchup_note": null,
     "story": null,
     "summary": null,
@@ -384,6 +384,17 @@
     "team": "OKC",
     "template_version": "v2"
   },
+  "stephen curry|gs": {
+    "entity": "Stephen Curry",
+    "generated_at": "2027-01-02T10:03:22.798799+00:00",
+    "last_game_date": "2026-12-27",
+    "matchup_note": null,
+    "story": null,
+    "summary": null,
+    "takeaways": [],
+    "team": "GS",
+    "template_version": "v2"
+  },
   "tetairoa mcmillan|car": {
     "entity": "Tetairoa McMillan",
     "generated_at": "2026-12-27T12:05:30.204805+00:00",
@@ -406,21 +417,10 @@
     "team": "TEN",
     "template_version": "v2"
   },
-  "trae young|wsh": {
-    "entity": "Trae Young",
-    "generated_at": "2027-01-01T10:04:12.138935+00:00",
-    "last_game_date": "2026-12-30",
-    "matchup_note": null,
-    "story": null,
-    "summary": null,
-    "takeaways": [],
-    "team": "WSH",
-    "template_version": "v2"
-  },
   "victor wembanyama|sa": {
     "entity": "Victor Wembanyama",
     "generated_at": "2026-12-14T04:35:20.862318+00:00",
-    "last_game_date": "2026-12-31",
+    "last_game_date": "2027-01-01",
     "matchup_note": null,
     "story": null,
     "summary": null,
