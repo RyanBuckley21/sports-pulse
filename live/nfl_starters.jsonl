@@ -142,3 +142,4 @@
 {"event":"cleared","fact":{"game":"2026_17_BAL_CIN","player":"Jacoby Brissett","player_id":"00-0033119","team":"BAL","week":17},"key":"2026_17_BAL_CIN|BAL","scope":"nfl","seen_at":"2027-01-01T06:39:33Z","source":"nflverse_schedule"}
 {"event":"cleared","fact":{"game":"2026_17_BAL_CIN","player":"Joe Burrow","player_id":"00-0036442","team":"CIN","week":17},"key":"2026_17_BAL_CIN|CIN","scope":"nfl","seen_at":"2027-01-01T06:39:33Z","source":"nflverse_schedule"}
 {"event":"changed","fact":{"qb":["J.J. McCarthy","Jameis Winston","Carson Wentz","Jaxson Dart"]},"key":"NYG","scope":"nfl","seen_at":"2027-01-01T21:38:28Z","source":"espn_depth"}
+{"event":"changed","fact":{"qb":["Jameis Winston","Carson Wentz","J.J. McCarthy","Jaxson Dart"]},"key":"NYG","scope":"nfl","seen_at":"2027-01-02T00:13:56Z","source":"espn_depth"}
